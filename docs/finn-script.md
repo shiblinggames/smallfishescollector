@@ -542,14 +542,14 @@ _Opens at Fishing 75. Six things worth the pulling, one at a time, and a name he
 ### Job 40: Land 3 epic or better in the Ancient Deep  `p11` _(port)_
 
 **First, the story** `s40`:
-- People in the harbor have started asking about you. Who's the captain pulling giants out of the old water?
-- I tell them you're a friend of mine. I hope that's alright.
+- You're starting to make a name for yourself out there captain. Others are murmuring about the captain that's able to pull these ancient beasts out of the water.
+- Don't worry, I'm not gloating that I trained you or anything.
 
-**Gives it:** Bring me 3 epic or rarer fish from the Ancient Deep.
+**Gives it:** Back to reality. Bring me 3 epic or rarer fish from the Ancient Deep.
 
-**Not yet:** Three epic or better. Keep going.
+**Not yet:** Three epics or better. Not quite there yet captain.
 
-**Done:** Three more epics. You make it look easy.
+**Done:** These must be a piece of cake for you. Well done!
 
 ### Job 41: Raise the fourth ancient  `q18`
 
