@@ -529,15 +529,15 @@ _Opens at Fishing 75. Six things worth the pulling, one at a time, and a name he
 ### Job 39: Raise the third ancient  `q17`
 
 **First, the story** `s39`:
-- Two ancients. I keep saying it out loud just to make sure it's real.
-- There's another one, captain. Older sailors used to whisper about it. A hunter. Jaws so big it could swallow a shark whole...and it doesn't live in the dark like the others. It hunts in it.
-- If the last one was armor, this one is teeth.
+- A third ancient was sighted, captain. I don't want you to worry too much, but this one is a hunter. Jaws so big it could swallow a shark whole.
+- I had to bail...it was a bit too frightening. You've got the experience of catching the other two. I need you to go see if you can get this one too.
+- Timing is everything.
 
-**Gives it:** The third. The Mosasaurus. It hunts the dark on purpose. Bring it to me.
+**Gives it:** Go find and catch the third ancient.
 
-**Not yet:** The Mosasaurus is out there. It's in no hurry, and neither are you.
+**Not yet:** It's still out there. Trust me, you'll know once you have it.
 
-**Done:** Three. Halfway there. Nobody in this harbor has ever made it halfway.
+**Done:** The Mosasaurus...how did you even reel this thing up? That is beyond impressive. Don't you feel powerful??
 
 ### Job 40: Land 3 epic or better in the Ancient Deep  `p11` _(port)_
 
