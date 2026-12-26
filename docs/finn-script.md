@@ -590,7 +590,20 @@ _Opens at Fishing 75. Six things worth the pulling, one at a time, and a name he
 
 **Done:** A Shastasaurus...look at the size of it! I don't even know how your boat is still floating. That's five, captain. Five! They're gonna be telling stories about you at the Tavern for years.
 
-### Job 44: Raise the last ancient  `q20`
+### Job 44: Land a trophy-size fish in the Ancient Deep  `p13` _(port)_
+
+**First, the story** `s45`:
+- Five ancients, captain. I had to sit down for a minute after that last one.
+- I went back through my old log last night. The very first fish I ever wrote down was a tiny little thing. I was so proud of it.
+- Funny how that works. You never forget the small ones either.
+
+**Gives it:** No ancients today. Just bring me a trophy-size fish from the Ancient Deep. One for the wall.
+
+**Not yet:** Not quite trophy size, captain. Throw it back and try again.
+
+**Done:** Now that's a beauty. Alright...I think you're ready. You know what's next.
+
+### Job 45: Raise the last ancient  `q20`
 
 **First, the story** `s44`:
 - This is it, captain. The last one. I've heard stories about it my entire life. A shark so big it makes a great white look like bait.

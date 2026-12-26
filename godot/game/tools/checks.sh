@@ -7,7 +7,7 @@ G="${GODOT:-/c/Users/Kong/AppData/Local/Microsoft/WinGet/Packages/GodotEngine.Go
 P="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$P"
 H=$(mktemp); C=$(mktemp)
-# Four at a time: each keeps its saves in a folder of its own, but the two
+# Six at a time: each keeps its saves in a folder of its own, but the two
 # smokes share one, so they go one after the other.
 one() {
   for f in "$@"; do
@@ -22,7 +22,7 @@ one tests/smoke_fishing.gd tests/smoke_docking.gd >> "$B" &
 for f in tests/*_check.gd; do
   # import_check needs IMPORT_DIR (a folder of converted web captains).
   [ "$(basename $f)" = import_check.gd ] && [ -z "$IMPORT_DIR" ] && continue
-  while [ "$(jobs -rp | wc -l)" -ge 4 ]; do wait -n; done
+  while [ "$(jobs -rp | wc -l)" -ge 6 ]; do wait -n; done
   one "$f" >> "$B" &
 done
 wait

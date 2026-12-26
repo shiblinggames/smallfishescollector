@@ -34,7 +34,7 @@ func _init() -> void:
 	var db: CaptainStore = sea.session.store
 	var uid: String = sea.session.uid
 	var ladder: Array = Finn.quests()
-	check(ladder.size() == 44, "the ladder is the web's 32 and the port's 12 (%d)" % ladder.size())
+	check(ladder.size() == 45, "the ladder is the web's 32 and the port's 13 (%d)" % ladder.size())
 	var ids: Array = ladder.map(func(q: Dictionary) -> String: return q["id"])
 	check(ids.find("p1") == ids.find("q3") + 1, "p1 follows q3")
 	var p1: Dictionary = Finn.quest_by_id("p1")
@@ -84,7 +84,7 @@ func _init() -> void:
 		var t: Dictionary = Finn.turn_in(db, uid)
 		check(not t.has("error"), "%s hands in (%s)" % [q["id"], str(t.get("error", ""))])
 		handed += 1
-	check(handed == 44, "every job handed in (%d)" % handed)
+	check(handed == 45, "every job handed in (%d)" % handed)
 	# Gone from the south once The Long Quiet has played, and not before; a job
 	# still to hand in keeps him.
 	load("res://game/sea_folk.gd").finn_refresh(sea)
