@@ -247,14 +247,20 @@ func _build() -> void:
 	# The character, in their color (an unknown color is the default).
 	var base: String = _sheet_stem(look.get("color", "default")) % frame
 	_roles = {}
-	_roles["skin"] = _part(tex(base), origin, [0.0, 0.0, 100.0, 0.0], w, h, false)
+	# A boat with nobody in it (look.empty): her hull alone, no captain's sheet.
+	if look.get("empty") != true:
+		_roles["skin"] = _part(tex(base), origin, [0.0, 0.0, 100.0, 0.0], w, h, false)
 	var hat: Dictionary = _find("hats", look.get("hat"))
 	if not hat.is_empty():
 		_roles["hat"] = _part(tex(hat["castImageUrl"] if frame == "cast" else hat["restImageUrl"]), origin, _pos(hat["positions"][frame]), w, h, false)
 	_hull_sprite = null
 	var boat: Dictionary = _find("boats", look.get("boat"))
 	if not boat.is_empty():
-		_hull_sprite = _part(tex(boat["castImageUrl"] if frame == "cast" else boat["restImageUrl"]), origin, _pos(boat["positions"][frame]), w, h, false)
+		var hull_url: String = boat["castImageUrl"] if frame == "cast" else boat["restImageUrl"]
+		# Her far rail, which a captain hides (only Finn's is ever empty).
+		if look.get("empty") == true:
+			hull_url = "boat_%s_empty.png" % look["boat"]
+		_hull_sprite = _part(tex(hull_url), origin, _pos(boat["positions"][frame]), w, h, false)
 	if look.get("rodSlug") != null:
 		_roles["rod"] = _part(tex("%s_%s.png" % [look["rodSlug"], frame]), origin, ROD[frame], w, h, true)
 	if look.get("reel") != null:

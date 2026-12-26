@@ -248,6 +248,7 @@ static func build_finn(o: Sea) -> void:
 		o._field.ring(at, 90.0, 1.2, 0.7)
 		if at.distance_to(o._boat.position) < 900.0:
 			Sound.plip())
+	o._finn.gone = Finn.gone(o.session.profile())
 	o._world.add_child(o._finn)
 
 
@@ -256,7 +257,7 @@ static func finn_tick(o: Sea, delta: float) -> void:
 		return
 	# The calm round him: slow rings going out, as off nobody else.
 	o._finn_ring += delta
-	if o._finn_ring >= 3.2:
+	if o._finn_ring >= 3.2 and not o._finn.gone:
 		o._finn_ring = 0.0
 		o._field.ring(o._finn.position, 170.0, 3.2, 0.32)
 	o._finn_t += delta
@@ -270,6 +271,7 @@ static func finn_refresh(o: Sea) -> void:
 	if not (r is Dictionary):
 		return
 	o._finn_st = r
+	o._finn.gone = Finn.gone(o.session.profile())
 	var q: Variant = o._finn_st.get("quest")
 	if o._finn_st.get("questReady", false):
 		o._finn.mark = "!"

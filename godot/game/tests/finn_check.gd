@@ -85,6 +85,19 @@ func _init() -> void:
 		check(not t.has("error"), "%s hands in (%s)" % [q["id"], str(t.get("error", ""))])
 		handed += 1
 	check(handed == 44, "every job handed in (%d)" % handed)
+	# Gone from the south once The Long Quiet has played, and not before; a job
+	# still to hand in keeps him.
+	load("res://game/sea_folk.gd").finn_refresh(sea)
+	check(not sea._finn.gone and sea._finn.near(sea._finn.position), "his jobs done, he is still there to hail")
+	prof["raid_node_progress"] = { "cleared": ["the_long_quiet"] }
+	var last_id: Variant = (prof["finn_quests_done"] as Array).pop_back()
+	load("res://game/sea_folk.gd").finn_refresh(sea)
+	check(not sea._finn.gone, "a job still to hand in keeps him")
+	(prof["finn_quests_done"] as Array).append(last_id)
+	load("res://game/sea_folk.gd").finn_refresh(sea)
+	check(sea._finn.gone and sea._finn.mark == "", "after The Long Quiet he is gone")
+	check(not sea._finn.near(sea._finn.position), "and nobody is there to hail")
+	check(not sea._finn.skipper._roles.has("skin") and sea._finn.skipper._hull_sprite != null, "only his boat is left")
 	print("  finn check: %s (%d jobs)" % ["ok" if bad == 0 else "%d FAILED" % bad, handed])
 	quit(0 if bad == 0 else 1)
 

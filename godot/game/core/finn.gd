@@ -150,6 +150,14 @@ static func pending_quest(done: Array) -> Dictionary:
 	return {}
 
 
+## GONE FROM THE SOUTH (Kong, 2026-12-26): once The Long Quiet has played, he
+## is not on the Shallows any more; only his boat is. He stays while any job is
+## left, so a last job not yet handed in can still be (it pays, and his chapters
+## open the waters).
+static func gone(row: Dictionary) -> bool:
+	return Js.list(Js.obj(row.get("raid_node_progress")).get("cleared")).has("the_long_quiet") and pending_quest(Js.list(row.get("finn_quests_done"))).is_empty()
+
+
 ## THE STORY OPENS THE WATER (Kong, 2026-10-16: "some of RuneScape's quests
 ## block areas, to keep the level in line with where they generally are in the
 ## story"): a water needs its Fishing level AND the Long Cast's chapter before

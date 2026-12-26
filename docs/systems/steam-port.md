@@ -2509,6 +2509,10 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   the round's play read the first one (_one_play guards it). They also cleared three callbacks
   that outlived what they held (sea_battles, raid_muster, the gauntlet overlay's own fade):
   hold a node by instance id in a timer that may outlast it.
+- FINN GONE FROM THE SOUTH (Kong, 2026-12-26): once The Long Quiet has played, only his empty
+  boat rides at his mooring: no plate, no mark, nobody to hail (Finn.gone, FinnHull.gone). He
+  stays while any of his jobs is left, since they pay and his chapters open the waters.
+  port_art/boat_mahogany_empty.png is his hull with the far rail a captain hides painted in.
 - RECORDED SOUNDS (2026-12-26, Kong: use ElevenLabs "where relevant"). Eighteen, made with
   ElevenLabs' text to sound v3, trimmed and levelled, committed in port_art/sfx (manifest.json
   has each prompt, the take and the cut) and copied to art/sfx by setup.mjs. In the battle: the

@@ -19,6 +19,15 @@ var mark: String = "":
 			return
 		mark = v
 		_paint_mark(true)
+## He is gone (Finn.gone): his boat alone, riding still at his mooring, with
+## no plate, no line, no lantern and nobody to hail.
+var gone: bool = false:
+	set(v):
+		if v == gone:
+			return
+		gone = v
+		if is_node_ready():
+			_paint_gone()
 var _mark_holder: Node2D
 var _mark_l: Label
 var _t: float = 0.0
@@ -67,8 +76,7 @@ func _ready() -> void:
 	glow.name = "Glow"
 	_mark_holder.add_child(glow)
 	_paint_mark(false)
-	var look: Dictionary = Finn.d()["look"]
-	skipper.set_look({ "color": look["characterColor"], "boat": look["boatId"], "hat": look["hatId"], "rodSlug": look["rodSlug"], "hook": look["hook"], "pet": "parrot_green" })
+	skipper.set_look(_look())
 	skipper.set_frame("wait")
 	# The float on his line, upright over the water.
 	_float = Node2D.new()
@@ -81,6 +89,23 @@ func _ready() -> void:
 		_float.draw_line(Vector2(0, -7), Vector2(0, -12), Color(0.2, 0.15, 0.1), 1.2, true))
 	add_child(_float)
 	_next_catch = 8.0 + randf() * 14.0
+	if gone:
+		_paint_gone()
+
+
+func _paint_gone() -> void:
+	_plate.visible = not gone
+	_float.visible = not gone
+	_lamp.visible = not gone
+	if gone:
+		mark = ""
+	skipper.set_look({ "boat": Finn.d()["look"]["boatId"], "empty": true } if gone else _look())
+	skipper.set_frame("rest" if gone else "wait")
+
+
+func _look() -> Dictionary:
+	var look: Dictionary = Finn.d()["look"]
+	return { "color": look["characterColor"], "boat": look["boatId"], "hat": look["hatId"], "rodSlug": look["rodSlug"], "hook": look["hook"], "pet": "parrot_green" }
 
 
 func _paint_mark(pop: bool) -> void:
@@ -95,6 +120,9 @@ func _paint_mark(pop: bool) -> void:
 
 
 func _place(first: bool = false) -> void:
+	if gone:
+		position = SeaScale.expand(Vector2(float(Finn.d()["mooring"]["x"]), float(Finn.d()["mooring"]["y"])))
+		return
 	var h: Dictionary = Finn.haunt(0, 1)
 	var next: Vector2 = Vector2(float(h["x"]), float(h["y"]))
 	var vx: float = next.x - position.x
@@ -108,6 +136,8 @@ func _place(first: bool = false) -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	if gone:
+		return
 	_t += delta
 	var end: Vector2 = line_end()
 	_float.position = end + Vector2(0, (sin(_t * 1.9) * 1.6) / Chart.GROUND)
@@ -164,4 +194,4 @@ func _land_one() -> void:
 
 
 func near(boat_at: Vector2) -> bool:
-	return boat_at.distance_to(position) < float(Finn.d()["reach"])
+	return not gone and boat_at.distance_to(position) < float(Finn.d()["reach"])
