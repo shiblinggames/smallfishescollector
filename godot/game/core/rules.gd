@@ -121,7 +121,7 @@ static func _campaign_text(d: Dictionary) -> void:
 ## lines rewritten a job at a time; docs/finn-script.md is the read-through).
 ## port_rules finnText { id: fields } is laid over the job (finn.quests or
 ## finn.portJobs: give, waiting, done, gated, hint, label) or the story beat
-## (finn.beats: lines) with that id. NOT content/rules.json (parity).
+## (finn.beats: lines) or chapter (finn.chapters: title, subtitle) with that id. NOT content/rules.json (parity).
 static func _finn_text(d: Dictionary) -> void:
 	var f: Dictionary = Js.obj(d.get("finn"))
 	# NEW STORY (Kong, 2026-11-02): the port's ladder is 40 jobs and the web
@@ -134,7 +134,7 @@ static func _finn_text(d: Dictionary) -> void:
 	var edits: Dictionary = Js.obj(d.get("finnText"))
 	if edits.is_empty():
 		return
-	for list: String in ["quests", "portJobs", "beats"]:
+	for list: String in ["quests", "portJobs", "beats", "chapters"]:
 		for row: Variant in Js.list(f.get(list)):
 			if row is Dictionary and edits.has((row as Dictionary).get("id")):
 				_merge(row, edits[(row as Dictionary)["id"]])

@@ -2509,6 +2509,11 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   the round's play read the first one (_one_play guards it). They also cleared three callbacks
   that outlived what they held (sea_battles, raid_muster, the gauntlet overlay's own fade):
   hold a node by instance id in a timer that may outlast it.
+- FINN'S SIZE JOBS ARE LARGE OR BETTER (Kong, 2026-12-26: a trophy alone is one catch in 33):
+  q26 and q31 are type catch_big (large or trophy, about one in six). Chapter V is titled "The
+  Old Water" so its card does not give the six away; Chapters III to V have new subtitles
+  (finnText by chapter id). The long level climb from 50 to 75 is meant ("people should know to
+  grind for it").
 - FINN GONE FROM THE SOUTH (Kong, 2026-12-26): once The Long Quiet has played, only his empty
   boat rides at his mooring: no plate, no mark, nobody to hail (Finn.gone, FinnHull.gone). He
   stays while any of his jobs is left, since they pay and his chapters open the waters.

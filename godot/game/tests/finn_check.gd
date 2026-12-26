@@ -127,7 +127,7 @@ func _work(db: CaptainStore, uid: String, q: Dictionary, sea: Sea) -> void:
 			check(Finn.state(db, uid)["quest"]["have"] == 1.0, "%s: another water does not count" % q["id"])
 			for id: float in kinds:
 				Finn.on_catch(db, uid, { "fish": { "habitat": q["zone"], "id": id } })
-		"catch_condition", "catch_hotspot", "catch_trophy":
+		"catch_condition", "catch_hotspot", "catch_trophy", "catch_big":
 			# A catch in the water, not under the condition: nothing. (At a
 			# moment the condition is not on: the weather follows the clock.)
 			prof["finn_cast_at"] = { "x": 0.0, "y": 99999.0 }
@@ -141,6 +141,9 @@ func _work(db: CaptainStore, uid: String, q: Dictionary, sea: Sea) -> void:
 				Clock.install(func() -> float: return fixed)
 			Finn.on_catch(db, uid, { "fish": { "habitat": q["zone"] }, "sizeTier": "small" })
 			check(Finn.state(db, uid)["quest"]["have"] == 0.0, "%s: an ordinary catch does not count" % q["id"])
+			if q["type"] == "catch_big":
+				Finn.on_catch(db, uid, { "fish": { "habitat": q["zone"] }, "sizeTier": "large" })
+				check(Finn.state(db, uid)["quest"]["have"] == 1.0, "%s: a large one does" % q["id"])
 			Clock.install(Callable())
 			var tally: Dictionary = Js.obj(prof.get("finn_tally")).duplicate()
 			tally[Finn.tally_key(q)] = Js.num(tally.get(Finn.tally_key(q))) + target

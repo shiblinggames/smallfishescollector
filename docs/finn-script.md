@@ -210,21 +210,21 @@ _Opens at Fishing 15. The shallow water is finished with you. He says that like 
 
 **Done:** There's certainly variety in these waters isn't there? Get that log filled up!
 
-### Job 16: Land a trophy-size fish in Open Waters  `q26`
+### Job 16: Land a large or trophy-size fish in Open Waters  `q26`
 
 **First, the story** `w5`:
 - My log is filled out...almost. How far along are you?
 - So many fish in the sea. Have you seen a gol- oh no, I'm getting ahead of myself.
 
-**Gives it:** Every fish has a range of sizes as well. I'm looking for a trophy catch. You'll know when you get one.
+**Gives it:** Every fish has a range of sizes as well. Bring me a big one. Large or trophy size, either one works.
 
-**Not yet:** That's not a trophy, I'll tell you that much.
+**Not yet:** That's not a big one, I'll tell you that much.
 
-**Done:** There it is! A trophy catch, and you get the nice trophy badge in your log. Win-win.
+**Done:** There it is! Now that's a big one. And if you ever land a trophy, you get a nice trophy badge in your log. Win-win.
 
 ## Chapter III: The Long Sail
 
-_Opens at Fishing 30. Deep water, and the first thing he asks for that he could never do himself._
+_Opens at Fishing 30. Deep water, bigger fish, and a longer way home._
 
 ### Job 17: Land 12 fish in the Deep  `q7`
 
@@ -332,7 +332,7 @@ _Opens at Fishing 30. Deep water, and the first thing he asks for that he could 
 
 ## Chapter IV: Where It Stops Being Blue
 
-_Opens at Fishing 50. Everything down here has teeth or lights or both, and none of it has been polite to him._
+_Opens at Fishing 50. Everything down here has teeth or lights or both. Finn says that is the fun part._
 
 ### Job 25: Land 10 fish in the Abyss  `q10`
 
@@ -412,14 +412,14 @@ _Opens at Fishing 50. Everything down here has teeth or lights or both, and none
 
 **Done:** The Stoplight Loosejaw. Clever little thing, isn't it? I used to wish I had one of those lights on my ship.
 
-### Job 31: Land a trophy-size fish in the Abyss  `q31`
+### Job 31: Land a large or trophy-size fish in the Abyss  `q31`
 
 **First, the story** `s31`:
 - Have you met any of the wanderers out at sea? Different faces every day.
 - Some of them sell bait cheaper than the shop. The further out you go, the bigger the bundles get.
 - Six deals a day, then word gets around. I learned that the hard way.
 
-**Gives it:** Remember that trophy you brought me from Open Waters? Let's see one from the Abyss. Bring me a fish worth bragging about.
+**Gives it:** Remember that big one you brought me from Open Waters? Let's see one from the Abyss. Large or trophy size. Bring me a fish worth bragging about.
 
 **Not yet:** That one's not big enough, captain. Keep at it.
 
@@ -438,9 +438,9 @@ _Opens at Fishing 50. Everything down here has teeth or lights or both, and none
 
 **Done:** I haven't met a more capable fisher in all my years...the world is about to be your oyster.
 
-## Chapter V: The Six
+## Chapter V: The Old Water
 
-_Opens at Fishing 75. Six things worth the pulling, one at a time, and a name he has not said aloud in years._
+_Opens at Fishing 75. There is water past the Abyss. Hardly anyone has ever seen it._
 
 ### Job 33: Land 8 fish in the Ancient Deep  `q13`
 

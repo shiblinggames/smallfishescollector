@@ -33,7 +33,7 @@ const finn = merge(structuredClone(rules.finn), port.finn)
 finn.beats = [...finn.beats, ...(finn.extraBeats || [])]
 // Kong's edits (port_rules finnText, core/rules.gd _finn_text): laid over the
 // job or story beat with that id.
-for (const list of ['quests', 'portJobs', 'beats'])
+for (const list of ['quests', 'portJobs', 'beats', 'chapters'])
   for (const row of finn[list] || []) if ((port.finnText || {})[row.id]) merge(row, port.finnText[row.id])
 const ancient = merge(structuredClone(rules.finnAncientBeats || {}), port.finnAncientBeats)
 

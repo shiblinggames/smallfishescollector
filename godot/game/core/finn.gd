@@ -78,6 +78,8 @@ static func tally_key(q: Dictionary) -> String:
 			return "hot:%s:%s" % [q["spot"], q["zone"]]
 		"catch_trophy":
 			return "trophy:%s" % q["zone"]
+		"catch_big":
+			return "big:%s" % q["zone"]
 	return ""
 
 
@@ -104,6 +106,9 @@ static func on_catch(db: CaptainStore, uid: String, out: Dictionary) -> void:
 			keys.append("hot:%s:%s" % [spot["kind"], zone])
 	if str(out.get("sizeTier", "")) == "trophy":
 		keys.append("trophy:%s" % zone)
+	# Large or trophy: about one catch in six (a trophy alone is one in 33).
+	if str(out.get("sizeTier", "")) in ["large", "trophy"]:
+		keys.append("big:%s" % zone)
 	for k: String in keys:
 		tally[k] = Js.num(tally.get(k)) + 1.0
 	if not keys.is_empty():
@@ -372,7 +377,7 @@ static func progress(db: CaptainStore, uid: String, q: Dictionary, stored: Dicti
 			return _lifetime_of(db, float(q["speciesId"])) - Js.num(stored.get("spec0"))
 		"catch_distinct":
 			return float(Js.list(stored.get("kinds")).size())
-		"catch_condition", "catch_hotspot", "catch_trophy":
+		"catch_condition", "catch_hotspot", "catch_trophy", "catch_big":
 			return Js.num(Js.obj(db.me(uid).get("finn_tally")).get(tally_key(q))) - Js.num(stored.get("tally0"))
 	return 0.0
 
