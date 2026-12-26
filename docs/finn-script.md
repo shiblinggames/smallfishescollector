@@ -568,8 +568,8 @@ _Opens at Fishing 75. Six things worth the pulling, one at a time, and a name he
 
 **First, the story** `s42`:
 - Have you tried fishing with other captains? Start a Charter and you can get up to four of you out on the same waters. Way more fun than sitting out here by yourself.
-- I've had a lot of people work for me over the years. Never really fished with any of them though. Funny how that works.
-- Maybe I should've. Anyways...enough about me.
+- I always fished alone, myself. You get used to the quiet. But some days it'd be nice to have someone to brag to.
+- I guess that's what I've got you for.
 
 **Gives it:** Let's take a little break from the ancients. Catch me 6 different kinds of fish from the Ancient Deep.
 
@@ -582,27 +582,27 @@ _Opens at Fishing 75. Six things worth the pulling, one at a time, and a name he
 **First, the story** `s43`:
 - I haven't been sleeping much, captain. I keep going back out there looking for the next one.
 - And then last night...I thought I was sailing past an island. Then the island moved.
-- I've spent more doubloons than I can count looking for these things. They've never once come up for me. But they come up for you. Why is that?
+- I'm not even joking. Whatever's down there is massive. I turned around so fast I almost lost my hat.
 
 **Gives it:** Go find and catch the fifth ancient. It's the biggest thing I've ever seen in these waters, so make sure your gear is ready. I believe in you.
 
-**Not yet:** Still out there, huh? Take your time, captain. I've waited this long already.
+**Not yet:** Still out there, huh? Take your time, captain. Something that big can't hide forever.
 
-**Done:** A Shastasaurus...look at the size of it! I don't even know how your boat is still floating. That's five, captain. There can only be one left...I can feel it.
+**Done:** A Shastasaurus...look at the size of it! I don't even know how your boat is still floating. That's five, captain. Five! They're gonna be telling stories about you at the Tavern for years.
 
 ### Job 44: Raise the last ancient  `q20`
 
 **First, the story** `s44`:
 - This is it, captain. The last one. I've heard stories about it my entire life. A shark so big it makes a great white look like bait.
 - Legend says it won't come up for just anyone. You have to catch the other five first. And no one's ever done that...until you.
-- Whatever happens after this...I want you to know I enjoyed it. Every job. Every fish. You remind me of when I first started out.
+- I still remember when I had you catching 8 fish in the Shallows. Look at you now.
 - Alright alright, enough of the sappy stuff.
 
 **Gives it:** Go get me the last ancient, captain. One last catch.
 
-**Not yet:** Not yet...? It's out there. It has to be. Please, captain...keep trying.
+**Not yet:** Not yet, huh? It's the last one. It's not gonna make it easy for you.
 
-**Done:** The Megalodon...all six. You actually caught all six. I've been waiting my whole life for this, captain. You have no idea. Keep them safe on that ship of yours, will ya? I've got some business to take care of up north. I'll be seeing you real soon.
+**Done:** The Megalodon...you actually did it. All six ancients. I've got no more jobs for you, captain. There's nothing left for me to teach you. Go on, take a day off. You've earned it.
 
 ## Every job
 
@@ -633,18 +633,18 @@ Questions that open as he warms to you, one set per standing. You ask, he answer
 ### Standing: Worth testing
 
 - **You:** Do you have a crew?
-  **Finn:** Quite a few over the years. They're all...busy at the moment. I like to keep them working.
+  **Finn:** I've had a few over the years. These days it's just me and the parrot.
 - **You:** Got any tips for me?
   **Finn:** Good bait. Better rod. And don't rush the needle. Most people miss because they panic.
 - **You:** Do you ever go north?
-  **Finn:** Not as often as I used to. Things run just fine up there without me. The...the ships, I mean. They sail just fine.
+  **Finn:** Not as often as I used to. It's a lot colder than people tell you.
 
 ### Standing: Worth teaching
 
 - **You:** What did you do before this?
   **Finn:** A bit of trading. A bit of shipping. Boring stuff, trust me.
 - **You:** Do you miss it?
-  **Finn:** Parts of it. But when you've got that many ships, you never get any peace and quiet.
+  **Finn:** Parts of it. But you never get any peace and quiet in that line of work.
 - **You:** Why do you keep giving me jobs?
   **Finn:** Because you're good at this. It'd be a shame to let that talent go to waste. And I like seeing how far you can go.
 
@@ -671,9 +671,7 @@ After your first trophy from the Ancient Deep.
 - I've been thinking about that Ancient you caught. I barely slept.
 - You know how long I've been coming out to these waters? Longer than I'd like to admit. And not once has one of them come up for me. Not once.  _(holds 400ms)_
 - Then you show up. And it comes right to you.  _(holds 400ms)_
-- If there's more of them out there...I need you to catch them. All of them.  _(holds 300ms)_
-- ...need.  _(holds 450ms)_
-- I mean...I'd really like you to. For the thrill of it, you know?
+- If there's more of them out there...I think you're the one who's gonna find them.  _(holds 300ms)_
 - Anyways...don't mind me. Let's get back to fishing.
 
 ## Each giant landed
@@ -682,8 +680,8 @@ After your first trophy from the Ancient Deep.
 
 - ...the Megalodon.  _(holds 700ms)_
 - You did it. That's all six.  _(holds 400ms)_
-- My whole life, captain. I've waited my whole life to see this.  _(holds 500ms)_
-- And it had to be you. I knew it from the very first day.  _(holds 300ms)_
+- I've heard stories about that thing since I was a kid. Never thought I'd actually see it.  _(holds 500ms)_
+- And to think you started out with worms in the Shallows.  _(holds 300ms)_
 - ...  _(holds 700ms)_
 - Don't mind me. Got something in my eye.
 - Come see me when you're ready.
@@ -693,46 +691,46 @@ After your first trophy from the Ancient Deep.
 
 - Captain...is that what I think it is?  _(holds 700ms)_
 - That's it. That's the one I saw! The long neck and everything.
-- I've been looking for so long...and you just pulled one out of the water like it was nothing.  _(holds 300ms)_
+- And you just pulled it out of the water like it was nothing.  _(holds 300ms)_
 - Bring it back to me, captain. I need to see this up close.
 
 ### Dunkleosteus  `145`
 
 - No way. Another one?!  _(holds 600ms)_
 - Look at that armor. Cannonballs would probably bounce right off of it.
-- I'd love to get my hands on something like that...for my collection, of course.  _(holds 300ms)_
+- I wouldn't put my fingers anywhere near that mouth if I were you.  _(holds 300ms)_
 - Easy now. Get it back here in one piece.
 
 ### Mosasaurus  `146`
 
 - Captain...you got it. You actually got it.  _(holds 500ms)_
 - I couldn't even get close to that thing. I turned my boat around and never looked back.
-- That's three now. I can almost feel it from all the way over here.  _(holds 600ms)_
-- The excitement, I mean.
+- That's three now. My hands are shaking and I'm not even the one holding it.  _(holds 600ms)_
+- Great work, captain.
 
 ### Basilosaurus  `147`
 
 - Is that the whole thing?! It just keeps going...  _(holds 500ms)_
 - Four of them. All on one ship.
-- I've known captains with entire fleets who couldn't do what you just did. Trust me, I paid a lot of th- never mind.  _(holds 400ms)_
-- Great work, captain. Really.
+- I've met a lot of captains over the years. None of them could've done what you just did.  _(holds 400ms)_
+- Really. I mean that.
 
 ### Shastasaurus  `148`
 
 - So that's what the island was.  _(holds 500ms)_
 - It's the biggest thing I've ever seen, and it's on YOUR line.
-- Five. One more, captain. Just one more.  _(holds 600ms)_
-- Sorry. I get a little carried away sometimes.
+- Five of them, captain. FIVE.  _(holds 600ms)_
+- Sorry. I get a little carried away sometimes. Get back here so we can celebrate.
 
 ## After the six
 
 **When you hail him:**
 - All six, captain. I still can't believe it.
-- You're keeping those ancients safe, right?
-- Have you been up north lately? You should go. Trust me.
-- Calm out here today, isn't it? Enjoy it while it lasts.
+- No more jobs from me, captain. Go enjoy yourself.
+- What does a captain even do after catching all six?
+- Calm out here today, isn't it?
 
 **Now and then, a story:**
 - When I first started out, all I had was a little boat and one rod. I think about that a lot lately.
-- I always thought that once I had everything, I'd finally relax. Still waiting on that.
-- You know what the best part about being a fisherman is? No one ever asks you any questions.
+- People keep asking me how you did it. I tell them good bait and a lot of patience.
+- You know what the best part about being a fisherman is? The quiet.
