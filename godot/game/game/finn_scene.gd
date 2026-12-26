@@ -83,7 +83,7 @@ func _open() -> void:
 	var q: Variant = st.get("quest")
 	if st.get("questReady", false) and q != null:
 		_put_slip(q, float((q as Dictionary)["have"]))
-		_say(["You have got it. Go on then, hand it over."], func() -> void:
+		_say(["Looks like you've got it, captain. Let's see it."], func() -> void:
 			_choice("Hand it over", "The job is done", true, _turn_in))
 		return
 	var r: Variant = await session.act("speakToFinn", [Js.num(st.get("encounters"))])

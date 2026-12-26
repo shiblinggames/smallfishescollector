@@ -109,7 +109,7 @@ if (late.length) {
 
 say('## Every job')
 say()
-say('**When it is done and you come to him:** You have got it. Go on then, hand it over.')
+say('**When it is done and you come to him:** Looks like you\'ve got it, captain. Let\'s see it.')
 say()
 
 say('## What you can ask him')

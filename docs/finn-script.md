@@ -554,57 +554,59 @@ _Opens at Fishing 75. Six things worth the pulling, one at a time, and a name he
 ### Job 41: Raise the fourth ancient  `q18`
 
 **First, the story** `s41`:
-- I keep a list, you know. Every captain I've ever tried to teach.
-- Most of them stopped at the Abyss. A few made it to the edge of the old water.
-- None of them made it this far. You're the last name on that list, and I think you'll be the last one I ever need.
+- Captain...I think I saw the fourth one. At first I thought it was a sea serpent. It just kept going...and going.
+- You know, I've watched a lot of captains come through these waters over the years. Most of them quit before the Deep. A few made it to the Abyss. None of them ever got this far.
+- I told you I'm not about making friends...but you're making it pretty difficult.
 
-**Gives it:** Fourth. The Basilosaurus. The longest thing in the old water, and the quietest. You'll feel it before your line does.
+**Gives it:** Go find and catch the fourth ancient. Bring your special bait, and don't rush it. This one's a long one.
 
-**Not yet:** The Basilosaurus. Long, slow, and worth the wait.
+**Not yet:** Not yet, huh? Keep looking. You can't miss it...it's way longer than my boat.
 
-**Done:** Four. I've started telling people about you. I don't usually do that.
+**Done:** A Basilosaurus! Did you know the name means "king lizard"? It's a whale. Somebody really messed that one up. That's four, captain. Four! I've started telling people about you...and I don't usually do that.
 
 ### Job 42: Land 6 different kinds of fish in the Ancient Deep  `p12` _(port)_
 
 **First, the story** `s42`:
-- I wasn't always a fisherman, captain. Before all this I chased other things. Bigger things.
-- I was good at it, too. Maybe too good.
-- Fishing was supposed to be the quiet part of my life. Funny how it turned out to be the part I can't let go of.
+- Have you tried fishing with other captains? Start a Charter and you can get up to four of you out on the same waters. Way more fun than sitting out here by yourself.
+- I've had a lot of people work for me over the years. Never really fished with any of them though. Funny how that works.
+- Maybe I should've. Anyways...enough about me.
 
-**Gives it:** Catch me 6 different kinds of fish from the Ancient Deep.
+**Gives it:** Let's take a little break from the ancients. Catch me 6 different kinds of fish from the Ancient Deep.
 
-**Not yet:** Six different ones.
+**Not yet:** That's not 6 different ones yet, captain. Maybe try a different time of day.
 
-**Done:** Six kinds out of the oldest water. You know it better than I do now.
+**Done:** Six different kinds from the deepest waters out there. At this point you know the Ancient Deep better than I do.
 
 ### Job 43: Raise the fifth ancient  `q19`
 
 **First, the story** `s43`:
-- There's one more I've heard about, captain. Bigger than anything you've pulled up so far.
-- Some say it's the biggest thing in the old water. Except for one.
+- I haven't been sleeping much, captain. I keep going back out there looking for the next one.
+- And then last night...I thought I was sailing past an island. Then the island moved.
+- I've spent more doubloons than I can count looking for these things. They've never once come up for me. But they come up for you. Why is that?
 
-**Gives it:** Fifth. The Shastasaurus. This is the one I got closest to. Thirty seconds I had it on my line...then the water took it back. Go finish what I couldn't.
+**Gives it:** Go find and catch the fifth ancient. It's the biggest thing I've ever seen in these waters, so make sure your gear is ready. I believe in you.
 
-**Not yet:** The Shastasaurus. The one I nearly had.
+**Not yet:** Still out there, huh? Take your time, captain. I've waited this long already.
 
-**Done:** Five of six. There's one left, and we both know which one it is.
+**Done:** A Shastasaurus...look at the size of it! I don't even know how your boat is still floating. That's five, captain. There can only be one left...I can feel it.
 
 ### Job 44: Raise the last ancient  `q20`
 
 **First, the story** `s44`:
-- Whatever happens after this one...I want you to know I meant every word I ever told you on this dock.
-- Every tip. Every job. All of it.
-- Now go on. Before I say something I can't take back.
+- This is it, captain. The last one. I've heard stories about it my entire life. A shark so big it makes a great white look like bait.
+- Legend says it won't come up for just anyone. You have to catch the other five first. And no one's ever done that...until you.
+- Whatever happens after this...I want you to know I enjoyed it. Every job. Every fish. You remind me of when I first started out.
+- Alright alright, enough of the sappy stuff.
 
-**Gives it:** The last one. The Megalodon. It won't rise for anyone who hasn't landed the other five. That's why no living captain has ever seen it. It's yours, captain. Go.
+**Gives it:** Go get me the last ancient, captain. One last catch.
 
-**Not yet:** The Megalodon. It's waiting on you now.
+**Not yet:** Not yet...? It's out there. It has to be. Please, captain...keep trying.
 
-**Done:** All six. By one pair of hands, and I got to watch it happen. ...Sit down, captain. There's something I need to tell you, and you're not going to like where it starts.
+**Done:** The Megalodon...all six. You actually caught all six. I've been waiting my whole life for this, captain. You have no idea. Keep them safe on that ship of yours, will ya? I've got some business to take care of up north. I'll be seeing you real soon.
 
 ## Every job
 
-**When it is done and you come to him:** You have got it. Go on then, hand it over.
+**When it is done and you come to him:** Looks like you've got it, captain. Let's see it.
 
 ## What you can ask him
 
@@ -613,129 +615,124 @@ Questions that open as he warms to you, one set per standing. You ask, he answer
 ### Standing: Another angler
 
 - **You:** Who are you?
-  **Finn:** Finn. I fish, I watch, and I am here more than anybody sensible would be.
-- **You:** Why watch me?
-  **Finn:** Because you are new and I am not, and one of us is going to be interesting to the other.
+  **Finn:** Just Finn. I fish, I sit by the dock, and I enjoy the view. Not much else to know.
+- **You:** Were you watching me?
+  **Finn:** Was I? Sorry, force of habit. I like to know who's out on the water.
 - **You:** What is worth catching out here?
-  **Finn:** Everything, until you have caught it. Then almost nothing. That is the trouble with the shallows.
+  **Finn:** Everything...at least once. Get that log filled up, then you can start being picky.
 
 ### Standing: Worth watching
 
 - **You:** How long have you been out here?
-  **Finn:** Longer than the harbor has had a name I recognize. I stopped counting on purpose.
+  **Finn:** Long enough to remember when this harbor was just a couple of planks. I stopped counting after that.
 - **You:** Do you fish much yourself?
-  **Finn:** Every day. Do not ask me what I catch.
-- **You:** What is the furthest you have been?
-  **Finn:** The lip of the old water. Never over it. Never once over it.
+  **Finn:** Every day. The big ones never seem to like me though.
+- **You:** What is the farthest you have been?
+  **Finn:** Farther than I'd like to admit. Keep leveling up and maybe you'll see it for yourself.
 
 ### Standing: Worth testing
 
-- **You:** What is actually down in the Ancient Deep?
-  **Finn:** Six things worth the pulling. I have said that before and I will keep saying it until somebody proves me wrong or right.
-- **You:** Why does it matter that it is six?
-  **Finn:** Because six is a set. Five is a collection and seven is a mess. Six is a thing somebody could finish.
-- **You:** What happens if somebody lands all six?
-  **Finn:** ...ask me that one again when it is not hypothetical.
+- **You:** Do you have a crew?
+  **Finn:** Quite a few over the years. They're all...busy at the moment. I like to keep them working.
+- **You:** Got any tips for me?
+  **Finn:** Good bait. Better rod. And don't rush the needle. Most people miss because they panic.
+- **You:** Do you ever go north?
+  **Finn:** Not as often as I used to. Things run just fine up there without me. The...the ships, I mean. They sail just fine.
 
 ### Standing: Worth teaching
 
-- **You:** You said your line comes back empty. Every time?
-  **Finn:** Every time. Forty years of every time. You get used to the sound of nothing on the other end.
-- **You:** Do you resent me for it?
-  **Finn:** Some days. Not most. It turns out watching it happen is closer than never seeing it at all.
-- **You:** Why keep setting me jobs?
-  **Finn:** Because a hand like yours goes soft if nobody asks anything of it. And because I want to see how far it goes.
+- **You:** What did you do before this?
+  **Finn:** A bit of trading. A bit of shipping. Boring stuff, trust me.
+- **You:** Do you miss it?
+  **Finn:** Parts of it. But when you've got that many ships, you never get any peace and quiet.
+- **You:** Why do you keep giving me jobs?
+  **Finn:** Because you're good at this. It'd be a shame to let that talent go to waste. And I like seeing how far you can go.
 
 ### Standing: Nearly his equal
 
 - **You:** Why are you really out here?
-  **Finn:** I came looking for somebody who could do the thing I cannot. I have been looking a very long time.
-- **You:** And now?
-  **Finn:** Now I have found them and I am not entirely sure what I am supposed to feel about it.
-- **You:** What do you want from all six?
-  **Finn:** To see it. That is what I will tell you today, and it is not the whole of it, and you already knew that.
+  **Finn:** I'm looking for something. Have been for a long time. Maybe I'll tell you about it some day.
+- **You:** Have you thought about retiring?
+  **Finn:** I tried. Turns out I'm not very good at it. There's always one more thing I want.
+- **You:** Are we friends?
+  **Finn:** Friends? Ha. Let's not get carried away...but yeah. Something like that.
 
 ## When he has nothing new to say
 
-- Same again?
-- Bored yet?
-- Your line. Your call.
+- Back already, captain?
+- Nothing new from me. Go catch something!
+- Just enjoying the view.
 
 ## The first giant: the reveal
 
 After your first trophy from the Ancient Deep.
 
-- ...you did it.  _(holds 700ms)_
-- First trophy up out of the Ancient Deep. In one piece. You actually _did_ it.  _(holds 300ms)_
-- Listen to me. Whatever you think you're holding, you're holding less than half of it.
-- There are five more down there. Five. And I need every last one of them landed.
-- ..._need_.  _(holds 450ms)_
-- Poor word, for a rival. Let's call it _want_ and leave it there.
-- I have spent more of my life on that black water than I will ever tell you. Not once did it open for me. Not once.  _(holds 400ms)_
-- It's opening for you.  _(holds 400ms)_
-- So here's the new bet. The only one that ever mattered. You and me. All six.
-- I didn't come to this dock to fish, if you must know. I came to find someone who _could_.  _(holds 350ms)_
-- Took longer than I'd have liked. Don't ask me why. Just fish.
+- Hey captain...you got a second?  _(holds 500ms)_
+- I've been thinking about that Ancient you caught. I barely slept.
+- You know how long I've been coming out to these waters? Longer than I'd like to admit. And not once has one of them come up for me. Not once.  _(holds 400ms)_
+- Then you show up. And it comes right to you.  _(holds 400ms)_
+- If there's more of them out there...I need you to catch them. All of them.  _(holds 300ms)_
+- ...need.  _(holds 450ms)_
+- I mean...I'd really like you to. For the thrill of it, you know?
+- Anyways...don't mind me. Let's get back to fishing.
 
 ## Each giant landed
 
 ### Megalodon  `143`
 
-- ..._Megalodon._  _(holds 700ms)_
-- The last one. The one all the others were only ever leading up to.  _(holds 300ms)_
-- All six. In a single pair of hands.
-- Do you have any notion what you have just finished building?  _(holds 350ms)_
-- Years I stood at that black water, and it would not open for me. Not one inch. And you...  _(holds 500ms)_
-- You were exactly what it was waiting for. Exactly what _I_ was waiting for.  _(holds 200ms)_
+- ...the Megalodon.  _(holds 700ms)_
+- You did it. That's all six.  _(holds 400ms)_
+- My whole life, captain. I've waited my whole life to see this.  _(holds 500ms)_
+- And it had to be you. I knew it from the very first day.  _(holds 300ms)_
 - ...  _(holds 700ms)_
-- Never mind. Old rivals get sentimental.  _(holds 300ms)_
-- Go on. Enjoy your wall of monsters.
+- Don't mind me. Got something in my eye.
+- Come see me when you're ready.
 - _(button: Back to the water)_
 
 ### Plesiosaurus  `144`
 
-- The long-neck. _Plesiosaurus._ I have watched that thing take a rig and swim off like it felt nothing.  _(holds 300ms)_
-- It let you land it. Sat in your hands like it decided to.
-- The deep does not just decide. Not for most of us.  _(holds 400ms)_
-- Hm. Go on, then.
+- Captain...is that what I think it is?  _(holds 700ms)_
+- That's it. That's the one I saw! The long neck and everything.
+- I've been looking for so long...and you just pulled one out of the water like it was nothing.  _(holds 300ms)_
+- Bring it back to me, captain. I need to see this up close.
 
 ### Dunkleosteus  `145`
 
-- _Dunkleosteus._ A jaw like a ship's prow, older than the first keel that ever cut this water.  _(holds 300ms)_
-- I hooked it once. It took my line and left me the story. That is all it has ever left anyone.
-- It handed you the whole fish. I would sit a while with why.  _(holds 400ms)_
-- ...or do not. Just keep pulling them up.
+- No way. Another one?!  _(holds 600ms)_
+- Look at that armor. Cannonballs would probably bounce right off of it.
+- I'd love to get my hands on something like that...for my collection, of course.  _(holds 300ms)_
+- Easy now. Get it back here in one piece.
 
 ### Mosasaurus  `146`
 
-- _Mosasaurus._ The sea-dragon every old chart drew a hard border around.  _(holds 250ms)_
-- Turns out that border was the only honest ink on the page.
-- Every soul who chased these is a name cut in stone now. Every one but you.  _(holds 400ms)_
-- That was never luck. Luck drowned a long way back. You are something the water wants.
+- Captain...you got it. You actually got it.  _(holds 500ms)_
+- I couldn't even get close to that thing. I turned my boat around and never looked back.
+- That's three now. I can almost feel it from all the way over here.  _(holds 600ms)_
+- The excitement, I mean.
 
 ### Basilosaurus  `147`
 
-- The _Basilosaurus._ It swam this water before there was a single soul alive to fear it.  _(holds 300ms)_
-- I have wanted to look one of these in the eye my whole life. Never once got the chance.
-- And here it lies on your deck, dripping like a market cod.  _(holds 400ms)_
-- Sits wrong, does it not. ...Good. It ought to.
+- Is that the whole thing?! It just keeps going...  _(holds 500ms)_
+- Four of them. All on one ship.
+- I've known captains with entire fleets who couldn't do what you just did. Trust me, I paid a lot of th- never mind.  _(holds 400ms)_
+- Great work, captain. Really.
 
 ### Shastasaurus  `148`
 
-- _Shastasaurus._ The largest thing that ever drew breath in salt water, and it is on your hook.  _(holds 300ms)_
-- The others all swore these were stories. Easier than admitting they were out of reach.
-- They were never out of yours. The deep keeps handing you what it kept from me.  _(holds 450ms)_
-- ...from everyone. So keep pulling, captain. I mean to see just how far those hands of yours can reach.
+- So that's what the island was.  _(holds 500ms)_
+- It's the biggest thing I've ever seen, and it's on YOUR line.
+- Five. One more, captain. Just one more.  _(holds 600ms)_
+- Sorry. I get a little carried away sometimes.
 
 ## After the six
 
 **When you hail him:**
-- Back at it. How many of the six now?
-- ...you've been down to the deep again. I can see it on you.
-- How's the black water treating you?
-- Don't let the rest of this ocean distract you. Six. That's the only number that counts.
+- All six, captain. I still can't believe it.
+- You're keeping those ancients safe, right?
+- Have you been up north lately? You should go. Trust me.
+- Calm out here today, isn't it? Enjoy it while it lasts.
 
 **Now and then, a story:**
-- I've burned more rigs on that deep than you've owned in your life. Never kept a single bite.
-- The deep knows who it'll allow down. I'm not on its list. You might be.
-- Six trophies in one hand. You've no notion what that unlocks. You will.
+- When I first started out, all I had was a little boat and one rod. I think about that a lot lately.
+- I always thought that once I had everything, I'd finally relax. Still waiting on that.
+- You know what the best part about being a fisherman is? No one ever asks you any questions.
