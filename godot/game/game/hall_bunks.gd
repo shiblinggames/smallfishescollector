@@ -258,6 +258,8 @@ func pick_for(tile: BunkTile) -> void:
 				Sound.plip()
 				(paint[0] as Callable).call(), true)
 		(paint[0] as Callable).call()
+		# The paint calls itself, so it holds itself: let go with the sheet.
+		holder.tree_exiting.connect(func() -> void: paint[0] = Callable())
 	else:
 		Paper.text(v, "%d hour%s, %s XP when it is done. They stay in until then." % [cap, "" if cap == 1 else "s", Js.thousands(floor(Bunks.rate_per_hour(st().get("drillLevel")) * cap))], "note", Paper.ink_soft(), true)
 	var scroll: ScrollContainer = ScrollContainer.new()

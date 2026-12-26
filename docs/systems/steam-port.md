@@ -2487,6 +2487,19 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   its fog masks are now kept across openings and only newly sailed cells are stamped, by the
   engine's own blend (WorldMap.FogMask); its progress counts every water in one pass. It opens in
   about 65ms now; the marks still redraw every frame (about 11ms; they animate).
+- THE SOAK (2026-12-26): tests/soak.gd, run by tools/soak.sh (about 20 minutes; `--only=fight`
+  for one chore, `--plant` leaks on purpose and must fail; WINDOW=1 judges memory and
+  textures too, which headless cannot: Godot's stand-in renderer itself grows there).
+  The real game on a scratch captain goes round the same chores (sail, fish, every room and
+  menu, a raid, a Charter opened and left) and counts nodes, orphans, objects, resources and
+  memory from the same quiet spot. A count that climbs in the usual round and never comes back
+  is a leak, and its chore is named; caches that fill in steps are not. Headless at a fixed
+  frame rate, so game time runs as fast as the machine can. NOT covered: the gauntlets, a second
+  captain on the line, deep play inside a room (hands of blackjack, puzzles). Found and fixed on
+  its first runs: the Market's backdrop made a panel it never added (one lost each visit), and
+  the Charter's purse sheet kept itself alive (a paint that calls itself), about 350 KB each
+  opening; the Leviathan bunk picker had the same shape and lets go now too. THE RULE: a lambda
+  kept in an array so it can call itself must be let go when its sheet leaves the tree.
 - FIGHT FEEDBACK (Kong, 2026-10-09). The rack's loaded balls are lit iron (they were near black
   on the dark plate) and a ball just loaded pops in (BattleLook.ball pop). Fire is one of the row,
   not the bigger gold word. A CREW ORDER GIVEN SHOWS AT ONCE (it still goes first in the round,

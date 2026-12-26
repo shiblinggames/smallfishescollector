@@ -51,6 +51,9 @@ static func purse_sheet(session: Session, hand: Callable = Callable(), aboard: A
 			if net.fishing != null:
 				net.fishing.derby_changed.connect(again)
 		s.tree_exiting.connect(func() -> void:
+			# The paint calls itself, so it holds itself: let go, or it is
+			# never freed (tests/soak.gd).
+			paint[0] = Callable()
 			if session.changed.is_connected(again):
 				session.changed.disconnect(again)
 			if net != null and is_instance_valid(net):

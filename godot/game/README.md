@@ -68,5 +68,7 @@ The TypeScript rules in `web/lib` are the SPEC. The port does not reinterpret th
   `smoke_fishing.gd` (casts and the Ancient Deep through the real HUD), `smoke_docking.gd`
   (ashore, the Market, the Tackle Shop, a buyer), `smoke_charter.gd` (run twice at once,
   `-- --role=host --as=anna` then `-- --role=crew --as=ben`: a Charter over the local
-  network); `shot.gd` takes a picture of a screen
+  network); `shot.gd` takes a picture of a screen; `soak.gd` (run by `tools/soak.sh`, about 20
+  minutes) goes round every chore again and again and fails if anything keeps growing. Run it
+  before a playtest build, and after work on screens, fights or Charters
 - `tools/` setup and the end-to-end parity run

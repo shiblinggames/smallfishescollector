@@ -45,8 +45,6 @@ func _ready() -> void:
 
 
 func _backdrop() -> void:
-	var bg: ColorRect = ColorRect.new()
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var g: Gradient = Gradient.new()
 	g.set_color(0, Color("#0c0e13"))
 	g.set_color(1, Color("#090a0e"))
