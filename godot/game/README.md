@@ -70,5 +70,5 @@ The TypeScript rules in `web/lib` are the SPEC. The port does not reinterpret th
   `-- --role=host --as=anna` then `-- --role=crew --as=ben`: a Charter over the local
   network); `shot.gd` takes a picture of a screen; `soak.gd` (run by `tools/soak.sh`, about 20
   minutes) goes round every chore again and again and fails if anything keeps growing. Run it
-  before a playtest build, and after work on screens, fights or Charters
+  before a playtest build, and after work on screens, fights, gauntlets or Charters
 - `tools/` setup and the end-to-end parity run

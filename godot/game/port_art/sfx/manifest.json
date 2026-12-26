@@ -1,0 +1,182 @@
+{
+  "cannon.ogg": {
+    "prompt": "Single old ship cannon shot, deep punchy boom with a sharp black powder crack, short tail over open water",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "1esDcZyWZpywiiTZVwY9",
+    "cut": {
+      "start": 0.3,
+      "seconds": 1.2,
+      "fade_out": 0.5
+    }
+  },
+  "broadside.ogg": {
+    "prompt": "Heavy ship broadside, three old cannons firing in quick succession, deep overlapping booms, short rolling tail",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "zIHhyK7iRL2XIkmKgko9",
+    "cut": {
+      "start": 0.59,
+      "seconds": 2.6,
+      "fade_out": 0.9
+    }
+  },
+  "hit.ogg": {
+    "prompt": "Iron cannonball thudding into a thick wooden hull, short dull crack, close, dry",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "GN5r7MBTrpEk4mGs1zV5",
+    "cut": {
+      "start": 0.56,
+      "seconds": 0.6,
+      "fade_out": 0.25
+    }
+  },
+  "hit_crit.ogg": {
+    "prompt": "Huge cannonball impact smashing through thick timber, explosive crack, splintering wood and falling debris, short",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "OOt2JI4rPQyZyxICVMbz",
+    "cut": {
+      "start": 0,
+      "seconds": 1.7,
+      "fade_out": 0.6
+    }
+  },
+  "splash.ogg": {
+    "prompt": "Heavy iron ball plunging into the sea, deep plop and a burst of falling spray, short",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "sd4R9TsETHeXEwwqRi2E",
+    "cut": {
+      "start": 0.34,
+      "seconds": 0.9,
+      "fade_out": 0.35
+    }
+  },
+  "load.ogg": {
+    "prompt": "Iron cannonball rammed down a cannon barrel, one short metallic scrape and a solid clunk, close, dry",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "7dZWhiIM12cO8hNnuULo",
+    "cut": {
+      "start": 0.47,
+      "seconds": 0.65,
+      "fade_out": 0.2
+    }
+  },
+  "lightning.ogg": {
+    "prompt": "Close lightning strike, sharp electric crack followed at once by a short heavy thunder clap",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "tbPAiALDESEMk2rm3cdp",
+    "cut": {
+      "start": 0,
+      "seconds": 2.2,
+      "fade_out": 0.9
+    }
+  },
+  "flare.ogg": {
+    "prompt": "Signal flare launching, soft pop then a short rising fizzing hiss",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "7T0fdm1ZLpzHwQ4G6Lsm",
+    "cut": {
+      "start": 0.15,
+      "seconds": 1.2,
+      "fade_out": 0.6
+    }
+  },
+  "ship_sinks.ogg": {
+    "prompt": "Wooden sailing ship sinking, long groaning timbers, rushing water and deep gurgling bubbles, fading out",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "M8dmhSwYoeZuxtgXEOeL",
+    "cut": {
+      "start": 0.9,
+      "seconds": 6.0,
+      "fade_out": 2.0
+    }
+  },
+  "descent.ogg": {
+    "prompt": "Giant whirlpool pulling downward, deep swirling water roar descending in pitch into a muffled underwater rumble, two seconds",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "gt99hbLsMuw9av54jW44",
+    "cut": {
+      "start": 0.1,
+      "seconds": 1.85,
+      "fade_out": 0.5
+    }
+  },
+  "shrine.ogg": {
+    "prompt": "Massive stone slab rising out of the sea, low grinding stone rumble with water pouring off it",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "VG0hgF5p6o3i3Xj7OAs9",
+    "cut": {
+      "start": 1.6,
+      "seconds": 3.6,
+      "fade_out": 1.3
+    }
+  },
+  "curse.ogg": {
+    "prompt": "Dark magical curse, low ominous drone swell with ghostly breathy whispers and no words, short, fading out",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "8gakPI4VRmGfH6GCYfI8",
+    "cut": {
+      "start": 0.25,
+      "seconds": 3.0,
+      "fade_out": 0.8
+    }
+  },
+  "breach.ogg": {
+    "prompt": "Enormous sea creature breaching, explosive burst of water, deep guttural bellow, heavy crash of spray",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "7LCpkUlHiGfkPS7EGAE7",
+    "cut": {
+      "start": 0.4,
+      "seconds": 4.0,
+      "fade_out": 1.5
+    }
+  },
+  "fog_ship.ogg": {
+    "prompt": "Old wooden ship gliding slowly past, soft hull creak, gentle water lapping, distant muffled ship bell, eerie and quiet",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "cIfD3JHiuN3VwqFSqXXy",
+    "cut": {
+      "start": 0.55,
+      "seconds": 4.5,
+      "fade_out": 1.5
+    }
+  },
+  "homeward.ogg": {
+    "prompt": "Rising from deep underwater to the surface, muffled bubbles swelling upward into a bright airy rush of water with a warm shimmer",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "Mp5b3DPZCI0CHJzjj0c7",
+    "cut": {
+      "start": 0.5,
+      "seconds": 3.6,
+      "fade_out": 1.0
+    }
+  },
+  "bite.ogg": {
+    "prompt": "Fish biting a line, one small quick water plunk with a taut string tug, very short, close",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "KEOxUuXckL6NDILpuVRo",
+    "cut": {
+      "start": 0.11,
+      "seconds": 0.45,
+      "fade_out": 0.15
+    }
+  },
+  "crate.ogg": {
+    "prompt": "Wooden crate lid pried open, quick nail squeak and a crisp wood crack, short, close",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "n1jpwgH6QtZvM3twjmlU",
+    "cut": {
+      "start": 0,
+      "seconds": 1.2,
+      "fade_out": 0.5
+    }
+  },
+  "portal.ogg": {
+    "prompt": "Magical water portal passage, soft airy whoosh swelling with a glassy shimmer, then a gentle splash",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "YioKJfw2Y72CUvQmSsS8",
+    "cut": {
+      "start": 0.85,
+      "seconds": 1.8,
+      "fade_out": 0.4
+    }
+  }
+}

@@ -165,7 +165,11 @@ func shot(from: Vector2, to: Vector2, landing: String, n: int = 1, big: bool = f
 		# Guns down the length of the hull, stern to bow.
 		var port: Vector2 = from + Vector2((k - (n - 1) / 2.0) * 46.0 * dir, 0)
 		muzzle(port, dir > 0.0, big or n > 1)
-		Sound.cannon(n > 1 and k == 0)
+		# The broadside's take has three guns in it; any more speak for themselves.
+		if n > 1 and k == 0:
+			Sound.broadside()
+		elif n == 1 or k > 2:
+			Sound.cannon()
 		if on_fire.is_valid():
 			on_fire.call(k)
 		var aim: Vector2 = to + (Vector2(randf_range(-30, 30), randf_range(-14, 14)) if n > 1 else Vector2.ZERO)
@@ -292,7 +296,7 @@ func splash(at: Vector2) -> void:
 		_bits.append({ "p": u, "v": Vector2.from_angle(a) * randf_range(260, 520), "t": 0.0, "life": 0.95, "r": randf_range(2.5, 5.0), "c": Color(0.9, 0.96, 1.0, 0.9), "g": 900.0 })
 	for k: int in 6:
 		_puffs.append({ "p": u + Vector2(randf_range(-10, 10), -10), "v": Vector2(randf_range(-20, 20), randf_range(-240, -140)), "t": 0.0, "life": 0.8, "r": 12.0 + randf() * 8.0, "c": Color(0.92, 0.97, 1.0), "world": false, "drag": 3.5, "a": 0.55 })
-	Sound.splash()
+	Sound.ball_splash()
 
 
 ## A hit: a flash, splinters as tumbling shards, embers, smoke; a crit a gold
@@ -317,7 +321,7 @@ func burst(at: Vector2, crit: bool) -> void:
 			_sparks.append({ "kind": "streak", "a": u, "v": Vector2.from_angle(randf() * TAU) * randf_range(400, 760), "t": 0.0, "life": 0.25 + randf() * 0.15, "c": Color(1.0, 0.88, 0.5) })
 	if field != null:
 		field.ring(at, 90.0, 1.0, 0.55)
-	Sound.impact(crit)
+	Sound.hit(crit)
 
 
 ## A reload: the ball lifted and rammed home, a clunk of smoke at the port.
@@ -329,7 +333,7 @@ func reload(at: Vector2, right: bool) -> void:
 	for k: int in 5:
 		_puffs.append({ "p": port + Vector2(randf_range(-6, 6), randf_range(-4, 4)), "v": Vector2(randf_range(20, 60) * d, randf_range(-30, -10)), "t": 0.0, "life": 0.7, "r": 6.0 + randf() * 5.0, "c": Color(0.86, 0.85, 0.82), "world": false, "drag": 3.0, "a": 0.45 })
 	_sparks.append({ "kind": "glint", "a": port, "t": 0.0, "life": 0.3, "c": Color(1.0, 0.9, 0.6) })
-	Sound.clunk()
+	Sound.load_ball()
 
 
 ## A dodge: a curl of foam and spray where the hull leant away.
@@ -771,7 +775,7 @@ func lightning(at: Vector2, col: Color) -> void:
 	_marks.append({ "kind": "bolt", "p": at, "pts": pts, "t": 0.0, "life": 0.32, "c": col, "big": 1.0 })
 	paint("flash", tip, Vector2.ZERO, 0.25, 60.0, 200.0, col.lightened(0.5), { "fade": 0.1 })
 	glyph_burst(at, "spark", col.lightened(0.4), 8, 260.0, 20.0)
-	Sound.impact(true)
+	Sound.lightning()
 
 
 ## Stars spiralling in onto a ship (the Galaxy's heal).

@@ -2491,15 +2491,34 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   for one chore, `--plant` leaks on purpose and must fail; WINDOW=1 judges memory and
   textures too, which headless cannot: Godot's stand-in renderer itself grows there).
   The real game on a scratch captain goes round the same chores (sail, fish, every room and
-  menu, a raid, a Charter opened and left) and counts nodes, orphans, objects, resources and
+  menu, a raid, solo gauntlet dives, a Charter opened and left) and counts nodes, orphans, objects, resources and
   memory from the same quiet spot. A count that climbs in the usual round and never comes back
   is a leak, and its chore is named; caches that fill in steps are not. Headless at a fixed
-  frame rate, so game time runs as fast as the machine can. NOT covered: the gauntlets, a second
+  frame rate, so game time runs as fast as the machine can. THE DIVES (chore `dive`)
+  are three a round: Davy's banked, Don's up to the Don and held, then Don's picked up again and
+  lost, and the chore fails unless a curse, draft, shrine, fence, job, mark, breather, haul, hold
+  and loss were all shown. NOT covered: gauntlets with a crew, a second
   captain on the line, deep play inside a room (hands of blackjack, puzzles). Found and fixed on
   its first runs: the Market's backdrop made a panel it never added (one lost each visit), and
   the Charter's purse sheet kept itself alive (a paint that calls itself), about 350 KB each
   opening; the Leviathan bunk picker had the same shape and lets go now too. THE RULE: a lambda
-  kept in an array so it can call itself must be let go when its sheet leaves the tree.
+  kept in an array so it can call itself must be let go when its sheet leaves the tree. The
+  dives alone hold steady. OPEN: the last full run (8 judged) was marked FAILED on objects,
+  8816 to 8822 and flat for its last five rounds; probably a cache filling, not looked into
+  (Kong called it off). The dives found one bug: a held dive picked up at a breather has no enemy in it, and
+  the round's play read the first one (_one_play guards it). They also cleared three callbacks
+  that outlived what they held (sea_battles, raid_muster, the gauntlet overlay's own fade):
+  hold a node by instance id in a timer that may outlast it.
+- RECORDED SOUNDS (2026-12-26, Kong: use ElevenLabs "where relevant"). Eighteen, made with
+  ElevenLabs' text to sound v3, trimmed and levelled, committed in port_art/sfx (manifest.json
+  has each prompt, the take and the cut) and copied to art/sfx by setup.mjs. In the battle: the
+  cannon, a broadside, a ball into a hull and a crit through it, a ball into the sea, a ball
+  loaded, lightning, a signal flare, your ship going down. In the gauntlet: the descent, the
+  shrine rising, the curse, Krust's hull breaching, an elite out of the fog, homeward. And the
+  bite, a crate's lid, the portal. Sound.TAKES holds their gains; each has its own call
+  (Sound.hit, Sound.portal...) and falls back to the made sound it replaced. The made cannon,
+  impact, splash, clunk, bell and slack stay for the menus and tables that use them, except that
+  every Sound.cannon() is the recorded one. tests/sound_check.gd says if one is missing.
 - FIGHT FEEDBACK (Kong, 2026-10-09). The rack's loaded balls are lit iron (they were near black
   on the dark plate) and a ball just loaded pops in (BattleLook.ball pop). Fire is one of the row,
   not the bigger gold word. A CREW ORDER GIVEN SHOWS AT ONCE (it still goes first in the round,

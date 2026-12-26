@@ -61,7 +61,9 @@ static func _one(bs: BattleStage, x: Dictionary) -> void:
 
 
 static func _one_play(bs: BattleStage, x: Dictionary) -> void:
-	var e: Dictionary = Battle.foes(bs.b)[mini(bs._cur, Battle.foes(bs.b).size() - 1)]
+	# A held dive picked up at its breather has no enemy on the water yet.
+	var afloat: Array = Battle.foes(bs.b)
+	var e: Dictionary = afloat[mini(bs._cur, afloat.size() - 1)] if not afloat.is_empty() else {}
 	match x["t"]:
 		"ability":
 			await _ability_card(bs, x)
@@ -369,7 +371,7 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 			bs._say("Broadside!")
 			for k5: int in 4:
 				bs._fx.muzzle(bs._enemy_at + Vector2(-60.0 + k5 * 40.0, 0), false, true)
-			Sound.cannon(true)
+			Sound.broadside()
 			await bs._wait(0.3)
 		"drum":
 			bs._fx.pulse(bs._seat_at(int(x["seat"])), Color(1.0, 0.8, 0.45))

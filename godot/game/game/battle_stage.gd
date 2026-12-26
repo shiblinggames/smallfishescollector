@@ -808,7 +808,7 @@ func _lost() -> void:
 	if not _sunk_said:
 		_say("Holed below the waterline")
 	_log_line("Your ship is going down. She limps home to the Gunwharf. Refit and come back.")
-	Sound.slack()
+	Sound.ship_sinks()
 	# Her hull answers as an enemy's does: a slow list and a settle, with a
 	# burst and bubbles off her (righted when she is towed home).
 	var at: Vector2 = _seat_at(me)
@@ -849,9 +849,10 @@ func _end(won: bool, fled: bool = false) -> void:
 		# The sheet fades away before it goes.
 		_ov._hide()
 		var ov: GauntletOverlay = _ov
-		get_tree().create_timer(0.25).timeout.connect(func() -> void:
-			if is_instance_valid(ov):
-				ov.queue_free())
+		# On the sheet's own tween: it goes quietly if the screen frees first.
+		var gone: Tween = ov.create_tween()
+		gone.tween_interval(0.25)
+		gone.tween_callback(ov.queue_free)
 	if _moments != null:
 		_moments.clear()
 		_moments.queue_free()

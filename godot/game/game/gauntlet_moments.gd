@@ -251,7 +251,7 @@ func shrine_rise(at: Vector2) -> void:
 		fx.paint("bubble", BattleFx.up(at + Vector2(randf_range(-120, 120), randf_range(-30, 30))) + Vector2(0, -10), Vector2(randf_range(-14, 14), -randf_range(60, 120)), randf_range(0.7, 1.2), randf_range(10, 22), 4.0, Color(0.8, 0.9, 1.0, 0.8), { "delay": randf() * 0.7, "fade": 0.5 })
 	_ring(at, 60.0, 260.0, 1.4, Color(0.75, 0.85, 1.0), 0.5, 3.0)
 	await _wait(0.6)
-	Sound.impact(false)
+	Sound.shrine()
 	Rumble.buzz([0, 30, 40, 50])
 	var tw: Tween = create_tween().set_parallel()
 	tw.tween_property(pc.spr, "position:y", 0.0, 1.9).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
@@ -369,6 +369,7 @@ func fence_leave() -> void:
 
 ## DESCENT: the water spirals under the party and opens out on the new depth.
 func descent(center: Vector2, depth: int, accent: Color) -> void:
+	Sound.descent()
 	_whirls.append({ "p": center, "t": 0.0, "life": 2.4, "r": 560.0, "dir": 1.0, "core": Color(0.0, 0.02, 0.06), "foam": Color(0.8, 0.9, 1.0) })
 	for k: int in 4:
 		get_tree().create_timer(0.3 * k).timeout.connect(func() -> void:
@@ -384,6 +385,7 @@ func descent(center: Vector2, depth: int, accent: Color) -> void:
 func homeward(center: Vector2, hulls: Array) -> void:
 	_whirls.append({ "p": center, "t": 0.0, "life": 2.8, "r": 520.0, "dir": -1.0, "coreA": 0.022, "core": Color(1.0, 0.93, 0.75), "foam": Color(1.0, 0.97, 0.88) })
 	_shafts.append({ "p": center, "t": 0.0, "life": 3.2, "w": 620.0 })
+	Sound.homeward()
 	Sound.chest(true)
 	for h: Variant in hulls:
 		if h is Node2D and is_instance_valid(h):
@@ -398,7 +400,7 @@ func homeward(center: Vector2, hulls: Array) -> void:
 
 ## DROWNED: the hulls settle under, one by one, and the rings close over them.
 func drowned(hulls: Array) -> void:
-	Sound.slack()
+	Sound.ship_sinks()
 	var i: int = 0
 	for h: Variant in hulls:
 		if not (h is Node2D) or not is_instance_valid(h):
@@ -487,6 +489,7 @@ func enter(kind: String, n: HullRig, at: Vector2) -> void:
 
 ## ELITE: a fog bank first, two lanterns in it, then the hull out of it.
 func _enter_fog(n: HullRig, at: Vector2) -> void:
+	Sound.fog_ship()
 	for k: int in 46:
 		var p: Vector2 = at + Vector2(randf_range(-320, 320), randf_range(-160, 160))
 		fx.paint("mist", BattleFx.up(p) + Vector2(0, -randf_range(20, 120)), Vector2(-randf_range(14, 34), 0), randf_range(3.0, 4.2), randf_range(120, 220), randf_range(240, 340), Color(0.62, 0.68, 0.74, 0.34), { "delay": randf() * 0.6, "fade": 0.55, "in": 0.25 })
@@ -524,7 +527,7 @@ func _enter_breach(n: HullRig, at: Vector2) -> void:
 	for k: int in 14:
 		fx.paint("bubble", BattleFx.up(at + Vector2(randf_range(-150, 150), randf_range(-30, 30))), Vector2(0, -randf_range(60, 120)), randf_range(0.6, 1.0), randf_range(10, 20), 4.0, Color(0.8, 0.9, 1.0, 0.8), { "delay": randf() * 0.5 })
 	await _wait(0.5)
-	Sound.impact(true)
+	Sound.breach()
 	Rumble.buzz([0, 40, 40, 70])
 	var tw: Tween = create_tween()
 	tw.tween_property(n, "sink", 0.0, 2.2).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
@@ -737,7 +740,7 @@ func _draw_arrivals() -> void:
 func curse(center: Vector2, col: Color) -> void:
 	var from: Vector2 = center + Vector2(260, 120)
 	var ink: Color = Color(0.01, 0.0, 0.03)
-	Sound.slack()
+	Sound.curse()
 	for k: int in 34:
 		var f: float = k / 33.0
 		var p: Vector2 = from.lerp(center + Vector2(randf_range(-260, 260), randf_range(-120, 120)), f)

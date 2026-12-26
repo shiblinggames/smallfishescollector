@@ -206,6 +206,7 @@ func _burst() -> void:
 	if open_tex != null:
 		_spr.texture = open_tex
 	Rumble.tap(int(10 + float(STRAIN.get(tier, STRAIN["wooden"])[1]) * 3.0))
+	Sound.crate()
 	Sound.chest(tier in ["diamond", "ancient"])
 	var bloom: Sprite2D = Sprite2D.new()
 	bloom.texture = Glow.radial(128, Color(t[6]))

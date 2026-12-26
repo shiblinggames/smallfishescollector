@@ -8,14 +8,27 @@ extends Node
 ## loud), and the dial's tick looping while a fish is on (/fishingdial.ogg, a
 ## little faster for harder fish). Music follows the sea's hour, not the zone:
 ## day, dusk and dawn, night, crossfaded over three seconds at half volume.
-## Silent where the web is silent: the bite, a crate, a golden, a level. (A
-## miss and a snag have their own sounds since 2026-10-01: see the reel.)
+## Silent where the web is silent: a golden, a level. (A miss and a snag have
+## their own sounds since 2026-10-01: see the reel. The bite, the crate's lid
+## and the battle's big moments are RECORDED since 2026-12-26: see TAKES.)
 
 const MUSIC: Dictionary = { "day": "fishingsoundtrack.ogg", "dusk": "fishingsoundtrackopen.ogg", "dawn": "fishingsoundtrackopen.ogg", "night": "fishingsoundtrackdeep.ogg" }
 const MUSIC_DB: float = -6.0
 const FADE_S: float = 3.0
 
+## THE RECORDED SOUNDS (2026-12-26): art/sfx/<name>.ogg, made with ElevenLabs
+## and committed in port_art/sfx (manifest.json there has each one's prompt and
+## where it was cut). The number is its gain. Loaded once, at the start, so the
+## first broadside of a battle never waits on the disk.
+const TAKES: Dictionary = {
+	"cannon": 1.15, "broadside": 1.15, "hit": 1.1, "hit_crit": 1.15, "splash": 0.7, "load": 0.5,
+	"lightning": 0.9, "flare": 0.5, "ship_sinks": 0.9,
+	"descent": 0.7, "shrine": 0.9, "curse": 0.8, "breach": 1.0, "fog_ship": 0.8, "homeward": 0.4,
+	"bite": 0.6, "crate": 0.8, "portal": 0.8,
+}
+
 static var _me: Sound = null
+static var _takes: Dictionary = {}
 ## A cinematic holds the music (FinnReveal): the hour's changes wait.
 static var _held: bool = false
 
@@ -29,7 +42,12 @@ var _track: String = ""
 func _ready() -> void:
 	_me = self
 	GameSettings.ensure_buses()
-	for i: int in 6:
+	for take: String in TAKES:
+		var st: AudioStream = _stream("sfx/%s.ogg" % take)
+		if st != null:
+			_takes[take] = st
+	# Twelve at once: a volley's guns, balls and hits overlap.
+	for i: int in 12:
 		var p: AudioStreamPlayer = AudioStreamPlayer.new()
 		p.bus = "SFX"
 		add_child(p)
@@ -58,6 +76,13 @@ func _ready() -> void:
 		_music.append(m)
 
 
+## Let go of the recordings with the player, or they are "still in use" at quit.
+func _exit_tree() -> void:
+	if _me == self:
+		_me = null
+		_takes.clear()
+
+
 static func _stream(file: String) -> AudioStream:
 	var path: String = "res://art/%s" % file
 	return load(path) if ResourceLoader.exists(path) else null
@@ -68,14 +93,26 @@ static func play(file: String, gain: float = 1.0) -> void:
 	if _me == null:
 		return
 	var s: AudioStream = _stream(file)
-	if s == null:
-		return
+	if s != null:
+		_start(s, gain)
+
+
+static func _start(s: AudioStream, gain: float) -> void:
 	for p: AudioStreamPlayer in _me._sfx:
 		if not p.playing:
 			p.stream = s
 			p.volume_db = linear_to_db(gain)
 			p.play()
 			return
+
+
+## Play a recorded sound. False when its file is missing (setup.mjs not run
+## since it was added), and the caller plays the made one instead.
+static func _take(take: String) -> bool:
+	if _me == null or not _takes.has(take):
+		return false
+	_start(_takes[take], float(TAKES[take]))
+	return true
 
 
 static func cast() -> void:
@@ -184,12 +221,7 @@ static func _play_made(key: String, make: Callable, gain: float) -> void:
 		return
 	if not _made.has(key):
 		_made[key] = make.call()
-	for p: AudioStreamPlayer in _me._sfx:
-		if not p.playing:
-			p.stream = _made[key]
-			p.volume_db = linear_to_db(gain)
-			p.play()
-			return
+	_start(_made[key], gain)
 
 
 # ── The reel (2026-10-01, Kong: "make it feel really good"): every press
@@ -304,9 +336,101 @@ static func job_tick(step: int) -> void:
 		return _render([[f, 0.0, 0.1, 0.003, 0.28, "sine"], [f * 2.0, 0.0, 0.03, 0.003, 0.16, "sine"]], 0.4), 1.0)
 
 
-## A CANNON (the battle): a deep boom with a crack of powder over it; `big`
-## for a volley.
+# ── The recorded moments (TAKES), each falling back to a made sound.
+
+## Every gun down one side.
+static func broadside() -> void:
+	if not _take("broadside"):
+		cannon(true)
+
+
+## A ball striking a hull; a crit goes through the timber.
+static func hit(crit: bool = false) -> void:
+	if not _take("hit_crit" if crit else "hit"):
+		impact(crit)
+
+
+## A ball into the sea.
+static func ball_splash() -> void:
+	if not _take("splash"):
+		splash()
+
+
+## A ball rammed home.
+static func load_ball() -> void:
+	if not _take("load"):
+		clunk()
+
+
+static func lightning() -> void:
+	if not _take("lightning"):
+		impact(true)
+
+
+## A signal flare going up.
+static func flare() -> void:
+	if not _take("flare"):
+		plip()
+
+
+## Your own ship going down.
+static func ship_sinks() -> void:
+	if not _take("ship_sinks"):
+		slack()
+
+
+## The gauntlet: the maelstrom takes the party a depth further down.
+static func descent() -> void:
+	_take("descent")
+
+
+## The Drowned Shrine coming up through the surface.
+static func shrine() -> void:
+	if not _take("shrine"):
+		impact(false)
+
+
+static func curse() -> void:
+	if not _take("curse"):
+		slack()
+
+
+## Something huge breaking the surface (Krust's hull).
+static func breach() -> void:
+	if not _take("breach"):
+		impact(true)
+
+
+## An elite's hull creaking out of the fog.
+static func fog_ship() -> void:
+	_take("fog_ship")
+
+
+## Rising home with the haul (the chest's notes play over it).
+static func homeward() -> void:
+	_take("homeward")
+
+
+## The bite: a tug on the line.
+static func bite() -> void:
+	_take("bite")
+
+
+## A crate's lid cracking open (the chest's notes play over it).
+static func crate() -> void:
+	_take("crate")
+
+
+static func portal() -> void:
+	if not _take("portal"):
+		bell()
+
+
+## A CANNON (the battle): a deep boom with a crack of powder over it. The
+## made one's `big` is a volley's; recorded, a volley is broadside().
 static func cannon(big: bool = false) -> void:
+	if _take("cannon"):
+		return
 	_play_made("cannon%s" % big, func() -> AudioStreamWAV:
 		var v: Array = [[48.0, 0.0, 0.5, 0.004, 0.9, "sine"], [66.0, 0.0, 0.35, 0.004, 0.7, "sine"], [0.0, 0.0, 0.28, 0.002, 0.35, "noise"], [130.0, 0.0, 0.12, 0.003, 0.3, "triangle"]]
 		if big:

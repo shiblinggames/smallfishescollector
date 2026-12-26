@@ -38,7 +38,7 @@ static func warp(o: Sea, x: float, y: float, accent: Color) -> void:
 	o._warping = true
 	o._portal_armed = false
 	Rumble.buzz([14, 60, 22, 60, 30])
-	Sound.bell()
+	Sound.portal()
 	var veil: ColorRect = ColorRect.new()
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.color = Color(accent.lerp(Color.WHITE, 0.55), 0.0)

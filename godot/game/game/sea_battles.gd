@@ -147,9 +147,11 @@ static func open_gauntlet(o: Sea, variant: String) -> void:
 	gm.table = t
 	gm.my_key = "me"
 	o._hud_layer.add_child(gm)
+	# By its id: the table outlives the muster, and still tells of changes.
+	var gm_id: int = gm.get_instance_id()
 	t.changed.connect(func(st: Dictionary) -> void:
-		if str(st.get("phase", "")) in ["idle", "done"] and is_instance_valid(gm):
-			gm.queue_free())
+		if str(st.get("phase", "")) in ["idle", "done"] and is_instance_id_valid(gm_id):
+			(instance_from_id(gm_id) as GauntletMuster).queue_free())
 	var r2: Dictionary = t.handle("me", o.session, ["call", { "variant": variant }])
 	if r2.has("error"):
 		o._hud.toast(str(r2["error"]))

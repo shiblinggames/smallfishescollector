@@ -122,10 +122,13 @@ static func end_left_open(sea: Sea, table: Node, st: Dictionary) -> void:
 	if bs == null or bs._ended:
 		return
 	var won: bool = str(st.get("result", "")) in ["won", "banked"]
+	# By its id: the screen has nearly always gone by then.
+	var id: int = bs.get_instance_id()
 	bs.get_tree().create_timer(6.0).timeout.connect(func() -> void:
-		if is_instance_valid(bs) and not bs._ended:
-			bs._gone = true
-			bs._end(won))
+		var late: BattleStage = instance_from_id(id) as BattleStage if is_instance_id_valid(id) else null
+		if late != null and not late._ended:
+			late._gone = true
+			late._end(won))
 
 
 ## An invite to this captain on the banner: who is asking, and (far off) On

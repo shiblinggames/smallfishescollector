@@ -167,6 +167,7 @@ func _fight_hud() -> void:
 
 
 func _bite() -> void:
+	Sound.bite()
 	_focus_on(true)
 	var diff: float = float(_shot["catchDifficulty"])
 	_start_fight()

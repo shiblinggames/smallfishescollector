@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 		var st: String = f["state"]
 		if st == "wait" and _t >= float(f["appear"]):
 			f["state"] = "climb"
-			Sound.plip()
+			Sound.flare()
 		elif st == "climb" and _t >= float(f["appear"]) + 0.28:
 			f["state"] = "lit"
 		elif st == "lit" and _t >= float(f["appear"]) + 0.28 + float(f["fuse"]):
