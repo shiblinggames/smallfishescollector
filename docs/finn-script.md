@@ -590,18 +590,18 @@ _Opens at Fishing 75. Six things worth the pulling, one at a time, and a name he
 
 **Done:** A Shastasaurus...look at the size of it! I don't even know how your boat is still floating. That's five, captain. Five! They're gonna be telling stories about you at the Tavern for years.
 
-### Job 44: Land a trophy-size fish in the Ancient Deep  `p13` _(port)_
+### Job 44: Land 3 perfect catches in a row in the Ancient Deep  `p13` _(port)_
 
 **First, the story** `s45`:
 - Five ancients, captain. I had to sit down for a minute after that last one.
 - I went back through my old log last night. The very first fish I ever wrote down was a tiny little thing. I was so proud of it.
 - Funny how that works. You never forget the small ones either.
 
-**Gives it:** No ancients today. Just bring me a trophy-size fish from the Ancient Deep. One for the wall.
+**Gives it:** No ancients today. Let's see you land 3 perfect catches in a row in the Ancient Deep. You're gonna want your hands warmed up for what's coming.
 
-**Not yet:** Not quite trophy size, captain. Throw it back and try again.
+**Not yet:** Not 3 in a row just yet. Take a breath, captain. You know how to do this.
 
-**Done:** Now that's a beauty. Alright...I think you're ready. You know what's next.
+**Done:** Three in a row...in the Ancient Deep. You make it look easy. Alright...I think you're ready. You know what's next.
 
 ### Job 45: Raise the last ancient  `q20`
 
