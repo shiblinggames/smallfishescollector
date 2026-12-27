@@ -313,7 +313,7 @@ const FACING: Dictionary = {
 	"Catfish": -1,
 	"Coelacanth": 1,
 	"Doby_Mick_v2": -1,
-	"Dole": -1,
+	"Dole": 1,
 	"Mako_Shark": 1,
 	"driftscout": -1,
 	"soundinghand": -1,
