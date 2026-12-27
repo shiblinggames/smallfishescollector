@@ -62,12 +62,14 @@ less cool: the drama comes from the pose, the low viewpoint, the silhouette and 
 - The six legendaries are Kat (`Catfish`), Dole, Doby Mick, Mira, Mako and Laz (`Coelacanth`).
   Jellyfish and Giant Squid are epics.
 - Done, with their skins: Laz, Mako, Dole, Doby Mick, Kat, Mira
-  (all six legendaries), Jellyfish, Giant Squid. Done, no skins: Bass, Krill, Piranha,
+  (all six legendaries), Jellyfish, Giant Squid, Angelfish, Whale Shark. Done, no skins: Bass, Krill, Piranha,
   Red Snapper, Clownfish, Goldfish, Koi (one plain joke each, taken from their crew lines). The rest wait.
 - Kat keeps her original angle: the fish tipped up, her head and paws out over the rim, its eye
   behind the rim, belly fins below. The mark on her eye patch (an X-eyed fish head over crossed
   blades) is the game's own emblem: ask for a plain black patch and paste the mark in from the
   web's `Catfish.webp`, never let the art tool draw it.
+- Angelfish must look pretty and slightly mature (Kong): small head, slim oval face, almost no neck,
+  eyes closed, gold lips (never red). The joke is the fake halo on a bent wire and the hidden dagger.
 - A crew member and all their skins change together. Repaint each skin from the new base picture.
 - A skin keeps its one big idea and its effects, painted as big flat shapes in three tones.
 - Kong sees each one beside the old one before it goes in.
