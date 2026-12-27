@@ -129,6 +129,11 @@ const CLOSE: Dictionary = {
 	"Laz_fossil": Rect2(84, 16, 176, 176),
 	"Laz_goldenrelic": Rect2(84, 14, 176, 176),
 	"Laz_undying": Rect2(84, 16, 176, 176),
+	"Mako_Shark": Rect2(108, 56, 140, 140),
+	"Mako_bloodtide": Rect2(88, 16, 146, 146),
+	"Mako_highroller": Rect2(92, 34, 140, 140),
+	"Mako_tempest": Rect2(134, 62, 122, 122),
+	"Mako_wraithfin": Rect2(108, 38, 134, 134),
 }
 
 

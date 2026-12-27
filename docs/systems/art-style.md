@@ -61,8 +61,8 @@ less cool: the drama comes from the pose, the low viewpoint, the silhouette and 
 
 - The six legendaries are Kat (`Catfish`), Dole, Doby Mick, Mira, Mako and Laz (`Coelacanth`).
   Jellyfish and Giant Squid are epics.
-- To redraw: Dole, Mira, Mako, Jellyfish, Giant Squid (too fussy); Kat's four skins (her own picture
-  already fits); Clownfish, Krill, Piranha, Red Snapper (stickers). Done, with their skins: Laz, Doby
+- To redraw: Dole, Mira, Jellyfish, Giant Squid (too fussy); Kat's four skins (her own picture
+  already fits); Clownfish, Krill, Piranha, Red Snapper (stickers). Done, with their skins: Laz, Mako, Doby
   Mick. Done: Bass.
 - A crew member and all their skins change together. Repaint each skin from the new base picture.
 - A skin keeps its one big idea and its effects, painted as big flat shapes in three tones.
