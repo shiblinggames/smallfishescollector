@@ -300,6 +300,15 @@ func _layout() -> void:
 ## Sorted by eye from the art (checked at full size: the crocodiles all look
 ## left); a new portrait in profile goes in here.
 const FACING: Dictionary = {
+	"reefraider": -1,
+	"crowsnestmarksman": -1,
+	"saltwatercorsair": -1,
+	"barnacle_pete": -1,
+	"krust_worker": -1,
+	"krust_soldier": -1,
+	"krust_brute": -1,
+	"krust_overseer": -1,
+	"Captainkrust": -1,
 	"bilge_eel": -1,
 	"Catfish": -1,
 	"Coelacanth": -1,

@@ -167,12 +167,36 @@ static func _ellipse(ci: CanvasItem, c: Vector2, r: Vector2, col: Color) -> void
 	ci.draw_polyline(pts, col, 1.6, true)
 
 
+## WHERE THE FACE IS in each redrawn enemy portrait (docs/systems/art-style.md):
+## its middle, as a share of the picture across and down, and how far out from
+## it to show, as a share of the width. They are wide, with a prop or a claw
+## out to the side, so one crop for all of them made the faces small.
+const FACE_AT: Dictionary = {
+	"reefraider": Vector3(0.538, 0.364, 0.180),
+	"crowsnestmarksman": Vector3(0.392, 0.372, 0.267),
+	"saltwatercorsair": Vector3(0.510, 0.374, 0.171),
+	"barnacle_pete": Vector3(0.528, 0.313, 0.243),
+	"krust_worker": Vector3(0.462, 0.352, 0.170),
+	"krust_soldier": Vector3(0.519, 0.325, 0.211),
+	"krust_brute": Vector3(0.500, 0.339, 0.144),
+	"krust_overseer": Vector3(0.500, 0.327, 0.395),
+	"Captainkrust": Vector3(0.479, 0.423, 0.179),
+	"raid4_snapjaw": Vector3(0.421, 0.357, 0.220),
+	"raid7_oldscar": Vector3(0.447, 0.275, 0.252),
+	"raid8_donfinleone": Vector3(0.469, 0.285, 0.207),
+}
+
+
 ## A round portrait: a captain's avatar or an enemy's face cropped round
 ## (uv_c, uv_r across), on a disc of its colour, with a thin ring of it. No
 ## texture: the first letter of the name.
 static func medallion(ci: CanvasItem, c: Vector2, rad: float, tex: Texture2D, col: Color, letter: String, alpha: float = 1.0, uv_c: Vector2 = Vector2(0.5, 0.34), uv_r: float = 0.3) -> void:
 	ci.draw_circle(c, rad, Color(LACQUER_LO, alpha))
 	if tex != null:
+		var at: Variant = FACE_AT.get(tex.resource_path.get_file().get_basename())
+		if at is Vector3:
+			uv_c = Vector2((at as Vector3).x, (at as Vector3).y)
+			uv_r = (at as Vector3).z
 		var asp: float = float(tex.get_width()) / maxf(1.0, float(tex.get_height()))
 		var pts: PackedVector2Array = PackedVector2Array()
 		var uvs: PackedVector2Array = PackedVector2Array()

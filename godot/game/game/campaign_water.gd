@@ -557,7 +557,8 @@ class Ship:
 		_face = Sprite2D.new()
 		_face.texture = Skipper.tex(str(enc.get("portrait", "")).trim_prefix("/"))
 		if _face.texture != null:
-			var s: float = _w * 0.46 / float(_face.texture.get_width())
+			# By its size both ways: the redrawn portraits are wider than tall.
+			var s: float = _w * 0.46 / sqrt(float(_face.texture.get_width() * _face.texture.get_height()))
 			_face.scale = Vector2(s, s / Chart.GROUND)
 			_face.offset = Vector2(0, -_face.texture.get_height() / 2.0)
 		_face.position = Vector2(0, -_w * 0.74 / Chart.GROUND)

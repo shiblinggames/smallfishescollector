@@ -49,3 +49,12 @@ The crew, pets, fish, buildings, isles and the paper menus already hold together
 Say the joke first, then the shapes and their colors one by one, then the style, then a plain "do not
 include" list (the AI list above). Ask for flat magenta `#FF00FF` and key it out. Enemies face LEFT
 (`FACING` in `story_scene.gd`). Rough sketches by Kong beat any prompt: use them when they exist.
+
+## Putting a portrait in the game
+
+1. Key out the magenta and trim it, with the bottom edge flat. Save it in `godot/game/port_art/` under
+   the old picture's name (it wins over the web's copy), then `node tools/setup.mjs` and `--import`.
+2. Add it to `FACING` (`story_scene.gd`): the redraws all look left, -1.
+3. Add its face to `FACE_AT` (`battle_look.gd`), or the round fight badge crops the wrong part.
+
+Redrawn so far: all of Chapter I (Pete's gang, Krust's crew), Snapjaw, Old Scar, Don Finleone.
