@@ -12,9 +12,11 @@ extends RefCounted
 ## game/sea_finds.gd draws them (FindNode) and the Log's Stories page keeps
 ## them (game/almanac.gd).
 
-const CELL: float = 3400.0
+## Wide squares: the screen shows some 3,500 of sea across, and one of these
+## should be a surprise, never scenery (Kong: subtle, not distracting).
+const CELL: float = 6400.0
 const SLOT_S: float = 600.0
-const CHANCE: float = 0.8
+const CHANCE: float = 0.75
 const REACH: float = 210.0
 ## Clear of the harbor's own water, and of any land.
 const NORTH: float = 2100.0
@@ -100,7 +102,7 @@ static func _clear(at: Vector2) -> bool:
 
 
 ## Every one afloat within reach of a point.
-static func near(at: Vector2, now: float, reach: float = 3200.0) -> Array:
+static func near(at: Vector2, now: float, reach: float = 4000.0) -> Array:
 	var out: Array = forced.duplicate()
 	var c0: Vector2i = Vector2i((at / CELL).floor())
 	for dx: int in range(-1, 2):

@@ -1703,7 +1703,7 @@
     "parts": [
      {
       "title": "A door",
-      "body": "It's shut. You knock, because what else would you do?\n\nNothing. But somebody's put a mat out."
+      "body": "It's shut. You knock, because what else would you do?\n\nNothing. But somebody's swept the step."
      },
      {
       "title": "The same door",
@@ -1711,7 +1711,7 @@
      },
      {
       "title": "The door again",
-      "body": "There's a card tucked under the knocker.\n\n\"Sorry we missed you.\""
+      "body": "There's a card tucked in the frame.\n\n\"Sorry we missed you.\""
      }
     ]
    },
@@ -1763,7 +1763,7 @@
     "parts": [
      {
       "title": "Laid for four",
-      "body": "White cloth, four cups, and not a spoon out of place. The tea's gone cold.\n\nThere's a name card at every chair. One of them's blank."
+      "body": "White cloth, four cups, and not a spoon out of place. The tea's gone cold.\n\nThere's a name card at every seat. One of them's blank."
      },
      {
       "title": "Somebody's been",

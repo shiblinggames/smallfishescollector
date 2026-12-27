@@ -228,9 +228,11 @@ class FindNode:
 	## By art: how wide on the water, where the waterline crosses the picture,
 	## how far below it the bottom is (both shares of its height), and its roll.
 	const LOOK: Dictionary = {
-		"boat": [150.0, 0.80, 0.2, 0.045], "raft": [215.0, 0.86, 0.13, 0.022], "lantern": [40.0, 0.92, 0.08, 0.07],
-		"wreck": [560.0, 0.80, 0.13, 0.014], "door": [92.0, 0.93, 0.06, 0.03], "piano": [150.0, 0.86, 0.14, 0.035], "table": [240.0, 0.88, 0.11, 0.018],
+		"boat": [105.0, 0.80, 0.2, 0.045], "raft": [105.0, 0.86, 0.13, 0.022], "lantern": [24.0, 0.92, 0.08, 0.07],
+		"wreck": [270.0, 0.80, 0.13, 0.014], "door": [56.0, 0.93, 0.06, 0.03], "piano": [88.0, 0.86, 0.14, 0.035], "table": [140.0, 0.88, 0.11, 0.018],
 	}
+	## How far they sit back into the sea's colour (Kong: subtle, not distracting).
+	const QUIET: float = 0.24
 	var e: Dictionary = {}
 	var lift: Color = Color.WHITE
 	var _floats: Array = []
@@ -245,8 +247,8 @@ class FindNode:
 		if e["id"] == "lantern":
 			var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 			rng.seed = int(e["seed"])
-			for i: int in 8:
-				_float(tex, Vector2.from_angle(i * TAU / 8.0 + rng.randf_range(-0.3, 0.3)) * rng.randf_range(120.0, 330.0), rng.randf_range(0.62, 0.9), rng.randf() * 90.0)
+			for i: int in 5:
+				_float(tex, Vector2.from_angle(i * TAU / 5.0 + rng.randf_range(-0.3, 0.3)) * rng.randf_range(90.0, 240.0), rng.randf_range(0.62, 0.9), rng.randf() * 90.0)
 
 	func _float(tex: Texture2D, at: Vector2, size: float, ph: float) -> void:
 		var look: Array = LOOK[e["id"]]
@@ -260,7 +262,7 @@ class FindNode:
 			var add: CanvasItemMaterial = CanvasItemMaterial.new()
 			add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 			glow.material = add
-			glow.scale = Vector2.ONE * 1.5 * size
+			glow.scale = Vector2.ONE * 0.9 * size
 			h.add_child(glow)
 		var spr: Sprite2D = Sprite2D.new()
 		spr.texture = tex
@@ -273,6 +275,7 @@ class FindNode:
 		h.add_child(collar)
 		h.move_child(collar, 0)
 		spr.material = Skipper.afloat_mat("res://game/fx/waterline.gdshader", spr, look[1], look[2], ph)
+		(spr.material as ShaderMaterial).set_shader_parameter("quiet", QUIET * (0.4 if e["id"] == "lantern" else 1.0))
 		if e["id"] == "wreck":
 			# So tall a picture wavers in slower, wider ripples.
 			(spr.material as ShaderMaterial).set_shader_parameter("ref", 0.9)
@@ -291,7 +294,7 @@ class FindNode:
 			if f["glow"] != null:
 				var flick: float = 0.9 + 0.07 * sin(t * 5.1 + ph) + 0.03 * sin(t * 11.7 + ph * 3.0)
 				(f["spr"] as Sprite2D).modulate = Color(lift.r * flick, lift.g * flick, lift.b * flick)
-				(f["glow"] as Sprite2D).modulate = Color(lift.r, lift.g, lift.b, 0.42 * flick)
+				(f["glow"] as Sprite2D).modulate = Color(lift.r, lift.g, lift.b, 0.24 * flick)
 
 
 ## A found thing's panel: its picture and what it says.

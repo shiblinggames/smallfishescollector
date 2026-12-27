@@ -2531,6 +2531,10 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   Log's Stories page keeps them. Art: port_art/sea/finds. tests/finds_check.gd (which also checks
   that reading changes nothing but "finds"); tests/shot.gd "find" (FIND, FIND_OPEN, FIND_PART) and
   "stories". Offered and waiting: isles worth a second visit; weather that leaves something behind.
+  REDRAWN 2026-12-27 (Kong: "way too detailed and don't match the simplicity of the game"; "more
+  subtle in the ocean, not super distracting"): big smooth shapes, two tones, a few plank lines, no
+  ink outline, no grain, no clutter, like the captain's own boat. On the water they are about a boat's
+  size, lie back in the sea's colour (waterline.gdshader `quiet`), and hardly ever two on one screen.
 - WHICH FISH DOES WHAT (Kong, 2026-12-26: "I like them all"). port_rules `fishTricks` gives 72
   species one dial trick each, always the same one, so a fish can be learned; commons (rarity 1)
   are plain. By water: rocking in the Shallows, turning and reversing in Open Waters, reversing,

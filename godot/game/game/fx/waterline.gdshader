@@ -20,6 +20,9 @@ uniform float phase = 0.0;
 uniform float ref = 1.0;
 // How hard the water laps at it (a rock's long face is calmer than a hull's).
 uniform float lap_amp = 1.0;
+// How much of the sea's colour lies over all of it, so it sits back in the
+// water and does not catch the eye (the finds; 0 for everything else).
+uniform float quiet = 0.0;
 uniform vec4 sea : source_color = vec4(0.17, 0.34, 0.39, 1.0);
 uniform vec4 foam : source_color = vec4(0.88, 0.94, 0.93, 1.0);
 
@@ -38,6 +41,7 @@ void fragment() {
 	// Under the surface the picture wavers sideways, more the deeper it is.
 	uv.x += sin(UV.y * ref * 240.0 - TIME * 3.0 + phase) * 0.006 * sub / max(aspect * ref, 0.05);
 	vec4 c = texture(TEXTURE, uv);
+	c.rgb = mix(c.rgb, sea.rgb, quiet);
 	// Wet just above the water.
 	float wet = (1.0 - smoothstep(0.0, depth * 0.7, -below)) * step(below, 0.0);
 	c.rgb *= 1.0 - wet * 0.2;

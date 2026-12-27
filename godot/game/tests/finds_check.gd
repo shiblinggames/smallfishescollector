@@ -57,16 +57,29 @@ func _init() -> void:
 	# How often one comes into view.
 	for mode: String in ["sailing", "at anchor"]:
 		var met: Dictionary = {}
+		var two: int = 0
+		var some: int = 0
+		var looks: int = 0
 		for trip: int in 15:
 			var r: float = [2900.0, 6000.0, 9800.0, 14500.0, 20000.0][trip % 5]
 			for s: int in range(0, 2400, 4):
 				var a: float = 0.5 + trip * 0.14 + (0.28 * sin(s * 300.0 / r / 0.7) if mode == "sailing" else 0.0)
-				for e: Dictionary in Finds.near(Vector2.from_angle(a) * r, base + trip * 7.7e6 + s * 1000.0, 1000.0):
-					met["%d %s" % [trip, e["key"]]] = true
+				var at: Vector2 = Vector2.from_angle(a) * r
+				var up: int = 0
+				for e: Dictionary in Finds.near(at, base + trip * 7.7e6 + s * 1000.0):
+					# On the screen, at the sea's own zoom on a 1920 by 1080 one.
+					var off: Vector2 = ((e["at"] as Vector2) - at).abs()
+					if off.x < 960.0 / Sea.ZOOM_DEFAULT and off.y < 540.0 / Sea.ZOOM_DEFAULT / Chart.GROUND:
+						met["%d %s" % [trip, e["key"]]] = true
+						up += 1
+				looks += 1
+				some += 1 if up > 0 else 0
+				two += 1 if up > 1 else 0
 		var per: float = 600.0 / maxf(1.0, met.size())
-		print("  %s: one in view every %.1f minutes" % [mode, per])
+		print("  %s: one in view every %.1f minutes; one on screen %d%% of the time, two at once %d%%" % [mode, per, roundi(100.0 * some / looks), roundi(100.0 * two / looks)])
+		check(two < looks * 0.03, "hardly ever two at once")
 		if mode == "sailing":
-			check(per > 4.0 and per < 12.0, "often enough, not too often")
+			check(per > 8.0 and per < 16.0, "often enough, not too often")
 	# Every story, read through; nothing paid.
 	Clock.install(func() -> float: return base)
 	var before: Dictionary = sea.session.profile().duplicate(true)
