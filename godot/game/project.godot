@@ -25,6 +25,18 @@ window/size/viewport_height=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}
+
 [rendering]
 
 rendering_device/vsync/frame_queue_size=1
+; Art is shrunk from its smaller, smoothed copies (mipmaps), so it is not
+; jagged when small: 2 is linear with mipmaps, and every picture imports them
+; (importer_defaults below; tools/setup.mjs turns it on for older imports).
+textures/canvas_textures/default_texture_filter=2
+; A shade sharper than the smoothed copies alone.
+textures/default_filters/texture_mipmap_bias=-0.6

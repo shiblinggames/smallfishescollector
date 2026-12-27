@@ -120,12 +120,25 @@ const SHEET = /^fishing_(.+_)?(rest|wait|cast)\.png$/
 const DERIPPLED = path.join(HERE, 'art', '.derippled.json')
 const derippled = fs.existsSync(DERIPPLED) ? JSON.parse(fs.readFileSync(DERIPPLED, 'utf8')) : {}
 const sheets = []
+// Hooks and rods are thin, and the see-through part of their pictures is black
+// underneath, which darkens them as they shrink (the smaller copies average it
+// in). Their own colour is spread under the see-through part, below.
+const THIN = /^(hook|rod)_.+\.png$/
+const BLED = path.join(HERE, 'art', '.bled.json')
+const bled = fs.existsSync(BLED) ? JSON.parse(fs.readFileSync(BLED, 'utf8')) : {}
+const thin = []
 const copyIfChanged = (from, to) => {
   const src = fs.readFileSync(from)
   if (SHEET.test(path.basename(to))) {
     const sha = crypto.createHash('sha256').update(src).digest('hex')
     if (derippled[path.basename(to)] === sha + ':v4' && fs.existsSync(to)) return
     sheets.push({ to, src, sha })
+    return
+  }
+  if (THIN.test(path.basename(to))) {
+    const sha = crypto.createHash('sha256').update(src).digest('hex')
+    if (bled[path.basename(to)] === sha + ':v1' && fs.existsSync(to)) return
+    thin.push({ to, src, sha })
     return
   }
   if (fs.existsSync(to) && src.equals(fs.readFileSync(to))) return
@@ -163,6 +176,37 @@ for (const rel of ART) {
     }
   }
   if (fs.existsSync(path.join(HERE, 'port_art'))) walk(path.join(HERE, 'port_art'))
+}
+// The thin art: every see-through pixel within 48 px of the drawing takes the
+// colour of the nearest one that shows. What can be seen does not change.
+if (thin.length) {
+  const sharp = createRequire(path.join(WEB, 'package.json'))('sharp')
+  for (const { to, src, sha } of thin) {
+    const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    const W = info.width, H = info.height
+    const seen = new Uint8Array(W * H)
+    let edge = []
+    for (let i = 0; i < W * H; i++) if (data[i * 4 + 3] > 8) { seen[i] = 1; edge.push(i) }
+    for (let step = 0; step < 48 && edge.length; step++) {
+      const next = []
+      for (const i of edge) {
+        const x = i % W, y = (i - x) / W
+        for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) {
+          if (j < 0 || seen[j]) continue
+          seen[j] = 1
+          data[j * 4] = data[i * 4]; data[j * 4 + 1] = data[i * 4 + 1]; data[j * 4 + 2] = data[i * 4 + 2]
+          next.push(j)
+        }
+      }
+      edge = next
+    }
+    fs.mkdirSync(path.dirname(to), { recursive: true })
+    await sharp(data, { raw: { width: W, height: H, channels: 4 } }).png().toFile(to)
+    bled[path.basename(to)] = sha + ':v1'
+    copied++
+  }
+  fs.writeFileSync(BLED, JSON.stringify(bled, null, 1))
+  console.log(`  thin art: ${thin.length} hook and rod picture(s) filled under`)
 }
 const FONTSRC = path.join(HERE, '..', '..', 'desktop', 'node_modules', '@fontsource')
 for (const [pkg, file] of FONTS) {
@@ -332,6 +376,28 @@ console.log(copied ? `  art: ${copied} file(s) copied from web/public` : '  art:
     made++
   }
   if (made) console.log(`  crew card thumbnails: ${made} made`)
+}
+
+// SMOOTH SHRINKING (2026-12-27): project.godot has new pictures imported with
+// mipmaps, so they are not jagged when small. One imported before that keeps
+// its old setting in its .import, so it is turned on here; Godot imports it
+// again the next time it opens (or with --headless --import).
+{
+  let turned = 0
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (e.name.endsWith('.import')) {
+        const was = fs.readFileSync(p, 'utf8')
+        if (!was.includes('mipmaps/generate=false')) continue
+        fs.writeFileSync(p, was.replace('mipmaps/generate=false', 'mipmaps/generate=true'))
+        turned++
+      }
+    }
+  }
+  walk(path.join(HERE, 'art'))
+  if (turned) console.log(`  mipmaps: turned on for ${turned} picture(s); Godot will import them again`)
 }
 
 const addon = path.join(HERE, 'addons', 'godotsteam')
