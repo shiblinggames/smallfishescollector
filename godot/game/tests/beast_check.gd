@@ -43,18 +43,32 @@ func _init() -> void:
 	for mode: String in ["sailing", "at anchor"]:
 		var met: Dictionary = {}
 		var mins: float = 0.0
+		var some: int = 0
+		var two: int = 0
+		var looks: int = 0
 		for trip: int in 10:
 			var r: float = [2900.0, 6000.0, 9800.0, 14500.0, 21000.0][trip % 5]
 			for s: int in range(0, 2400, 4):
 				var a: float = 0.5 + trip * 0.21 + (0.28 * sin(s * 300.0 / r / 0.7) if mode == "sailing" else 0.0)
 				var boat: Vector2 = Vector2.from_angle(a) * r
 				var t: float = base + trip * 7.7e6 + s * 1000.0
-				for e: Dictionary in Sightings.near(boat, t, SeaBeasts.NEAR):
-					met["%d %s" % [trip, e["key"]]] = true
+				var up: int = 0
+				for e: Dictionary in Sightings.near(boat, t, 3600.0):
+					var p: Vector2 = Sightings.pos(e, (t - float(e["t0"])) / 1000.0)
+					if p.distance_to(boat) < SeaBeasts.NEAR:
+						met["%d %s" % [trip, e["key"]]] = true
+					# On the screen, at the sea's own zoom on a 1920 by 1080 one.
+					var off: Vector2 = (p - boat).abs()
+					if off.x < 960.0 / Sea.ZOOM_DEFAULT and off.y < 540.0 / Sea.ZOOM_DEFAULT / Chart.GROUND:
+						up += 1
+				looks += 1
+				some += 1 if up > 0 else 0
+				two += 1 if up > 1 else 0
 			mins += 40.0
 		var per: float = mins / maxf(1.0, met.size())
-		print("  %s: one every %.1f minutes" % [mode, per])
-		check(per > (1.2 if mode == "sailing" else 2.5) and per < (5.0 if mode == "sailing" else 14.0), "%s: often enough, not too often" % mode)
+		print("  %s: one near every %.1f minutes; one on screen %d%% of the time, two at once %d%%" % [mode, per, roundi(100.0 * some / looks), roundi(100.0 * two / looks)])
+		check(some < looks * 0.4 and two < looks * 0.08, "%s: mostly open water" % mode)
+		check(per > (4.0 if mode == "sailing" else 5.0) and per < (11.0 if mode == "sailing" else 20.0), "%s: often enough, not too often" % mode)
 	# In the sea.
 	var start: float = Clock.now_ms()
 	var ahead: Array = [0.0]

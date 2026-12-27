@@ -12,11 +12,12 @@ extends RefCounted
 ## Looks only: seeing one pays nothing and moves no odds. game/sea_beasts.gd
 ## draws them; the Log's Sightings page (game/almanac.gd) keeps them.
 
-const CELL: float = 2400.0
+const CELL: float = 3600.0
 const SLOT_S: float = 120.0
-## The chance a square has one, a slot; the Ancient Deep's shadow is rarer.
-const CHANCE: float = 0.5
-const CHANCE_DEEPEST: float = 0.3
+## The chance a square has one, a slot (the screen shows about one square, so
+## most of the time there is nothing: Kong, 2026-12-27, not distracting); the Ancient Deep's shadow is rarer.
+const CHANCE: float = 0.4
+const CHANCE_DEEPEST: float = 0.25
 
 ## time: day, night or any. n: least and most together. speed px/s, dur s,
 ## w: weight among the others that could be there, r: the room it needs.
@@ -32,7 +33,7 @@ const LIST: Array = [
 	{ "id": "orcas", "name": "Orcas", "art": "sea/life/orca.png", "waters": ["deep"], "time": "day", "when": "The Deep, by day",
 		"line": "They travel as a family. If you are being looked at, all of them are looking.", "n": [3, 5], "speed": 88.0, "dur": 85.0, "w": 2.5, "r": 200.0 },
 	{ "id": "jellies", "name": "Moon Jellies", "art": "sea/life/jelly.png", "waters": ["deep", "abyss"], "time": "night", "when": "The Deep and the Abyss, by night",
-		"line": "On dark nights they come up in their hundreds and light the water from underneath.", "n": [22, 30], "speed": 5.0, "dur": 112.0, "w": 5.0, "r": 340.0 },
+		"line": "On dark nights they come up by the dozen and light the water from underneath.", "n": [12, 17], "speed": 5.0, "dur": 112.0, "w": 5.0, "r": 340.0 },
 	{ "id": "blue", "name": "Blue Whale", "art": "sea/life/blue.png", "waters": ["abyss"], "time": "any", "when": "The Abyss, day or night",
 		"line": "It goes by underneath you, and it takes a while to finish.", "n": [1, 1], "speed": 42.0, "dur": 104.0, "w": 2.5, "r": 420.0 },
 	{ "id": "shadow", "name": "A Shadow Below", "art": "sea/life/mosasaur.png", "waters": ["ancient_deep"], "time": "any", "when": "The Ancient Deep, day or night",

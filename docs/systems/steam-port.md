@@ -2520,6 +2520,9 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   (profile "sightings", op seeSighting), painted in like a new fish. Art: port_art/sea/life (nine
   made 2026-12-26, magenta-keyed; the ray is the fish's own painting turned). tests/beast_check.gd;
   tests/shot.gd "beast" with BEAST and BEAST_T, and "sightings".
+  REDRAWN PLAIN 2026-12-27 with the finds (all ten, the ray too), sunk further into the sea's colour,
+  fewer jellies, a smaller tail; and spread out: one on screen about a fifth of the time, where it
+  had been nearly always (the first count used a circle far smaller than the screen).
 - THINGS TO FIND AT SEA, WHICH NEVER PAY (Kong, 2026-12-27: "I'd rather these things not pay out but
   just be interesting things you can find...random stories or notes"; the fear is balance). Seven
   kinds, 39 short pieces, all in port_rules "seaFinds" (edit the words there): the Letter Boat (two

@@ -150,7 +150,7 @@ class Herd:
 	var _dir_x: float = 1.0
 
 	## How long each is on the water, in world pixels.
-	const LONG: Dictionary = { "turtle": 92.0, "dolphins": 118.0, "rays": 104.0, "humpback": 430.0, "orcas": 200.0, "jellies": 78.0, "blue": 680.0, "shadow": 1350.0 }
+	const LONG: Dictionary = { "turtle": 92.0, "dolphins": 92.0, "rays": 104.0, "humpback": 430.0, "orcas": 156.0, "jellies": 54.0, "blue": 680.0, "shadow": 1350.0 }
 
 	func _ready() -> void:
 		z_index = -1
@@ -260,7 +260,7 @@ class Herd:
 			_:
 				_flat(age, mid)
 		if id in ["humpback", "blue"]:
-			_whale(age)
+			_whale(age, mid)
 		if id in ["humpback", "blue", "shadow", "orcas"]:
 			_bolt_t -= delta
 			if _bolt_t <= 0.0 and k > 0.4:
@@ -314,13 +314,13 @@ class Herd:
 			var p: Vector2 = _place(m)
 			var w: float = float(m["w"])
 			var mat: ShaderMaterial = m["mat"]
-			mat.set_shader_parameter("sink", 0.85 - 0.6 * up)
+			mat.set_shader_parameter("sink", 0.9 - (0.2 if e["id"] == "blue" else 0.42) * up)
 			mat.set_shader_parameter("water", mid)
-			_lay(m["body"], p, _ang, w * (0.94 + 0.06 * up), k * (0.16 + 0.66 * up))
+			_lay(m["body"], p, _ang, w * (0.94 + 0.06 * up), k * (0.14 + 0.6 * up))
 			_lay(m["shade"], p + Vector2(10, 26) * (0.4 + w / 400.0), _ang, w * 1.02, k * 0.9)
 
 	## The breath, twice, and the tail as it goes down.
-	func _whale(age: float) -> void:
+	func _whale(age: float, mid: Color) -> void:
 		var c: float = fmod(age, WHALE_CYCLE)
 		var was: float = fmod(maxf(_was, 0.0), WHALE_CYCLE)
 		var lead: Dictionary = _m[0]
@@ -337,13 +337,15 @@ class Herd:
 		if not _fluke.visible:
 			return
 		var p: Vector2 = at - Vector2.from_angle(_ang) * float(lead["w"]) * 0.12
-		var w: float = float(lead["w"]) * 0.52
+		var w: float = float(lead["w"]) * 0.4
 		var s: float = w / float(_fluke.texture.get_width())
 		var tall: float = _fluke.texture.get_height() * s
 		_fluke.scale = Vector2(s, s * GROUND_UP)
 		_fluke.position = p + Vector2(0, tall * (0.5 - r) * GROUND_UP)
 		_fluke.rotation = sin(c * 1.4) * 0.05
-		_fluke.modulate.a = k
+		_fluke.modulate.a = k * 0.92
+		(_fluke.material as ShaderMaterial).set_shader_parameter("sink", 0.55)
+		(_fluke.material as ShaderMaterial).set_shader_parameter("water", mid)
 		(_fluke.material as ShaderMaterial).set_shader_parameter("line", (get_global_transform() * p).y)
 		if was < 18.8 and c >= 18.8 or was < 22.4 and c >= 22.4:
 			beasts.spray(p, 1.9)
@@ -379,7 +381,7 @@ class Herd:
 			var mat: ShaderMaterial = m["mat"]
 			mat.set_shader_parameter("line", (get_global_transform() * p).y)
 			mat.set_shader_parameter("water", mid)
-			mat.set_shader_parameter("sink", 0.06)
+			mat.set_shader_parameter("sink", 0.3)
 			var was: float = float(m["u"])
 			if was < 0.14 and u >= 0.14 and was >= 0.0 or was < 0.84 and u >= 0.84 and was >= 0.0:
 				beasts.spray(p + Vector2(_dir_x * w * 0.2, 0), 1.0 if small else 1.7)
@@ -406,13 +408,13 @@ class Herd:
 			body.position = p
 			body.rotation = sin(age * 0.5 + ph) * 0.14
 			body.scale = Vector2(s * (1.0 - shut * 0.16), s * (1.0 + shut * 0.12) * GROUND_UP)
-			body.modulate = Color(lift.r, lift.g, lift.b, k * 0.8)
-			(m["mat"] as ShaderMaterial).set_shader_parameter("sink", 0.35)
+			body.modulate = Color(lift.r, lift.g, lift.b, k * 0.55)
+			(m["mat"] as ShaderMaterial).set_shader_parameter("sink", 0.6)
 			(m["mat"] as ShaderMaterial).set_shader_parameter("water", mid)
 			var glow: Sprite2D = m["glow"]
 			glow.position = p
 			glow.scale = Vector2.ONE * w / 128.0 * 2.0
-			glow.modulate = Color(lift.r, lift.g, lift.b, k * (0.12 + 0.2 * shut))
+			glow.modulate = Color(lift.r, lift.g, lift.b, k * (0.1 + 0.14 * shut))
 
 	func _shadow(delta: float, mid: Color) -> void:
 		shown = true
