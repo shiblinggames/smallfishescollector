@@ -119,6 +119,11 @@ func _paint() -> void:
 ## The wide redrawn portraits (2026-12-27) and where their faces are in the
 ## thumbnail: under about 100 px only this part is shown, or they are specks.
 const CLOSE: Dictionary = {
+	"Catfish": Rect2(22, 0, 150, 150),
+	"Catfish_ancient": Rect2(24, 0, 150, 150),
+	"Catfish_cursed": Rect2(18, 8, 150, 150),
+	"Catfish_galaxy": Rect2(40, 16, 140, 140),
+	"Catfish_prismatic": Rect2(22, 0, 150, 150),
 	"Coelacanth": Rect2(82, 14, 176, 176),
 	"Doby_Mick_v2": Rect2(32, 20, 160, 160),
 	"Doby_huntersbane": Rect2(76, 54, 136, 136),

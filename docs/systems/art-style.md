@@ -61,9 +61,12 @@ less cool: the drama comes from the pose, the low viewpoint, the silhouette and 
 
 - The six legendaries are Kat (`Catfish`), Dole, Doby Mick, Mira, Mako and Laz (`Coelacanth`).
   Jellyfish and Giant Squid are epics.
-- To redraw: Mira, Jellyfish, Giant Squid (too fussy); Kat and her four skins (she looks
-  out of the fish's open MOUTH, its eye above her and its belly fins below, or it reads upside down); Clownfish, Krill, Piranha, Red Snapper (stickers). Done, with their skins: Laz, Mako, Dole, Doby
-  Mick. Done: Bass.
+- To redraw: Mira, Jellyfish, Giant Squid (too fussy); Clownfish, Krill, Piranha, Red Snapper
+  (stickers). Done, with their skins: Laz, Mako, Dole, Doby Mick, Kat. Done: Bass.
+- Kat keeps her original angle: the fish tipped up, her head and paws out over the rim, its eye
+  behind the rim, belly fins below. The mark on her eye patch (an X-eyed fish head over crossed
+  blades) is the game's own emblem: ask for a plain black patch and paste the mark in from the
+  web's `Catfish.webp`, never let the art tool draw it.
 - A crew member and all their skins change together. Repaint each skin from the new base picture.
 - A skin keeps its one big idea and its effects, painted as big flat shapes in three tones.
 - Kong sees each one beside the old one before it goes in.
