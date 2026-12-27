@@ -120,6 +120,11 @@ func _paint() -> void:
 ## thumbnail: under about 100 px only this part is shown, or they are specks.
 const CLOSE: Dictionary = {
 	"Coelacanth": Rect2(82, 14, 176, 176),
+	"Doby_Mick_v2": Rect2(32, 20, 160, 160),
+	"Doby_huntersbane": Rect2(76, 54, 136, 136),
+	"Doby_moltenmaw": Rect2(52, 42, 146, 146),
+	"Doby_spectral": Rect2(38, 32, 146, 146),
+	"Doby_warmachine": Rect2(78, 50, 146, 146),
 	"Laz_deadeye": Rect2(66, 26, 176, 176),
 	"Laz_fossil": Rect2(84, 16, 176, 176),
 	"Laz_goldenrelic": Rect2(84, 14, 176, 176),
