@@ -2539,6 +2539,12 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   subtle in the ocean, not super distracting"): big smooth shapes, two tones, a few plank lines, no
   ink outline, no grain, no clutter, like the captain's own boat. On the water they are about a boat's
   size, lie back in the sea's colour (waterline.gdshader `quiet`), and hardly ever two on one screen.
+- SMOOTH SHRINKING (2026-12-27). Every picture is imported with mipmaps and drawn with them (`project.godot`: importer_defaults,
+  default_texture_filter 2, bias -0.6), so art is not jagged when small. `tools/setup.mjs` turns it on
+  for pictures imported before this (then run `--headless --import`), and fills the black under the
+  see-through part of the hooks and rods, which darkened them as they shrank. New thin art on a big
+  empty canvas needs the same: add its name to `THIN`. Cost: about 180 MB more texture memory at sea
+  (577 to 754 MB); no measured change in frame rate.
 - WHICH FISH DOES WHAT (Kong, 2026-12-26: "I like them all"). port_rules `fishTricks` gives 72
   species one dial trick each, always the same one, so a fish can be learned; commons (rarity 1)
   are plain. By water: rocking in the Shallows, turning and reversing in Open Waters, reversing,
@@ -3447,15 +3453,6 @@ everybody sees the same people on the same day; keep that on the calendar (share
 
 Each phase is safe to stop after. Nothing below starts until the phase above is done, because
 each one changes the assumptions the next is written against.
-
-### Smooth shrinking (2026-12-27)
-
-Every picture is imported with mipmaps and drawn with them (`project.godot`: importer_defaults,
-default_texture_filter 2, bias -0.6), so art is not jagged when small. `tools/setup.mjs` turns it on
-for pictures imported before this (then run `--headless --import`), and fills the black under the
-see-through part of the hooks and rods, which darkened them as they shrank. New thin art on a big
-empty canvas needs the same: add its name to `THIN`. Cost: about 180 MB more texture memory at sea
-(577 to 754 MB); no measured change in frame rate.
 
 ### 1. Take the money out of the game
 

@@ -34,6 +34,7 @@ routes; read the matching doc BEFORE working in a system. Do not inline these as
 - chart room, puzzles, world chart → docs/systems/chart-room.md — weekly puzzles
 - badges, achievements, points → docs/systems/badges.md — then web/BADGES.md runbook
 - levels, renown, prestige, dailies, unlocks → docs/systems/progression.md — gates/curves
+- ANY new or redrawn picture for the Godot game → docs/systems/art-style.md — the one style rule
 - skins, pets, avatars, art prompts, slicers → docs/systems/cosmetics-and-art.md — any art
 - doubloons/gems, Captain, mail, packs → docs/systems/economy-membership.md — money pipes
 - deploy, security, RLS, code traps, copy rules → docs/systems/platform.md — infra/DB work

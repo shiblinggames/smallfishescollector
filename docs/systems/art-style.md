@@ -1,0 +1,51 @@
+# Art style: one artist made this
+
+The rule for every new or redrawn picture in the Godot game. The crew cards are the standard
+(`art/card-arts`: the Flounder, the Eel, the Anglerfish, the Tiger Shark, the Whale Shark).
+Put a new picture beside those five. If it looks like another game, it is not done.
+
+## The seven rules
+
+1. **Big shapes first.** A character is five or six simple shapes. It must read as a black
+   silhouette, and at 60 px.
+2. **One clear color per shape.** Neighbors differ plainly (green skin, cream shirt, red sash).
+   Never one muddy tone all over.
+3. **Two tones, hard edges.** Each shape has its color and one flat shadow, in broad brush strokes.
+   No airbrush, no watercolor bloom, no glow.
+4. **A dark, uneven brush line.** Thick here, gone there. Never a clean, even vector outline.
+5. **Leave it plain.** Detail goes in one place, the face or the one prop. Most of a coat is just
+   coat.
+6. **One joke or odd choice each**, and it comes from who they are: Old Scar has a sword through his
+   hat and has not noticed. If you cannot say it in a sentence, there is no idea yet.
+7. **Everyone is a sea creature.** No humans, no human hands, no human silhouettes.
+
+## What makes a picture look like AI made it
+
+Coral, barnacles, rivets, pouches, compasses, chains and jewelry scattered evenly over everything.
+Every surface textured the same amount. Realistic muscles under a fish head. Purple storms and
+green lightning. A centered, blank, heroic pose. Take these out first.
+
+## How much detail, by where it is seen
+
+| Where | How much |
+|---|---|
+| On the sea (boats, animals, finds) | Plainest: big smooth shapes, no outline, no grain |
+| Icons and gear | Same as a prop in a crew card: one object, line and two tones, slightly thick |
+| Portraits (crew, enemies, bosses) | The seven rules above |
+| Bosses against ordinary enemies | Bigger and bolder, not busier |
+| Backdrops | Broad brush, two or three colors, quiet where words sit |
+
+## Two moods, one artist
+
+Finn's side is warm and soft; the expedition side is darker and heavier. Change the color and the
+light between them, never the way it is drawn.
+
+## Leave alone
+
+The crew, pets, fish, buildings, isles and the paper menus already hold together.
+
+## Prompts
+
+Say the joke first, then the shapes and their colors one by one, then the style, then a plain "do not
+include" list (the AI list above). Ask for flat magenta `#FF00FF` and key it out. Enemies face LEFT
+(`FACING` in `story_scene.gd`). Rough sketches by Kong beat any prompt: use them when they exist.

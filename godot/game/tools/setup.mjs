@@ -128,6 +128,9 @@ const BLED = path.join(HERE, 'art', '.bled.json')
 const bled = fs.existsSync(BLED) ? JSON.parse(fs.readFileSync(BLED, 'utf8')) : {}
 const thin = []
 const copyIfChanged = (from, to) => {
+  // A picture redrawn for the port (port_art/) wins over the web's old one.
+  const redrawn = path.join(HERE, 'port_art', path.relative(path.join(HERE, 'art'), to))
+  if (from !== redrawn && fs.existsSync(redrawn)) return
   const src = fs.readFileSync(from)
   if (SHEET.test(path.basename(to))) {
     const sha = crypto.createHash('sha256').update(src).digest('hex')
