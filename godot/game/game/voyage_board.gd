@@ -144,6 +144,11 @@ const CLOSE: Dictionary = {
 	"Mako_highroller": Rect2(92, 34, 140, 140),
 	"Mako_tempest": Rect2(134, 62, 122, 122),
 	"Mako_wraithfin": Rect2(108, 38, 134, 134),
+	"Mira": Rect2(120, 52, 112, 112),
+	"Mira_corsairqueen": Rect2(122, 58, 112, 112),
+	"Mira_cursedghost": Rect2(118, 66, 116, 116),
+	"Mira_goldencommand": Rect2(118, 60, 110, 110),
+	"Mira_idol": Rect2(118, 52, 122, 122),
 }
 
 
