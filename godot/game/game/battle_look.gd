@@ -193,6 +193,15 @@ const FACE_AT: Dictionary = {
 	"raid4_gulletmaw": Vector3(0.486, 0.274, 0.208),
 	"raid4_theexactor": Vector3(0.500, 0.342, 0.231),
 	"raid4_tollmasterspet": Vector3(0.479, 0.335, 0.197),
+	"raid5_feint": Vector3(0.444, 0.431, 0.229),
+	"raid5_sham": Vector3(0.492, 0.405, 0.195),
+	"raid5_bulwark": Vector3(0.399, 0.347, 0.184),
+	"raid5_mirage": Vector3(0.527, 0.303, 0.196),
+	"raid5_admiralruse": Vector3(0.500, 0.334, 0.266),
+	"raid6_theleech": Vector3(0.382, 0.207, 0.235),
+	"raid6_thebreaker": Vector3(0.489, 0.263, 0.209),
+	"raid6_thequartermaster": Vector3(0.426, 0.334, 0.237),
+	"quartermasterghost": Vector3(0.416, 0.328, 0.232),
 }
 
 

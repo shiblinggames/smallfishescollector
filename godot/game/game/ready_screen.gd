@@ -151,7 +151,7 @@ func _paint() -> void:
 	var right_w: float = 340.0
 	# THE RAID.
 	var of: int = int(Battle.fight_at(raid, 0)["of"])
-	_label(_body, Vector2(pad, 30), "Raid  ·  %d fights, the last a boss" % of, "karla", 600, 14, Dossier.SOFT)
+	_label(_body, Vector2(pad, 30), "Raid  ·  One fight, a boss" if int(of) == 1 else "Raid  ·  %d fights, the last a boss" % of, "karla", 600, 14, Dossier.SOFT)
 	_label(_body, Vector2(pad, 50), str(raid.get("raidTitle", "")), "cinzel", 700, 34, Dossier.INK)
 	# THE TIER.
 	var tiers: HBoxContainer = HBoxContainer.new()
@@ -713,7 +713,12 @@ class BossPane:
 			var ts: Vector2 = portrait.get_size() * sc
 			draw_texture_rect(portrait, Rect2(Vector2(c.x - ts.x / 2.0, 222.0 - ts.y), ts), false)
 		draw_string(Kit.font("karla", 600), Vector2(28, 252), "The boss", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Dossier.SOFT)
-		draw_string(Kit.font("cinzel", 700), Vector2(28, 278), str(boss.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 56, 22, Dossier.INK)
+		# A long name comes down a size or two rather than being cut off.
+		var nm: String = str(boss.get("name", ""))
+		var npx: int = 22
+		while npx > 14 and Kit.font("cinzel", 700).get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, npx).x > r.size.x - 56:
+			npx -= 1
+		draw_string(Kit.font("cinzel", 700), Vector2(28, 278), nm, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 56, npx, Dossier.INK)
 		draw_string(Kit.font("cinzel", 700), Vector2(28, 318), "In the crate", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Dossier.INK)
 		draw_string(Kit.font("karla", 600), Vector2(28, 338), "%s–%s ⟡  ·  your odds on this tier" % [Js.thousands(Js.num(odds.get("coinMin"))), Js.thousands(Js.num(odds.get("coinMax")))], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 56, 12, Dossier.SOFT)
 		var y: float = 366.0
