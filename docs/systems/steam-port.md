@@ -2520,8 +2520,17 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   (profile "sightings", op seeSighting), painted in like a new fish. Art: port_art/sea/life (nine
   made 2026-12-26, magenta-keyed; the ray is the fish's own painting turned). tests/beast_check.gd;
   tests/shot.gd "beast" with BEAST and BEAST_T, and "sightings".
-  OFFERED NEXT, not started: things to spot and sail to (frenzies, wrecks, castaways, lanterns);
-  isles worth a second visit; weather that leaves something behind. The first two need rewards.
+- THINGS TO FIND AT SEA, WHICH NEVER PAY (Kong, 2026-12-27: "I'd rather these things not pay out but
+  just be interesting things you can find...random stories or notes"; the fear is balance). Seven
+  kinds, 39 short pieces, all in port_rules "seaFinds" (edit the words there): the Letter Boat (two
+  lighthouse keepers' letters, in order), Rafferty (a pufferfish on a raft who is not lost), Lanterns
+  (night), Left Behind (six wrecks' last pages, by water), the Green Door, the Piano, a Table for
+  Four (day). core/finds.gd rolls where they float from the clock (a crew sees the same ones; each
+  captain reads their own next part), off the land and away from the regulars; op openFind; profile
+  "finds". Drawn by SeaFinds.FindNode, driven by SeaHunts.stories, offered last in Sea._reach; the
+  Log's Stories page keeps them. Art: port_art/sea/finds. tests/finds_check.gd (which also checks
+  that reading changes nothing but "finds"); tests/shot.gd "find" (FIND, FIND_OPEN, FIND_PART) and
+  "stories". Offered and waiting: isles worth a second visit; weather that leaves something behind.
 - WHICH FISH DOES WHAT (Kong, 2026-12-26: "I like them all"). port_rules `fishTricks` gives 72
   species one dial trick each, always the same one, so a fish can be learned; commons (rarity 1)
   are plain. By water: rocking in the Shallows, turning and reversing in Open Waters, reversing,

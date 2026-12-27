@@ -246,3 +246,51 @@ static func bottle(o: Sea, b: Dictionary) -> void:
 		lines.append([str(r["bearing"]), "body_strong"])
 		lines.append(["Something lies on the bottom there. Sail over it and drop the grapple.", "small"])
 	o._show_find(SeaFinds.panel(o._room_layer, "sea/sea-bottle.png", "Fished out of the water", title, lines, []))
+
+
+## The things to find (core/finds.gd): what is afloat nearby, looked for once
+## a second.
+static func stories(o: Sea, delta: float, now: float, lift: Color) -> void:
+	o._story_t += delta
+	if o._story_t > 1.0:
+		o._story_t = 0.0
+		var want: Dictionary = {}
+		for e: Dictionary in Finds.near(o._boat.position, now):
+			want[e["key"]] = e
+		for k: String in o._stories.keys():
+			if not want.has(k):
+				(o._stories[k] as Node).queue_free()
+				o._stories.erase(k)
+		for k: String in want:
+			if not o._stories.has(k):
+				var n: SeaFinds.FindNode = SeaFinds.FindNode.new()
+				n.e = want[k]
+				o._world.add_child(n)
+				o._stories[k] = n
+	for k: String in o._stories:
+		(o._stories[k] as SeaFinds.FindNode).lift = lift
+
+
+## One in reach: [label, action] or null. Asked last, after every port, isle
+## and hail.
+static func story_in_reach(o: Sea, at: Vector2) -> Variant:
+	for k: String in o._stories:
+		var n: SeaFinds.FindNode = o._stories[k]
+		if at.distance_to(n.position) < Finds.REACH + float(SeaFinds.FindNode.LOOK[n.e["id"]][0]) * 0.3:
+			var d: Dictionary = Finds.def(n.e["id"])
+			var met: bool = Finds.count(o.session.profile(), n.e["id"]) > 0
+			return [d["press"] if met else d.get("first", d["press"]), o._story.bind(k)]
+	return null
+
+
+static func story(o: Sea, key: String) -> void:
+	Rumble.tap(10)
+	var r: Variant = await o.session.act("openFind", [key])
+	if not is_instance_valid(o) or not o.is_inside_tree():
+		return
+	if not r is Dictionary or not (r as Dictionary).get("ok", false):
+		o._hud.toast(err(r, "It has drifted off."))
+		return
+	o.session.persist()
+	Sound.page()
+	o._show_find(SeaFinds.story(o._room_layer, r["id"], int(r["part"]), r["first"]))

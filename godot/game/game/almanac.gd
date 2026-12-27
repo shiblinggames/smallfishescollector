@@ -234,6 +234,7 @@ func _draw_tabs() -> void:
 		["Goldens", str(unsold)],
 		["Giants", "%d/6" % (_d["ancientCatches"] as Array).size()],
 		["Sightings", "%d/%d" % [Js.obj(session.profile().get("sightings")).size(), Sightings.LIST.size()]],
+		["Stories", "%d/%d" % [Finds.count(session.profile()), Finds.parts_total()]],
 		["Pets", "%d/%d" % [owned_pets, (Rules.data()["pets"] as Array).size()]],
 		["Stats", ""],
 	]
@@ -290,6 +291,8 @@ func _draw_room() -> void:
 			_giants()
 		"Sightings":
 			_sightings()
+		"Stories":
+			_stories()
 		"Pets":
 			_pets()
 		"Stats":
@@ -1120,6 +1123,57 @@ func _sightings() -> void:
 		for l: Array in lines:
 			var t: Label = _t(box, l[0], l[1], l[2], true)
 			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+## WHAT WAS FOUND AFLOAT (core/finds.gd): each story, its parts by name once
+## read (press one to read it again), and roughly where the rest turn up.
+func _stories() -> void:
+	var prof: Dictionary = session.profile()
+	Kit.section(_content, "Found at sea", "Things turn up out there: letters, lanterns, wrecks, stranger things. Pull up beside one to read it.", ACCENT)
+	_gap(_content, 8)
+	var read: Variant = prof.get("almanac_viewed_at")
+	for d: Dictionary in Finds.list():
+		var parts: Array = d["parts"]
+		var n: int = Finds.count(prof, d["id"])
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 22)
+		_content.add_child(row)
+		var pic: VBoxContainer = VBoxContainer.new()
+		pic.custom_minimum_size = Vector2(190, 0)
+		row.add_child(pic)
+		Kit.art(pic, d["art"], Vector2(0, 112), ACCENT, n == 0)
+		var v: VBoxContainer = VBoxContainer.new()
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_theme_constant_override("separation", 3)
+		row.add_child(v)
+		_t(v, "%s  ·  %d of %d" % [d["name"], n, parts.size()] if n > 0 else "???", "name", INK if n > 0 else LOCKED)
+		if n < parts.size():
+			_t(v, d["when"], "small", DIM, true)
+		for i: int in parts.size():
+			var at: Variant = Finds.read_at(prof, d["id"], i)
+			if at == null:
+				continue
+			var line: HBoxContainer = HBoxContainer.new()
+			line.add_theme_constant_override("separation", 10)
+			v.add_child(line)
+			var b: Button = Button.new()
+			b.text = parts[i]["title"]
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.add_theme_font_override("font", Kit.italic())
+			b.add_theme_font_size_override("font_size", 17)
+			for st: String in ["font_color", "font_focus_color"]:
+				b.add_theme_color_override(st, Paper.INK)
+			for st: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+				b.add_theme_color_override(st, Paper.RED)
+			_flat(b)
+			Kit.tap(b)
+			b.pressed.connect(func() -> void:
+				Sound.page()
+				SeaFinds.story(self, d["id"], i, false))
+			line.add_child(b)
+			if read == null or Js.parse_ms(at) > Js.parse_ms(read):
+				Kit.chip(line, "New", Kit.UP)
+		_gap(_content, 16)
 
 
 func _pets() -> void:

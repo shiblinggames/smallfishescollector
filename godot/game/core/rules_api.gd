@@ -196,6 +196,7 @@ static func _run(db: CaptainStore, uid: String, op: String, a: Array) -> Variant
 		"goAshore": return Explore.go_ashore(db, uid, a[0])
 		"digHere": return Explore.dig_here(db, uid, a[0])
 		"seeSighting": return Sightings.see(db, uid, str(a[0]))
+		"openFind": return Finds.open(db, uid, str(a[0]))
 		"openBottle": return Explore.open_bottle(db, uid, a[0])
 		"clueSearch": return Clues.search(db, uid, a[0])
 		"clueAnswer": return Clues.answer(db, uid, str(a[0]), float(a[1]))

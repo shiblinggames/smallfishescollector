@@ -101,6 +101,9 @@ var _input_ms: int = 0
 var _course_t: float = 0.0
 var _life: SeaLife
 var _beasts: SeaBeasts
+## The things to find that are afloat nearby, by key (SeaHunts.stories).
+var _stories: Dictionary = {}
+var _story_t: float = 99.0
 var _sky: SeaSky
 var _snd_heading: float = 0.0
 ## How far into a squall the view is, eased (dims the scene, roughs the hulls).
@@ -602,6 +605,10 @@ func _reach(at: Vector2) -> void:
 			if wn.near(at):
 				_hud.set_reach(("Speak to %s" if _dealt_keys.has(k) else "Hail %s") % wn.info["name"], _hail_wanderer.bind(wn))
 				return
+	var story: Variant = SeaHunts.story_in_reach(self, at)
+	if story != null:
+		_hud.set_reach(story[0], story[1])
+		return
 	_hud.set_reach("", Callable())
 
 
@@ -822,6 +829,7 @@ func _weather(delta: float, now: float, at: Vector2, dark: float) -> void:
 
 func _finds(delta: float, now: float, lift: Color) -> void:
 	SeaHunts.finds(self, delta, now, lift)
+	SeaHunts.stories(self, delta, now, lift)
 
 
 func _dug(site_id: String) -> bool:
@@ -838,6 +846,10 @@ func _land(isle: Dictionary) -> void:
 
 func _dig(site: Dictionary) -> void:
 	await SeaHunts.dig(self, site)
+
+
+func _story(key: String) -> void:
+	await SeaHunts.story(self, key)
 
 
 func _bottle(b: Dictionary) -> void:

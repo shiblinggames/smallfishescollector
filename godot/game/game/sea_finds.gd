@@ -217,3 +217,88 @@ static func panel(parent: Node, art: String, eyebrow: String, title: String, lin
 	# started here, not on its ready signal.
 	Kit.modal_in(card)
 	return root
+
+
+## SOMETHING TO FIND (core/finds.gd; Kong, 2026-12-27): a letter boat, a raft,
+## a wreck, lanterns, a door. It rides the water where the clock put it, comes
+## and goes slowly, and pays nothing. Lanterns bring a few more with them and
+## keep their light through the night.
+class FindNode:
+	extends Node2D
+	## By art: how wide on the water, where the waterline crosses the picture,
+	## how far below it the bottom is (both shares of its height), and its roll.
+	const LOOK: Dictionary = {
+		"boat": [150.0, 0.80, 0.2, 0.045], "raft": [215.0, 0.86, 0.13, 0.022], "lantern": [40.0, 0.92, 0.08, 0.07],
+		"wreck": [560.0, 0.80, 0.13, 0.014], "door": [92.0, 0.93, 0.06, 0.03], "piano": [150.0, 0.86, 0.14, 0.035], "table": [240.0, 0.88, 0.11, 0.018],
+	}
+	var e: Dictionary = {}
+	var lift: Color = Color.WHITE
+	var _floats: Array = []
+
+	func _ready() -> void:
+		position = e["at"]
+		modulate.a = 0.0
+		var tex: Texture2D = Skipper.tex(Finds.def(e["id"])["art"])
+		if tex == null:
+			return
+		_float(tex, Vector2.ZERO, 1.0, float(int(e["seed"]) % 100))
+		if e["id"] == "lantern":
+			var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+			rng.seed = int(e["seed"])
+			for i: int in 8:
+				_float(tex, Vector2.from_angle(i * TAU / 8.0 + rng.randf_range(-0.3, 0.3)) * rng.randf_range(120.0, 330.0), rng.randf_range(0.62, 0.9), rng.randf() * 90.0)
+
+	func _float(tex: Texture2D, at: Vector2, size: float, ph: float) -> void:
+		var look: Array = LOOK[e["id"]]
+		var h: Node2D = Node2D.new()
+		h.position = at
+		add_child(h)
+		var glow: Sprite2D = null
+		if e["id"] == "lantern":
+			glow = Sprite2D.new()
+			glow.texture = Glow.radial(128, Color(1.0, 0.72, 0.34))
+			var add: CanvasItemMaterial = CanvasItemMaterial.new()
+			add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			glow.material = add
+			glow.scale = Vector2.ONE * 1.5 * size
+			h.add_child(glow)
+		var spr: Sprite2D = Sprite2D.new()
+		spr.texture = tex
+		var sc: float = float(look[0]) * size / float(tex.get_width())
+		spr.scale = Vector2(sc, sc / Chart.GROUND)
+		# Its waterline is where it stands on the sea.
+		spr.position = Vector2(0, (0.5 - float(look[1])) * tex.get_height() * spr.scale.y)
+		h.add_child(spr)
+		var collar: Sprite2D = Skipper.collar_of(spr, look[1], look[2], ph)
+		h.add_child(collar)
+		h.move_child(collar, 0)
+		spr.material = Skipper.afloat_mat("res://game/fx/waterline.gdshader", spr, look[1], look[2], ph)
+		if e["id"] == "wreck":
+			# So tall a picture wavers in slower, wider ripples.
+			(spr.material as ShaderMaterial).set_shader_parameter("ref", 0.9)
+		_floats.append({ "h": h, "spr": spr, "glow": glow, "ph": ph, "roll": look[3], "home": at })
+
+	func _process(_delta: float) -> void:
+		var now: float = Clock.now_ms()
+		var age: float = (now - float(e["t0"])) / 1000.0
+		modulate.a = smoothstep(0.0, 6.0, age) * (1.0 - smoothstep(float(e["dur"]) - 6.0, float(e["dur"]), age))
+		var t: float = fposmod(now / 1000.0, 100000.0)
+		for f: Dictionary in _floats:
+			var ph: float = f["ph"]
+			var h: Node2D = f["h"]
+			h.rotation = (sin(t * 0.9 + ph) * 0.7 + sin(t * 0.53 + ph * 2.0) * 0.3) * float(f["roll"])
+			h.position = (f["home"] as Vector2) + Vector2(sin(t * 0.11 + ph) * 10.0, sin(t * 0.7 + ph) * 3.0)
+			if f["glow"] != null:
+				var flick: float = 0.9 + 0.07 * sin(t * 5.1 + ph) + 0.03 * sin(t * 11.7 + ph * 3.0)
+				(f["spr"] as Sprite2D).modulate = Color(lift.r * flick, lift.g * flick, lift.b * flick)
+				(f["glow"] as Sprite2D).modulate = Color(lift.r, lift.g, lift.b, 0.42 * flick)
+
+
+## A found thing's panel: its picture and what it says.
+static func story(parent: Node, id: String, part: int, first: bool) -> Control:
+	var d: Dictionary = Finds.def(id)
+	var p: Dictionary = d["parts"][part]
+	var lines: Array = [[str(p["body"]), "body"]]
+	if (d["parts"] as Array).size() > 1:
+		lines.append(["%s  ·  %d of %d%s" % [d["name"], part + 1, (d["parts"] as Array).size(), "  ·  kept in your Log" if first else ""], "small"])
+	return panel(parent, d["art"], d["eyebrow"], p["title"], lines, [])

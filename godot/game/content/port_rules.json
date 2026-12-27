@@ -1467,6 +1467,315 @@
       }
     }
   },
+  "_seaFinds": "THINGS TO FIND AT SEA (Kong, 2026-12-27): stories, never prizes. Each kind is a short run of parts, read in order, one each time a captain finds the next (a part with waters is only found there). w: how often, against the others. core/finds.gd.",
+  "seaFinds": [
+   {
+    "id": "boat",
+    "name": "The Letter Boat",
+    "art": "sea/finds/rowboat.png",
+    "waters": [
+     "shallows",
+     "open_waters",
+     "deep"
+    ],
+    "time": "any",
+    "w": 3,
+    "when": "An empty rowboat, somewhere between the Shallows and the Deep",
+    "press": "Look in the rowboat",
+    "eyebrow": "In the rowboat, in a dry tin",
+    "parts": [
+     {
+      "title": "To the keeper at Far Light",
+      "body": "I see your lamp every night and it feels rude that I've never said hello. So, hello.\n\nI've put this in my spare rowboat because the current runs your way. If it reaches you, send her back. If it doesn't, I've lost a boat and you've missed a very nice letter.\n\nHester, Gull Light"
+     },
+     {
+      "title": "To Gull Light",
+      "body": "Your boat got here Tuesday with a gull asleep in it.\n\nEleven years I've kept this lamp and you're my first letter, so excuse the handwriting. The current turns around at the new moon. I'm sending her back with a jar of my pickled kelp.\n\nOswin, Far Light"
+     },
+     {
+      "title": "About the kelp",
+      "body": "The kelp was awful. I've eaten all of it. Thank you.\n\nCan I ask you something? On clear nights your lamp blinks twice, right before midnight. Is that you, or is it my eyes?\n\nHester"
+     },
+     {
+      "title": "It isn't your eyes",
+      "body": "That's me. I wave my hat in front of it. Twice, for good night.\n\nI started my first winter out here, in case somebody was looking. I didn't really think anybody was.\n\nOswin"
+     },
+     {
+      "title": "I was looking",
+      "body": "I've been answering you for years, you daft old thing. I hold the kettle up in front of mine.\n\nYou'll have thought it was weather.\n\nHester"
+     },
+     {
+      "title": "From the lamp log",
+      "body": "I went back through my log. \"Flicker at Gull Light. Probably weather.\" I've written that four hundred and six times.\n\nI'd like to correct the record.\n\nOswin"
+     },
+     {
+      "title": "Fog",
+      "body": "Fog all week. I couldn't see your lamp, and I found out I don't like that at all.\n\nI keep looking at this boat. She only seats one, but she does know the way.\n\nHester"
+     },
+     {
+      "title": "To whoever finds this boat",
+      "body": "We don't need her for the mail anymore. There's a new keeper at Gull Light, and there's two of us at Far Light, and only the one kettle.\n\nWe still send her out. She seems to like it. If she's stuck on something, give her a push.\n\nH. and O."
+     }
+    ]
+   },
+   {
+    "id": "raft",
+    "name": "Rafferty",
+    "art": "sea/finds/raft.png",
+    "waters": [
+     "open_waters",
+     "deep",
+     "abyss"
+    ],
+    "time": "any",
+    "w": 3,
+    "when": "A raft with a kettle on, from Open Waters to the Abyss",
+    "press": "Talk to Rafferty",
+    "first": "Hail the raft",
+    "eyebrow": "Rafferty, on his raft",
+    "parts": [
+     {
+      "title": "Not lost",
+      "body": "\"Ahoy! No, no, put the rope away. I'm not stranded. I live here.\n\nEverybody who comes by throws me a rope. I've got nine of them now.\""
+     },
+     {
+      "title": "Mind the step",
+      "body": "\"Oh good, it's you. Mind the step. There isn't one yet, but that's where it's going.\n\nShe was half this size when I started. Then a barrel floated by, and I thought, well, that's a spare room.\""
+     },
+     {
+      "title": "The view",
+      "body": "\"I used to have a house on the harbor. Nice place. Same view every morning for thirty years.\n\nYou know what I'm going to see tomorrow? Me neither!\""
+     },
+     {
+      "title": "The chart",
+      "body": "\"I'm making a chart. So far it's only got one thing on it, and that's me, and I keep moving.\n\nIt's a lot of work, honestly.\""
+     },
+     {
+      "title": "Rough night",
+      "body": "\"Rough one last night. Lost the whole north side.\n\nI'd had a north side for about a month, and I'll tell you what, I never used it.\""
+     },
+     {
+      "title": "The rescue",
+      "body": "\"A crew came to rescue me yesterday. Very polite about it. They looked worn out, the poor things, so I gave them soup and sent them off with four of my ropes.\n\nI think they needed it more than I did.\""
+     },
+     {
+      "title": "A question",
+      "body": "\"Can I ask you something? When you sail off, do you ever look back?\n\nNo reason. It's just that I wave for quite a while, and my fin gets tired.\""
+     },
+     {
+      "title": "Her name",
+      "body": "\"I finally named her. Took me long enough. She's called Come Aboard.\n\nThat way, by the time you've read it out loud, you've already been asked. Sit down. I've got two cups now.\""
+     }
+    ]
+   },
+   {
+    "id": "lantern",
+    "name": "Lanterns",
+    "art": "sea/finds/lantern.png",
+    "waters": [
+     "shallows",
+     "open_waters",
+     "deep",
+     "abyss",
+     "ancient_deep"
+    ],
+    "time": "night",
+    "w": 6,
+    "when": "Any water, by night. Look for the lights",
+    "press": "Read the lantern",
+    "eyebrow": "Written on the paper",
+    "parts": [
+     {
+      "title": "The blue house",
+      "body": "\"For Dad, so he can find us. We painted the house while you were gone. Look for the blue one.\""
+     },
+     {
+      "title": "For the Farthing",
+      "body": "\"For the Farthing. Six of her crew came home. We light one for each of the others, and one for the ship.\""
+     },
+     {
+      "title": "Awake",
+      "body": "\"For whoever's out there tonight. I can't sleep either.\""
+     },
+     {
+      "title": "My old boat",
+      "body": "\"For my old boat. You leaked, you creaked, and you only ever turned left. I'd have you back tomorrow.\""
+     },
+     {
+      "title": "Thinking it hard",
+      "body": "\"Grandma says you don't write a name on these. You just think it, hard, and let go. So I'm thinking it hard.\""
+     },
+     {
+      "title": "The breakwater",
+      "body": "\"My brother says these never make it past the breakwater. If you can read this, please go and tell him.\""
+     },
+     {
+      "title": "Still lit",
+      "body": "\"I used to light this for somebody. They came home in the spring. I still light it. Somebody else might need one.\""
+     },
+     {
+      "title": "Put it back",
+      "body": "\"If you've picked this up, put it back when you're done, please. It hasn't got there yet.\""
+     }
+    ]
+   },
+   {
+    "id": "wreck",
+    "name": "Left Behind",
+    "art": "sea/finds/wreck.png",
+    "waters": [
+     "open_waters",
+     "deep",
+     "abyss",
+     "ancient_deep"
+    ],
+    "time": "any",
+    "w": 3,
+    "when": "Wrecks still afloat, from Open Waters out",
+    "press": "Go aboard the wreck",
+    "eyebrow": "The last page of the log",
+    "parts": [
+     {
+      "title": "The Tuppence",
+      "body": "Cook says the leak's no bigger than a coin. We've named it after the ship.\n\nLater. It's bigger than a coin.\n\nLater still. Everybody's off, and dry, and in the boats. Cook wants it written down that he was right when he said it.",
+      "waters": [
+       "open_waters",
+       "deep"
+      ]
+     },
+     {
+      "title": "The Last Biscuit",
+      "body": "Stores. Flour, none. Salt kelp, none. Biscuits, one.\n\nWe took a vote on who gets it. Eleven votes, eleven names.\n\nA ship's coming for us now, and the biscuit's still on the table. Nobody wanted to be the one who ate it. We're leaving it with her. Seems fair.",
+      "waters": [
+       "open_waters",
+       "deep",
+       "abyss"
+      ]
+     },
+     {
+      "title": "The Plain Sailing",
+      "body": "Day 38. Fair weather.\nDay 39. Fair weather.\nDay 40. Fair weather. I'd give my left fin for a cloud.\nDay 41. A cloud!\nDay 42. I take it back.",
+      "waters": [
+       "deep",
+       "abyss"
+      ]
+     },
+     {
+      "title": "The Nobody's Fault",
+      "body": "Cause of the accident, as told by the crew.\n\nThe helm blames the lookout. The lookout blames the chart. The chart says ROCK, in capitals, with a drawing of the rock.",
+      "waters": [
+       "open_waters",
+       "deep",
+       "abyss"
+      ]
+     },
+     {
+      "title": "The Sorry Again",
+      "body": "We found her like this. Nobody aboard. The cabin lamp was lit, and there was tea on the table, still hot.\n\nWe put the lamp out, to be safe, and went back to our own ship.\n\nWhen we looked over, it was lit.",
+      "waters": [
+       "abyss"
+      ]
+     },
+     {
+      "title": "The Long Way Round",
+      "body": "We came out to see if the stories were true.\n\nThe third night, something came up beside us and stopped. It was longer than we were. It had an eye like a wet moon, and it looked at each of us, one at a time, like it was counting.\n\nThen it went back down. We're taking the boats. Nobody wants to be here when it's done counting.",
+      "waters": [
+       "ancient_deep"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "door",
+    "name": "The Green Door",
+    "art": "sea/finds/door.png",
+    "waters": [
+     "shallows",
+     "open_waters",
+     "deep",
+     "abyss"
+    ],
+    "time": "any",
+    "w": 1.2,
+    "when": "Anywhere but the Ancient Deep. You'll know it",
+    "press": "Knock on the door",
+    "eyebrow": "Afloat, and standing up straight",
+    "parts": [
+     {
+      "title": "A door",
+      "body": "It's shut. You knock, because what else would you do?\n\nNothing. But somebody's put a mat out."
+     },
+     {
+      "title": "The same door",
+      "body": "This time you try the knob, and it opens.\n\nThere's sea on the other side. The same sea. You'd swear it's a little warmer, though."
+     },
+     {
+      "title": "The door again",
+      "body": "There's a card tucked under the knocker.\n\n\"Sorry we missed you.\""
+     }
+    ]
+   },
+   {
+    "id": "piano",
+    "name": "The Piano",
+    "art": "sea/finds/piano.png",
+    "waters": [
+     "shallows",
+     "open_waters",
+     "deep",
+     "abyss"
+    ],
+    "time": "any",
+    "w": 1.2,
+    "when": "Anywhere but the Ancient Deep. It's heavier than it looks",
+    "press": "Look at the piano",
+    "eyebrow": "Adrift, and mostly in tune",
+    "parts": [
+     {
+      "title": "An upright piano",
+      "body": "It still plays. A crab has the low notes and isn't sharing."
+     },
+     {
+      "title": "Under the lid",
+      "body": "Somebody's carved a message inside.\n\n\"WE THREW IT OVERBOARD. WE'D DO IT AGAIN. HE ONLY KNEW ONE SONG.\""
+     },
+     {
+      "title": "One note",
+      "body": "You press a key. A long way down, something hums the same note back.\n\nYou close the lid, gently. The crab looks at you like you started it."
+     }
+    ]
+   },
+   {
+    "id": "table",
+    "name": "A Table for Four",
+    "art": "sea/finds/table.png",
+    "waters": [
+     "shallows",
+     "open_waters",
+     "deep",
+     "abyss"
+    ],
+    "time": "day",
+    "w": 1.2,
+    "when": "Anywhere but the Ancient Deep, by day",
+    "press": "Look at the table",
+    "eyebrow": "Laid for tea, miles from anywhere",
+    "parts": [
+     {
+      "title": "Laid for four",
+      "body": "White cloth, four cups, and not a spoon out of place. The tea's gone cold.\n\nThere's a name card at every chair. One of them's blank."
+     },
+     {
+      "title": "Somebody's been",
+      "body": "Three of the cups have been used, and washed, and put back.\n\nThe fourth one's still waiting. Somebody's drawn a little boat on the blank card. It looks a lot like yours."
+     },
+     {
+      "title": "The last slice",
+      "body": "There's one slice of cake left, under a bowl so the gulls can't get it. The card says, \"We waited as long as we could.\"\n\nYou stay a while."
+     }
+    ]
+   }
+  ],
   "_clues": "TREASURE HUNTS (Kong, 2026-10-02): bottles work like RuneScape clue scrolls; 3 to 5 drift on the open sea each sea day, shared, one take each; tier by water; steps then a dig, the only way a dig site is ever found. Caskets pay doubloons, bait and fishing crates (cosmetics stay crate-only). core/clues.gd.",
   "clues": {
     "bottlesPerDay": [

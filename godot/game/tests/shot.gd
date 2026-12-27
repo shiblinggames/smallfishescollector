@@ -23,7 +23,7 @@ func _init() -> void:
 	var out: String = args[0] if args.size() > 0 else "user://shot.png"
 	var night: bool = args.has("night")
 	var what: String = "dial"
-	for w: String in ["dial", "card", "crate", "golden", "level", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings"]:
+	for w: String in ["dial", "card", "crate", "golden", "level", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories"]:
 		if args.has(w):
 			what = w
 	var cycle: float = SeaClock.CYCLE_MS
@@ -671,6 +671,37 @@ func _init() -> void:
 				sea._boat.velocity = Vector2(280, 0)
 			await create_timer(2.6).timeout
 			Engine.time_scale = 0.001
+		"find":
+			# FIND: which kind; FIND_OPEN: its panel up; FIND_PART: that part of it.
+			var fid: String = OS.get_environment("FIND")
+			var fw: String = Finds.def(fid)["waters"][-1 if fid == "wreck" else 0]
+			var fspots: Dictionary = { "shallows": 3200.0, "open_waters": 6000.0, "deep": 9800.0, "abyss": 14500.0, "ancient_deep": 21000.0 }
+			sea._boat.position = Vector2.from_angle(1.15) * float(fspots["deep" if fid == "wreck" else fw])
+			Finds.forced = [{ "key": "shot", "id": fid, "at": sea._boat.position + Vector2(190, 120), "t0": at - 60000.0, "dur": 600.0, "seed": 7, "water": fw }]
+			sea._story_t = 99.0
+			await create_timer(2.0).timeout
+			if OS.get_environment("FIND_OPEN") != "":
+				sea._show_find(SeaFinds.story(sea._room_layer, fid, int(OS.get_environment("FIND_PART")), true))
+				await create_timer(1.0).timeout
+		"stories":
+			var got: Dictionary = {}
+			for d: Dictionary in Finds.list():
+				var rd: Array = []
+				for f: int in ({ "boat": 5, "raft": 8, "lantern": 3, "wreck": 2, "door": 1 } as Dictionary).get(d["id"], 0):
+					rd.append(Js.iso(Clock.now_ms()))
+				if not rd.is_empty():
+					got[d["id"]] = { "read": rd, "last": "", "part": 0 }
+			sea.session.profile()["finds"] = got
+			sea.session.profile()["almanac_viewed_at"] = Js.iso(Clock.now_ms() + 1000.0)
+			hud._open_log()
+			for f: int in 10:
+				await process_frame
+			var stb: Almanac = sea._locker._almanac
+			stb._room = "Stories"
+			stb._draw_tabs()
+			stb._draw_room()
+			for f: int in 30:
+				await process_frame
 		"sightings":
 			for sid: String in ["turtle", "dolphins", "humpback", "jellies", "shadow"]:
 				sea.session.act("seeSighting", [sid])
