@@ -322,6 +322,7 @@ const FACING: Dictionary = {
 	"raid4_tollmasterspet": -1,
 	"thesurveyor": -1,
 	"finn_portrait": -1,
+	"finn_final": -1,
 	"quartermasterghost": -1,
 	"raid5_feint": -1,
 	"raid5_sham": -1,
@@ -692,8 +693,10 @@ func _show_insert(ins: Dictionary) -> void:
 		t.texture = Skipper.tex(art[kind])
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		t.size = Vector2(440, 520)
-		t.position = Vector2(-220, y0 - 300)
+		# His true shape is as wide as his fins: a wider box, or he shrinks to fit.
+		var bw: float = 940.0 if art[kind] == "finn_final.png" else 440.0
+		t.size = Vector2(bw, 520)
+		t.position = Vector2(-bw / 2.0, y0 - 300)
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var tint: Dictionary = { "finn-silhouette": Color(0.08, 0.08, 0.12), "finn-sinister": Color(0.85, 0.6, 0.95), "finn-undone": Color(0.7, 0.75, 0.85, 0.7), "finn-remains": Color(0.5, 0.55, 0.6, 0.5) }
 		t.modulate = tint.get(kind, Color.WHITE)

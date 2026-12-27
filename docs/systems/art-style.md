@@ -66,4 +66,4 @@ include" list (the AI list above). Ask for flat magenta `#FF00FF` and key it out
 2. Add it to `FACING` (`story_scene.gd`): the redraws all look left, -1.
 3. Add its face to `FACE_AT` (`battle_look.gd`), or the round fight badge crops the wrong part.
 
-Redrawn so far: every campaign enemy, Chapters I to IV, and the Quartermaster's ghost.
+Redrawn so far: every campaign enemy, Chapters I to IV, the Quartermaster's ghost, and Finn at full power (`finn_final.png`; Kong wanted the grin kept: on him it reads as power). Finn's friendly pictures stay as they are.

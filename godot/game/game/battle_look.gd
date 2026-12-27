@@ -215,6 +215,7 @@ const FACE_AT: Dictionary = {
 	"raid8_thereaper": Vector3(0.359, 0.386, 0.147),
 	"raid8_thecloser": Vector3(0.489, 0.276, 0.140),
 	"raid8_donfinleone": Vector3(0.480, 0.310, 0.127),
+	"finn_final": Vector3(0.500, 0.326, 0.121),
 }
 
 

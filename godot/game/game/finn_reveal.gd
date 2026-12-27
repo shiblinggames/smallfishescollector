@@ -369,7 +369,15 @@ func _true_shape() -> void:
 	var h: float = 560.0
 	var s: float = h / (float(_final.texture.get_height()) if _final.texture != null else 600.0)
 	_final.scale = Vector2(s, s / GROUND)
-	_final.offset = Vector2(0, -(float(_final.texture.get_height()) if _final.texture != null else 600.0) / 2.0)
+	# Stood off to the right, so the axe clears the captain's boat.
+	_final.offset = Vector2(220.0 / s, -(float(_final.texture.get_height()) if _final.texture != null else 600.0) / 2.0)
+	# He rises out of the sea: the picture's flat foot sinks into the water,
+	# and the dark never dims him (unshaded), only the deep below his chest.
+	var sh: Shader = Shader.new()
+	sh.code = "shader_type canvas_item;\nrender_mode unshaded;\nvoid fragment() {\n\tfloat w = 0.90 + 0.012 * sin(UV.x * 34.0 + TIME * 1.1) + 0.008 * sin(UV.x * 81.0 - TIME * 1.7);\n\tCOLOR.rgb *= mix(1.2, 0.45, smoothstep(0.45, 0.95, UV.y));\n\tCOLOR.a *= 1.0 - smoothstep(w - 0.10, w + 0.06, UV.y);\n}"
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = sh
+	_final.material = mat
 	_final.position = _spot + Vector2(0, 10)
 	_final.modulate = Color(0.75, 0.6, 0.95, 0.0)
 	add_child(_final)
