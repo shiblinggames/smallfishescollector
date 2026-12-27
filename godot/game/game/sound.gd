@@ -486,6 +486,18 @@ static func whoosh() -> void:
 		return _render([[0.0, 0.0, 0.2, 0.09, 0.35, "noise"], [0.0, 0.12, 0.1, 0.05, 0.3, "noise"]], 0.7), 1.0)
 
 
+## The needle skidding round to go back: a short, soft swish.
+static func needle_turn() -> void:
+	_play_made("needle_turn", func() -> AudioStreamWAV:
+		return _render([[0.0, 0.0, 0.12, 0.03, 0.12, "noise"], [520.0, 0.0, 0.03, 0.01, 0.1, "sine"]], 0.3), 0.6)
+
+
+## Ink landing on the glass: a low, wet slap.
+static func ink_splat() -> void:
+	_play_made("ink_splat", func() -> AudioStreamWAV:
+		return _render([[150.0, 0.0, 0.22, 0.003, 0.09, "sine"], [0.0, 0.0, 0.12, 0.002, 0.08, "noise"], [92.0, 0.05, 0.16, 0.01, 0.14, "sine"]], 0.4), 0.8)
+
+
 ## The railgun gathering: a rising run of tones.
 static func charge() -> void:
 	_play_made("charge", func() -> AudioStreamWAV:

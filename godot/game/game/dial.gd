@@ -41,7 +41,10 @@ var streak: int = 0
 ## THE ANCIENT DEEP'S FIGHT (see BossFight): the mechanic moving the ring or
 ## the window, the rebuild the breathing shrink needs each frame, the chance of
 ## a blackout per tick, the giant's aura, and the stage for the breath's depth.
-var mechanic: String = ""
+var mechanic: String = "":
+	set(v):
+		mechanic = v
+		_on = v.split("+", false)
 var rebuild: Callable = Callable()
 var blackout_chance: float = 0.0
 var ancient_aura: bool = false
@@ -62,6 +65,16 @@ var _burst_fx: GPUParticles2D
 ## and glyphs over it (_draw); the streak's fire and the giant's aura behind
 ## it on _back.
 var _back: Control
+## What the dial does beyond spinning, and its looks (game/dial_tricks.gd).
+var tricks: DialTricks = DialTricks.new(self)
+var _on: PackedStringArray = []
+var _hand: Control
+var _shade: Control
+
+
+## Whether this trick is on (mechanic is one, or several joined by "+").
+func has(trick: String) -> bool:
+	return _on.has(trick)
 
 
 ## buildFishZones: the arcs for one bite, in degrees clockwise from the top.
@@ -102,12 +115,13 @@ static func build_zones(difficulty: float, hook_tier: float, line_penalty: float
 
 
 func _ready() -> void:
-	_back = Control.new()
+	tricks.behind()
+	_back = _plane(_draw_back)
 	_back.show_behind_parent = true
-	_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_back.draw.connect(_draw_back)
-	add_child(_back)
+	tricks.under_needle()
+	_hand = _plane(_draw_hand)
+	tricks.over()
+	_shade = _plane(_draw_shade)
 	_embers = _make_embers()
 	_burst_fx = _make_burst()
 	add_child(_embers)
@@ -116,12 +130,22 @@ func _ready() -> void:
 	_place_fx()
 
 
+func _plane(paint: Callable) -> Control:
+	var p: Control = Control.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_anchors_preset(Control.PRESET_FULL_RECT)
+	p.draw.connect(paint)
+	add_child(p)
+	return p
+
+
 ## The dial's size in the web's 220 box.
 func _k() -> float:
 	return minf(size.x, size.y) / 220.0
 
 
 func _place_fx() -> void:
+	tricks.place()
 	var c: Vector2 = size / 2.0
 	_embers.position = c
 	_burst_fx.position = c
@@ -206,6 +230,7 @@ func begin(new_zones: Array, new_sweep: float) -> void:
 	_gyre_base = zone_rot
 	_mech_t = 0.0
 	_dark = 0.0
+	tricks.reset()
 	queue_redraw()
 
 
@@ -217,6 +242,7 @@ func next_phase(new_zones: Array, new_sweep: float) -> void:
 	zone_rot = floor(randf() * 360.0)
 	_gyre_base = zone_rot
 	_mech_t = 0.0
+	tricks.reset()
 	angle = 270.0
 	frozen_on = ""
 	spinning = true
@@ -249,6 +275,9 @@ func strike() -> void:
 ## Second Wind: spin again from somewhere new.
 func respin() -> void:
 	zone_rot = floor(randf() * 360.0)
+	_gyre_base = zone_rot
+	_mech_t = 0.0
+	tricks.reset()
 	angle = randf() * 360.0
 	frozen_on = ""
 	_snap = 1.0
@@ -258,18 +287,13 @@ func respin() -> void:
 
 func _mechanics(delta: float) -> void:
 	_mech_t += delta
-	match mechanic:
-		"drift", "surge":
-			zone_rot = fposmod(zone_rot + 80.0 * delta, 360.0)
-		"gyre":
-			zone_rot = fposmod(_gyre_base + 46.0 * sin(_mech_t / 1.5 * TAU), 360.0)
-		"shrink":
-			# The breath: open at the crest, tightest at the trough, deeper and
-			# quicker each phase.
-			if rebuild.is_valid():
-				var amp: float = 12.0 + stage * 3.0
-				var period: float = maxf(0.65, 1.5 - stage * 0.25)
-				zones = rebuild.call(amp * (0.5 - 0.5 * cos(_mech_t / period * TAU)))
+	tricks.advance(delta)
+	if has("shrink") and rebuild.is_valid():
+		# The breath: open at the crest, tightest at the trough, deeper and
+		# quicker each phase.
+		var amp: float = 12.0 + stage * 3.0
+		var period: float = maxf(0.65, 1.5 - stage * 0.25)
+		zones = rebuild.call(amp * (0.5 - 0.5 * cos(_mech_t / period * TAU)))
 	# The Ancient Deep's ticks (every 150 to 350ms): a blackout now and then,
 	# and the randomize snap.
 	_tick_left -= delta
@@ -277,7 +301,7 @@ func _mechanics(delta: float) -> void:
 		_tick_left = randf_range(0.15, 0.35)
 		if blackout_chance > 0.0 and _dark <= 0.0 and randf() < blackout_chance:
 			_dark = randf_range(0.5, 1.1)
-		if mechanic == "randomize" and randf() < 0.4:
+		if has("randomize") and randf() < 0.4:
 			zone_rot = floor(randf() * 360.0)
 
 
@@ -291,7 +315,7 @@ static func fire_intensity(s: int) -> float:
 func _process(delta: float) -> void:
 	_t += delta
 	if spinning:
-		angle = fposmod(angle + sweep * delta, 360.0)
+		angle = fposmod(angle + sweep * tricks.way * delta, 360.0)
 		_mechanics(delta)
 	_dark = maxf(0.0, _dark - delta) if _dark > 0.0 else 0.0
 	_snap = maxf(0.0, _snap - delta / 0.7)
@@ -301,7 +325,10 @@ func _process(delta: float) -> void:
 	_embers.amount_ratio = clampf(rate * _embers.lifetime / float(_embers.amount), 0.0, 1.0)
 	_embers.emitting = i > 0.0 and visible
 	queue_redraw()
+	tricks.show(delta)
 	_back.queue_redraw()
+	_hand.queue_redraw()
+	_shade.queue_redraw()
 
 
 func _under_index() -> int:
@@ -420,6 +447,14 @@ func _draw() -> void:
 		var t: float = 1.0 - _burst
 		draw_arc(c, (100.0 + 22.0 * t) * k, 0.0, TAU, 96, Color(GOLD, 0.8 * _burst), 5.0 * k, true)
 
+
+
+## The needle and hub, on a plane of their own over the water in the middle.
+func _draw_hand() -> void:
+	var k: float = _k()
+	var c: Vector2 = size / 2.0
+	var under_i: int = _under_index()
+	tricks.draw_wake(_hand, c, k)
 	# THE NEEDLE: a stroke of ink, tapering to a point that takes the colour
 	# of what it is over, with a soft shadow bled under it.
 	var needle: Color = _needle_color(under_i)
@@ -434,12 +469,12 @@ func _draw() -> void:
 	var shadow: PackedVector2Array = PackedVector2Array()
 	for v: Vector2 in blade:
 		shadow.append(v + Vector2(2.0, 3.0) * k)
-	draw_colored_polygon(shadow, Color(0.02, 0.03, 0.05, 0.28))
+	_hand.draw_colored_polygon(shadow, Color(0.02, 0.03, 0.05, 0.28))
 	var ink: Color = Color(0.17, 0.15, 0.19)
 	var wash: Color = needle.darkened(0.3)
-	draw_polygon(blade, PackedColorArray([ink, ink, wash.lerp(ink, 0.35), wash, wash.lerp(ink, 0.35), ink, ink]))
+	_hand.draw_polygon(blade, PackedColorArray([ink, ink, wash.lerp(ink, 0.35), wash, wash.lerp(ink, 0.35), ink, ink]))
 	if needle == GOLD or _burst > 0.0:
-		draw_circle(tip, 9.0 * k, Color(GOLD, 0.18))
+		_hand.draw_circle(tip, 9.0 * k, Color(GOLD, 0.18))
 
 	# THE HUB: a flat ink disc with a cream centre, and its snap and ripple on
 	# a strike (the ripple in face ink, tinted by what the needle froze on, so
@@ -451,13 +486,17 @@ func _draw() -> void:
 			hub_scale = _keys([1.0, 1.8, 0.7, 1.15, 1.0], snap_t / 0.46)
 		var face_ink: Color = Color(0.2, 0.16, 0.13)
 		var ripple: Color = face_ink.lerp(FACE_COL[frozen_on], 0.6) if FACE_COL.has(frozen_on) else face_ink
-		draw_arc(c, (10.0 + 30.0 * snap_t) * k, 0.0, TAU, 48, Color(ripple, 0.35 * _snap), 1.6 * k, true)
+		_hand.draw_arc(c, (10.0 + 30.0 * snap_t) * k, 0.0, TAU, 48, Color(ripple, 0.35 * _snap), 1.6 * k, true)
 	var hr: float = 7.5 * k * hub_scale
-	draw_circle(c + Vector2(1.2, 2.0) * k, hr, Color(0.02, 0.03, 0.05, 0.3))
-	draw_circle(c, hr, Color(0.2, 0.16, 0.13))
-	draw_circle(c, hr * 0.3, Color(0.96, 0.93, 0.86))
+	_hand.draw_circle(c + Vector2(1.2, 2.0) * k, hr, Color(0.02, 0.03, 0.05, 0.3))
+	_hand.draw_circle(c, hr, Color(0.2, 0.16, 0.13))
+	_hand.draw_circle(c, hr * 0.3, Color(0.96, 0.93, 0.86))
+
+
+## A blackout, over everything.
+func _draw_shade() -> void:
 	if _dark > 0.0:
-		draw_circle(c, 110.0 * k, Color(0.01, 0.01, 0.02, 0.85))
+		_shade.draw_circle(size / 2.0, 110.0 * _k(), Color(0.01, 0.01, 0.02, 0.85))
 
 
 ## Keyframes evenly spaced over 0..1, eased linearly between.

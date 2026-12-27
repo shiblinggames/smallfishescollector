@@ -2509,6 +2509,18 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   the round's play read the first one (_one_play guards it). They also cleared three callbacks
   that outlived what they held (sea_battles, raid_muster, the gauntlet overlay's own fade):
   hold a node by instance id in a timer that may outlast it.
+- THE DIAL'S TRICKS (Kong, 2026-12-26: rethink fishing, but keep the dial; aimed casting was "too
+  different", he meant "different effects on the dials"). game/dial_tricks.gd (part of Dial):
+  rock (28 degrees, 2.8s), turn (38 degrees a second), ink (0.6s clear, then blots over a third of
+  the ring, two in three on the catch zone, 3.2s with a 1.2s gap), lantern (dark but for a light at
+  the needle's point), reverse (the needle skids and turns back; never in the catch zone or within
+  40 degrees before it). Dial.mechanic may join several ("ink+turn"). Looks: game/fx/dial_*.gdshader
+  (a pool behind the face, water in its middle, ink, the lantern's dark). A strike clears the
+  glass at once. The Ancient Deep's drift, surge and gyre move as before and wear the water.
+  NO FISH outside the Ancient Deep has a trick yet: Kong picks in THE DIAL LAB
+  (`node tools/play.mjs --dials`, tests/dial_lab.gd), then they are given to species, water by
+  water, common fish staying plain. Offered for later: lunge, shock, decoy, and looks for
+  shrink, jumping and the blackout. Checked by tests/dial_check.gd.
 - FINN'S SIZE JOBS ARE LARGE OR BETTER (Kong, 2026-12-26: a trophy alone is one catch in 33):
   q26 and q31 are type catch_big (large or trophy, about one in six). Chapter V is titled "The
   Old Water" so its card does not give the six away; Chapters III to V have new subtitles

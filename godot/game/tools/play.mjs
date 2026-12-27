@@ -4,6 +4,8 @@
 //   node tools/play.mjs --editor   open the project in the Godot editor instead
 //   node tools/play.mjs --pair     two windows, as two players (a Charter on
 //                                  one machine, over the local network)
+//   node tools/play.mjs --dials    the dial lab: try the fishing dial's tricks
+//                                  (no fishing, no save touched)
 //
 // Godot is found from GODOT, else the winget install, else `godot` on PATH.
 
@@ -35,6 +37,7 @@ if (process.argv.includes('--pair')) {
     spawn(gd, ['--path', HERE, '--resolution', '900x620', '--position', `${x},60`, '--', `--as=${who}`], { detached: true, stdio: 'ignore' }).unref()
   }
 } else {
-  const args = process.argv.includes('--editor') ? ['--editor', '--path', HERE] : ['--path', HERE]
+  const args = process.argv.includes('--editor') ? ['--editor', '--path', HERE]
+    : process.argv.includes('--dials') ? ['--path', HERE, 'res://tests/dial_lab.tscn'] : ['--path', HERE]
   spawn(gd, args, { detached: true, stdio: 'ignore' }).unref()
 }
