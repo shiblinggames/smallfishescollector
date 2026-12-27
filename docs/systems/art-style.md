@@ -57,4 +57,4 @@ include" list (the AI list above). Ask for flat magenta `#FF00FF` and key it out
 2. Add it to `FACING` (`story_scene.gd`): the redraws all look left, -1.
 3. Add its face to `FACE_AT` (`battle_look.gd`), or the round fight badge crops the wrong part.
 
-Redrawn so far: all of Chapter I (Pete's gang, Krust's crew), Snapjaw, Old Scar, Don Finleone.
+Redrawn so far: all of Chapters I and II, Old Scar, Don Finleone.
