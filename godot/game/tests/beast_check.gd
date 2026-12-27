@@ -26,16 +26,17 @@ func _init() -> void:
 	var base: float = SeaClock.CYCLE_MS * 40000.0
 	# Rolled the same for everyone, and only where and when it should be.
 	var kinds: Dictionary = {}
-	for i: int in 260:
+	for i: int in 7000:
 		var now: float = base + i * 61000.0
 		var from: Vector2 = Vector2.from_angle(0.3 + 2.5 * fposmod(i * 0.37, 1.0)) * (3000.0 + 20000.0 * fposmod(i * 0.61, 1.0))
 		for e: Dictionary in Sightings.near(from, now):
 			var d: Dictionary = Sightings.def(e["id"])
-			kinds[e["id"]] = true
+			kinds[e["id"]] = int(kinds.get(e["id"], 0)) + 1
 			var p: Vector2 = Sightings.pos(e, (now - float(e["t0"])) / 1000.0)
 			check(str(Chart.water_at(p).get("id", "")) in d["waters"], "%s in its own water" % e["id"])
 			check(not Chart.off_shore(p)["hit"], "%s off the land" % e["id"])
-	check(kinds.size() == Sightings.LIST.size(), "every kind turns up (%s)" % [kinds.keys()])
+	check(kinds.size() == Sightings.LIST.size(), "every kind turns up (%s)" % [kinds])
+	print("  turned up: %s" % [kinds])
 	var one: Array = Sightings.near(Vector2(0, 9000), base)
 	Sightings._rolled.clear()
 	check(str(one) == str(Sightings.near(Vector2(0, 9000), base)), "rolled again, the same ones")
@@ -43,13 +44,14 @@ func _init() -> void:
 	for mode: String in ["sailing", "at anchor"]:
 		var met: Dictionary = {}
 		var mins: float = 0.0
+		var views: Dictionary = {}
 		var some: int = 0
 		var two: int = 0
 		var looks: int = 0
-		for trip: int in 10:
+		for trip: int in 50:
 			var r: float = [2900.0, 6000.0, 9800.0, 14500.0, 21000.0][trip % 5]
-			for s: int in range(0, 2400, 4):
-				var a: float = 0.5 + trip * 0.21 + (0.28 * sin(s * 300.0 / r / 0.7) if mode == "sailing" else 0.0)
+			for s: int in range(0, 2400, 12):
+				var a: float = 0.5 + fposmod(trip * 0.21, 1.9) + (0.28 * sin(s * 300.0 / r / 0.7) if mode == "sailing" else 0.0)
 				var boat: Vector2 = Vector2.from_angle(a) * r
 				var t: float = base + trip * 7.7e6 + s * 1000.0
 				var up: int = 0
@@ -61,14 +63,15 @@ func _init() -> void:
 					var off: Vector2 = (p - boat).abs()
 					if off.x < 960.0 / Sea.ZOOM_DEFAULT and off.y < 540.0 / Sea.ZOOM_DEFAULT / Chart.GROUND:
 						up += 1
+						views["%d %s" % [trip, e["key"]]] = true
 				looks += 1
 				some += 1 if up > 0 else 0
 				two += 1 if up > 1 else 0
 			mins += 40.0
 		var per: float = mins / maxf(1.0, met.size())
-		print("  %s: one near every %.1f minutes; one on screen %d%% of the time, two at once %d%%" % [mode, per, roundi(100.0 * some / looks), roundi(100.0 * two / looks)])
-		check(some < looks * 0.4 and two < looks * 0.08, "%s: mostly open water" % mode)
-		check(per > (4.0 if mode == "sailing" else 5.0) and per < (11.0 if mode == "sailing" else 20.0), "%s: often enough, not too often" % mode)
+		print("  %s: one near every %.1f minutes; one on screen every %.1f, %d%% of the time, two at once %d%%" % [mode, per, mins / maxf(1.0, views.size()), roundi(100.0 * some / looks), roundi(100.0 * two / looks)])
+		check(some < looks * 0.08 and two < looks * 0.01, "%s: rare" % mode)
+		check(per > 20.0 and per < 90.0, "%s: rare, but they do come" % mode)
 	# In the sea.
 	var start: float = Clock.now_ms()
 	var ahead: Array = [0.0]

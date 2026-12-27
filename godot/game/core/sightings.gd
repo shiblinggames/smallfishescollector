@@ -14,10 +14,10 @@ extends RefCounted
 
 const CELL: float = 3600.0
 const SLOT_S: float = 120.0
-## The chance a square has one, a slot (the screen shows about one square, so
-## most of the time there is nothing: Kong, 2026-12-27, not distracting); the Ancient Deep's shadow is rarer.
-const CHANCE: float = 0.4
-const CHANCE_DEEPEST: float = 0.25
+## The chance a square has one, a slot, by water: about one on the screen every
+## half hour in each (Kong, 2026-12-27: "rare. Like Easter eggs"). The Shallows
+## are tight with land, so most rolls there come to nothing and it needs more.
+const CHANCE: Dictionary = { "shallows": 0.15, "open_waters": 0.032, "deep": 0.023, "abyss": 0.02, "ancient_deep": 0.032 }
 
 ## time: day, night or any. n: least and most together. speed px/s, dur s,
 ## w: weight among the others that could be there, r: the room it needs.
@@ -25,9 +25,9 @@ const LIST: Array = [
 	{ "id": "turtle", "name": "Sea Turtle", "art": "sea/life/turtle.png", "waters": ["shallows"], "time": "day", "when": "The Shallows, by day",
 		"line": "Older than most ships, and in no hurry to pass you.", "n": [1, 2], "speed": 26.0, "dur": 110.0, "w": 3.0, "r": 90.0 },
 	{ "id": "dolphins", "name": "Dolphins", "art": "sea/life/dolphin.png", "waters": ["shallows", "open_waters"], "time": "day", "when": "The Shallows and Open Waters, by day",
-		"line": "They will race any hull that is moving. They have never lost, and they are good about it.", "n": [4, 6], "speed": 110.0, "dur": 80.0, "w": 4.0, "r": 140.0 },
+		"line": "They will race any hull that is moving. They have never lost, and they are good about it.", "n": [4, 6], "speed": 110.0, "dur": 80.0, "w": 8.0, "r": 140.0 },
 	{ "id": "rays", "name": "A Fever of Rays", "art": "sea/life/ray.png", "waters": ["open_waters", "deep"], "time": "any", "when": "Open Waters and the Deep, day or night",
-		"line": "A fever is the proper word for a lot of them. They fly, only lower down.", "n": [6, 9], "speed": 48.0, "dur": 95.0, "w": 3.0, "r": 200.0 },
+		"line": "A fever is the proper word for a lot of them. They fly, only lower down.", "n": [6, 9], "speed": 48.0, "dur": 95.0, "w": 1.5, "r": 200.0 },
 	{ "id": "humpback", "name": "Humpback Whale", "art": "sea/life/humpback.png", "waters": ["open_waters", "deep"], "time": "day", "when": "Open Waters and the Deep, by day",
 		"line": "First the breath, then the back, then the tail. Then the sea is very quiet.", "n": [1, 2], "speed": 40.0, "dur": 104.0, "w": 3.0, "r": 280.0 },
 	{ "id": "orcas", "name": "Orcas", "art": "sea/life/orca.png", "waters": ["deep"], "time": "day", "when": "The Deep, by day",
@@ -69,7 +69,7 @@ static func _roll(cx: int, cy: int, k: int, off: float) -> Dictionary:
 	var cell: int = (cx + 64) * 128 + cy + 64
 	var at: Vector2 = Vector2(cx + 0.1 + 0.8 * _u(k, cell, 1), cy + 0.1 + 0.8 * _u(k, cell, 2)) * CELL
 	var water: String = str(Chart.water_at(at).get("id", ""))
-	if water == "" or _u(k, cell, 0) >= (CHANCE_DEEPEST if water == "ancient_deep" else CHANCE):
+	if water == "" or _u(k, cell, 0) >= float(CHANCE.get(water, 0.0)):
 		return out
 	var start: float = k * SLOT_S * 1000.0 - off
 	var night: bool = float(SeaClock.at(start + SLOT_S * 500.0)["darkness"]) > 0.5

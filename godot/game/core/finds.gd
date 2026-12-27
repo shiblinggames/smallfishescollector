@@ -13,10 +13,11 @@ extends RefCounted
 ## them (game/almanac.gd).
 
 ## Wide squares: the screen shows some 3,500 of sea across, and one of these
-## should be a surprise, never scenery (Kong: subtle, not distracting).
+## is rare, an Easter egg (Kong, 2026-12-27).
 const CELL: float = 6400.0
 const SLOT_S: float = 600.0
-const CHANCE: float = 0.75
+## By water, so it is as rare in each: about one on the screen every 40 minutes.
+const CHANCE: Dictionary = { "shallows": 0.35, "open_waters": 0.16, "deep": 0.11, "abyss": 0.08, "ancient_deep": 0.05 }
 const REACH: float = 210.0
 ## Clear of the harbor's own water, and of any land.
 const NORTH: float = 2100.0
@@ -63,8 +64,6 @@ static func _roll(cx: int, cy: int, k: int) -> Dictionary:
 	var out: Dictionary = {}
 	_rolled[key] = out
 	var c: int = _cell(cx, cy)
-	if Sightings._u(k, c, 31) >= CHANCE:
-		return out
 	var start: float = k * SLOT_S * 1000.0 - _off(c)
 	var night: bool = float(SeaClock.at(start + SLOT_S * 500.0)["darkness"]) > 0.5
 	# A few places in the square, till one is open water.
@@ -73,6 +72,8 @@ static func _roll(cx: int, cy: int, k: int) -> Dictionary:
 		var water: String = str(Chart.water_at(at).get("id", ""))
 		if water == "" or not _clear(at):
 			continue
+		if Sightings._u(k, c, 31) >= float(CHANCE.get(water, 0.0)):
+			break
 		var could: Array = list().filter(func(d: Dictionary) -> bool:
 			return water in d["waters"] and (d["time"] == "any" or (d["time"] == "night") == night))
 		var sum: float = 0.0

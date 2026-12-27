@@ -2516,13 +2516,14 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   land. About one every 3 minutes sailing and 4 at anchor (CHANCE). game/sea_beasts.gd draws them:
   whales rise, blow and (the humpback) show the tail; dolphins ride the bow of a hull under way;
   jellies light the night; the Ancient Deep's shadow is only ever an outline, the gulls gone while
-  it passes. No reward, no odds. Within 760 px for a moment, one goes in the Log's Sightings page
+  it passes. No reward, no odds. Within 1,300 px for a moment, one goes in the Log's Sightings page
   (profile "sightings", op seeSighting), painted in like a new fish. Art: port_art/sea/life (nine
   made 2026-12-26, magenta-keyed; the ray is the fish's own painting turned). tests/beast_check.gd;
   tests/shot.gd "beast" with BEAST and BEAST_T, and "sightings".
   REDRAWN PLAIN 2026-12-27 with the finds (all ten, the ray too), sunk further into the sea's colour,
-  fewer jellies, a smaller tail; and spread out: one on screen about a fifth of the time, where it
-  had been nearly always (the first count used a circle far smaller than the screen).
+  fewer jellies, a smaller tail. RARE, both these and the finds (Kong, same day: "rare. Like Easter
+  eggs to break the monotony"): CHANCE in core/sightings.gd and core/finds.gd, with the checks
+  printing how often one is really on a 1920 by 1080 screen. Do not raise them unasked.
 - THINGS TO FIND AT SEA, WHICH NEVER PAY (Kong, 2026-12-27: "I'd rather these things not pay out but
   just be interesting things you can find...random stories or notes"; the fear is balance). Seven
   kinds, 39 short pieces, all in port_rules "seaFinds" (edit the words there): the Letter Boat (two

@@ -38,7 +38,7 @@ func _init() -> void:
 			check((d["parts"] as Array).any(func(p: Dictionary) -> bool: return not p.has("waters") or w in p["waters"]), "%s has something to say in %s" % [d["id"], w])
 	# Where and when.
 	var kinds: Dictionary = {}
-	for i: int in 220:
+	for i: int in 2000:
 		var now: float = base + i * 311000.0
 		var from: Vector2 = Vector2.from_angle(0.3 + 2.5 * fposmod(i * 0.37, 1.0)) * (3000.0 + 20000.0 * fposmod(i * 0.61, 1.0))
 		for e: Dictionary in Finds.near(from, now):
@@ -60,10 +60,10 @@ func _init() -> void:
 		var two: int = 0
 		var some: int = 0
 		var looks: int = 0
-		for trip: int in 15:
+		for trip: int in 60:
 			var r: float = [2900.0, 6000.0, 9800.0, 14500.0, 20000.0][trip % 5]
-			for s: int in range(0, 2400, 4):
-				var a: float = 0.5 + trip * 0.14 + (0.28 * sin(s * 300.0 / r / 0.7) if mode == "sailing" else 0.0)
+			for s: int in range(0, 2400, 12):
+				var a: float = 0.5 + fposmod(trip * 0.14, 2.0) + (0.28 * sin(s * 300.0 / r / 0.7) if mode == "sailing" else 0.0)
 				var at: Vector2 = Vector2.from_angle(a) * r
 				var up: int = 0
 				for e: Dictionary in Finds.near(at, base + trip * 7.7e6 + s * 1000.0):
@@ -75,11 +75,11 @@ func _init() -> void:
 				looks += 1
 				some += 1 if up > 0 else 0
 				two += 1 if up > 1 else 0
-		var per: float = 600.0 / maxf(1.0, met.size())
+		var per: float = 2400.0 / maxf(1.0, met.size())
 		print("  %s: one in view every %.1f minutes; one on screen %d%% of the time, two at once %d%%" % [mode, per, roundi(100.0 * some / looks), roundi(100.0 * two / looks)])
-		check(two < looks * 0.03, "hardly ever two at once")
+		check(two < looks * 0.01 and some < looks * 0.14, "rare, and never two at once")
 		if mode == "sailing":
-			check(per > 8.0 and per < 16.0, "often enough, not too often")
+			check(per > 20.0 and per < 110.0, "rare, but they do come")
 	# Every story, read through; nothing paid.
 	Clock.install(func() -> float: return base)
 	var before: Dictionary = sea.session.profile().duplicate(true)

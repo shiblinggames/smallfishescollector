@@ -17,7 +17,7 @@ extends Node2D
 ## Seen for a moment from near enough, it goes in the Log.
 
 const GROUND_UP: float = 1.0 / Chart.GROUND
-const NEAR: float = 760.0
+const NEAR: float = 1300.0
 const WHALE_CYCLE: float = 26.0
 
 var sea: Sea
