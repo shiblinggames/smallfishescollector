@@ -2509,6 +2509,19 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   the round's play read the first one (_one_play guards it). They also cleared three callbacks
   that outlived what they held (sea_battles, raid_muster, the gauntlet overlay's own fade):
   hold a node by instance id in a timer that may outlast it.
+- THE FISH AND THE DIAL, DRESSED (Kong, 2026-12-26: "I like all your suggestions"). Looks only,
+  no rule changed. GOLDENS (golden.gdshader): the art's own lights and darks read as beaten relief
+  under a slow lamp, a wide band of light every six seconds; a species' page in the Log shows the
+  golden one once you have taken it. NEW FISH PAINTED INTO THE LOG (game/paint_in.gd,
+  fx/fish_paint.gdshader): the first time a new fish is seen in the book, colour bleeds into its
+  dark shape, once (tests/paint_check.gd). A DIAL FOR EACH WATER (Dial.water, Dial.FACES,
+  fx/dial_glass.gdshader): sun through ripples, long swells, shafts of light, glowing specks on a
+  dark card, violet smoke; zones keep their colours, the needle is pale on the three dark ones.
+  WEATHER ON THE GLASS (fx/dial_weather.gdshader, fed by SeaAtmos.weather): beads and runs of
+  rain, fog at the rim, lightning (a quarter with Reduce flashes). THE OLDER TRICKS: shrink has
+  frost at the window's edges, the jump cracks the glass, the blackout is the lantern's dark with
+  no lamp (as see-through as it was, about; and it lifts on a strike). STILL TO DO: fish that fight
+  like themselves (game/reel_fight.gd: ink, sparks, a drag), once Kong has picked the dial tricks.
 - THE DIAL'S TRICKS (Kong, 2026-12-26: rethink fishing, but keep the dial; aimed casting was "too
   different", he meant "different effects on the dials"). game/dial_tricks.gd (part of Dial):
   rock (28 degrees, 2.8s), turn (38 degrees a second), ink (0.6s clear, then blots over a third of
@@ -2519,8 +2532,7 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   glass at once. The Ancient Deep's drift, surge and gyre move as before and wear the water.
   NO FISH outside the Ancient Deep has a trick yet: Kong picks in THE DIAL LAB
   (`node tools/play.mjs --dials`, tests/dial_lab.gd), then they are given to species, water by
-  water, common fish staying plain. Offered for later: lunge, shock, decoy, and looks for
-  shrink, jumping and the blackout. Checked by tests/dial_check.gd.
+  water, common fish staying plain. Offered for later: lunge, shock, decoy. Checked by tests/dial_check.gd.
 - FINN'S SIZE JOBS ARE LARGE OR BETTER (Kong, 2026-12-26: a trophy alone is one catch in 33):
   q26 and q31 are type catch_big (large or trophy, about one in six). Chapter V is titled "The
   Old Water" so its card does not give the six away; Chapters III to V have new subtitles

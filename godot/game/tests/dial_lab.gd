@@ -6,6 +6,7 @@ extends Control
 ## Click a trick to switch it on or off; Space (or a click on the dial) reels
 ## in and the next one starts by itself. Fish 1 to 5 is how hard the fish is.
 ## For pictures: DIAL_SHOT=<out.png> DIAL_TRICKS=ink,turn DIAL_WAIT=1.4
+## (and DIAL_WATER=0 to 4, DIAL_SKY=0 to 3)
 
 const NEW: Array = [["rock", "Rocking"], ["turn", "Rotation"], ["ink", "Ink"], ["lantern", "Lantern"], ["reverse", "Reversal"]]
 const OLD: Array = [["gyre", "Fast rocking"], ["drift", "Fast rotation"], ["shrink", "Shrinking"], ["split", "Split"], ["randomize", "Jumping"], ["precision", "Perfect only"], ["blackout", "Blackout"]]
@@ -16,10 +17,15 @@ const LINES: Dictionary = {
 ## Tackle to try it with: hook tier, reel tier, fishing level.
 const TACKLE: Array = [["Starter tackle", 0, 0, 1], ["Middle tackle", 4, 3, 40], ["Best tackle", 8, 99, 100]]
 
+const WATER: Array = [["shallows", "Shallows"], ["open_waters", "Open Waters"], ["deep", "Deep"], ["abyss", "Abyss"], ["ancient_deep", "Ancient Deep"]]
+const SKY: Array = ["Fair", "Rain", "Storm", "Fog"]
+
 var dial: Dial
 var on: Array[String] = []
 var fish: int = 2
 var gear: int = 1
+var water: int = 0
+var sky: int = 0
 var tally: Dictionary = {}
 var _buttons: Dictionary = {}
 var _say: Label
@@ -79,6 +85,18 @@ func _ready() -> void:
 		_buttons["gear%d" % i] = _button(right, str(TACKLE[i][0]), func() -> void:
 			gear = i
 			_again())
+	_head(right, "Water")
+	for i: int in WATER.size():
+		_buttons["water%d" % i] = _button(right, str(WATER[i][1]), func() -> void:
+			water = i
+			_again())
+	_head(right, "Weather")
+	for i: int in SKY.size():
+		_buttons["sky%d" % i] = _button(right, str(SKY[i]), func() -> void:
+			sky = i
+			_again())
+	water = int(OS.get_environment("DIAL_WATER"))
+	sky = int(OS.get_environment("DIAL_SKY"))
 	if OS.get_environment("DIAL_TRICKS") != "":
 		for t: String in OS.get_environment("DIAL_TRICKS").split(","):
 			on.append(t)
@@ -89,7 +107,14 @@ func _ready() -> void:
 
 func _film() -> void:
 	# DIAL_WAIT=turn: just after the needle first turns back.
-	while OS.get_environment("DIAL_WAIT") == "turn" and dial.tricks._to > 0.0:
+	# (crack, black: just after the ring first jumps, the first blackout.)
+	var until: Dictionary = {
+		"turn": func() -> bool: return dial.tricks._to < 0.0,
+		"crack": func() -> bool: return not dial.tricks._cracks.is_empty(),
+		"black": func() -> bool: return dial._dark > 0.0,
+	}
+	var wait_for: Callable = until.get(OS.get_environment("DIAL_WAIT"), func() -> bool: return true)
+	while not wait_for.call():
 		await get_tree().process_frame
 	await get_tree().create_timer(maxf(0.13, float(OS.get_environment("DIAL_WAIT")))).timeout
 	await RenderingServer.frame_post_draw
@@ -144,12 +169,13 @@ func _zones(breath: float = 0.0) -> Array:
 func _again() -> void:
 	_gen += 1
 	for k: String in _buttons:
-		var lit: bool = on.has(k) or k == "fish%d" % fish or k == "gear%d" % gear
+		var lit: bool = on.has(k) or k == "fish%d" % fish or k in ["gear%d" % gear, "water%d" % water, "sky%d" % sky]
 		(_buttons[k] as Button).modulate = Color(1.0, 0.86, 0.5) if lit else Color.WHITE
 	var sp: Dictionary = (Rules.data()["dial"]["fishDifficultySpeed"] as Array)[fish - 1]
 	var reels: Array = Rules.data()["reels"]
 	var reel: Dictionary = reels[clampi(int(TACKLE[gear][2]), 0, reels.size() - 1)]
 	dial.mechanic = "+".join(on)
+	dial.water = str(WATER[water][0])
 	dial.rebuild = _zones if on.has("shrink") else Callable()
 	dial.blackout_chance = 0.12 * fish / 5.0 if on.has("blackout") else 0.0
 	dial.begin(_zones(), randf_range(float(sp["speedMin"]), float(sp["speedMax"])) * float(reel["needleSpeedMultiplier"]))
@@ -188,7 +214,17 @@ func _struck(result: String, _angle: float) -> void:
 		_again()
 
 
-func _process(_delta: float) -> void:
+## A storm's lightning, on the sea's own clock for a strike.
+var _strike: float = 0.0
+
+
+func _process(delta: float) -> void:
+	_strike += delta
+	if _strike > 5.0:
+		_strike = 0.0
+	dial.tricks.rain = [0.0, 0.5, 1.0, 0.0][sky]
+	dial.tricks.fog = 1.0 if sky == 3 else 0.0
+	dial.tricks.flash = SquallFx.strike_light(_strike) if sky == 2 else 0.0
 	dial.position = (size - dial.size) / 2.0 + Vector2(0, -40)
 	for l: Label in [_say, _count, _about]:
 		l.size = Vector2(size.x, 30)

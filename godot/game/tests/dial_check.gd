@@ -126,6 +126,28 @@ func _init() -> void:
 			check(worst < 8.0 and gold > 5, "%s, fish %d: catchable (longest wait %.1fs, %d gold frames a minute)" % [t, int(fish), worst, gold])
 			f.free()
 		s.free()
+	# The waters, the weather and the older tricks' looks: they only dress it.
+	for w: String in DialTricks.WATERS:
+		var g: Dial = fresh("shrink+randomize", 3.0, 0.0)
+		g.water = w
+		g.tricks.rain = 1.0
+		g.tricks.fog = 1.0
+		g.rebuild = func(b: float) -> Array: return Dial.build_zones(3.0, 0.0, 1.0, 1.0, -b, 1.0)
+		var most: int = 0
+		for i: int in 900:
+			g._process(DT)
+			most = maxi(most, g.tricks._cracks.size())
+		check(g.tricks._glass.visible and g.tricks._sky.visible and g.tricks._frost.visible, "%s: water, weather and frost show" % w)
+		check(most >= 1 and most <= 3, "%s: a jump cracks the glass, three at most (%d)" % [w, most])
+		g._dark = 1.0
+		for i: int in 30:
+			g._process(DT)
+		check(g.tricks._lamp.visible, "%s: a blackout falls" % w)
+		g.strike()
+		for i: int in 20:
+			g._process(DT)
+		check(not g.tricks._lamp.visible, "%s: and lifts on a strike" % w)
+		g.free()
 	print("  dial check: %s" % ("ok" if bad == 0 else "FAILED %d" % bad))
 	for d: Dial in [p, rk, tn, dr, rv, ik, ln]:
 		d.free()

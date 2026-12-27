@@ -1,10 +1,12 @@
 shader_type canvas_item;
 // THE LANTERN (game/dial_tricks.gd): the deep closes over the dial, but for
-// the warm light carried at the needle's point. A few slow motes drift in it.
+// the warm light carried at the needle's point (a blackout has none: reach
+// 0). A few slow motes drift in it.
 uniform float half_units = 190.0;
 uniform vec2 lamp = vec2(0.0, -78.0);
 uniform float reach = 44.0;
 uniform float dark = 0.0;
+uniform float depth = 0.965;
 uniform float t = 0.0;
 
 float hash(vec2 p) {
@@ -20,11 +22,11 @@ void fragment() {
 	float front = mix(150.0, -70.0, dark);
 	float shade = smoothstep(front, front + 70.0, r) * (1.0 - smoothstep(122.0, half_units - 4.0, r));
 	float flick = 1.0 + 0.03 * sin(t * 7.1) + 0.025 * sin(t * 11.3);
-	float d = distance(p, lamp) / (reach * flick);
+	float d = distance(p, lamp) / max(reach * flick, 0.001);
 	float lit = 1.0 - smoothstep(0.45, 1.0, d);
 	float halo = exp(-d * d * 1.1);
 	vec3 col = mix(vec3(0.008, 0.02, 0.035), vec3(0.85, 0.52, 0.2), halo * 0.35 * (1.0 - lit * 0.4));
-	float a = shade * mix(0.965, 0.1, lit);
+	float a = shade * mix(depth, 0.1, lit);
 	// Motes: soft, few and slow.
 	float m = 0.0;
 	for (int i = 0; i < 9; i++) {

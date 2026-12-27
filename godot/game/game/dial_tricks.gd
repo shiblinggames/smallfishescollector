@@ -27,6 +27,9 @@ const TURN_BACK_S: float = 0.2
 const TURN_CLEAR: float = 40.0
 const LAMP_R: float = 78.0
 const BLOTS: int = 14
+## What each water is under the glass (fx/dial_glass.gdshader).
+const WATERS: Dictionary = { "shallows": 0, "open_waters": 1, "deep": 2, "abyss": 3, "ancient_deep": 4 }
+const CRACK_S: float = 0.7
 
 var d: Dial
 ## The needle's way round: 1 forward, -1 back, easing between in a skid.
@@ -46,6 +49,18 @@ var _slosh: ColorRect
 var _ink: ColorRect
 var _lamp: ColorRect
 var _spray: GPUParticles2D
+var _glass: ColorRect
+var _sky: ColorRect
+var _frost: ColorRect
+## THE WEATHER over the line, 0 to 1 each (fed by the fishing loop).
+var rain: float = 0.0
+var fog: float = 0.0
+var flash: float = 0.0
+## How far a blackout has fallen, and the widest the window has been (frost).
+var _black: float = 0.0
+var _wide: float = 0.0
+## Cracks in the glass, where the ring last jumped to: [age, lines].
+var _cracks: Array = []
 
 
 func _init(dial: Dial) -> void:
@@ -60,12 +75,15 @@ func behind() -> void:
 
 
 func under_needle() -> void:
+	_glass = _layer("dial_glass", 104.0)
+	_frost = _layer("dial_frost", 108.0)
 	_slosh = _layer("dial_slosh", 58.0)
 
 
 func over() -> void:
 	_spray = _make_spray()
 	d.add_child(_spray)
+	_sky = _layer("dial_weather", 112.0)
 	_ink = _layer("dial_ink", 130.0)
 	_lamp = _layer("dial_lantern", 190.0)
 
@@ -84,7 +102,7 @@ func _layer(shader: String, half: float) -> ColorRect:
 
 
 func place() -> void:
-	for r: ColorRect in [_water, _slosh, _ink, _lamp]:
+	for r: ColorRect in [_water, _slosh, _ink, _lamp, _glass, _sky, _frost]:
 		var h: float = float(r.get_meta("half")) * d._k()
 		r.size = Vector2.ONE * h * 2.0
 		r.position = d.size / 2.0 - Vector2.ONE * h
@@ -122,6 +140,8 @@ func reset() -> void:
 	dark = 0.0
 	ink_t = -1.0
 	_ink_next = LOOK_S
+	_wide = 0.0
+	_cracks.clear()
 	_t = 0.0
 
 
@@ -224,6 +244,7 @@ func show(delta: float) -> void:
 			w.set_shader_parameter("strength", minf(1.0, _t / 0.5))
 		# The water keeps level late: it tips against the rock.
 		(_slosh.material as ShaderMaterial).set_shader_parameter("tilt", deg_to_rad(lean * 0.55))
+	_show_glass(delta)
 	_ink.visible = ink_t >= 0.0 and _live > 0.0
 	if _ink.visible:
 		var i: ShaderMaterial = _ink.material
@@ -231,12 +252,89 @@ func show(delta: float) -> void:
 		i.set_shader_parameter("run", smoothstep(0.15, INK_S, ink_t))
 		i.set_shader_parameter("thin", smoothstep(INK_S * 0.5, INK_S, ink_t))
 		i.set_shader_parameter("strength", _live)
-	_lamp.visible = dark > 0.0 and _live > 0.0
+	_black = move_toward(_black, 1.0 if d._dark > 0.0 else 0.0, delta / 0.14)
+	_lamp.visible = maxf(dark, _black) > 0.0 and _live > 0.0
 	if _lamp.visible:
 		var l: ShaderMaterial = _lamp.material
 		l.set_shader_parameter("lamp", Vector2.from_angle(d._ang(d.angle)) * LAMP_R)
-		l.set_shader_parameter("dark", smoothstep(0.0, 1.0, dark) * _live)
+		l.set_shader_parameter("dark", smoothstep(0.0, 1.0, maxf(dark, _black)) * _live)
+		# A blackout: no lamp, and thin enough to feel for the zones through.
+		var out: bool = _black > 0.0 and dark <= 0.0
+		l.set_shader_parameter("reach", 0.0 if out else 44.0)
+		l.set_shader_parameter("depth", 0.9 if out else 0.965)
 		l.set_shader_parameter("t", d._t)
+
+
+## What is under the glass and on it: the water fished in, the weather over
+## it, and the frost on a shrinking window.
+func _show_glass(delta: float) -> void:
+	_glass.visible = WATERS.has(d.water)
+	if _glass.visible:
+		var g: ShaderMaterial = _glass.material
+		g.set_shader_parameter("water", WATERS[d.water])
+		g.set_shader_parameter("t", d._t)
+	_sky.visible = rain > 0.02 or fog > 0.02 or flash > 0.01
+	if _sky.visible:
+		var s: ShaderMaterial = _sky.material
+		s.set_shader_parameter("rain", rain)
+		s.set_shader_parameter("fog", fog)
+		s.set_shader_parameter("flash", flash)
+		s.set_shader_parameter("t", d._t)
+	var icy: bool = d.has("shrink")
+	_frost.visible = icy
+	if icy:
+		var a0: float = 360.0
+		var a1: float = 0.0
+		for z: Array in d.zones:
+			if z[2] in ["catch", "perfect"]:
+				a0 = minf(a0, float(z[0]))
+				a1 = maxf(a1, float(z[1]))
+		_wide = maxf(_wide, a1 - a0)
+		var f: ShaderMaterial = _frost.material
+		f.set_shader_parameter("mid", d._ang((a0 + a1) / 2.0 + d.zone_rot))
+		f.set_shader_parameter("span", deg_to_rad((a1 - a0) / 2.0))
+		f.set_shader_parameter("bite", clampf((_wide - (a1 - a0)) / 18.0, 0.0, 1.0))
+		f.set_shader_parameter("strength", minf(1.0, _t / 0.4))
+	for i: int in range(_cracks.size() - 1, -1, -1):
+		_cracks[i][0] += delta
+		if _cracks[i][0] > CRACK_S:
+			_cracks.remove_at(i)
+
+
+## The ring jumped: the glass cracks where the perfect came to rest.
+func crack() -> void:
+	Sound.glass_tick()
+	var hit: Vector2 = Vector2.from_angle(d._ang(Dial.CATCH_CENTER + d.zone_rot)) * 78.0
+	var lines: Array = []
+	var arms: int = 6
+	var turn: float = randf() * TAU
+	for i: int in arms:
+		var at: Vector2 = hit
+		var way_out: float = turn + TAU * i / arms + randf_range(-0.3, 0.3)
+		var line: PackedVector2Array = PackedVector2Array([at])
+		for s: int in randi_range(3, 5):
+			at += Vector2.from_angle(way_out + randf_range(-0.55, 0.55)) * randf_range(6.0, 13.0)
+			# The glass ends at the rim.
+			line.append(at.limit_length(103.0))
+		lines.append(line)
+	_cracks.append([0.0, lines])
+	if _cracks.size() > 3:
+		_cracks.remove_at(0)
+
+
+func draw_cracks(ci: CanvasItem, c: Vector2, k: float) -> void:
+	for cr: Array in _cracks:
+		var u: float = float(cr[0]) / CRACK_S
+		var seen: float = minf(1.0, u / 0.1)
+		var fade: float = 1.0 - smoothstep(0.35, 1.0, u)
+		for line: PackedVector2Array in cr[1]:
+			var n: int = maxi(2, ceili(line.size() * seen))
+			for i: int in n - 1:
+				var a: Vector2 = c + line[i] * k
+				var b: Vector2 = c + line[i + 1] * k
+				var w: float = (1.5 - 1.0 * i / line.size()) * k
+				ci.draw_line(a + Vector2(0.8, 1.0) * k, b + Vector2(0.8, 1.0) * k, Color(0.1, 0.14, 0.18, 0.4 * fade), w, true)
+				ci.draw_line(a, b, Color(0.97, 1.0, 1.0, 0.8 * fade), w, true)
 
 
 ## The needle's wake, which way it is going being the thing to read.

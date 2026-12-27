@@ -287,6 +287,12 @@ static func weather(o: Sea, delta: float, now: float, at: Vector2, dark: float) 
 	o._squall.night(dark, fog_tint)
 	o._squall.step_air(delta, fog_amt, o._boat.get_global_transform_with_canvas().origin, wind, f.get("dir", Vector2.RIGHT), o.get_viewport_rect().size)
 	o._water.set_shader_parameter("u_flash", o._squall.flash)
+	# The same weather on the glass of the fishing dial.
+	if o._hud != null and o._hud._dial != null:
+		var glass: DialTricks = o._hud._dial.tricks
+		glass.rain = o._squall.rain
+		glass.fog = clampf(o._squall.fog, 0.0, 1.0)
+		glass.flash = o._squall.flash * (0.25 if GameSettings.calm() else 1.0)
 	# The chart is paper over the sea: no rain or fog on it.
 	o._squall.visible = o._chart == null
 	if o._wfx != null:

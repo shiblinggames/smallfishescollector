@@ -508,6 +508,8 @@ func _card(e: Dictionary) -> Control:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
 	var holder: Control = Kit.art(col, _art(e["name"]).replace("fish/", "fish_thumbs/"), Vector2(0, 78), Kit.rarity(float(e["rarity"])), not caught)
+	if e["isNew"] and caught:
+		PaintIn.on(holder.get_child(holder.get_child_count() - 1), session.uid, float(e["id"]), e["firstCaughtAt"])
 	if e["isNew"]:
 		var tag: Pane = Kit.chip(null, "New", Kit.UP)
 		tag.position = Vector2(4, 2)
@@ -595,6 +597,11 @@ func _species(e: Dictionary) -> void:
 	paper.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	plate.add_child(paper)
 	var art: Control = Kit.art(plate, _art(e["name"]), Vector2(0, 168), Kit.GOLD if e["everGolden"] else zc)
+	if e["everGolden"]:
+		# A golden taken: its page shows the golden one.
+		var gm: ShaderMaterial = ShaderMaterial.new()
+		gm.shader = load("res://game/golden.gdshader")
+		(art.get_child(art.get_child_count() - 1) as CanvasItem).material = gm
 	var over: Control = Control.new()
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.add_child(over)

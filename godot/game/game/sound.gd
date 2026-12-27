@@ -492,6 +492,18 @@ static func needle_turn() -> void:
 		return _render([[0.0, 0.0, 0.12, 0.03, 0.12, "noise"], [520.0, 0.0, 0.03, 0.01, 0.1, "sine"]], 0.3), 0.6)
 
 
+## The dial's glass cracking: two dry, tiny ticks.
+static func glass_tick() -> void:
+	_play_made("glass_tick", func() -> AudioStreamWAV:
+		return _render([[3100.0, 0.0, 0.06, 0.001, 0.03, "sine"], [0.0, 0.0, 0.06, 0.001, 0.02, "noise"], [4200.0, 0.035, 0.04, 0.001, 0.03, "sine"]], 0.12), 0.5)
+
+
+## Colour soaking into the Log's page: a slow, soft breath of water.
+static func paint_wash() -> void:
+	_play_made("paint_wash", func() -> AudioStreamWAV:
+		return _render([[0.0, 0.0, 0.05, 0.35, 0.7, "noise"], [392.0, 0.1, 0.05, 0.3, 0.8, "sine"], [587.0, 0.35, 0.04, 0.3, 0.7, "sine"]], 1.4), 0.7)
+
+
 ## Ink landing on the glass: a low, wet slap.
 static func ink_splat() -> void:
 	_play_made("ink_splat", func() -> AudioStreamWAV:

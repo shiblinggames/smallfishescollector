@@ -176,6 +176,7 @@ func _bite() -> void:
 	var sp: Dictionary = speeds[clampi(int(diff) - 1, 0, 4)]
 	var sweep: float = (float(sp["speedMin"]) + randf() * (float(sp["speedMax"]) - float(sp["speedMin"]))) * float(_mods["reel"])
 	h._dial.streak = h._streak()
+	h._dial.water = _cast_zone
 	h._dial.mechanic = "" if _boss.is_empty() else String(_boss["mechanic"])
 	h._dial.rebuild = _zones if not _boss.is_empty() and _boss["mechanic"] == "shrink" else Callable()
 	h._dial.blackout_chance = 0.0 if _boss.is_empty() or _boss["cfg"].get("noBlackout", false) else 0.12 * diff / 5.0

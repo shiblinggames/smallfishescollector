@@ -45,6 +45,8 @@ var mechanic: String = "":
 	set(v):
 		mechanic = v
 		_on = v.split("+", false)
+## The water fished in: its face, and what lies under its glass.
+var water: String = ""
 var rebuild: Callable = Callable()
 var blackout_chance: float = 0.0
 var ancient_aura: bool = false
@@ -303,6 +305,7 @@ func _mechanics(delta: float) -> void:
 			_dark = randf_range(0.5, 1.1)
 		if has("randomize") and randf() < 0.4:
 			zone_rot = floor(randf() * 360.0)
+			tricks.crack()
 
 
 ## The streak's fire: how hard the embers burn (DialFx's curve).
@@ -390,16 +393,32 @@ const FACE_COL: Dictionary = {
 }
 
 
+## THE FACE IN EACH WATER: card, middle, the empty ring, and its ink (light
+## where the card is dark). The zones keep their colours everywhere.
+const FACES: Dictionary = {
+	"open_waters": [Color(0.87, 0.93, 0.89), Color(0.8, 0.88, 0.85), Color(0.68, 0.77, 0.75), Color(0.12, 0.2, 0.22)],
+	"deep": [Color(0.66, 0.76, 0.83), Color(0.2, 0.36, 0.48), Color(0.47, 0.6, 0.7), Color(0.07, 0.13, 0.2)],
+	"abyss": [Color(0.09, 0.15, 0.19), Color(0.03, 0.06, 0.08), Color(0.17, 0.26, 0.3), Color(0.66, 0.85, 0.84)],
+	"ancient_deep": [Color(0.14, 0.09, 0.2), Color(0.06, 0.03, 0.1), Color(0.26, 0.19, 0.35), Color(0.83, 0.76, 0.93)],
+}
+const PLAIN_FACE: Array = [Color(0.96, 0.93, 0.86), Color(0.93, 0.9, 0.82), Color(0.78, 0.75, 0.68), Color(0.2, 0.16, 0.13)]
+
+
+func face() -> Array:
+	return FACES.get(water, PLAIN_FACE)
+
+
 func _draw_face(c: Vector2, k: float, under_i: int) -> void:
 	var r: float = 100.0 * k
-	var ink: Color = Color(0.2, 0.16, 0.13)
+	var look: Array = face()
+	var ink: Color = look[3]
 	draw_circle(c + Vector2(0, 4) * k, r + 6.0 * k, Color(0, 0, 0, 0.3))
-	draw_circle(c, r + 6.0 * k, Color(0.96, 0.93, 0.86, 0.96))
+	draw_circle(c, r + 6.0 * k, Color(look[0], 0.96))
 	draw_arc(c, r + 6.0 * k, 0.0, TAU, 96, Color(ink, 0.55), 1.6 * k, true)
-	draw_circle(c, 58.0 * k, Color(0.93, 0.9, 0.82))
+	draw_circle(c, 58.0 * k, look[1])
 	var band_r: float = 78.0 * k
 	var band_w: float = 26.0 * k
-	draw_arc(c, band_r, 0.0, TAU, 128, Color(FACE_COL["miss"], 0.45), band_w, true)
+	draw_arc(c, band_r, 0.0, TAU, 128, Color(look[2], 0.45 if water in ["", "shallows"] else 0.8), band_w, true)
 	for n: int in zones.size():
 		var z: Array = zones[n]
 		var a0: float = float(z[0]) + zone_rot
@@ -470,8 +489,10 @@ func _draw_hand() -> void:
 	for v: Vector2 in blade:
 		shadow.append(v + Vector2(2.0, 3.0) * k)
 	_hand.draw_colored_polygon(shadow, Color(0.02, 0.03, 0.05, 0.28))
-	var ink: Color = Color(0.17, 0.15, 0.19)
-	var wash: Color = needle.darkened(0.3)
+	# Pale on the waters whose card is dark, or it would be lost.
+	var pale: bool = water in ["deep", "abyss", "ancient_deep"]
+	var ink: Color = Color(0.93, 0.9, 0.83) if pale else Color(0.17, 0.15, 0.19)
+	var wash: Color = needle.lightened(0.25) if pale else needle.darkened(0.3)
 	_hand.draw_polygon(blade, PackedColorArray([ink, ink, wash.lerp(ink, 0.35), wash, wash.lerp(ink, 0.35), ink, ink]))
 	if needle == GOLD or _burst > 0.0:
 		_hand.draw_circle(tip, 9.0 * k, Color(GOLD, 0.18))
@@ -484,19 +505,18 @@ func _draw_hand() -> void:
 	if _snap > 0.0:
 		if snap_t < 0.46:
 			hub_scale = _keys([1.0, 1.8, 0.7, 1.15, 1.0], snap_t / 0.46)
-		var face_ink: Color = Color(0.2, 0.16, 0.13)
+		var face_ink: Color = PLAIN_FACE[0] if pale else PLAIN_FACE[3]
 		var ripple: Color = face_ink.lerp(FACE_COL[frozen_on], 0.6) if FACE_COL.has(frozen_on) else face_ink
 		_hand.draw_arc(c, (10.0 + 30.0 * snap_t) * k, 0.0, TAU, 48, Color(ripple, 0.35 * _snap), 1.6 * k, true)
 	var hr: float = 7.5 * k * hub_scale
 	_hand.draw_circle(c + Vector2(1.2, 2.0) * k, hr, Color(0.02, 0.03, 0.05, 0.3))
-	_hand.draw_circle(c, hr, Color(0.2, 0.16, 0.13))
-	_hand.draw_circle(c, hr * 0.3, Color(0.96, 0.93, 0.86))
+	_hand.draw_circle(c, hr, PLAIN_FACE[0] if pale else PLAIN_FACE[3])
+	_hand.draw_circle(c, hr * 0.3, PLAIN_FACE[3] if pale else PLAIN_FACE[0])
 
 
-## A blackout, over everything.
+## Over everything: the glass itself, cracked by a jump.
 func _draw_shade() -> void:
-	if _dark > 0.0:
-		_shade.draw_circle(size / 2.0, 110.0 * _k(), Color(0.01, 0.01, 0.02, 0.85))
+	tricks.draw_cracks(_shade, size / 2.0, _k())
 
 
 ## Keyframes evenly spaced over 0..1, eased linearly between.
