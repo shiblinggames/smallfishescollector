@@ -2509,6 +2509,19 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   the round's play read the first one (_one_play guards it). They also cleared three callbacks
   that outlived what they held (sea_battles, raid_muster, the gauntlet overlay's own fade):
   hold a node by instance id in a timer that may outlast it.
+- BIG SEA LIFE AND THE SIGHTINGS PAGE (Kong, 2026-12-26: "Ok" to starting the open world here).
+  core/sightings.gd: eight passings (Sea Turtle, Dolphins, A Fever of Rays, Humpback Whale, Orcas,
+  Moon Jellies, Blue Whale, A Shadow Below), each with its waters and its hour, rolled from the clock
+  and the square of sea alone, so crewmates see the same ones; they keep to their water and off the
+  land. About one every 3 minutes sailing and 4 at anchor (CHANCE). game/sea_beasts.gd draws them:
+  whales rise, blow and (the humpback) show the tail; dolphins ride the bow of a hull under way;
+  jellies light the night; the Ancient Deep's shadow is only ever an outline, the gulls gone while
+  it passes. No reward, no odds. Within 760 px for a moment, one goes in the Log's Sightings page
+  (profile "sightings", op seeSighting), painted in like a new fish. Art: port_art/sea/life (nine
+  made 2026-12-26, magenta-keyed; the ray is the fish's own painting turned). tests/beast_check.gd;
+  tests/shot.gd "beast" with BEAST and BEAST_T, and "sightings".
+  OFFERED NEXT, not started: things to spot and sail to (frenzies, wrecks, castaways, lanterns);
+  isles worth a second visit; weather that leaves something behind. The first two need rewards.
 - WHICH FISH DOES WHAT (Kong, 2026-12-26: "I like them all"). port_rules `fishTricks` gives 72
   species one dial trick each, always the same one, so a fish can be learned; commons (rarity 1)
   are plain. By water: rocking in the Shallows, turning and reversing in Open Waters, reversing,

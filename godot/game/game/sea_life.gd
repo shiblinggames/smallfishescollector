@@ -37,6 +37,8 @@ var _t: float = 0.0
 var _seeded: bool = false
 ## Where the gulls are calling from, for the sound (the nearest flock).
 var flock_at: Vector2 = Vector2.INF
+## 0 to 1: something enormous is under them (SeaBeasts), and the gulls are gone.
+var hush: float = 0.0
 
 
 func _ready() -> void:
@@ -300,8 +302,9 @@ func step(delta: float, cam: Vector2, half: Vector2, boat: Vector2, boat_speed: 
 	# (the crossing, Kong 2026-10-02).
 	var gull_spots: Array = spots.duplicate()
 	gull_spots.append({ "kind": "shoal", "key": "arch", "x": North.GATE_X, "y": Explore.NORTH_WALL - 260.0, "r": 420.0 })
+	_gulls.modulate.a = 1.0 - hush
 	(_gulls as Gulls).step(d, _t, cam, half, boat, gull_spots, tint_night)
-	flock_at = (_gulls as Gulls).nearest
+	flock_at = (_gulls as Gulls).nearest if hush < 0.3 else Vector2.INF
 
 
 ## The web's nightTint, as a Color (seaWater.ts).

@@ -474,6 +474,25 @@ static func splash() -> void:
 		return _render([[0.0, 0.0, 0.2, 0.004, 0.55, "noise"], [190.0, 0.0, 0.16, 0.003, 0.18, "sine"], [120.0, 0.02, 0.1, 0.004, 0.2, "triangle"]], 0.8), 1.0)
 
 
+## A splash heard from a way off.
+static func splash_at(gain: float) -> void:
+	if gain > 0.03:
+		_play_made("splash_far", func() -> AudioStreamWAV:
+			return _render([[0.0, 0.0, 0.12, 0.01, 0.4, "noise"], [170.0, 0.0, 0.14, 0.004, 0.16, "sine"]], 0.55), gain)
+
+
+## A whale's breath: a hollow rush, and the fall of it.
+static func whale_breath(gain: float) -> void:
+	_play_made("whale_breath", func() -> AudioStreamWAV:
+		return _render([[0.0, 0.0, 0.2, 0.09, 0.95, "noise"], [0.0, 0.5, 0.05, 0.3, 1.3, "noise"], [84.0, 0.0, 0.16, 0.06, 0.7, "sine"], [126.0, 0.02, 0.07, 0.06, 0.5, "sine"]], 2.0), gain * 0.8)
+
+
+## Something enormous, a long way down.
+static func deep_groan(gain: float) -> void:
+	_play_made("deep_groan", func() -> AudioStreamWAV:
+		return _render([[46.0, 0.0, 0.3, 1.1, 4.2, "sine"], [49.0, 0.3, 0.22, 1.3, 4.0, "sine"], [92.0, 0.5, 0.1, 1.2, 3.2, "triangle"], [69.0, 1.6, 0.14, 0.9, 3.0, "sine"]], 5.0), gain)
+
+
 ## A ball rammed home: a short wooden clunk.
 static func clunk() -> void:
 	_play_made("clunk", func() -> AudioStreamWAV:

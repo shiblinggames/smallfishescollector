@@ -23,7 +23,7 @@ func _init() -> void:
 	var out: String = args[0] if args.size() > 0 else "user://shot.png"
 	var night: bool = args.has("night")
 	var what: String = "dial"
-	for w: String in ["dial", "card", "crate", "golden", "level", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall"]:
+	for w: String in ["dial", "card", "crate", "golden", "level", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings"]:
 		if args.has(w):
 			what = w
 	var cycle: float = SeaClock.CYCLE_MS
@@ -652,6 +652,36 @@ func _init() -> void:
 				await process_frame
 		"wheel":
 			sea._open_wheel()
+			for f: int in 30:
+				await process_frame
+		"beast":
+			# BEAST: which animal, BEAST_T: how many seconds into its passing.
+			var bid: String = OS.get_environment("BEAST")
+			var spots: Dictionary = { "shallows": 3200.0, "open_waters": 6000.0, "deep": 9800.0, "abyss": 14500.0, "ancient_deep": 21000.0 }
+			var bd: Dictionary = Sightings.def(bid)
+			var where: Vector2 = Vector2.from_angle(1.15) * float(spots[bd["waters"][0]])
+			sea._boat.position = where
+			var bt: float = float(OS.get_environment("BEAST_T")) if OS.get_environment("BEAST_T") != "" else 12.0
+			var ticks: float = Time.get_ticks_msec()
+			Clock.install(func() -> float: return at + Time.get_ticks_msec() - ticks)
+			var be: Dictionary = { "key": "shot", "id": bid, "t0": at - bt * 1000.0, "dur": float(bd["dur"]), "at": Vector2.ZERO, "dir": 0.25, "ph": 0.4, "n": int(bd["n"][1]), "seed": 5 }
+			be["at"] = where + (Vector2(60, 230) if bid != "shadow" else Vector2(120, 60)) - Sightings.pos(be, bt + 1.5)
+			Sightings.forced = [be]
+			if OS.get_environment("BEAST_SAIL") != "":
+				sea._boat.velocity = Vector2(280, 0)
+			await create_timer(2.6).timeout
+			Engine.time_scale = 0.001
+		"sightings":
+			for sid: String in ["turtle", "dolphins", "humpback", "jellies", "shadow"]:
+				sea.session.act("seeSighting", [sid])
+			sea.session.profile()["almanac_viewed_at"] = Js.iso(Clock.now_ms() + 1000.0)
+			hud._open_log()
+			for f: int in 10:
+				await process_frame
+			var sb: Almanac = sea._locker._almanac
+			sb._room = "Sightings"
+			sb._draw_tabs()
+			sb._draw_room()
 			for f: int in 30:
 				await process_frame
 		"almanac":

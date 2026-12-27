@@ -100,6 +100,7 @@ var _status_t: float = 0.0
 var _input_ms: int = 0
 var _course_t: float = 0.0
 var _life: SeaLife
+var _beasts: SeaBeasts
 var _sky: SeaSky
 var _snd_heading: float = 0.0
 ## How far into a squall the view is, eased (dims the scene, roughs the hulls).
@@ -279,6 +280,9 @@ func _ready() -> void:
 	add_child(_sound)
 	_life = SeaLife.new()
 	_world.add_child(_life)
+	_beasts = SeaBeasts.new()
+	_beasts.sea = self
+	_world.add_child(_beasts)
 	_sky = SeaSky.new()
 	add_child(_sky)
 	_sky.attach(_world)
@@ -474,6 +478,8 @@ func _process(delta: float) -> void:
 	SeaFolk.wanderers(self, now, clock, lift)
 	SeaAtmos.night_water(self, dark, cam_world)
 	var half: Vector2 = Vector2(vp.x / 2.0 / _camera.zoom.x, vp.y / 2.0 / _camera.zoom.x / Chart.GROUND)
+	_beasts.step(delta, now, half, cam_world, stops[1], lift)
+	_life.hush = _beasts.hush
 	_life.step(delta, cam_world, half, _boat.position, _boat.velocity.length(), dark, clock["warmth"], now)
 	_sky.step(delta, cam_world, _camera.zoom.x, vp, dark, warm, stops[2])
 	_weather(delta, now, cam_world, dark)

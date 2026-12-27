@@ -233,6 +233,7 @@ func _draw_tabs() -> void:
 		["Collection", "%d/%d%s" % [caught, fish.size(), (" · %d new" % int(_d["newCount"])) if int(_d["newCount"]) > 0 else ""]],
 		["Goldens", str(unsold)],
 		["Giants", "%d/6" % (_d["ancientCatches"] as Array).size()],
+		["Sightings", "%d/%d" % [Js.obj(session.profile().get("sightings")).size(), Sightings.LIST.size()]],
 		["Pets", "%d/%d" % [owned_pets, (Rules.data()["pets"] as Array).size()]],
 		["Stats", ""],
 	]
@@ -287,6 +288,8 @@ func _draw_room() -> void:
 			_goldens()
 		"Giants":
 			_giants()
+		"Sightings":
+			_sightings()
 		"Pets":
 			_pets()
 		"Stats":
@@ -1077,6 +1080,47 @@ func _release(id: float, name: String, rank: int) -> void:
 
 
 # ── The Pets ───────────────────────────────────────────────────────────────────
+
+## WHAT HAS PASSED BY (Kong, 2026-12-26; core/sightings.gd): every animal of
+## the open sea, a dark shape and where to look until it is seen. A new one is
+## painted in, as a new fish is.
+func _sightings() -> void:
+	var seen: Dictionary = Js.obj(session.profile().get("sightings"))
+	Kit.section(_content, "Seen from the boat", "Big animals pass by out on the open sea. Get close to one and it goes in the book.", ACCENT)
+	_gap(_content, 8)
+	var read: Variant = session.profile().get("almanac_viewed_at")
+	var g: GridContainer = GridContainer.new()
+	g.columns = maxi(2, int(_content_w() / 240.0))
+	g.add_theme_constant_override("h_separation", 18)
+	g.add_theme_constant_override("v_separation", 20)
+	_content.add_child(g)
+	for i: int in Sightings.LIST.size():
+		var k: Dictionary = Sightings.LIST[i]
+		var s: Dictionary = Js.obj(seen.get(k["id"]))
+		var has: bool = not s.is_empty()
+		var box: VBoxContainer = VBoxContainer.new()
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_theme_constant_override("separation", 3)
+		g.add_child(box)
+		var holder: Control = Kit.art(box, k["art"], Vector2(0, 124), ACCENT, not has)
+		var pic: CanvasItem = holder.get_child(holder.get_child_count() - 1)
+		if has and k["id"] == "shadow":
+			# All anyone has ever seen of it.
+			pic.modulate = Color(0.05, 0.07, 0.1, 0.82)
+		var fresh: bool = has and (read == null or Js.parse_ms(s["first"]) > Js.parse_ms(read))
+		if fresh:
+			PaintIn.on(pic, session.uid, 9000.0 + i, s["first"])
+			var tag: Pane = Kit.chip(null, "New", Kit.UP)
+			tag.position = Vector2(4, 2)
+			holder.add_child(tag)
+		var lines: Array = [[k["name"] if has else "???", "name", INK if has else LOCKED], [k["when"], "small", DIM]]
+		if has:
+			lines.append([k["line"], "note", INK])
+			lines.append(["First seen %s%s" % [_date(s["first"]), "" if Js.num(s["n"]) < 2.0 else "  ·  seen %d times" % int(Js.num(s["n"]))], "small", DIM])
+		for l: Array in lines:
+			var t: Label = _t(box, l[0], l[1], l[2], true)
+			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
 
 func _pets() -> void:
 	var intro: Label = _t(_content, "Nearly every one came out of a crate, from about 1 in 200 wooden ones up to 1 in 10 Ancient Chests. When one does turn up, this is how often it is each of them.", "note", DIM, true)
