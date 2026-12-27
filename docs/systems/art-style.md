@@ -40,6 +40,15 @@ green lightning. A centered, blank, heroic pose. Take these out first.
 Finn's side is warm and soft; the expedition side is darker and heavier. Change the color and the
 light between them, never the way it is drawn.
 
+## How funny, by how late
+
+Kong, 2026-12-27: the later the enemy, the more serious, and the final bosses most of all.
+Chapters I and II can carry a real gag (Snapjaw bit his own cleaver). From the end of Chapter III on,
+the enemy is **dangerous first**, with one quiet odd detail instead of a gag: the Quartermaster's ghost
+holds out a hook you still owe him for, and the price tag on his hat is the only joke left. Weight,
+half the figure in shadow, small narrow eyes, a shut mouth. No round white eyes, no big grins, no
+slapstick props.
+
 ## Leave alone
 
 The crew, pets, fish, buildings, isles and the paper menus already hold together.
@@ -57,4 +66,4 @@ include" list (the AI list above). Ask for flat magenta `#FF00FF` and key it out
 2. Add it to `FACING` (`story_scene.gd`): the redraws all look left, -1.
 3. Add its face to `FACE_AT` (`battle_look.gd`), or the round fight badge crops the wrong part.
 
-Redrawn so far: all of Chapters I to III, Old Scar, Don Finleone.
+Redrawn so far: every campaign enemy, Chapters I to IV, and the Quartermaster's ghost.
