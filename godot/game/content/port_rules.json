@@ -1479,7 +1479,7 @@
      "deep"
     ],
     "time": "any",
-    "w": 3,
+    "w": 7,
     "when": "An empty rowboat, somewhere between the Shallows and the Deep",
     "press": "Look in the rowboat",
     "eyebrow": "In the rowboat, in a dry tin",
@@ -1528,7 +1528,7 @@
      "abyss"
     ],
     "time": "any",
-    "w": 3,
+    "w": 7,
     "when": "A raft with a kettle on, from Open Waters to the Abyss",
     "press": "Talk to Rafferty",
     "first": "Hail the raft",
