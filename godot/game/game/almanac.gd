@@ -689,6 +689,8 @@ func _species(e: Dictionary) -> void:
 		rows.append(["Diet", String(e["dietType"]).capitalize()])
 	if e["region"] != null:
 		rows.append(["Region", String(e["region"])])
+	if DialTricks.of(str(e["name"])) != "":
+		rows.append(["On the dial", DialTricks.SAYS[DialTricks.of(str(e["name"]))]])
 	rows.append(["First caught", _date(e["firstCaughtAt"])])
 	rows.append(["Last caught", _date(e["lastCaughtAt"])])
 	if e["pbAt"] != null:

@@ -1623,6 +1623,26 @@
   "_seaExpand": "THE SEA WIDENED (Kong, 2026-10-02): everything past the Mainland's water (1,400 out) on the fishing side sits this much further out; the waters keep their widths. core/sea_scale.gd.",
   "seaExpand": 1000,
   "_fishBias": "WHEN A FISH BITES BEST (Kong, 2026-10-02): while a condition holds where the line goes in, these species are nudged up among fish of their own rarity (+25%, +40% in a Tempest); never the odds of a rarer fish, never pay. No Fair Wind (Kong). core/fish_bias.gd.",
+  "_fishTricks": "WHAT EACH FISH DOES ON THE DIAL (Kong, 2026-12-26): trick -> species (game/dial_tricks.gd). Common fish stay plain. fishFights: how a kind comes in after the press (game/reel_fight.gd); the rest go by size.",
+  "fishTricks": {
+    "rock": ["Seahorse", "European Eel", "Electric Eel", "Barramundi", "Bonefish", "Snook", "Tarpon", "Archerfish", "Muskellunge", "Giant Trevally", "Alligator Gar", "Arapaima", "Ocean Sunfish", "Blobfish"],
+    "turn": ["Mahi-mahi", "Cobia", "Amberjack", "Jack Crevalle", "Roosterfish", "Yellowfin Tuna", "Atlantic Bluefin Tuna", "Blue Shark", "Blacktip Shark", "Albacore Tuna", "Dumbo Octopus", "Spotted Eagle Ray", "Manta Ray", "Oarfish", "Whale Shark"],
+    "reverse": ["Goliath Tigerfish", "Flying Fish", "Wahoo", "Barracuda", "King Mackerel", "Striped Marlin", "Black Marlin", "Steelhead Trout", "Atlantic Sailfish", "Blue Marlin", "Mako Shark", "Bigeye Tuna", "Sailfish", "White Marlin"],
+    "shrink": ["Moray Eel", "Lingcod", "Grouper", "Sturgeon", "Megamouth Shark", "Greenland Shark", "Goliath Grouper", "Coelacanth"],
+    "split": ["Atlantic Salmon", "Chinook Salmon", "Swordfish", "Hammerhead Shark"],
+    "ink": ["Giant Squid", "Vampire Squid", "Firefly Squid", "Bigfin Squid", "Vent Octopus"],
+    "lantern": ["Anglerfish", "Dragonfish", "Viperfish", "Barreleye", "Black Dragonfish"],
+    "blackout": ["Black Swallower", "Gulper Eel", "Tiger Shark", "Frilled Shark"],
+    "randomize": ["Fangtooth", "Bull Shark", "Great White Shark"]
+  },
+  "fishFights": {
+    "ink": ["Giant Squid", "Vampire Squid", "Firefly Squid", "Bigfin Squid", "Vent Octopus"],
+    "spark": ["Electric Eel"],
+    "glow": ["Lanternfish", "Hatchetfish", "Bristlemouth", "Stoplight Loosejaw", "Dragonfish", "Black Dragonfish", "Anglerfish", "Viperfish", "Barreleye"],
+    "coil": ["European Eel", "Moray Eel", "Pelican Eel", "Gulper Eel", "Snipe Eel", "Pacific Hagfish", "Sea Lamprey", "Oarfish", "Frilled Shark"],
+    "glide": ["Stingray", "Spotted Eagle Ray", "Manta Ray", "Flounder", "Turbot", "Halibut", "Atlantic Halibut", "Pacific Halibut", "Ocean Sunfish", "Dumbo Octopus", "Chambered Nautilus", "Ghost Shark"],
+    "run": ["Bonefish", "Tarpon", "Giant Trevally", "Goliath Tigerfish", "Rainbow Trout", "Atlantic Mackerel", "Spanish Mackerel", "King Mackerel", "Skipjack Tuna", "Bonito", "Bluefish", "Flying Fish", "Mahi-mahi", "Wahoo", "Barracuda", "Jack Crevalle", "Yellowfin Tuna", "Atlantic Bluefin Tuna", "Striped Marlin", "Black Marlin", "Atlantic Salmon", "Chinook Salmon", "Coho Salmon", "Sockeye Salmon", "Albacore Tuna", "Steelhead Trout", "Atlantic Sailfish", "Blue Marlin", "Mako Shark", "Swordfish", "Blue Shark", "Blacktip Shark", "Bigeye Tuna", "Permit", "Sailfish", "White Marlin"]
+  },
   "fishBias": {
     "boost": 0.25,
     "tempestBoost": 0.4,

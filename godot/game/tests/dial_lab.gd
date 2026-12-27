@@ -61,7 +61,7 @@ func _ready() -> void:
 	_head(side, "New tricks")
 	for t: Array in NEW:
 		_trick(side, t)
-	_head(side, "In the Ancient Deep now")
+	_head(side, "The Ancient Deep's (gentler elsewhere)")
 	for t: Array in OLD:
 		_trick(side, t)
 	_button(side, "Plain dial", func() -> void:
@@ -175,9 +175,10 @@ func _again() -> void:
 	var reels: Array = Rules.data()["reels"]
 	var reel: Dictionary = reels[clampi(int(TACKLE[gear][2]), 0, reels.size() - 1)]
 	dial.mechanic = "+".join(on)
+	dial.easy = water != 4
 	dial.water = str(WATER[water][0])
 	dial.rebuild = _zones if on.has("shrink") else Callable()
-	dial.blackout_chance = 0.12 * fish / 5.0 if on.has("blackout") else 0.0
+	dial.blackout_chance = (DialTricks.EASY_DARK if dial.easy else 0.12 * fish / 5.0) if on.has("blackout") else 0.0
 	dial.begin(_zones(), randf_range(float(sp["speedMin"]), float(sp["speedMax"])) * float(reel["needleSpeedMultiplier"]))
 	_say.text = ""
 	var about: Array = on.filter(func(t: String) -> bool: return LINES.has(t)).map(func(t: String) -> String: return LINES[t])

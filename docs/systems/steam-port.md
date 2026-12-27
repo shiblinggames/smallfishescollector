@@ -2509,6 +2509,17 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   the round's play read the first one (_one_play guards it). They also cleared three callbacks
   that outlived what they held (sea_battles, raid_muster, the gauntlet overlay's own fade):
   hold a node by instance id in a timer that may outlast it.
+- WHICH FISH DOES WHAT (Kong, 2026-12-26: "I like them all"). port_rules `fishTricks` gives 72
+  species one dial trick each, always the same one, so a fish can be learned; commons (rarity 1)
+  are plain. By water: rocking in the Shallows, turning and reversing in Open Waters, reversing,
+  shrinking and split in the Deep, dark, lantern, ink and jumping in the Abyss. A species' page in
+  the Log says it ("On the dial"). Outside the Ancient Deep they are gentler (Dial.easy: rarer
+  jumps, never as the needle is about to arrive; a smaller breath that never closes onto the
+  perfect; rarer blackouts). An Ancient Deep fish keeps its fight's mechanic with its own trick
+  over it. A split fish's second perfect has no green round it: a gamble, by choice. HOW IT FIGHTS
+  (`fishFights`, game/reel_fight.gd): skitter, thrash, run, heavy, glide, coil, ink, spark, glow;
+  unlisted species go by size, and the shadow and the leap are the fish's size. Looks only: the
+  press has already decided. tests/dial_check.gd, tests/fight_check.gd.
 - THE FISH AND THE DIAL, DRESSED (Kong, 2026-12-26: "I like all your suggestions"). Looks only,
   no rule changed. GOLDENS (golden.gdshader): the art's own lights and darks read as beaten relief
   under a slow lamp, a wide band of light every six seconds; a species' page in the Log shows the
@@ -2520,8 +2531,7 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   WEATHER ON THE GLASS (fx/dial_weather.gdshader, fed by SeaAtmos.weather): beads and runs of
   rain, fog at the rim, lightning (a quarter with Reduce flashes). THE OLDER TRICKS: shrink has
   frost at the window's edges, the jump cracks the glass, the blackout is the lantern's dark with
-  no lamp (as see-through as it was, about; and it lifts on a strike). STILL TO DO: fish that fight
-  like themselves (game/reel_fight.gd: ink, sparks, a drag), once Kong has picked the dial tricks.
+  no lamp (as see-through as it was, about; and it lifts on a strike).
 - THE DIAL'S TRICKS (Kong, 2026-12-26: rethink fishing, but keep the dial; aimed casting was "too
   different", he meant "different effects on the dials"). game/dial_tricks.gd (part of Dial):
   rock (28 degrees, 2.8s), turn (38 degrees a second), ink (0.6s clear, then blots over a third of

@@ -579,8 +579,15 @@ func _init() -> void:
 			for f: int in 20:
 				await process_frame
 			var res: String = OS.get_environment("FIGHT_R") if OS.get_environment("FIGHT_R") != "" else "perfect"
+			# FIGHT_FISH: this species on the line.
+			if OS.get_environment("FIGHT_FISH") != "":
+				for sp0: Dictionary in sea.session.save["species"]:
+					if sp0["name"] == OS.get_environment("FIGHT_FISH"):
+						hud._shot["fishId"] = sp0["id"]
 			hud._on_struck(res, 0.0)
 			await create_timer(float(OS.get_environment("FIGHT_T")) if OS.get_environment("FIGHT_T") != "" else 0.4).timeout
+			# Held there while the picture is taken.
+			Engine.time_scale = 0.001
 		"waitrest":
 			# The same boat, waiting then reeled in: does the hull move?
 			sea._boat.position = Vector2(-1500, 2600)

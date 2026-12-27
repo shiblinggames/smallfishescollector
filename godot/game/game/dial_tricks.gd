@@ -2,9 +2,9 @@ class_name DialTricks
 extends RefCounted
 ## THE DIAL'S TRICKS (Kong, 2026-12-26: the dial stays; what happens ON it is
 ## the variety). Part of Dial: how each trick plays out over time, and its
-## look, laid on the dial in layers. Tried out in tests/dial_lab.tscn; which
-## fish has which is still to be picked, so no fish outside the Ancient Deep
-## has one yet.
+## look, laid on the dial in layers. Tried out in tests/dial_lab.tscn. Which
+## fish has which: port_rules fishTricks, always the same for a species, so
+## how a fish fights can be learned; common fish are plain.
 ##
 ##   rock     the ring rocks gently (28 degrees either way, 2.8s)
 ##   turn     the ring turns slowly (38 degrees a second)
@@ -30,6 +30,20 @@ const BLOTS: int = 14
 ## What each water is under the glass (fx/dial_glass.gdshader).
 const WATERS: Dictionary = { "shallows": 0, "open_waters": 1, "deep": 2, "abyss": 3, "ancient_deep": 4 }
 const CRACK_S: float = 0.7
+
+## An ordinary fish's jumps come this often a tick, never as the needle is in
+## the catch zone; its window breathes by less, and slower; its blackouts are
+## rarer (the Ancient Deep's own are untouched).
+const EASY_JUMP: float = 0.13
+const EASY_BREATH: Array = [8.0, 1.9]
+const EASY_DARK: float = 0.05
+## Said in the Log, on a species' page.
+const SAYS: Dictionary = {
+	"rock": "Rocks the dial", "turn": "Turns the dial", "reverse": "Turns the needle back", "ink": "Inks the dial", "lantern": "Puts out the light",
+	"shrink": "Closes the catch zone", "split": "Shows two perfects", "blackout": "Blacks out the dial", "randomize": "Makes the catch zone jump",
+}
+
+static var _of: Dictionary = {}
 
 var d: Dial
 ## The needle's way round: 1 forward, -1 back, easing between in a skid.
@@ -61,6 +75,16 @@ var _black: float = 0.0
 var _wide: float = 0.0
 ## Cracks in the glass, where the ring last jumped to: [age, lines].
 var _cracks: Array = []
+
+
+## The trick this species has, or "".
+static func of(fish_name: String) -> String:
+	if _of.is_empty():
+		var t: Dictionary = Js.obj(Rules.data().get("fishTricks"))
+		for trick: String in t:
+			for n: String in t[trick]:
+				_of[n] = trick
+	return _of.get(fish_name, "")
 
 
 func _init(dial: Dial) -> void:

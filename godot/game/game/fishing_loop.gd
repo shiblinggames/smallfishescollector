@@ -125,11 +125,13 @@ func _skips_left() -> int:
 ## and a giant's palette.
 func _zones(breath: float = 0.0) -> Array:
 	var diff: float = float(_shot["catchDifficulty"])
+	if _boss.is_empty() and breath > 0.0:
+		breath = minf(breath, _room_to_shrink())
 	var zd: Dictionary = (Rules.data()["dial"]["zoneDifficulty"] as Dictionary).get(_cast_zone, {})
 	var zones: Array = Dial.build_zones(diff, _mods["hook"], _mods["line"], float(zd.get("catchMultiplier", 1.0)),
 		Rules.level_catch_bonus(float(_mods["level"])) + float(_mods["baitCatch"]) + float(_mods["rodCatch"]) - breath, float(_mods["rodPerfect"]) + 1.0)
 	if _boss.is_empty():
-		return zones
+		return BossFight.apply_mods(zones, "split", 0.0) if _trick == "split" else zones
 	var shrink: float = breath if _boss["mechanic"] == "shrink" else float(_boss["shrink"])
 	zones = BossFight.apply_mods(zones, _boss["mechanic"], shrink)
 	if _boss["giant"]:
@@ -137,7 +139,26 @@ func _zones(breath: float = 0.0) -> Array:
 	return zones
 
 
+## How far an ordinary fish's window may close: never down onto the perfect.
+func _room_to_shrink() -> float:
+	var landing: float = 0.0
+	var perfect: float = 0.0
+	for z: Array in _zones():
+		if z[2] in ["catch", "perfect"]:
+			landing += float(z[1]) - float(z[0])
+		if z[2] == "perfect":
+			perfect += float(z[1]) - float(z[0])
+	return maxf(0.0, landing - perfect - 6.0)
+
+
+## What this fish does on the dial (port_rules fishTricks), "" for a plain one.
+var _trick: String = ""
+
+
 func _start_fight() -> void:
+	_trick = ""
+	if float(_shot["fishId"]) != FishingRules.CRATE_FISH_ID:
+		_trick = DialTricks.of(str((h.session.store.species(float(_shot["fishId"])) as Dictionary)["name"]))
 	_boss = {}
 	if _cast_zone != "ancient_deep" or float(_shot["fishId"]) == FishingRules.CRATE_FISH_ID:
 		return
@@ -150,6 +171,11 @@ func _start_fight() -> void:
 		"shrink": float(cfg.get("perfectShrinkStart", 0.0)), "mult": 1.0,
 		"giant": Js.num(fish.get("sell_value")) == 0.0, "allPerfect": true,
 	}
+
+
+## An Ancient Deep fish's mechanic, and its own trick over it.
+func _with_trick(mechanic: String) -> String:
+	return mechanic if _trick == "" else "%s+%s" % [mechanic, _trick]
 
 
 func _fight_hud() -> void:
@@ -177,9 +203,10 @@ func _bite() -> void:
 	var sweep: float = (float(sp["speedMin"]) + randf() * (float(sp["speedMax"]) - float(sp["speedMin"]))) * float(_mods["reel"])
 	h._dial.streak = h._streak()
 	h._dial.water = _cast_zone
-	h._dial.mechanic = "" if _boss.is_empty() else String(_boss["mechanic"])
-	h._dial.rebuild = _zones if not _boss.is_empty() and _boss["mechanic"] == "shrink" else Callable()
-	h._dial.blackout_chance = 0.0 if _boss.is_empty() or _boss["cfg"].get("noBlackout", false) else 0.12 * diff / 5.0
+	h._dial.easy = _boss.is_empty()
+	h._dial.mechanic = _trick if _boss.is_empty() else _with_trick(String(_boss["mechanic"]))
+	h._dial.rebuild = _zones if h._dial.has("shrink") else Callable()
+	h._dial.blackout_chance = (DialTricks.EASY_DARK if _trick == "blackout" else 0.0) if _boss.is_empty() else 0.0 if _boss["cfg"].get("noBlackout", false) else 0.12 * diff / 5.0
 	h._dial.ancient_aura = not _boss.is_empty() and _boss["giant"]
 	h._dial.stage = 1
 	_boss_sweep = sweep
@@ -240,7 +267,7 @@ func _next_phase(result: String) -> void:
 		_boss["mechanic"] = nxt
 		_boss["shrink"] = 0.0
 		_boss["mult"] = 1.5 if (nxt == "accelerate" or nxt == "surge") else 1.0
-		h._dial.mechanic = nxt
+		h._dial.mechanic = _with_trick(nxt)
 		h._dial.rebuild = _zones if nxt == "shrink" else Callable()
 	h._dial.stage = int(_boss["stage"])
 	h._dial.next_phase(_zones(), _boss_sweep * float(_boss["mult"]))
@@ -296,7 +323,8 @@ func _on_struck(raw: String, _angle: float) -> void:
 		h._dots.text = ""
 		_readouts(false)
 	_boss = {}
-	h._dial.mechanic = ""
+	# (The dial keeps its trick, still, until it has faded: its water would
+	# vanish on the press. The next bite sets its own.)
 	h._dial.ancient_aura = false
 	Sound.dial_stop()
 	h._tide.visible = false
@@ -326,6 +354,7 @@ func _on_struck(raw: String, _angle: float) -> void:
 	else:
 		var sp: Variant = h.session.store.species(float(_shot["fishId"]))
 		if sp != null:
+			fight.fish = sp
 			fight.fish_art = Skipper.tex("fish/%s" % ResultCard.fish_art_path((sp as Dictionary)["name"]).get_file())
 	h.boat.get_parent().add_child(fight)
 	# The dial has had its moment (the strike, the perfect's burst): it fades

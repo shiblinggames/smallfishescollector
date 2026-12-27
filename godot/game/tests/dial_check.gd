@@ -148,6 +148,31 @@ func _init() -> void:
 			g._process(DT)
 		check(not g.tricks._lamp.visible, "%s: and lifts on a strike" % w)
 		g.free()
+	# Which fish has which: real fish, real tricks, one each; common ones plain.
+	var species: Array = JsJson.parse(FileAccess.get_file_as_string("res://content/fish_species.json"))
+	var named: Dictionary = {}
+	for f: Dictionary in species:
+		named[f["name"]] = f
+	var seen: Dictionary = {}
+	for t: String in Rules.data()["fishTricks"]:
+		check(DialTricks.SAYS.has(t), "%s: the Log can say it" % t)
+		for n: String in Rules.data()["fishTricks"][t]:
+			check(named.has(n) and not seen.has(n), "%s: a real fish, listed once" % n)
+			seen[n] = true
+			check(Js.num(named[n]["bite_rarity"]) > 1.0, "%s: a common fish stays plain" % n)
+			check(DialTricks.of(n) == t, "%s has its trick" % n)
+	check(DialTricks.of("Bluegill") == "", "a Bluegill is plain")
+	# An ordinary fish's jumps are rarer, and never from under the needle.
+	var ez: Dial = fresh("randomize", 4.0)
+	ez.easy = true
+	var jumps: int = 0
+	for i: int in 3600:
+		var was: float = ez.zone_rot
+		ez._process(DT)
+		if ez.zone_rot != was:
+			jumps += 1
+	check(jumps >= 12 and jumps <= 50, "easy jumps: %d a minute" % jumps)
+	ez.free()
 	print("  dial check: %s" % ("ok" if bad == 0 else "FAILED %d" % bad))
 	for d: Dial in [p, rk, tn, dr, rv, ik, ln]:
 		d.free()

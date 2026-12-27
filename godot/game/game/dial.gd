@@ -49,6 +49,8 @@ var mechanic: String = "":
 var water: String = ""
 var rebuild: Callable = Callable()
 var blackout_chance: float = 0.0
+## An ordinary fish, not a fight of the Ancient Deep: its tricks are gentler.
+var easy: bool = false
 var ancient_aura: bool = false
 var stage: int = 1
 var _gyre_base: float = 0.0
@@ -114,6 +116,15 @@ static func build_zones(difficulty: float, hook_tier: float, line_penalty: float
 	if right_end < 360.0:
 		out.append([right_end, 360.0, "miss"])
 	return out
+
+
+## The needle is in the catch zone, or about to be: an ordinary fish's window
+## never leaps from under a press already on its way.
+func _nearly_there() -> bool:
+	for i: int in 13:
+		if zone_at(fposmod(angle + sweep * tricks.way * 0.4 * i / 12.0, 360.0)) in ["catch", "perfect"]:
+			return true
+	return false
 
 
 func _ready() -> void:
@@ -293,8 +304,8 @@ func _mechanics(delta: float) -> void:
 	if has("shrink") and rebuild.is_valid():
 		# The breath: open at the crest, tightest at the trough, deeper and
 		# quicker each phase.
-		var amp: float = 12.0 + stage * 3.0
-		var period: float = maxf(0.65, 1.5 - stage * 0.25)
+		var amp: float = DialTricks.EASY_BREATH[0] if easy else 12.0 + stage * 3.0
+		var period: float = DialTricks.EASY_BREATH[1] if easy else maxf(0.65, 1.5 - stage * 0.25)
 		zones = rebuild.call(amp * (0.5 - 0.5 * cos(_mech_t / period * TAU)))
 	# The Ancient Deep's ticks (every 150 to 350ms): a blackout now and then,
 	# and the randomize snap.
@@ -303,7 +314,7 @@ func _mechanics(delta: float) -> void:
 		_tick_left = randf_range(0.15, 0.35)
 		if blackout_chance > 0.0 and _dark <= 0.0 and randf() < blackout_chance:
 			_dark = randf_range(0.5, 1.1)
-		if has("randomize") and randf() < 0.4:
+		if has("randomize") and randf() < (DialTricks.EASY_JUMP if easy else 0.4) and not (easy and _nearly_there()):
 			zone_rot = floor(randf() * 360.0)
 			tricks.crack()
 
