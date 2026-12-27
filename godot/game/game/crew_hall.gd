@@ -860,7 +860,7 @@ func _open_release(c: Dictionary) -> void:
 		row.add_theme_constant_override("separation", 10)
 		list.add_child(row)
 		var pic: TextureRect = TextureRect.new()
-		pic.texture = _thumb(str(m.get("filename", "")))
+		pic.texture = VoyageBoard.small(str(m.get("filename", "")))
 		pic.custom_minimum_size = Vector2(48, 48)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

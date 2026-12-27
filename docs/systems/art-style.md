@@ -51,7 +51,22 @@ slapstick props.
 
 ## Leave alone
 
-The crew, pets, fish, buildings, isles and the paper menus already hold together.
+The pets, fish, buildings, isles and the paper menus already hold together, and so do most of the
+crew. See Crew and skins for the ones that do not.
+
+## Crew and skins
+
+Kong, 2026-12-27: legendaries must still look cool, and players love the skins. Plainer never means
+less cool: the drama comes from the pose, the low viewpoint, the silhouette and hard light.
+
+- To redraw: Dole, Doby Mick, Mira, Mako, Jellyfish, Giant Squid (too fussy); Clownfish, Krill,
+  Piranha, Red Snapper (stickers). Done: Laz with his four skins, and Bass.
+- A crew member and all their skins change together. Repaint each skin from the new base picture.
+- A skin keeps its one big idea and its effects, painted as big flat shapes in three tones.
+- Kong sees each one beside the old one before it goes in.
+- A wide portrait also needs `port_art/card_thumbs/<name>.png` (a closer crop), a row in
+  `VoyageBoard.CLOSE` (its face, for tiny tiles) and, if it speaks, `FACING`. A chase skin's live
+  effect (`chase_fx.gd`) has to suit the new picture.
 
 ## Prompts
 

@@ -116,6 +116,31 @@ func _paint() -> void:
 # ── The crew ─────────────────────────────────────────────────────────────────
 
 ## A crewmate's face. Static: the Trawl Harbor uses it too.
+## The wide redrawn portraits (2026-12-27) and where their faces are in the
+## thumbnail: under about 100 px only this part is shown, or they are specks.
+const CLOSE: Dictionary = {
+	"Coelacanth": Rect2(82, 14, 176, 176),
+	"Laz_deadeye": Rect2(66, 26, 176, 176),
+	"Laz_fossil": Rect2(84, 16, 176, 176),
+	"Laz_goldenrelic": Rect2(84, 14, 176, 176),
+	"Laz_undying": Rect2(84, 16, 176, 176),
+}
+
+
+## A crewmate's picture for a small tile.
+static func small(filename: String) -> Texture2D:
+	if filename == "":
+		return null
+	var base: String = filename.get_basename()
+	var tex: Texture2D = Skipper.tex("card_thumbs/%s.png" % base)
+	if tex == null or not CLOSE.has(base):
+		return tex
+	var at: AtlasTexture = AtlasTexture.new()
+	at.atlas = tex
+	at.region = CLOSE[base]
+	return at
+
+
 static func _face(filename: String, px: float) -> TextureRect:
 	var pic: TextureRect = TextureRect.new()
 	pic.custom_minimum_size = Vector2(px, px)
@@ -123,7 +148,7 @@ static func _face(filename: String, px: float) -> TextureRect:
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if filename != "":
-		pic.texture = Skipper.tex("card_thumbs/%s.png" % filename.get_basename())
+		pic.texture = small(filename) if px < 100.0 else Skipper.tex("card_thumbs/%s.png" % filename.get_basename())
 	return pic
 
 

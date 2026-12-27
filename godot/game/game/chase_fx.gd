@@ -8,13 +8,13 @@ extends Control
 ##   mako_tempest       a lightning flash lighting the character, sparks.
 ##   dole_krakenhunter  drifting caustic light, bubbles rising.
 ##   catfish_galaxy     nebula haze, twinkling stars, a rare shooting star.
-##   coelacanth_fossil  two glyph rings turning opposite ways, jade and amber
-##                      haze, motes rising.
+##   coelacanth_fossil  molten heat swelling in his cracks, embers rising.
 ##   doby_huntersbane   a reticle turning, lock brackets pulsing in.
 ##   moorish_idol_idol  a gilded aureole of rays turning, rose and gold haze,
 ##                      motes rising.
 
-const FOSSIL_AMBER: Color = Color("#ead6a6")
+const FOSSIL_AMBER: Color = Color("#ffc247")
+const FOSSIL_EMBER: Color = Color("#ff7a1f")
 const IDOL_GOLD: Color = Color("#f5c542")
 const SPARKS: Array = [[30, 30], [70, 40], [46, 62], [22, 52], [64, 74]]
 const STARS: Array = [[22, 24, 1.0], [70, 20, 1.3], [44, 40, 0.8], [80, 52, 1.0], [16, 56, 1.1], [58, 66, 0.9], [34, 80, 1.2], [86, 36, 0.8], [12, 40, 1.0], [64, 88, 1.0], [50, 30, 0.7], [30, 62, 0.9]]
@@ -58,7 +58,7 @@ func _phase(dur: float, delay: float) -> float:
 
 
 ## chase-caustic: a soft pool breathing 0.1 to 0.26 and drifting.
-func _haze(c: Color, lx: float, ty: float, s: float, dur: float, delay: float) -> void:
+func _haze(c: Color, lx: float, ty: float, s: float, dur: float, delay: float, strength: float = 1.0) -> void:
 	var u: float = _phase(dur, delay)
 	if u < 0.0:
 		return
@@ -68,7 +68,7 @@ func _haze(c: Color, lx: float, ty: float, s: float, dur: float, delay: float) -
 	var off: Vector2 = Vector2(lerpf(-0.04, 0.04, w) * s, 0.03 * w * s)
 	var px: float = s * sc * (size.x / 160.0)
 	var tex: Texture2D = Glow.radial(128, Color(c, 1.0))
-	draw_texture_rect(tex, Rect2(_at(lx, ty) + off - Vector2(px, px) / 2.0, Vector2(px, px)), false, Color(1, 1, 1, op * 2.2))
+	draw_texture_rect(tex, Rect2(_at(lx, ty) + off - Vector2(px, px) / 2.0, Vector2(px, px)), false, Color(1, 1, 1, op * 2.2 * strength))
 
 
 ## chase-bubble-rise: up from under the box to past its top, fading in and out.
@@ -181,18 +181,15 @@ func _galaxy() -> void:
 		draw_circle(head, 2.0, Color(1, 1, 1, op))
 
 
+## The cracks in him breathing (the redraw of 2026-12-27, molten stone): the
+## heat swells through him, faintly, and embers rise.
 func _fossil() -> void:
-	var a1: float = TAU * _t / (13.0 if summon else 26.0)
-	var a2: float = -TAU * _t / (9.0 if summon else 18.0)
-	_dashed(39.0, FOSSIL_AMBER, 1.0, a1, 0.5 if summon else 0.32, 2.0, 5.0)
-	_ticks(39.0, 37.0, 43.0, 12, FOSSIL_AMBER, color, 1.6, a1, 0.5 if summon else 0.32)
-	_dashed(29.0, color, 1.0, a2, 0.5 if summon else 0.3, 1.0, 6.0)
-	_ticks(29.0, 26.0, 31.0, 8, color, FOSSIL_AMBER, 1.4, a2, 0.5 if summon else 0.3)
-	_haze(color, 42, 42, 72, 5.0 if summon else 9.0, 0.0)
-	_haze(FOSSIL_AMBER, 60, 58, 58, 5.0 if summon else 9.0, 2.6)
-	var n: int = 16 if summon else 11
+	var dur: float = 3.4 if summon else 6.0
+	_haze(FOSSIL_EMBER, 52, 42, 105, dur, 0.0, 0.42)
+	_haze(FOSSIL_AMBER, 58, 40, 60, dur, dur * 0.5, 0.36)
+	var n: int = 18 if summon else 10
 	for i: int in n:
-		_rise(8.0 + fmod(float(i) * 77.0 / float(n), 84.0), (2.4 if summon else 4.2) + float(i % 4) * 0.8, float(i) * 0.32, (2.0 + float(i % 3)) / 2.0, FOSSIL_AMBER if i % 2 else color, false, 1.0)
+		_rise(8.0 + fmod(float(i) * 77.0 / float(n), 84.0), (2.0 if summon else 3.8) + float(i % 4) * 0.7, float(i) * 0.32, (2.0 + float(i % 3)) / 2.0, FOSSIL_AMBER if i % 2 else FOSSIL_EMBER, false, 1.0)
 
 
 func _hunters_bane() -> void:

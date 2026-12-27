@@ -374,6 +374,8 @@ console.log(copied ? `  art: ${copied} file(s) copied from web/public` : '  art:
   for (const f of fs.readdirSync(from).filter(n => n.endsWith('.webp'))) {
     const src = path.join(from, f)
     const dst = path.join(to, f.replace(/\.webp$/, '.png'))
+    // A wide redrawn portrait brings its own closer crop (port_art/card_thumbs).
+    if (fs.existsSync(path.join(HERE, 'port_art', 'card_thumbs', path.basename(dst)))) continue
     if (fs.existsSync(dst) && fs.statSync(dst).mtimeMs >= fs.statSync(src).mtimeMs) continue
     await sharp(src).resize(320, 320, { fit: 'inside' }).png().toFile(dst)
     made++

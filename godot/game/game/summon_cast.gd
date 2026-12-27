@@ -51,9 +51,13 @@ func _ready() -> void:
 	# The portrait, held in a box the chase signature can fill.
 	var h: float = minf(size.y * 0.5, 420.0)
 	_hold = Control.new()
-	_hold.size = Vector2(h, h)
-	_hold.pivot_offset = Vector2(h, h) / 2.0
-	_hold.position = size / 2.0 - Vector2(h, h) / 2.0 - Vector2(0, 40)
+	# A wide portrait gets a wider box, or it would stand smaller than the rest.
+	var w: float = h
+	if tex != null:
+		w = h * clampf(float(tex.get_width()) / maxf(1.0, float(tex.get_height())) / 1.24, 1.0, 1.5)
+	_hold.size = Vector2(w, h)
+	_hold.pivot_offset = _hold.size / 2.0
+	_hold.position = size / 2.0 - _hold.size / 2.0 - Vector2(0, 40)
 	_hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hold)
 	_pic = TextureRect.new()

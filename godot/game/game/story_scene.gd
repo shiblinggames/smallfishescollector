@@ -311,7 +311,7 @@ const FACING: Dictionary = {
 	"Captainkrust": -1,
 	"bilge_eel": -1,
 	"Catfish": -1,
-	"Coelacanth": -1,
+	"Coelacanth": 1,
 	"Doby_Mick_v2": -1,
 	"Dole": -1,
 	"Mako_Shark": -1,
