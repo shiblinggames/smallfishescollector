@@ -147,6 +147,8 @@ const CLOSE: Dictionary = {
 	"Krill": Rect2(62, 74, 124, 124),
 	"Piranha": Rect2(108, 44, 146, 146),
 	"Red_Snapper": Rect2(74, 38, 144, 144),
+	"Goldfish_v2": Rect2(112, 62, 138, 138),
+	"Koi_v2": Rect2(52, 0, 160, 160),
 	"Laz_deadeye": Rect2(66, 26, 176, 176),
 	"Laz_fossil": Rect2(84, 16, 176, 176),
 	"Laz_goldenrelic": Rect2(84, 14, 176, 176),
