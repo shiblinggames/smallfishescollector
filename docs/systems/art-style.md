@@ -61,9 +61,9 @@ less cool: the drama comes from the pose, the low viewpoint, the silhouette and 
 
 - The six legendaries are Kat (`Catfish`), Dole, Doby Mick, Mira, Mako and Laz (`Coelacanth`).
   Jellyfish and Giant Squid are epics.
-- To redraw: Jellyfish, Giant Squid (too fussy); Clownfish, Krill, Piranha, Red Snapper
+- To redraw: Clownfish, Krill, Piranha, Red Snapper
   (stickers). Done, with their skins: Laz, Mako, Dole, Doby Mick, Kat, Mira
-  (all six legendaries). Done: Bass.
+  (all six legendaries), Jellyfish, Giant Squid. Done: Bass.
 - Kat keeps her original angle: the fish tipped up, her head and paws out over the rim, its eye
   behind the rim, belly fins below. The mark on her eye patch (an X-eyed fish head over crossed
   blades) is the game's own emblem: ask for a plain black patch and paste the mark in from the
