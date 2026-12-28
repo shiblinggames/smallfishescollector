@@ -98,7 +98,7 @@ func _init() -> void:
 	await process_frame
 	var shop: TackleRoom = _find(sea, TackleRoom)
 	check(shop != null, "the Tackle Shop opens")
-	for sec: String in ["bait", "hook", "reel", "line", "rod"]:
+	for sec: String in ["bait", "hook", "reel", "line", "hat", "special", "rod"]:
 		shop._open(sec)
 		await process_frame
 		check(shop.section == sec, "the %s section opens" % sec)
@@ -118,9 +118,13 @@ func _init() -> void:
 	check(Js.num(p.get("reel_tier")) == reel + 1.0, "the next reel is bought (%s)" % shop._error)
 	shop._open("hook")
 	await shop._do("tier", "buyHook", [])
+	shop._comp_pick = []
+	shop._forging = true
+	shop.rebuild()
+	await process_frame
 	shop._back()
 	await process_frame
-	check(shop.section == "", "back goes to the shop's landing")
+	check(not shop._forging and not shop.is_queued_for_deletion(), "back from the forge returns to the shelf")
 	shop.rebuild()
 	await process_frame
 	shop._back()

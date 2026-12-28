@@ -258,10 +258,13 @@ func _init() -> void:
 				p["has_auto_caster"] = true
 				p["has_phantom_hook"] = true
 				room._open(OS.get_environment("TACKLE"))
-				if OS.get_environment("TACKLE") == "rod":
-					for f: int in 6:
-						await process_frame
-					room._scroll.scroll_vertical = 999999
+				if OS.get_environment("TACKLE_FORGE") != "":
+					room._forging = true
+					room._comp_pick = [13.0, 10.0]
+				if OS.get_environment("TACKLE_PICK") != "":
+					var tk: String = OS.get_environment("TACKLE_PICK")
+					room._picks[room.section] = (float(tk) if room.section == "rod" else int(tk)) if tk.is_valid_float() else tk
+				room.rebuild()
 		"buyer":
 			var b: Buyer = sea._buyers[0]
 			sea._boat.position = b.position + Vector2(-60, 200)
