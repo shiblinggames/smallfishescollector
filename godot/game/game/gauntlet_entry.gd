@@ -68,11 +68,12 @@ func _ready() -> void:
 	_scrim = Kit.scrim(self, Kit.SCRIM_SHEET)
 	var vp: Vector2 = get_viewport_rect().size
 	_card = Panel.new()
-	_card.add_theme_stylebox_override("panel", BattleLook.box(Dossier.FILL, Dossier.HAIR, 1, 18, 40.0, Color(0, 0, 0, 0.55)))
+	_card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_card.size = Vector2(minf(W, vp.x - 40.0), minf(H, vp.y - 40.0))
 	_card.position = (vp - _card.size) / 2.0
 	_card.clip_contents = true
 	add_child(_card)
+	Paper.sheet(_card, 7.0, Paper.NIGHT_PAPER, 9.0)
 	_build_side()
 	table.changed.connect(_on_table)
 	_on_table(table.state)
@@ -142,7 +143,7 @@ func _paint() -> void:
 	var resume: bool = _st.get("resume", false) == true
 	var held: Dictionary = Js.obj(_st.get("held"))
 	var mine_held: bool = not held.is_empty() and Js.list(held.get("keys")).has(my_key)
-	_label(Vector2(pad, 30), "The descent  ·  a fight a depth, bank or dive at every breather", "karla", 600, 14, Dossier.SOFT)
+	_label(Vector2(pad, 30), "The descent  ·  a fight a depth, bank or dive at every breather", "karla", 600, 15, Dossier.SOFT)
 	_label(Vector2(pad, 50), str(Gauntlet.NAMES[v]), "cinzel", 700, 34, Dossier.INK)
 	# THE MODE (and a held dive of this crew, to take up again).
 	var tabs: HBoxContainer = HBoxContainer.new()
@@ -220,7 +221,7 @@ func _paint() -> void:
 		foot2 = "Hardcore: a lost dive costs each captain in it a life; a ship towed along in a won fight costs none." + ("" if mode == "solo" else " Each captain banks the whole pot.")
 	if resume:
 		foot2 = "Resuming at depth %d with %s ⟡ in the pot. The whole crew of that dive must be here." % [int(Js.num(held.get("depth"))), Js.thousands(Js.num(held.get("pot")))]
-	var f2: Label = _label(Vector2(pad, foot_y + 34), foot2, "karla", 500, 12, Dossier.SOFT, words_w)
+	var f2: Label = _label(Vector2(pad, foot_y + 34), foot2, "karla", 500, 14, Dossier.SOFT, words_w)
 	# THE COUNT: 3, 2, 1 where the status stood, on every screen alike.
 	var counting: bool = not Js.obj(_st.get("count")).is_empty()
 	if counting:
@@ -341,17 +342,10 @@ func _build_side() -> void:
 	_side.position = Vector2(w * LEFT, 0)
 	_side.size = Vector2(w * (1.0 - LEFT), h)
 	_card.add_child(_side)
-	var bg: Panel = Panel.new()
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Dossier.ART_FILL
-	sb.corner_radius_top_right = 18
-	sb.corner_radius_bottom_right = 18
-	bg.add_theme_stylebox_override("panel", sb)
-	bg.size = _side.size
-	_side.add_child(bg)
 	var line: ColorRect = ColorRect.new()
 	line.color = Dossier.HAIR
-	line.size = Vector2(1, h)
+	line.position = Vector2(0, 28)
+	line.size = Vector2(1, h - 56)
 	_side.add_child(line)
 	_side_bar = HBoxContainer.new()
 	_side_bar.position = Vector2(22, 22)
@@ -366,7 +360,7 @@ func _side_paint() -> void:
 		c.queue_free()
 	for t: Array in [["descent", "The Descent"], ["locker", "Locker"], ["codex", "Codex"], ["records", "Records"]]:
 		var b: Button = Kit.button(t[1], "primary" if _side_tab == t[0] else "secondary", "small")
-		b.custom_minimum_size = Vector2(0, 38)
+		b.custom_minimum_size = Vector2(0, 40)
 		var id: String = t[0]
 		b.pressed.connect(func() -> void:
 			if _side_tab == id:
@@ -378,7 +372,7 @@ func _side_paint() -> void:
 	var sp: Control = Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_side_bar.add_child(sp)
-	_fathoms = Kit.text(_side_bar, "%s Fathoms" % Js.thousands(Js.num(sea.session.profile().get("gauntlet_fathoms"))), "body_strong", GauntletOverlay.FATHOMS)
+	_fathoms = Kit.text(_side_bar, "%s Fathoms" % Js.thousands(Js.num(sea.session.profile().get("gauntlet_fathoms"))), "body_strong", Dossier.INK)
 	_fathoms.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if _side_body != null:
 		_side_body.queue_free()
@@ -441,7 +435,7 @@ class DiveSeat:
 		draw_rect(Rect2(8, 286, size.x - 16, 30), BattleLook.LACQUER_HI)
 		var t: String = "Solo %d  ·  Co-op %d" % [int(Js.num(c.get("soloDeepest"))), int(Js.num(c.get("coopDeepest")))]
 		BattleLook.say(self, Kit.font("cinzel", 700), cx, 306, t, 15, Dossier.INK)
-		BattleLook.say(self, Kit.font("karla", 600), cx, 326, "%d Fathoms  ·  %d perks on" % [int(Js.num(c.get("fathoms"))), int(Js.num(c.get("perks")))], 11, Dossier.SOFT)
+		BattleLook.say(self, Kit.font("karla", 600), cx, 326, "%d Fathoms  ·  %d perks on" % [int(Js.num(c.get("fathoms"))), int(Js.num(c.get("perks")))], 13, Dossier.SOFT)
 
 
 ## The host and what the deep pays: the chest ladder, the chase.
@@ -458,35 +452,35 @@ class HostPane:
 			queue_redraw()
 
 	func _draw() -> void:
-		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		var tone: Color = Color("#4fc98a") if variant == "don" else Color("#5eead4")
-		var c: Vector2 = Vector2(r.size.x / 2.0, 118)
-		draw_circle(c, 96.0, Color(tone, 0.13))
-		draw_circle(c, 66.0, Color(tone, 0.1))
+		var w: float = size.x
+		var pad: float = 34.0
+		# The host at full size, standing on a rule with a dab of paint behind.
+		var foot: float = 322.0
 		if portrait != null:
-			var box: Vector2 = Vector2(r.size.x - 60.0, 212.0)
-			var sc: float = minf(box.x / float(portrait.get_width()), box.y / float(portrait.get_height()))
+			var sc: float = minf((w - 60.0) / float(portrait.get_width()), 296.0 / float(portrait.get_height()))
 			var ts: Vector2 = portrait.get_size() * sc
-			draw_texture_rect(portrait, Rect2(Vector2(c.x - ts.x / 2.0, 226.0 - ts.y), ts), false)
-		draw_string(Kit.font("karla", 600), Vector2(28, 252), "Your host", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Dossier.SOFT)
-		draw_string(Kit.font("cinzel", 700), Vector2(28, 278), "Don Finleone's ghost" if variant == "don" else "Davy Jones", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 56, 22, Dossier.INK)
-		draw_string(Kit.font("cinzel", 700), Vector2(28, 318), "The chest, by depth", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Dossier.INK)
-		var y: float = 344.0
+			BattleLook.dab(self, Rect2(w / 2.0 - 190.0, 34.0, 380.0, 330.0))
+			draw_rect(Rect2(pad, foot, w - pad * 2.0, 60.0), Paper.NIGHT_PAPER)
+			draw_texture_rect(portrait, Rect2(Vector2((w - ts.x) / 2.0, foot - ts.y), ts), false)
+		draw_rect(Rect2(pad, foot, w - pad * 2.0, 1.0), Color(1, 1, 1, 0.16))
+		var name_f: Font = Kit.font("cinzel", 700)
+		var body_f: Font = Kit.font("karla", 600)
+		draw_string(name_f, Vector2(pad, foot + 38.0), "Don Finleone's ghost" if variant == "don" else "Davy Jones", HORIZONTAL_ALIGNMENT_LEFT, w - pad * 2.0, 28, Dossier.INK)
+		draw_string(body_f, Vector2(pad, foot + 38.0), "Your host", HORIZONTAL_ALIGNMENT_RIGHT, w - pad * 2.0, 16, Dossier.SOFT)
+		var y: float = foot + 80.0
+		draw_string(name_f, Vector2(pad, y), "The chest, by depth", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Dossier.INK)
+		y += 28.0
 		for ch: Dictionary in Js.list(Gauntlet.t().get("chests")):
 			var lit: bool = deepest >= float(ch["minDepth"])
-			var lab: String = Gauntlet.chest_label(ch, variant, false)
-			draw_circle(Vector2(32, y - 4), 3.5, BattleLook.GOLD if lit else Color(1, 1, 1, 0.2))
-			draw_string(Kit.font("karla", 700), Vector2(44, y), lab, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 150, 13, Dossier.INK if lit else Dossier.SOFT)
-			var tx: String = "x%s pot  ·  %d+" % [str(ch["potMult"]), int(ch["minDepth"])]
-			var tw: float = Kit.font("karla", 700).get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			draw_string(Kit.font("karla", 700), Vector2(r.size.x - 28 - tw, y), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Dossier.SOFT)
-			y += 24.0
-		y += 12.0
-		draw_string(Kit.font("cinzel", 700), Vector2(28, y), "The chase", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Dossier.INK)
-		y += 22.0
+			var col: Color = Dossier.INK if lit else Dossier.SOFT
+			draw_string(body_f, Vector2(pad, y), Gauntlet.chest_label(ch, variant, false), HORIZONTAL_ALIGNMENT_LEFT, w - 280.0, 16, col)
+			draw_string(body_f, Vector2(w - 260.0, y), "%s times the pot" % str(ch["potMult"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
+			draw_string(body_f, Vector2(pad, y), "depth %d" % int(ch["minDepth"]), HORIZONTAL_ALIGNMENT_RIGHT, w - pad * 2.0, 16, col)
+			y += 26.0
+		y += 20.0
+		draw_string(name_f, Vector2(pad, y), "The rarest finds", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Dossier.INK)
 		var chase: Array = ["Vanguard Battery", "Dampener Plate", "Carrion Sight", "Galaxy Hull", "Don's Ghost Hull"] if variant == "don" else ["Davy's Heavy Cannon", "Davy's Hand Cannon", "Golden Gauntlet Hull"]
-		draw_multiline_string(Kit.font("karla", 600), Vector2(28, y), ", ".join(PackedStringArray(chase)) + ".", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 56, 12, 3, Dossier.SOFT)
-		draw_string(Kit.font("karla", 600), Vector2(28, y + 58), "Odds climb with depth, to 10% at 50.", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 56, 12, Dossier.FAINT)
+		draw_multiline_string(body_f, Vector2(pad, y + 26.0), ", ".join(PackedStringArray(chase)) + ". Odds climb with depth, to 10% at 50.", HORIZONTAL_ALIGNMENT_LEFT, w - pad * 2.0, 16, 3, Dossier.SOFT)
 
 
 ## The Locker: this descent's perks, bought with Fathoms (one purse for both),
@@ -514,7 +508,8 @@ class DiveLocker:
 			mouse_filter = Control.MOUSE_FILTER_STOP
 			_scrim = Kit.scrim(self, Kit.SCRIM_SHEET)
 			var vp: Vector2 = get_viewport_rect().size
-			_box.add_theme_stylebox_override("panel", BattleLook.box(Dossier.FILL, Dossier.HAIR, 1, 18, 40.0, Color(0, 0, 0, 0.6)))
+			_box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+			Paper.sheet(_box, 7.0, Paper.NIGHT_PAPER, 11.0)
 			_box.size = Vector2(minf(980.0, vp.x - 60.0), minf(720.0, vp.y - 60.0))
 			_box.position = (vp - _box.size) / 2.0
 		add_child(_box)
@@ -524,7 +519,7 @@ class DiveLocker:
 			t.position = Vector2(30, 22)
 			top = 42.0
 		_head = Kit.text(_box, "", "body", Dossier.SOFT)
-		_head.position = Vector2(8 if embedded else 30, top + (6.0 if embedded else 22.0))
+		_head.position = Vector2(0 if embedded else 30, top + (6.0 if embedded else 22.0))
 		var sc: ScrollContainer = ScrollContainer.new()
 		sc.position = Vector2(0, 40) if embedded else Vector2(30, 100)
 		sc.size = _box.size - (Vector2(0, 40) if embedded else Vector2(60, 180))
@@ -532,7 +527,7 @@ class DiveLocker:
 		_box.add_child(sc)
 		_list = VBoxContainer.new()
 		_list.custom_minimum_size = Vector2(sc.size.x - 20.0, 0)
-		_list.add_theme_constant_override("separation", 6)
+		_list.add_theme_constant_override("separation", 16)
 		sc.add_child(_list)
 		if not embedded:
 			var close: Button = Kit.button("Done", "primary")
@@ -562,23 +557,26 @@ class DiveLocker:
 		var last_scope: String = ""
 		for u: Dictionary in ups:
 			var run_up: bool = str(u.get("scope", "")) == "gauntlet"
-			var scope_name: String = "Run Upgrades  ·  in a dive; switch one off to dive without it" if run_up else "Permanent Upgrades  ·  always on, everywhere"
+			var scope_name: String = "For your dives  (switch one off to dive without it)" if run_up else "Always on, everywhere"
 			if scope_name != last_scope:
 				last_scope = scope_name
-				Kit.text(_list, scope_name, "heading", Dossier.WARN)
+				Kit.text(_list, scope_name, "heading", Dossier.INK)
 			var line: HBoxContainer = HBoxContainer.new()
-			line.add_theme_constant_override("separation", 10)
+			line.add_theme_constant_override("separation", 22)
 			_list.add_child(line)
 			var words: VBoxContainer = VBoxContainer.new()
 			words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			words.add_theme_constant_override("separation", 0)
 			line.add_child(words)
 			Kit.text(words, str(u["name"]), "body_strong", Dossier.INK)
-			Kit.text(words, str(u.get("description", "")), "small", Dossier.SOFT, true)
+			Kit.text(words, str(u.get("description", "")), "body", Dossier.SOFT, true)
 			var id: String = str(u["id"])
 			var bt: Button
 			if own.has(id):
 				if run_up:
-					bt = Kit.button("Off" if off.has(id) else "On", "secondary" if off.has(id) else "primary", "small")
+					bt = Kit.button("Off" if off.has(id) else "On", "secondary", "small")
+					if off.has(id):
+						line.modulate.a = 0.6
 					bt.pressed.connect(func() -> void:
 						await sea.session.act("toggleGauntletUpgrade", [id])
 						_fill())
@@ -605,17 +603,17 @@ class DiveLocker:
 		# Lures, bought with Fathoms as often as you like (Gauntlet.buy_lure).
 		var lures: Array = Gauntlet.lures_for_sale()
 		if variant == "davy" and not lures.is_empty():
-			Kit.text(_list, "Lures  ·  the finest bait in the sea, a bundle at a time", "heading", Dossier.WARN)
+			Kit.text(_list, "Lures, by the bundle", "heading", Dossier.INK)
 			for b: Dictionary in lures:
 				var line: HBoxContainer = HBoxContainer.new()
-				line.add_theme_constant_override("separation", 10)
+				line.add_theme_constant_override("separation", 22)
 				_list.add_child(line)
 				var words: VBoxContainer = VBoxContainer.new()
 				words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				line.add_child(words)
 				var held: float = Js.num((sea.session.save["bait"] as Dictionary).get(b["type"]))
 				Kit.text(words, "%d %s  ·  %d in your hold" % [int(b["fathomBundle"]), b["name"], int(held)], "body_strong", Dossier.INK)
-				Kit.text(words, str(b.get("hint", "")), "small", Dossier.SOFT, true)
+				Kit.text(words, str(b.get("hint", "")), "body", Dossier.SOFT, true)
 				var cost: float = Js.num(b["fathomCost"])
 				var t: String = str(b["type"])
 				var bt: Button = Kit.button("%s Fathoms" % Js.thousands(cost), "primary", "small")

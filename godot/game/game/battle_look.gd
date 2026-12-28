@@ -605,3 +605,28 @@ class CrewCard:
 			var pw: float = Kit.font("karla", 800).get_string_size("Press", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 			BattleLook.say(self, Kit.font("karla", 800), cx - 12.0 - pw * 0.5 + 6.0, y + 8.0, "Press", 11, Color(BattleLook.MUTED, a), 3)
 			BattleLook.keycap(self, Vector2(cx + 18.0, y + 4.0), key_hint, a)
+
+
+## THE DAB a painted picture sits on in the dives' dark menus (Kong,
+## 2026-12-28): one flat, slightly uneven patch of warm grey paint, so a black
+## cannon or a dark curse reads on dark paper. `gold` for a legendary.
+const DAB: Color = Color(0.70, 0.65, 0.555)
+const DAB_GOLD: Color = Color(0.86, 0.69, 0.36)
+static var _dab: Texture2D
+
+
+static func dab(ci: CanvasItem, r: Rect2, alpha: float = 1.0, gold: bool = false, lit: float = 0.0) -> void:
+	if _dab == null:
+		_dab = load("res://art/gauntlet/extras/ground.png")
+	if _dab != null:
+		ci.draw_texture_rect(_dab, r, false, Color((DAB_GOLD if gold else DAB).lightened(0.16 * lit), alpha))
+
+
+## A picture on its dab, whole and unstretched, inside r.
+static func on_dab(ci: CanvasItem, t: Texture2D, r: Rect2, alpha: float = 1.0, gold: bool = false, lit: float = 0.0) -> void:
+	dab(ci, r, alpha, gold, lit)
+	if t != null:
+		var box: Vector2 = r.size * 0.84
+		var sc: float = minf(box.x / float(t.get_width()), box.y / float(t.get_height()))
+		var ts: Vector2 = t.get_size() * sc
+		ci.draw_texture_rect(t, Rect2(r.get_center() - ts / 2.0, ts), false, Color(1, 1, 1, alpha))

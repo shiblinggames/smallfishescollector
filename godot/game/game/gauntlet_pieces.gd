@@ -1,15 +1,17 @@
 extends RefCounted
 ## Part of GauntletOverlay: the drawn widgets its phase builders lay on the
-## sheet (GCard, OrderStrip, ArtStrip, ChestArt, BankPane, CrewPane). Split out
+## sheet (GCard, OrderStrip, ArtStand, ChestArt, BankPane, CrewPane). Split out
 ## of game/gauntlet_overlay.gd on 2026-10-10 for size; the overlay reaches them
 ## through its own consts of the same names.
 
 ## A card on the table: a small kicker, its name, what it does, a foot line.
-## A tall card (the draft's powers, synergies and reprieve, the curse) is FRAMELESS
-## (M9, Kong 2026-10-09): the painting stands on the sheet's ground, no ring
-## or disc; its rarity shows only in the kicker word; a surface comes up only
-## under the pointer. Cards without art (an offering, a stall, a stake) keep a
-## plain surface to press. Taken, a captain's face is stamped on it.
+## Every picture sits whole on ONE warm dab of paint (BattleLook.dab; Kong,
+## 2026-12-28: "the whole gauntlet ui ... matched to our new art refresh"), so
+## the dark pictures read on the dark paper. A card of the spread is its
+## picture, then its words centred under it: no box, no rarity colours (a
+## legendary's dab is gold). Three shapes: the spread's tall card, `wide` (the
+## picture at the left) and `short` (a choice in words, on one flat fill).
+## Taken, it fades and a captain's face is stamped on it.
 class GCard:
 	extends Button
 	var art: Texture2D
@@ -29,6 +31,8 @@ class GCard:
 	var wide: bool = false
 	var short: bool = false
 	var voters: Array = []
+	## Room kept free at the right (the shrine's stake).
+	var inset_r: float = 0.0
 	## A bond's role: its mark in the card's corner.
 	var role: String = ""
 	var delay: float = -1.0
@@ -69,66 +73,50 @@ class GCard:
 			queue_redraw()
 
 	func _draw() -> void:
-		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		var rr: Rect2 = Rect2(r.position + Vector2(0, -4.0 * _hover), r.size)
-		# The tall cards of the spread (and the curse) stand frameless.
-		var frameless: bool = art != null or not short
-		if frameless:
-			# No resting card: a surface only under the pointer (and the
-			# banish mode's hairline, which says what a press will do).
-			if _hover > 0.01 or banish:
-				var rim0: Color = Color(Dossier.HARM, 0.9) if banish else Color(0, 0, 0, 0)
-				BattleLook.draw_box(self, rr, BattleLook.box(Color(BattleLook.LACQUER_HI, 0.9 * _hover), rim0, 2 if banish else 0, 14))
-		else:
-			var bg: Color = BattleLook.LACQUER_HI.lightened(0.06 * _hover)
-			var rim: Color = Color(tone, 0.85 * _hover) if _hover > 0.01 else Color(1, 1, 1, 0.08)
-			if banish:
-				rim = Color(Dossier.HARM, 0.9)
-			BattleLook.draw_box(self, rr, BattleLook.box(bg, rim, 2 if (_hover > 0.5 or banish) else 1, 14, lerpf(8.0, 18.0, _hover), Color(0, 0, 0, 0.45)))
-		var a: float = 0.45 if dim else 1.0
-		if role != "":
-			_role_mark(Vector2(rr.end.x - 26.0, rr.position.y + 26.0), a)
-		var x0: float = 18.0
-		var y: float = rr.position.y + 20.0
+		var rr: Rect2 = Rect2(Vector2(0, -4.0 * _hover), size)
+		var taken: bool = stamp != null or stamp_name != ""
+		var a: float = 0.32 if taken else (0.6 if dim else 1.0)
 		if wide:
-			# Wide: art on the left, words on the right.
-			if art != null:
-				var c0: Vector2 = Vector2(rr.position.x + 110.0, rr.get_center().y)
-				_fit(art, Rect2(c0 - Vector2(78, 78), Vector2(156, 156)), a)
-			x0 = 230.0
-			y = rr.position.y + 36.0
-			y = _words(Vector2(x0, y), size.x - x0 - 22.0, a)
+			# Wide: the picture at the left, the words beside it.
+			var side: float = minf(size.y, size.x * 0.34)
+			BattleLook.on_dab(self, art, Rect2(rr.position + Vector2(0, (size.y - side) / 2.0), Vector2(side * 1.06, side)), a)
+			var wx: float = side * 1.06 + 30.0
+			var ww: float = size.x - wx - 8.0
+			_words(Vector2(wx, rr.position.y + maxf(6.0, (size.y - _fit_h(ww, _pick(ww, size.y))) / 2.0 - 4.0)), ww, a, false)
 			return
-		if art != null and not short:
-			var c: Vector2 = Vector2(rr.get_center().x, y + 66.0)
-			_fit(art, Rect2(c - Vector2(62, 62), Vector2(124, 124)), a)
-			y += 148.0
-		elif not short:
-			var c2: Vector2 = Vector2(rr.get_center().x, y + 50.0)
-			# A reprieve: a plain cross of relief (drawn, no disc behind it).
-			draw_line(c2 - Vector2(14, 0), c2 + Vector2(14, 0), tone, 6.0, true)
-			draw_line(c2 - Vector2(0, 14), c2 + Vector2(0, 14), tone, 6.0, true)
-			y += 110.0
-		_words(Vector2(x0, y), size.x - 36.0, a)
-		# Votes on it, as names.
-		if not voters.is_empty():
-			draw_string(Kit.font("karla", 800), Vector2(x0, rr.end.y - 14.0), "Voted:  " + ", ".join(PackedStringArray(voters)), HORIZONTAL_ALIGNMENT_LEFT, size.x - 36.0, 12, Dossier.WARN)
-		# Taken: the captain's face, stamped.
-		if stamp != null or stamp_name != "":
-			# The face over the art, the words at the foot: the card's own
-			# name stays readable between them (TAKEN BY was drawn over it).
-			draw_rect(rr.grow(-2), Color(0.03, 0.025, 0.02, 0.62))
-			var sc: Vector2 = Vector2(rr.get_center().x, rr.position.y + (86.0 if not short else rr.size.y * 0.42))
-			BattleLook.medallion(self, sc, 34.0, stamp, BattleLook.GOLD, stamp_name.substr(0, 1), 1.0, Vector2(0.5, 0.5), 0.5)
-			var sy: float = rr.end.y - 16.0 if not short else sc.y + 52.0
-			BattleLook.say(self, Kit.font("cinzel", 700), sc.x, sy, "Taken by %s" % stamp_name if stamp_name != "You" else "Yours", 15, BattleLook.GOLD, 5)
+		if short:
+			# A choice in words alone: one soft flat fill, brighter under the
+			# pointer. No rim, no shadow.
+			BattleLook.draw_box(self, rr, BattleLook.box(Color(1, 1, 1, 0.05 + 0.06 * _hover), Color(0, 0, 0, 0), 0, 12))
+			var sw: float = size.x - 48.0 - inset_r
+			_words(Vector2(24.0, rr.position.y + maxf(8.0, (size.y - _fit_h(sw, _pick(sw, size.y))) / 2.0 - 4.0)), sw, a, false)
+		else:
+			# A card of the spread: its picture on a dab of paint, the words
+			# centred under it. No box; under the pointer the dab lights and
+			# an inked ring goes round it (red to banish).
+			var side2: float = minf(size.x - 6.0, 172.0)
+			var g: Rect2 = Rect2(Vector2(rr.get_center().x - side2 / 2.0, rr.position.y + 4.0), Vector2(side2, side2 * 0.944))
+			BattleLook.on_dab(self, art, g, a, legend, _hover)
+			if banish or _hover > 0.01:
+				Paper.ring(self, g.get_center(), g.size * 0.53, 0.0, Color(Dossier.HARM if banish else Paper.CHOSEN, 1.0 if banish else _hover), 3.0)
+			if role != "":
+				_role_mark(Vector2(g.end.x - 14.0, g.position.y + 16.0), a)
+			_words(Vector2(6.0, g.end.y + 14.0), size.x - 12.0, a, true)
+			if not voters.is_empty():
+				draw_string(Kit.font("karla", 800), Vector2(6.0, rr.end.y - 6.0), "Voted:  " + ", ".join(PackedStringArray(voters)), HORIZONTAL_ALIGNMENT_CENTER, size.x - 12.0, 14, Dossier.WARN)
+		if taken:
+			# The face over the faded card, and whose it is.
+			var sc: Vector2 = Vector2(rr.get_center().x, rr.position.y + 84.0) if not short else Vector2(rr.end.x - 46.0 - inset_r, rr.get_center().y)
+			BattleLook.medallion(self, sc, 34.0 if not short else 24.0, stamp, BattleLook.GOLD, stamp_name.substr(0, 1), 1.0, Vector2(0.5, 0.5), 0.5)
+			if not short:
+				BattleLook.say(self, Kit.font("cinzel", 700), sc.x, sc.y + 62.0, "Taken by %s" % stamp_name if stamp_name != "You" else "Yours", 17, BattleLook.GOLD, 5)
 
 	## The role's mark: a shield (tank), a cross (healer), a pennant (support),
 	## a gunsight (gunner), drawn in one ink: the shape carries the role (no
 	## colour coding).
 	func _role_mark(c: Vector2, a: float) -> void:
 		var col: Color = Color(Dossier.SOFT, a)
-		draw_circle(c, 15.0, Color(col, 0.16 * a))
+		draw_circle(c, 17.0, Color(Paper.NIGHT_PAPER_DEEP, a))
 		match role:
 			"tank":
 				draw_colored_polygon(PackedVector2Array([c + Vector2(-8, -9), c + Vector2(8, -9), c + Vector2(8, 1), c + Vector2(0, 10), c + Vector2(-8, 1)]), col)
@@ -145,34 +133,37 @@ class GCard:
 				draw_line(c + Vector2(-11, 0), c + Vector2(-4, 0), col, 2.0)
 				draw_line(c + Vector2(4, 0), c + Vector2(11, 0), col, 2.0)
 
-	func _words(at: Vector2, w: float, a: float) -> float:
-		# Fitted to the card: the words step down a size, then the flavour
-		# line goes, before anything runs off the bottom.
-		var room: float = size.y - at.y - 18.0
-		var sizes: Array = [[17, 13, 12, true], [16, 12, 11, true], [15, 12, 11, false], [14, 11, 10, false]]
-		var pick: Array = sizes[sizes.size() - 1]
-		for sz: Array in sizes:
+	## The lettering steps down only when the words would run off the card; the
+	## flavour goes last of all.
+	const SIZES: Array = [[21, 17, 15, true], [19, 16, 14, true], [17, 15, 13, true], [17, 15, 13, false], [15, 13, 12, false], [14, 12, 11, false]]
+
+	func _pick(w: float, room: float) -> Array:
+		for sz: Array in SIZES:
 			if _fit_h(w, sz) <= room:
-				pick = sz
-				break
+				return sz
+		return SIZES[SIZES.size() - 1]
+
+	func _words(at: Vector2, w: float, a: float, mid: bool) -> float:
+		var room: float = size.y - at.y - (26.0 if not voters.is_empty() else 4.0)
+		var pick: Array = _pick(w, room)
 		var y: float = at.y
 		if kicker != "":
-			y = _para(Kit.font("karla", 800), at.x, y - 13.0, kicker.to_upper(), w, 10, Color(tone, 0.95 * a)) + 10.0
-		y = _para(Kit.font("cinzel", 700), at.x, y, title, w, int(pick[0]) if not wide else 20, Color(Dossier.INK, a)) + 6.0
-		y = _para(Kit.font("karla", 600), at.x, y, body, w, int(pick[1]), Color(Dossier.SOFT, a)) + 8.0
+			y = _para(Kit.font("karla", 700), at.x, y, kicker, w, 13, Color(BattleLook.GOLD if legend else Dossier.SOFT, a), mid) + 4.0
+		y = _para(Kit.font("cinzel", 700), at.x, y, title, w, int(pick[0]), Color(Dossier.INK, a), mid) + 6.0
+		y = _para(Kit.font("karla", 600), at.x, y, body, w, int(pick[1]), Color(Dossier.INK, 0.86 * a), mid) + 8.0
 		if foot != "" and (pick[3] or foot_tone != Dossier.FAINT):
-			y = _para(Kit.font("karla", 700), at.x, y, foot, w, int(pick[2]), Color(foot_tone, a))
+			y = _para(Kit.font("karla", 600), at.x, y, foot, w, int(pick[2]), Color(foot_tone if foot_tone != Dossier.FAINT else Dossier.SOFT, a), mid)
 		return y
 
 	## How tall the words would stand at these sizes.
 	func _fit_h(w: float, sz: Array) -> float:
-		var h: float = 0.0
+		var h: float = 4.0
 		if kicker != "":
-			h += _lines(Kit.font("karla", 800), kicker.to_upper(), w, 10) * 14.0 + 10.0
+			h += _lines(Kit.font("karla", 700), kicker, w, 13) * 17.0 + 4.0
 		h += _lines(Kit.font("cinzel", 700), title, w, int(sz[0])) * (int(sz[0]) + 4.0) + 6.0
 		h += _lines(Kit.font("karla", 600), body, w, int(sz[1])) * (int(sz[1]) + 4.0) + 8.0
 		if foot != "" and (sz[3] or foot_tone != Dossier.FAINT):
-			h += _lines(Kit.font("karla", 700), foot, w, int(sz[2])) * (int(sz[2]) + 4.0)
+			h += _lines(Kit.font("karla", 600), foot, w, int(sz[2])) * (int(sz[2]) + 4.0)
 		return h
 
 	func _lines(f: Font, s: String, w: float, fs: int) -> int:
@@ -191,7 +182,7 @@ class GCard:
 					cur = tr
 		return n
 
-	func _para(f: Font, x: float, y: float, s: String, w: float, fs: int, c: Color) -> float:
+	func _para(f: Font, x: float, y: float, s: String, w: float, fs: int, c: Color, mid: bool = false) -> float:
 		if s == "":
 			return y
 		var lines: PackedStringArray = []
@@ -207,13 +198,8 @@ class GCard:
 			lines.append(cur)
 		for ln: String in lines:
 			y += fs + 4.0
-			draw_string(f, Vector2(x, y), ln, HORIZONTAL_ALIGNMENT_LEFT, w, fs, c)
+			draw_string(f, Vector2(x, y), ln, HORIZONTAL_ALIGNMENT_CENTER if mid else HORIZONTAL_ALIGNMENT_LEFT, w, fs, c)
 		return y
-
-	func _fit(t: Texture2D, box: Rect2, a: float) -> void:
-		var sc: float = minf(box.size.x / float(t.get_width()), box.size.y / float(t.get_height()))
-		var ts: Vector2 = t.get_size() * sc
-		draw_texture_rect(t, Rect2(box.get_center() - ts / 2.0, ts), false, Color(1, 1, 1, a))
 
 
 ## The order of the table: faces in turn, the one at it lit, the ones done
@@ -240,11 +226,12 @@ class OrderStrip:
 			if lit:
 				draw_circle(c, 27.0 + 2.0 * sin(_t * Motion.PULSE_CALL), Color(BattleLook.GOLD, 0.18))
 			BattleLook.medallion(self, c, 21.0, faces[i], col, str(names[i]).substr(0, 1), 1.0 if (lit or not done[i]) else 0.6, Vector2(0.5, 0.5), 0.5)
-			BattleLook.say(self, Kit.font("karla", 800), c.x, 62.0, str(names[i]), 12, BattleLook.GOLD if lit else Dossier.SOFT)
+			BattleLook.say(self, Kit.font("karla", 800), c.x, 64.0, str(names[i]), 14, BattleLook.GOLD if lit else Dossier.SOFT)
 
 
-## A wide strip of a painting (the shrine, the Fence's hulk), faded at its ends.
-class ArtStrip:
+## A painting stood whole on its dab (the shrine, the Fence's boat): never cut
+## to a strip.
+class ArtStand:
 	extends Control
 	var tex: Texture2D
 	var _frames: int = 0
@@ -257,27 +244,11 @@ class ArtStrip:
 	func _draw() -> void:
 		if tex == null:
 			return
-		var sc: float = size.x / float(tex.get_width())
-		var src_h: float = size.y / sc
-		var src: Rect2 = Rect2(0, maxf(0.0, (tex.get_height() - src_h) * 0.45), tex.get_width(), minf(src_h, tex.get_height()))
-		draw_texture_rect_region(tex, Rect2(Vector2.ZERO, size), src, Color(1, 1, 1, 0.9))
-		# Its ends fade into the sheet: one gradient each side.
-		draw_texture_rect(_edge(), Rect2(0, 0, 80.0, size.y), false, Dossier.FILL)
-		draw_texture_rect(_edge(), Rect2(size.x, 0, -80.0, size.y), false, Dossier.FILL)
-
-	static var _et: GradientTexture2D
-
-	## Opaque at its left, clear at its right.
-	static func _edge() -> GradientTexture2D:
-		if _et == null:
-			var g: Gradient = Gradient.new()
-			g.set_color(0, Color(1, 1, 1, 1))
-			g.set_color(1, Color(1, 1, 1, 0))
-			_et = GradientTexture2D.new()
-			_et.gradient = g
-			_et.width = 64
-			_et.height = 1
-		return _et
+		var d: float = minf(size.x, size.y)
+		BattleLook.dab(self, Rect2((size - Vector2(d, d)) / 2.0, Vector2(d, d)))
+		var sc: float = minf(size.x / float(tex.get_width()), size.y / float(tex.get_height())) * 0.94
+		var ts: Vector2 = tex.get_size() * sc
+		draw_texture_rect(tex, Rect2((size - ts) / 2.0, ts), false)
 
 
 ## A chest's painting and its name.
@@ -301,7 +272,7 @@ class ChestArt:
 			queue_redraw()
 
 	func _draw() -> void:
-		draw_circle(size / 2.0, size.x * 0.42, Color(Color(0.3, 0.55, 0.6) if sunk else BattleLook.GOLD, 0.08))
+		BattleLook.dab(self, Rect2(size.x * 0.04, (size.y - 40.0 - size.x * 0.88) / 2.0, size.x * 0.92, size.x * 0.88), 0.35 if sunk else 1.0)
 		if shut != null and _t < open_at:
 			# Shut, rattling harder as the lid gives.
 			var k: float = clampf(_t / open_at, 0.0, 1.0)
@@ -311,7 +282,7 @@ class ChestArt:
 			draw_set_transform(Vector2(size.x / 2.0, ts0.y) + jig, sin(_t * 31.0) * 0.05 * k * k, Vector2.ONE)
 			draw_texture_rect(shut, Rect2(Vector2(-ts0.x / 2.0, -ts0.y), ts0), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			BattleLook.say(self, Kit.font("cinzel", 700), size.x / 2.0, size.y - 8.0, label, 17, Dossier.INK)
+			BattleLook.say(self, Kit.font("cinzel", 700), size.x / 2.0, size.y - 8.0, label, 21, Dossier.INK)
 			return
 		if open_at > 0.0:
 			# The burst: light, and coin thrown up out of it, falling back.
@@ -338,7 +309,7 @@ class ChestArt:
 					var bx: float = size.x * (0.35 + 0.3 * fposmod(k * 0.37, 1.0)) + sin(_t * 2.0 + k) * 6.0
 					var by: float = ts.y * (0.8 - f * 0.9)
 					draw_arc(Vector2(bx, by), 3.0 + k % 3, 0.0, TAU, 12, Color(0.8, 0.95, 1.0, 0.5 * (1.0 - f)), 1.2, true)
-		BattleLook.say(self, Kit.font("cinzel", 700), size.x / 2.0, size.y - 8.0, label, 17, Dossier.INK)
+		BattleLook.say(self, Kit.font("cinzel", 700), size.x / 2.0, size.y - 8.0, label, 21, Dossier.INK)
 
 
 ## What banking now pays this captain: the pot through the chest, the rest,
@@ -357,27 +328,26 @@ class BankPane:
 			queue_redraw()
 
 	func _draw() -> void:
-		BattleLook.draw_box(self, Rect2(Vector2.ZERO, size), BattleLook.box(BattleLook.LACQUER_HI, Color(1, 1, 1, 0.06), 1, 14))
-		if chest_tex != null:
-			var sc: float = 96.0 / float(chest_tex.get_height())
-			draw_texture_rect(chest_tex, Rect2(Vector2(size.x - 24.0 - chest_tex.get_width() * sc, 18), chest_tex.get_size() * sc), false)
+		BattleLook.on_dab(self, chest_tex, Rect2(0, 0, 186, 176))
 		var chest: Dictionary = Js.obj(view.get("chest"))
-		draw_string(Kit.font("karla", 800), Vector2(22, 32), "IF YOU BANK NOW", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Dossier.SOFT)
-		draw_string(Kit.font("cinzel", 700), Vector2(22, 72), "%s ⟡" % Js.thousands(Js.num(view.get("doubloons"))), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, BattleLook.GOLD)
-		draw_string(Kit.font("karla", 600), Vector2(22, 96), "%s pot  x%s  %s" % [Js.thousands(pot), str(chest.get("potMult", 1)), str(view.get("chestLabel", ""))], HORIZONTAL_ALIGNMENT_LEFT, size.x - 160.0, 12, Dossier.SOFT)
-		draw_string(Kit.font("karla", 700), Vector2(22, 124), "+%s Nav XP   ·   +%s Fathoms   ·   +%s XP to every hand" % [Js.thousands(Js.num(view.get("navXp"))), Js.thousands(Js.num(view.get("fathoms"))), Js.thousands(Js.num(view.get("crewXp")))], HORIZONTAL_ALIGNMENT_LEFT, size.x - 40.0, 13, Dossier.INK)
-		draw_line(Vector2(22, 142), Vector2(size.x - 22, 142), Dossier.HAIR, 1.0)
-		draw_string(Kit.font("karla", 800), Vector2(22, 164), "THE CHEST COULD HOLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Dossier.SOFT)
-		var x: float = 22.0
-		var y: float = 190.0
+		var kf: Font = Kit.font("karla", 600)
+		var x0: float = 212.0
+		var wd: float = size.x - x0
+		draw_string(Kit.font("karla", 700), Vector2(x0, 26), "If you bank now", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Dossier.SOFT)
+		draw_string(Kit.font("cinzel", 700), Vector2(x0, 70), "%s ⟡" % Js.thousands(Js.num(view.get("doubloons"))), HORIZONTAL_ALIGNMENT_LEFT, -1, 42, BattleLook.GOLD)
+		draw_string(kf, Vector2(x0, 98), "%s in the pot, times %s for the %s" % [Js.thousands(pot), str(chest.get("potMult", 1)), str(view.get("chestLabel", ""))], HORIZONTAL_ALIGNMENT_LEFT, wd, 15, Dossier.SOFT)
+		draw_string(Kit.font("karla", 700), Vector2(x0, 134), "+%s Navigation XP   ·   +%s Fathoms" % [Js.thousands(Js.num(view.get("navXp"))), Js.thousands(Js.num(view.get("fathoms")))], HORIZONTAL_ALIGNMENT_LEFT, wd, 16, Dossier.INK)
+		draw_string(Kit.font("karla", 700), Vector2(x0, 158), "+%s XP to every hand" % Js.thousands(Js.num(view.get("crewXp"))), HORIZONTAL_ALIGNMENT_LEFT, wd, 16, Dossier.INK)
+		draw_string(Kit.font("cinzel", 700), Vector2(0, 212), "The chest could hold", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Dossier.INK)
+		# Two columns: the drop, then its chance.
+		var col: float = (size.x - 28.0) / 2.0
+		var n: int = 0
 		for o: Dictionary in Js.list(view.get("odds")):
-			var t: String = "%s  %s" % [o["name"], ("%.1f%%" % (float(o["chance"]) * 100.0)) if o.get("lockedUntilDepth") == null else "from depth %d" % int(o["lockedUntilDepth"])]
-			var tw: float = Kit.font("karla", 700).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			if x + tw > size.x - 22.0:
-				x = 22.0
-				y += 22.0
-			draw_string(Kit.font("karla", 700), Vector2(x, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Dossier.WARN if o.get("kind") == "skin" else Dossier.INK)
-			x += tw + 18.0
+			var at: Vector2 = Vector2(float(n % 2) * (col + 28.0), 238.0 + float(n / 2) * 24.0)
+			var ch: String = ("%.1f%%" % (float(o["chance"]) * 100.0)) if o.get("lockedUntilDepth") == null else "depth %d" % int(o["lockedUntilDepth"])
+			draw_string(kf, at, str(o["name"]), HORIZONTAL_ALIGNMENT_LEFT, col - 70.0, 15, Dossier.INK)
+			draw_string(Kit.font("karla", 700), at, ch, HORIZONTAL_ALIGNMENT_RIGHT, col, 15, Dossier.SOFT)
+			n += 1
 
 
 ## The crew's hulls and votes, and the run's curses and this captain's powers.
@@ -396,55 +366,58 @@ class CrewPane:
 			queue_redraw()
 
 	func _draw() -> void:
-		draw_string(Kit.font("karla", 800), Vector2(0, 12), "THE CREW", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Dossier.SOFT)
-		var y: float = 30.0
+		var head: Font = Kit.font("cinzel", 700)
+		draw_string(head, Vector2(0, 16), "The crew", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Dossier.INK)
+		var y: float = 34.0
 		for r: Dictionary in rows:
-			BattleLook.medallion(self, Vector2(20, y + 20), 18.0, r.get("face"), Color(1, 1, 1, 0.3), str(r["name"]).substr(0, 1), 1.0, Vector2(0.5, 0.5), 0.5)
-			draw_string(Kit.font("cinzel", 700), Vector2(48, y + 14), str(r["name"]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 150.0, 15, Dossier.INK)
+			BattleLook.medallion(self, Vector2(24, y + 22), 22.0, r.get("face"), Color(1, 1, 1, 0.3), str(r["name"]).substr(0, 1), 1.0, Vector2(0.5, 0.5), 0.5)
+			draw_string(head, Vector2(58, y + 14), str(r["name"]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 170.0, 17, Dossier.INK)
 			var share: float = clampf(float(r["hp"]) / maxf(1.0, float(r["max"])), 0.0, 1.0)
 			var col: Color = Dossier.HARM if share < 0.3 else (Dossier.WARN if share < 0.6 else Dossier.HELP)
-			BattleLook.bar(self, Rect2(48, y + 22, size.x - 150.0, 8), share, share, 0.0, col, col.darkened(0.5))
-			draw_string(Kit.font("karla", 700), Vector2(48, y + 46), "%d / %d hull  ·  %s%s" % [int(r["hp"]), int(r["max"]), BattleLook.count(int(r["boons"]), "power"), ("  ·  " + BattleLook.count(int(r["marks"]), "Mark")) if int(r["marks"]) > 0 else ""], HORIZONTAL_ALIGNMENT_LEFT, size.x - 150.0, 12, Dossier.SOFT)
+			BattleLook.bar(self, Rect2(58, y + 22, size.x - 58.0, 9), share, share, 0.0, col, col.darkened(0.5))
+			draw_string(Kit.font("karla", 600), Vector2(58, y + 50), "%d / %d hull  ·  %s%s" % [int(r["hp"]), int(r["max"]), BattleLook.count(int(r["boons"]), "power"), ("  ·  " + BattleLook.count(int(r["marks"]), "Mark")) if int(r["marks"]) > 0 else ""], HORIZONTAL_ALIGNMENT_LEFT, size.x - 58.0, 14, Dossier.SOFT)
 			# Every row says where its captain stands in the vote (only the ones
 			# who had voted showed, so nobody could see who was still deciding).
 			var v: String = str(r.get("vote", ""))
-			if v != "":
-				var t: String = str({ "bank": "Bank", "hold": "Hold" }.get(v, "Dive"))
-				BattleLook.pill(self, Vector2(size.x - 84, y + 8), t, Dossier.WARN if v != "dive" else Dossier.HELP)
-			elif r.get("voting", false) == true:
-				BattleLook.pill(self, Vector2(size.x - 96, y + 8), "Deciding...", Dossier.SOFT)
-			y += 64.0
-		y += 6.0
-		draw_string(Kit.font("karla", 800), Vector2(0, y), "CURSES ON THE CREW", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Dossier.SOFT)
-		y += 12.0
-		if curses.is_empty():
-			draw_string(Kit.font("karla", 600), Vector2(0, y + 14), "None yet.", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Dossier.FAINT)
-			y += 26.0
-		var x: float = 0.0
-		for id: String in curses:
-			var cd: Dictionary = Gauntlet.curse_def(id)
-			var nm: String = str(cd.get("name", id.capitalize())) + ("  " + Gauntlet.tier_label(int(curses[id])) if int(curses[id]) > 1 else "")
-			var w: float = _chip_w(nm)
-			if x + w > size.x:
-				x = 0.0
-				y += 36.0
-			_chip(Vector2(x, y), nm, Dossier.HARM, _tex(cd.get("image")))
-			x += w + 8.0
-		y += 52.0
-		draw_string(Kit.font("karla", 800), Vector2(0, y), "YOUR POWERS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Dossier.SOFT)
-		y += 12.0
-		x = 0.0
-		if boons.is_empty():
-			draw_string(Kit.font("karla", 600), Vector2(0, y + 14), "None yet.", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Dossier.FAINT)
-		for id2: String in boons:
-			var bd: Dictionary = Gauntlet.boon_def(id2)
-			var nm2: String = str(bd.get("name", id2.capitalize())) + "  " + Gauntlet.tier_label(int(boons[id2]))
-			var w2: float = _chip_w(nm2)
-			if x + w2 > size.x:
-				x = 0.0
-				y += 36.0
-			_chip(Vector2(x, y), nm2, Kit.rarity("rare"), _tex(bd.get("image")))
-			x += w2 + 8.0
+			if v != "" or r.get("voting", false) == true:
+				var t: String = str({ "bank": "Bank", "hold": "Hold", "dive": "Dive" }.get(v, "Deciding"))
+				draw_string(Kit.font("karla", 700), Vector2(58, y + 14), t, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 58.0, 14, Dossier.INK if v != "" else Dossier.SOFT)
+			y += 66.0
+		y += 10.0
+		# Sized to what is carried: a long run steps down to smaller rows.
+		_px = 40.0
+		if y + 90.0 + _rows_of(_names(curses, false)) * 46.0 + _rows_of(_names(boons, true)) * 46.0 > size.y:
+			_px = 30.0
+		y = _shelf(y, "Curses on the crew", _names(curses, false))
+		_shelf(y + 14.0, "Your powers", _names(boons, true))
+
+	## The size of a picture on the shelf below (its row is a little more).
+	var _px: float = 40.0
+
+	func _names(d: Dictionary, power: bool) -> Array:
+		var out: Array = []
+		for id: String in d:
+			var cd: Dictionary = Gauntlet.boon_def(id) if power else Gauntlet.curse_def(id)
+			var tier: int = int(d[id])
+			out.append([str(cd.get("name", id.capitalize())) + ("  " + Gauntlet.tier_label(tier) if tier > 1 or power else ""), _tex(cd.get("image"))])
+		return out
+
+	func _rows_of(l: Array) -> int:
+		return int(ceilf(l.size() / 2.0))
+
+	## A heading and its pictures by name, two to a row. Returns the foot of it.
+	func _shelf(y: float, head: String, l: Array) -> float:
+		draw_string(Kit.font("cinzel", 700), Vector2(0, y + 12), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Dossier.INK)
+		y += 24.0
+		if l.is_empty():
+			draw_string(Kit.font("karla", 600), Vector2(0, y + 16), "None yet.", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Dossier.FAINT)
+			return y + 26.0
+		var col: float = size.x / 2.0
+		for i: int in l.size():
+			var at: Vector2 = Vector2(float(i % 2) * col, y + float(i / 2) * (_px + 6.0))
+			BattleLook.on_dab(self, l[i][1], Rect2(at, Vector2(_px, _px)))
+			draw_string(Kit.font("karla", 600), at + Vector2(_px + 9.0, _px / 2.0 + 5.0), str(l[i][0]), HORIZONTAL_ALIGNMENT_LEFT, col - _px - 14.0, 15 if _px > 35.0 else 14, Dossier.INK)
+		return y + _rows_of(l) * (_px + 6.0)
 
 	var _texs: Dictionary = {}
 
@@ -455,16 +428,3 @@ class CrewPane:
 		if not _texs.has(p):
 			_texs[p] = Skipper.tex(p)
 		return _texs[p]
-
-	func _chip_w(t: String) -> float:
-		return Kit.font("karla", 700).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 46.0
-
-	## A chip: the power's or the curse's own icon, its name.
-	func _chip(at: Vector2, t: String, tone: Color, icon: Texture2D) -> void:
-		var r: Rect2 = Rect2(at, Vector2(_chip_w(t), 30))
-		BattleLook.draw_box(self, r, BattleLook.box(Color(tone, 0.14), Color(tone, 0.35), 1, 15))
-		if icon != null:
-			draw_texture_rect(icon, Rect2(at + Vector2(4, 3), Vector2(24, 24)), false)
-		else:
-			draw_circle(at + Vector2(16, 15), 5.0, tone)
-		draw_string(Kit.font("karla", 700), at + Vector2(34, 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, tone.lightened(0.45))

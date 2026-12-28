@@ -159,3 +159,13 @@ Kong, 2026-12-28: the old ones do not fit the style. Redone port by port, buildi
 - Unsailed water lies under the sea's own heaped cloud, in bigger puffs the further out the chart is drawn (`game/fx/chart_fog.gdshader`).
 - Home is one circle cut by the reef: the Anchorage its top half, the Mainland's water its bottom half. The real rock wall matches. The bottom half is a drawing only: the Shallows still begin and end where they did.
 - The corner card says where you are, the weather and how much is charted. Everything else waits behind Show details.
+
+## The gauntlets (2026-12-28)
+
+Kong: "The whole gauntlet ui and everything needs to be matched to our new art refresh", Davy Jones and the Don with it.
+
+- Every power, curse, synergy and bond is ONE plain object in house paint, no hands, no people, no scene (`port_art/gauntlet/`). The Fence's wares, the reprieves, the job sizes and the Marks have pictures too (`gauntlet/extras/`).
+- The objects are often dark and the menu is dark, so each one sits on a dab: one flat, slightly uneven patch of warm gray paint (`BattleLook.on_dab`). Gold for a legendary. Never a torn or dry-brush edge, a disc, a ring or a box.
+- A card is its picture, then its words centered under it. No rarity colors in the words, no frame. The sheet is the shared night paper (`Paper.sheet`).
+- Paintings stand whole (`ArtStand`): the shrine and the Fence's boat are never cropped to a strip.
+- What drifts over the water is small, clean flecks. Wide soft blurs read as smudges on painted water, and flecks with tails looked like tadpoles.

@@ -36,7 +36,7 @@ const W: float = 1120.0
 const GauntletPieces = preload("res://game/gauntlet_pieces.gd")
 const GCard = GauntletPieces.GCard
 const OrderStrip = GauntletPieces.OrderStrip
-const ArtStrip = GauntletPieces.ArtStrip
+const ArtStand = GauntletPieces.ArtStand
 const ChestArt = GauntletPieces.ChestArt
 const BankPane = GauntletPieces.BankPane
 const CrewPane = GauntletPieces.CrewPane
@@ -140,9 +140,11 @@ func _paint(fresh: bool) -> void:
 		_resize.kill()
 	if _sheet == null:
 		_sheet = Panel.new()
-		_sheet.add_theme_stylebox_override("panel", BattleLook.box(Color(Dossier.FILL, 0.97), Dossier.HAIR, 1, 18, 0.0, Color(0, 0, 0, 0)))
+		# The kit's own night paper, as every other expedition menu.
+		_sheet.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		_sheet.clip_contents = true
 		add_child(_sheet)
+		Paper.sheet(_sheet, 7.0, Paper.NIGHT_PAPER, 4.0)
 		_sheet.size = _ss
 		_sheet.position = at
 		Motion.panel_in(_sheet)
@@ -187,12 +189,14 @@ func _paint(fresh: bool) -> void:
 
 func _height() -> float:
 	match str(_st.get("phase", "")):
-		"held": return 420.0
-		"draft": return 640.0
-		"breather": return 660.0 if not Js.obj(Js.obj(_run().get("offer")).get("live")).is_empty() else 560.0
+		"held": return 560.0
+		"draft": return 660.0 if Js.list(Js.obj(_st.get("draft")).get("order")).size() > 1 else 620.0
+		"breather": return 710.0 if not Js.obj(Js.obj(_run().get("offer")).get("live")).is_empty() else 620.0
 		# A crew's end is the spoils sheet's columns (room for each one's items).
-		"haul", "dead": return 680.0 if Js.obj(Js.obj(_st.get("spoils")).get("seats")).size() >= 2 else 600.0
-		"curse", "jobResult": return 470.0
+		"haul", "dead": return 680.0 if Js.obj(Js.obj(_st.get("spoils")).get("seats")).size() >= 2 else 610.0
+		"curse": return 510.0
+		"jobResult": return 440.0
+		"shrine": return 590.0
 	return 560.0
 
 
@@ -274,10 +278,10 @@ func _head(eyebrow: String, title: String, sub: String = "", left: bool = false,
 	var w: float = _ss.x
 	var x: float = 36.0 if left else 0.0
 	var lw: float = w * 0.5 if left else w
-	_label(Vector2(x, 26), eyebrow.to_upper(), "karla", 800, 12, tone, lw, not left)
-	_label(Vector2(x, 44), title, "cinzel", 700, 30, Dossier.INK, lw, not left)
+	_label(Vector2(x, 24), eyebrow, "karla", 700, 15, tone, lw, not left)
+	_label(Vector2(x, 42), title, "cinzel", 700, 34, Dossier.INK, lw, not left)
 	if sub != "":
-		_label(Vector2(36.0 if left else 60.0, 88), sub, "karla", 500, 14, Dossier.SOFT, w * 0.5 if left else w - 120.0, not left)
+		_label(Vector2(36.0 if left else 60.0, 90), sub, "karla", 500, 16, Dossier.SOFT, w * 0.5 if left else w - 120.0, not left)
 		return 124.0
 	return 100.0
 
@@ -334,20 +338,19 @@ func _curse() -> void:
 	var w: float = _ss.x
 	var up: bool = o.get("isUpgrade", false) == true
 	_head("The Locker tightens its grip" if up else "The Locker curses you", "%s%s" % [o.get("name", ""), ("  " + Gauntlet.tier_label(int(o.get("tier", 1)))) if int(o.get("tier", 1)) > 1 else ""])
-	var c: GCard = _card(Vector2(w / 2.0 - 300.0, 112), Vector2(600, 230))
+	var c: GCard = _card(Vector2(w / 2.0 - 410.0, 112), Vector2(820, 262))
 	c.art = _tx(o.get("image"))
-	c.tone = Dossier.HARM
 	c.title = str(o.get("desc", ""))
 	c.body = str(o.get("detail", ""))
 	c.foot = str(o.get("flavor", ""))
 	c.wide = true
 	var acks: Dictionary = Js.obj(cu.get("acks"))
 	var n: int = Js.obj(_run().get("curses")).size()
-	_label(Vector2(0, 352), "The whole crew carries it.  %d curse%s upon you." % [n + (0 if up else 1), "" if n + (0 if up else 1) == 1 else "s"], "karla", 600, 13, Dossier.SOFT, w, true)
+	_label(Vector2(0, 390), "The whole crew carries it.  %d curse%s upon you." % [n + (0 if up else 1), "" if n + (0 if up else 1) == 1 else "s"], "karla", 600, 15, Dossier.SOFT, w, true)
 	var waiting: String = _waiting_on(acks)
-	if waiting != "":
-		_label(Vector2(0, 372), waiting, "karla", 700, 13, Dossier.FAINT, w, true)
-	var row: HBoxContainer = _foot(400)
+	if waiting != "" and _keys().size() > 1:
+		_label(Vector2(0, 412), waiting, "karla", 600, 14, Dossier.FAINT, w, true)
+	var row: HBoxContainer = _foot(438)
 	var left: int = Gauntlet.curse_rerolls(Js.list(_cap().get("ups"))) - int(Js.num(Js.obj(cu.get("rerolls")).get(my_key)))
 	if left > 0:
 		_btn(row, "Reroll the curse  ·  %d left" % left, "secondary", func() -> void: _send(["recurse"]), 240.0)
@@ -371,7 +374,7 @@ func _draft(fresh: bool) -> void:
 	# The order of the table: each captain's face in turn, the one at it lit.
 	if order.size() > 1:
 		var strip: OrderStrip = OrderStrip.new()
-		strip.position = Vector2(w / 2.0 - order.size() * 66.0, 86)
+		strip.position = Vector2(w / 2.0 - order.size() * 66.0, 94)
 		strip.size = Vector2(order.size() * 132.0, 60)
 		for k: String in order:
 			strip.faces.append(face_of.call(k) if face_of.is_valid() else null)
@@ -384,17 +387,17 @@ func _draft(fresh: bool) -> void:
 	var line: String = ("Your pick. Take a card, or your synergy." if has_syn else "Your pick. Take a card.") if mine else ("%s is choosing." % _name(who) if who != "" else "The table is cleared.")
 	if order.size() == 1 and mine:
 		line = "Take one."
-	_label(Vector2(0, 160 if order.size() > 1 else 92), line, "karla", 800, 15, Dossier.WARN if mine else Dossier.SOFT, w, true)
+	_label(Vector2(0, 172 if order.size() > 1 else 92), line, "karla", 600, 16, Dossier.INK if mine else Dossier.SOFT, w, true)
 	# The spread.
 	var cards: Array = Js.list(d.get("cards"))
 	var syn: Dictionary = Js.obj(Js.obj(d.get("syn")).get(my_key))
 	var n: int = cards.size() + (1 if not syn.is_empty() else 0)
 	var gap: float = 14.0
-	var cw: float = minf(206.0, (w - 60.0 - gap * float(n - 1) - (24.0 if not syn.is_empty() else 0.0)) / float(maxi(1, n)))
-	var ch: float = 330.0
+	var cw: float = minf(232.0, (w - 60.0 - gap * float(n - 1) - (24.0 if not syn.is_empty() else 0.0)) / float(maxi(1, n)))
+	var ch: float = 350.0 if order.size() > 1 else 372.0
 	var total: float = cw * n + gap * (n - 1) + (24.0 if not syn.is_empty() else 0.0)
 	var x: float = (w - total) / 2.0
-	var y: float = 196.0 if order.size() > 1 else 130.0
+	var y: float = 208.0 if order.size() > 1 else 136.0
 	var stamps: Dictionary = Js.obj(d.get("stamps"))
 	var own: Dictionary = Js.obj(_cap().get("boons"))
 	var taken: Array = Js.list(_cap().get("taken"))
@@ -408,14 +411,13 @@ func _draft(fresh: bool) -> void:
 			c.art = _tx(cf.get("image"))
 			c.title = str(cd["name"])
 			c.kicker = "Crew synergy  ·  Level %s" % Gauntlet.tier_label(int(Js.num(cd.get("level"))))
-			c.tone = SYNERGY
 			c.body = str(cd.get("desc", ""))
 			c.foot = "For %s.  Either may take it; both get it." % " and ".join(PackedStringArray(Js.list(cd.get("names")).map(func(x: Variant) -> String: return str(x))))
 			c.foot_tone = Dossier.WARN
 		elif cd["card"] == "reprieve":
 			c.title = str(cd["name"])
 			c.kicker = "A reprieve"
-			c.tone = Dossier.HELP
+			c.art = _tx("gauntlet/extras/%s.png" % str(cd["id"]))
 			c.body = str(cd.get("desc", ""))
 			c.foot = str(cd.get("flavor", ""))
 		else:
@@ -425,7 +427,6 @@ func _draft(fresh: bool) -> void:
 			var rar: String = str(cd.get("rarity", "common"))
 			c.art = _tx(fam.get("image"))
 			c.title = str(cd["name"])
-			c.tone = Kit.rarity(rar) if Kit.rarity_key(rar) != "" else Dossier.SOFT
 			c.role = str(fam.get("role", ""))
 			var pre: String = ("Bond  ·  %s  ·  " % c.role.capitalize()) if c.role != "" else ""
 			if nx > tiers.size():
@@ -464,7 +465,6 @@ func _draft(fresh: bool) -> void:
 		sc.kicker = "Your %s  ·  %s" % ["convergence" if syn.get("isConvergence", false) else "synergy", "Level %s" % Gauntlet.tier_label(int(syn.get("level", 1)))]
 		sc.title = str(syn["name"])
 		sc.art = _tx(syn.get("image"))
-		sc.tone = SYNERGY
 		sc.body = str(syn.get("desc", ""))
 		sc.foot = "%s + %s.  Taken instead of a card." % [syn["halves"][0], syn["halves"][1]]
 		sc.foot_tone = Dossier.SOFT
@@ -490,12 +490,10 @@ func _draft(fresh: bool) -> void:
 			_banish_btn = _btn(row, _banish_label, "secondary", func() -> void: _banish_mode(), 230.0)
 	var took: Dictionary = Js.obj(Js.obj(d.get("took")).get(my_key))
 	if not took.is_empty() and str(took.get("kind", "")) != "none":
-		_label(Vector2(0, y + ch + 76.0), "You took %s." % _took_line(took), "karla", 700, 13, Dossier.HELP, w, true)
+		_label(Vector2(0, y + ch + 34.0), "You took %s." % _took_line(took), "karla", 600, 16, Dossier.INK, w, true)
 
 
-## The dive's tokens: rarity keys into THE table (Kit.RARITY); a synergy's
-## violet and the Fathoms' teal are the kit's own.
-const SYNERGY: Color = Kit.VIOLET
+## The Fathoms' teal is the kit's own.
 const FATHOMS: Color = Kit.TEAL
 
 
@@ -531,28 +529,31 @@ func _shrine() -> void:
 	var picks: Dictionary = Js.obj(sh.get("picks"))
 	var w: float = _ss.x
 	_head("A shrine rises from the water", "The Drowned Shrine", "Each captain makes their own offering.")
-	var art: ArtStrip = ArtStrip.new()
+	# The idol whole at the left, the three answers down the right.
+	var art: ArtStand = ArtStand.new()
 	art.tex = _tx("gauntlet-shrine.webp")
-	art.position = Vector2(30, 124)
-	art.size = Vector2(w - 60, 196)
+	art.position = Vector2(40, 126)
+	art.size = Vector2(340, 420)
 	_body.add_child(art)
 	var s: Dictionary = _seat(my_key)
 	var half: int = int(maxf(1.0, round(Js.num(s.get("hp")) * 0.5)))
 	var opts: Array = [
-		["coin", "Davy's Coin", "Stake up to %d Fathoms on a coin. Double or nothing." % Gauntlet.SHRINE_WAGER_CAP, Dossier.WARN],
-		["blood", "The Blood Price", "Give half your hull (%d) for a power, now." % half, Dossier.HARM],
-		["walk", "Walk On", "Leave it be. The calm mends 5% of your hull.", Dossier.HELP],
+		["coin", "Davy's Coin", "Stake up to %d Fathoms on a coin. Double or nothing." % Gauntlet.SHRINE_WAGER_CAP],
+		["blood", "The Blood Price", "Give half your hull (%d) for a power, now." % half],
+		["walk", "Walk On", "Leave it be. The calm mends 5% of your hull."],
 	]
-	var cw: float = (w - 60.0 - 28.0) / 3.0
+	var x: float = 410.0
+	var cw: float = w - x - 44.0
+	var mine: Dictionary = Js.obj(picks.get(my_key))
 	for i: int in 3:
 		var o: Array = opts[i]
-		var c: GCard = _card(Vector2(30 + i * (cw + 14.0), 334), Vector2(cw, 112))
+		var c: GCard = _card(Vector2(x, 136 + i * 112.0), Vector2(cw, 100))
 		c.title = o[1]
 		c.body = o[2]
-		c.tone = o[3]
 		c.short = true
-		var mine: Dictionary = Js.obj(picks.get(my_key))
+		c.inset_r = 196.0 if i == 0 and mine.is_empty() else 0.0
 		c.live = mine.is_empty()
+		c.dim = not mine.is_empty() and mine["choice"] != o[0]
 		if not mine.is_empty() and mine["choice"] == o[0]:
 			c.stamp = face_of.call(my_key) if face_of.is_valid() else null
 			c.stamp_name = "You"
@@ -560,31 +561,39 @@ func _shrine() -> void:
 		c.pressed.connect(func() -> void:
 			if c.live:
 				_send(["shrine", { "choice": ch, "stake": float(_stake) }]))
-	var mine2: Dictionary = Js.obj(picks.get(my_key))
-	if mine2.is_empty():
-		var row: HBoxContainer = _foot(452)
-		_btn(row, "Stake less", "secondary", func() -> void:
+	if mine.is_empty():
+		# The stake sits in the coin's own row.
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.position = Vector2(x + cw - 206.0, 163)
+		row.size = Vector2(192, 46)
+		_body.add_child(row)
+		_btn(row, "-", "secondary", func() -> void:
 			_stake = maxi(1, _stake - 1)
-			_paint(false), 150.0)
+			_paint(false), 46.0).tooltip_text = "Stake less"
 		var stake_l: Label = Label.new()
-		stake_l.text = "Stake  %d Fathom%s" % [_stake, "" if _stake == 1 else "s"]
-		stake_l.add_theme_font_override("font", Kit.font("cinzel", 700))
-		stake_l.add_theme_font_size_override("font_size", 18)
+		stake_l.text = "%d" % _stake
+		stake_l.custom_minimum_size = Vector2(84, 0)
+		stake_l.text = "%d Fathom%s" % [_stake, "" if _stake == 1 else "s"]
+		stake_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stake_l.add_theme_font_override("font", Kit.font("karla", 700))
+		stake_l.add_theme_font_size_override("font_size", 16)
 		stake_l.add_theme_color_override("font_color", Dossier.INK)
 		row.add_child(stake_l)
-		_btn(row, "Stake more", "secondary", func() -> void:
+		_btn(row, "+", "secondary", func() -> void:
 			_stake = mini(Gauntlet.SHRINE_WAGER_CAP, _stake + 1)
-			_paint(false), 150.0)
+			_paint(false), 46.0).tooltip_text = "Stake more"
 	else:
 		var res: String = ""
-		match str(mine2["choice"]):
-			"coin": res = ("The coin lands your way: +%d Fathoms." if mine2.get("won", false) else "The coin lands his way: -%d Fathoms.") % int(Js.num(mine2.get("stake")))
-			"blood": res = "You paid %d hull. A power is yours once the crew have chosen." % int(Js.num(mine2.get("lost")))
-			"walk": res = "You walk on. +%d hull." % int(Js.num(mine2.get("heal")))
-		_label(Vector2(0, 456), res, "karla", 700, 15, Dossier.INK, w, true)
+		match str(mine["choice"]):
+			"coin": res = ("The coin lands your way: +%d Fathoms." if mine.get("won", false) else "The coin lands his way: -%d Fathoms.") % int(Js.num(mine.get("stake")))
+			"blood": res = "You paid %d hull. A power is yours once the crew have chosen." % int(Js.num(mine.get("lost")))
+			"walk": res = "You walk on. +%d hull." % int(Js.num(mine.get("heal")))
+		_label(Vector2(x, 484), res, "karla", 700, 17, Dossier.INK, cw)
 	var waiting: String = _waiting_on(picks)
-	if waiting != "":
-		_label(Vector2(0, 500), waiting, "karla", 600, 13, Dossier.FAINT, w, true)
+	if waiting != "" and _keys().size() > 1:
+		_label(Vector2(x, 516), waiting, "karla", 600, 15, Dossier.SOFT, cw)
 
 
 # ══ The Fence ═════════════════════════════════════════════════════════════════
@@ -596,32 +605,32 @@ func _fence() -> void:
 	var cleared: int = int(Js.num(Js.obj(_run().get("roll")).get("cleared")))
 	var spend: float = Gauntlet.fathoms_for_depth(cleared, "don") - Js.num(_cap().get("fenceSpent"))
 	_head("A hulk draws alongside", "The Fence", "Paid from the Fathoms you have earned this dive: %d to spend." % int(spend))
-	var art: ArtStrip = ArtStrip.new()
+	var art: ArtStand = ArtStand.new()
 	art.tex = _tx("gauntlet-merchant.webp")
-	art.position = Vector2(30, 128)
-	art.size = Vector2(w - 60, 110)
+	art.position = Vector2(36, 136)
+	art.size = Vector2(340, 320)
 	_body.add_child(art)
 	var items: Array = Js.list(stall.get("items"))
 	var sold: Array = Js.list(stall.get("sold"))
-	var cw: float = (w - 60.0 - 28.0) / 3.0
+	var x: float = 400.0
+	var cw: float = (w - x - 36.0 - 28.0) / 3.0
 	var shop: Dictionary = Js.obj(Gauntlet.t().get("merchant"))
 	for i: int in items.size():
 		var it: Dictionary = Js.obj(shop.get(items[i]))
-		var c: GCard = _card(Vector2(30 + i * (cw + 14.0), 256), Vector2(cw, 180))
-		c.kicker = "%d Fathoms" % int(Js.num(it.get("price")))
-		c.title = str(it.get("name", ""))
-		c.body = str(it.get("blurb", "")).replace(" — ", ". ")
-		c.tone = Color(str(it.get("color", "#cccccc")))
-		c.short = true
 		var price: float = Js.num(it.get("price"))
+		var c: GCard = _card(Vector2(x + i * (cw + 14.0), 132), Vector2(cw, 336))
+		c.art = _tx("gauntlet/extras/fence_%s.png" % str(items[i]))
+		c.title = str(it.get("name", ""))
+		c.body = _sentences(str(it.get("blurb", "")))
 		c.dim = sold.has(items[i]) or spend < price
-		c.foot = "Sold" if sold.has(items[i]) else ("Earn %d more" % int(price - spend) if spend < price else "")
+		c.foot = "Sold" if sold.has(items[i]) else ("%d Fathoms, %d more to earn" % [int(price), int(price - spend)] if spend < price else "%d Fathoms" % int(price))
+		c.foot_tone = Dossier.WARN
 		c.live = not c.dim and not Js.obj(fe.get("done")).has(my_key)
 		var id: String = str(items[i])
 		c.pressed.connect(func() -> void:
 			if c.live:
 				_send(["fence", id]))
-	var row: HBoxContainer = _foot(462)
+	var row: HBoxContainer = _foot(486)
 	var done: bool = Js.obj(fe.get("done")).has(my_key)
 	var lv: Button = _btn(row, "Leave the Fence" if not done else "Waiting on the crew", "primary", func() -> void: _send(["done"]), 220.0)
 	lv.disabled = done
@@ -640,26 +649,33 @@ func _contract() -> void:
 	var stakes: Dictionary = Js.obj(Gauntlet.t().get("stakes"))
 	for i: int in offers.size():
 		var o: Dictionary = offers[i]
-		var c: GCard = _card(Vector2(30 + i * (cw + 14.0), 140), Vector2(cw, 250))
+		var c: GCard = _card(Vector2(30 + i * (cw + 14.0), 134), Vector2(cw, 336))
+		c.art = _tx("gauntlet/extras/stake_%d.png" % (i + 1))
 		c.kicker = str(stakes.get(str(i + 1), ""))
 		c.title = Gauntlet.contract_goal(o)
 		c.body = "If done:  %s\nIf broken:  %s" % [Gauntlet.describe_reward(o["reward"]), Gauntlet.describe_penalty(o["penalty"])]
-		c.tone = [Dossier.HELP, Dossier.WARN, Dossier.HARM][i]
-		c.short = true
 		c.voters = _voters(votes, i + 1)
 		c.live = not votes.has(my_key)
 		var stake: int = i + 1
 		c.pressed.connect(func() -> void:
 			if c.live:
 				_send(["contract", float(stake)]))
-	var row: HBoxContainer = _foot(412)
+	var row: HBoxContainer = _foot(478)
 	var wb: Button = _btn(row, "Walk away", "secondary", func() -> void: _send(["contract", 0.0]))
 	wb.disabled = votes.has(my_key)
 	var walkers: Array = _voters(votes, 0)
 	var line: String = _waiting_on(votes)
 	if not walkers.is_empty():
 		line = ("%s would walk away.  " % ", ".join(PackedStringArray(walkers))) + line
-	_label(Vector2(0, 470), line + "  The most votes carry; a tie walks away.", "karla", 600, 13, Dossier.FAINT, w, true)
+	_label(Vector2(0, 530), ("" if _keys().size() == 1 else line + "  The most votes carry; a tie walks away."), "karla", 600, 14, Dossier.SOFT, w, true)
+
+
+## A blurb's dash as a full stop, the next word starting its own sentence.
+func _sentences(t: String) -> String:
+	var out: Array = []
+	for part: String in t.split(" — "):
+		out.append(part.substr(0, 1).to_upper() + part.substr(1))
+	return ". ".join(PackedStringArray(out))
 
 
 func _voters(votes: Dictionary, v: int) -> Array:
@@ -677,18 +693,18 @@ func _job_result() -> void:
 	var w: float = _ss.x
 	var def: Dictionary = Js.obj(Js.obj(Gauntlet.t().get("contracts")).get(job.get("kind", "")))
 	_head(str(def.get("name", "The job")), "Contract Cleared" if met else "Contract Broken")
-	var c: GCard = _card(Vector2(w / 2.0 - 260.0, 120), Vector2(520, 160))
+	var c: GCard = _card(Vector2(w / 2.0 - 250.0, 112), Vector2(560, 210))
+	c.art = _tx("gauntlet/extras/contract.png")
 	c.title = Gauntlet.describe_reward(job["reward"]) if met else Gauntlet.describe_penalty(job["penalty"])
 	c.body = Gauntlet.contract_goal(job)
-	c.tone = Dossier.HELP if met else Dossier.HARM
-	c.short = true
+	c.wide = true
 	var acks: Dictionary = Js.obj(_st.get("acks"))
-	var row: HBoxContainer = _foot(310)
+	var row: HBoxContainer = _foot(346)
 	var b: Button = _btn(row, "Onward", "primary", func() -> void: _send(["home"]))
 	b.disabled = acks.has(my_key)
 	var waiting: String = _waiting_on(acks)
 	if waiting != "" and acks.has(my_key):
-		_label(Vector2(0, 372), waiting, "karla", 600, 13, Dossier.FAINT, w, true)
+		_label(Vector2(0, 400), waiting, "karla", 600, 14, Dossier.SOFT, w, true)
 
 
 # ══ The Don falls; his Marks ══════════════════════════════════════════════════
@@ -707,16 +723,14 @@ func _marks() -> void:
 	for i: int in 2:
 		var kind: String = ["shark", "whale"][i]
 		var m: Dictionary = Js.obj(meta.get(kind))
-		var c: GCard = _card(Vector2(w / 2.0 - cw - 10.0 + i * (cw + 20.0), 150), Vector2(cw, 260))
-		c.kicker = "Mark of the %s" % kind.capitalize()
+		var c: GCard = _card(Vector2(w / 2.0 - cw - 10.0 + i * (cw + 20.0), 134), Vector2(cw, 350))
+		c.art = _tx("gauntlet/extras/mark_%s.png" % kind)
 		c.title = str(m.get("name", kind.capitalize()))
 		var lines: Array = []
 		for bf: Dictionary in Js.list(offer.get(kind)):
 			lines.append("+%d%%  %s" % [int(bf["pct"]), Js.obj(cats.get(bf["cat"])).get("label", bf["cat"])])
 		c.body = "\n".join(PackedStringArray(lines))
 		c.foot = str(m.get("tagline", ""))
-		c.tone = Dossier.HARM if kind == "shark" else Color("#8ccfff")
-		c.short = true
 		c.live = not picks.has(my_key)
 		if picks.get(my_key) == kind:
 			c.stamp = face_of.call(my_key) if face_of.is_valid() else null
@@ -724,7 +738,7 @@ func _marks() -> void:
 		c.pressed.connect(func() -> void:
 			if c.live:
 				_send(["mark", kind]))
-	_label(Vector2(0, 430), ("%d Mark%s already yours.  " % [held, "" if held == 1 else "s"] if held > 0 else "") + _waiting_on(picks), "karla", 600, 13, Dossier.FAINT, w, true)
+	_label(Vector2(0, 502), ("%d Mark%s already yours.  " % [held, "" if held == 1 else "s"] if held > 0 else "") + _waiting_on(picks), "karla", 600, 15, Dossier.SOFT, w, true)
 
 
 # ══ The breather: the vote ════════════════════════════════════════════════════
@@ -735,30 +749,29 @@ func _breather() -> void:
 	var cleared: int = int(Js.num(Js.obj(run.get("roll")).get("cleared")))
 	var depth: int = cleared + int(Js.num(run.get("skip")))
 	var band: Dictionary = Gauntlet.band(maxi(1, depth), _variant())
-	_head(str(band.get("name", "")), "Depth %d" % depth, "%d ship%s sunk.  The pot rides on what you bank." % [cleared, "" if cleared == 1 else "s"], true, Color(str(band.get("accent", "#cccccc"))))
+	_head(str(band.get("name", "")), "Depth %d" % depth, "%d ship%s sunk.  The pot rides on what you bank." % [cleared, "" if cleared == 1 else "s"], true)
 	# What banking pays this captain.
 	var bv: Dictionary = Js.obj(Js.obj(_st.get("bank")).get(my_key))
 	var offer: Dictionary = Js.obj(Js.obj(run.get("offer")).get("live"))
 	var left_w: float = w * 0.56
 	var pot: BankPane = BankPane.new()
-	pot.position = Vector2(36, 120)
-	pot.size = Vector2(left_w - 50.0, 230)
+	pot.position = Vector2(36, 140)
+	pot.size = Vector2(left_w - 80.0, 300)
 	pot.view = bv
 	pot.pot = Js.num(run.get("pot"))
 	pot.variant = _variant()
 	pot.chest_tex = _tx("donschestclosed.png" if _don() else "davychestclosed.png")
 	_body.add_child(pot)
 	# Davy's offer, when he leans over the rail.
-	var y2: float = 364.0
+	var y2: float = 452.0
 	if not offer.is_empty():
 		var oc: Dictionary = Gauntlet.offer_copy(offer)
-		var c: GCard = _card(Vector2(36, y2), Vector2(left_w - 50.0, 92))
+		var c: GCard = _card(Vector2(36, y2), Vector2(left_w - 80.0, 96))
 		c.kicker = str(oc["badge"])
 		c.title = str(oc["title"])
 		c.body = str(oc["line"])
-		c.tone = Dossier.WARN
 		c.short = true
-		y2 += 104.0
+		y2 += 106.0
 	# The Sounding Line: what waits below.
 	var pk: Dictionary = Js.obj(run.get("peekNote"))
 	if not pk.is_empty():
@@ -767,12 +780,12 @@ func _breather() -> void:
 			t = "The green goes still. The Don rises below."
 		if int(Js.num(pk.get("ships"))) > 1:
 			t += "  %d ships." % int(pk["ships"])
-		_label(Vector2(36, y2), "The Sounding Line:  " + t, "karla", 700, 13, Dossier.SOFT, left_w - 50.0)
+		_label(Vector2(36, y2), "The Sounding Line:  " + t, "karla", 600, 16, Dossier.INK, left_w - 80.0)
 		y2 += 30.0
 	# The crew's hulls and the run so far, on the right.
 	var crew: CrewPane = CrewPane.new()
 	crew.position = Vector2(left_w, 30)
-	crew.size = Vector2(w - left_w - 36.0, _ss.y - 140.0)
+	crew.size = Vector2(w - left_w - 40.0, _ss.y - 144.0)
 	for k: String in _keys():
 		var s: Dictionary = _seat(k)
 		crew.rows.append({ "name": _name(k), "face": face_of.call(k) if face_of.is_valid() else null, "hp": Js.num(s.get("hp")), "max": Js.num(s.get("max")),
@@ -782,7 +795,7 @@ func _breather() -> void:
 	_body.add_child(crew)
 	# The vote.
 	var votes: Dictionary = Js.obj(_st.get("votes"))
-	var row: HBoxContainer = _foot(_ss.y - 92.0)
+	var row: HBoxContainer = _foot(_ss.y - 100.0)
 	var shut: String = str(_st.get("bankShut", ""))
 	var bank_t: String = "Take the deal" if not offer.is_empty() else "Bank the haul"
 	var mine: String = str(votes.get(my_key, ""))
@@ -813,7 +826,7 @@ func _breather() -> void:
 		line = "You voted to %s.  %s" % [{ "bank": "bank", "dive": "dive", "hold": "hold the dive" }.get(str(votes[my_key]), "bank"), _waiting_on(votes)]
 	if shut != "":
 		line = shut
-	_label(Vector2(0, _ss.y - 36.0), line, "karla", 600, 13, Dossier.FAINT, w, true)
+	_label(Vector2(30, _ss.y - 46.0), line, "karla", 600, 14, Dossier.SOFT, w - 60.0, true)
 
 
 # ══ The haul, and the deep ════════════════════════════════════════════════════
@@ -830,8 +843,8 @@ func _haul(fresh: bool = false) -> void:
 	_head("Banked at depth %d" % int(Js.num(p.get("depth"))), "You climbed back into the light")
 	var art: ChestArt = ChestArt.new()
 	art.tex = _tx("donschestopen.png" if _don() else "davychestopen.png")
-	art.position = Vector2(40, 110)
-	art.size = Vector2(300, 300)
+	art.position = Vector2(44, 112)
+	art.size = Vector2(360, 392)
 	art.label = str(p.get("chestLabel", ""))
 	_body.add_child(art)
 	var shown: Array = []
@@ -845,19 +858,19 @@ func _haul(fresh: bool = false) -> void:
 	var rows: Array = [
 		["Doubloons", "%s ⟡" % Js.thousands(Js.num(p.get("doubloons"))), Dossier.WARN],
 		["Navigation XP", "+%s" % Js.thousands(Js.num(p.get("navXp"))), Dossier.INK],
-		["Fathoms", "+%s" % Js.thousands(Js.num(p.get("fathoms"))), FATHOMS],
+		["Fathoms", "+%s" % Js.thousands(Js.num(p.get("fathoms"))), Dossier.INK],
 	]
 	if Js.num(p.get("fleet")) > 1.0:
 		rows.append(["Fleet Chest", "+%d%% doubloons" % int(round((float(p["fleet"]) - 1.0) * 100.0)), Dossier.WARN])
 	if Js.num(p.get("crewXp")) > 0.0:
-		rows.append(["Every hand aboard", "+%s XP" % Js.thousands(Js.num(p.get("crewXp"))), Dossier.HELP])
-	var y: float = 126.0
+		rows.append(["Every hand aboard", "+%s XP" % Js.thousands(Js.num(p.get("crewXp"))), Dossier.INK])
+	var y: float = 140.0
 	for r: Array in rows:
-		var kl: Label = _label(Vector2(380, y), r[0], "karla", 700, 15, Dossier.SOFT)
-		var v: Label = _label(Vector2(380, y - 4), r[1], "cinzel", 700, 22, r[2], w - 420.0)
+		var kl: Label = _label(Vector2(450, y), r[0], "karla", 600, 19, Dossier.SOFT)
+		var v: Label = _label(Vector2(450, y - 4), r[1], "cinzel", 700, 28, r[2], w - 500.0)
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		shown.append([kl, v])
-		y += 42.0
+		y += 52.0
 	var drops: Array = []
 	for it: Variant in Js.list(p.get("items")):
 		drops.append(str(Gauntlet.DROP_NAMES.get(str(it), Armory.item(str(it)).get("name", it))))
@@ -866,15 +879,15 @@ func _haul(fresh: bool = false) -> void:
 	for vk: Variant in Js.list(p.get("vouchers")):
 		drops.append("a %s skin voucher" % ("Captain's" if str(vk) == "captain" else "Bosun's"))
 	if not drops.is_empty():
-		var dl: Label = _label(Vector2(380, y + 6), "From the chest:  " + ", ".join(PackedStringArray(drops)), "karla", 800, 15, Dossier.WARN, w - 420.0)
+		var dl: Label = _label(Vector2(450, y + 6), "From the chest:  " + ", ".join(PackedStringArray(drops)), "karla", 600, 17, Dossier.INK, w - 500.0)
 		shown.append([dl])
 		y += 40.0
 	if p.get("record", false) == true:
-		_label(Vector2(380, y + 6), "Your deepest descent yet.", "karla", 800, 15, Dossier.HELP, w - 420.0)
+		_label(Vector2(450, y + 6), "Your deepest descent yet.", "karla", 600, 17, Dossier.INK, w - 500.0)
 		y += 30.0
 	var ups: Array = Js.list(p.get("crewUp")).filter(func(c: Dictionary) -> bool: return float(c["to"]) > float(c["from"]))
 	if not ups.is_empty():
-		var ul: Label = _label(Vector2(380, y + 6), "Level up:  " + ", ".join(PackedStringArray(ups.map(func(c: Dictionary) -> String: return "%s %d" % [c["name"], int(c["to"])]))), "karla", 600, 13, Dossier.SOFT, w - 420.0)
+		var ul: Label = _label(Vector2(450, y + 6), "Level up:  " + ", ".join(PackedStringArray(ups.map(func(c: Dictionary) -> String: return "%s %d" % [c["name"], int(c["to"])]))), "karla", 600, 16, Dossier.SOFT, w - 500.0)
 		shown.append([ul])
 	_home_foot()
 	if fresh:
@@ -909,26 +922,26 @@ func _dead() -> void:
 	# The chest, shut and sinking into the dark.
 	var art: ChestArt = ChestArt.new()
 	art.tex = _tx("donschestclosed.png" if _don() else "davychestclosed.png")
-	art.position = Vector2(40, 110)
-	art.size = Vector2(300, 300)
+	art.position = Vector2(44, 112)
+	art.size = Vector2(360, 392)
 	art.label = "Lost to the deep"
 	art.sunk = true
 	_body.add_child(art)
 	var c: Dictionary = _cap()
 	var rows: Array = [
 		["The pot, gone", "%s ⟡" % Js.thousands(lost), Color(Dossier.HARM, 0.9)],
-		["Fathoms salvaged", "+%s" % Js.thousands(Js.num(p.get("fathoms"))), FATHOMS],
+		["Fathoms salvaged", "+%s" % Js.thousands(Js.num(p.get("fathoms"))), Dossier.INK],
 		["Depth reached", str(int(Js.num(p.get("depth")))), Dossier.INK],
 		["Powers held", str(Js.obj(c.get("boons")).size()), Dossier.INK],
 		["Curses borne", str(Js.obj(_run().get("curses")).size()), Dossier.INK],
 	]
-	var y: float = 126.0
+	var y: float = 140.0
 	for r: Array in rows:
-		_label(Vector2(380, y), r[0], "karla", 700, 15, Dossier.SOFT)
-		var v: Label = _label(Vector2(380, y - 4), r[1], "cinzel", 700, 22, r[2], w - 420.0)
+		_label(Vector2(450, y), r[0], "karla", 600, 19, Dossier.SOFT)
+		var v: Label = _label(Vector2(450, y - 4), r[1], "cinzel", 700, 28, r[2], w - 500.0)
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		y += 42.0
-	_label(Vector2(380, y + 10), "Your Fathoms are always paid. Spend them in the Locker." , "karla", 600, 13, Dossier.SOFT, w - 420.0)
+		y += 52.0
+	_label(Vector2(450, y + 10), "Your Fathoms are always paid. Spend them in the Locker." , "karla", 600, 16, Dossier.SOFT, w - 500.0)
 	_home_foot()
 
 
@@ -974,12 +987,17 @@ func _held() -> void:
 	var w: float = _ss.x
 	var d: int = int(Js.num(_st.get("heldAt")))
 	_head("The dive is held", "Depth %d, waiting" % d, "The pot, the powers, the curses and every hull stay as they are.")
-	_label(Vector2(0, 160), "%s ⟡ riding on it" % Js.thousands(Js.num(_run().get("pot"))), "cinzel", 700, 30, Dossier.WARN, w, true)
+	var art: ArtStand = ArtStand.new()
+	art.tex = _tx("donschestclosed.png" if _don() else "davychestclosed.png")
+	art.position = Vector2(w / 2.0 - 100.0, 126)
+	art.size = Vector2(200, 200)
+	_body.add_child(art)
+	_label(Vector2(0, 334), "%s ⟡ riding on it" % Js.thousands(Js.num(_run().get("pot"))), "cinzel", 700, 30, Dossier.WARN, w, true)
 	var who: String = "Sail back to the %s maelstrom to resume it." % ("Don's" if _don() else "Davy's")
 	if Js.obj(_st.get("caps")).size() > 1:
 		who = "Sail back to the maelstrom together to resume it: the whole crew of this dive must be there."
-	_label(Vector2(60, 214), who, "karla", 600, 15, Dossier.INK, w - 120.0, true)
-	_label(Vector2(60, 244), "Or end it there: your Fathoms are paid and the pot is lost.", "karla", 500, 13, Dossier.SOFT, w - 120.0, true)
+	_label(Vector2(60, 382), who, "karla", 600, 17, Dossier.INK, w - 120.0, true)
+	_label(Vector2(60, 412), "Or end it there: your Fathoms are paid and the pot is lost.", "karla", 500, 15, Dossier.SOFT, w - 120.0, true)
 	_home_foot()
 
 

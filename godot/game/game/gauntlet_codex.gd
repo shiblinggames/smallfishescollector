@@ -46,7 +46,8 @@ func _ready() -> void:
 		scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(scrim)
 		var vp: Vector2 = get_viewport_rect().size
-		_box.add_theme_stylebox_override("panel", BattleLook.box(Dossier.FILL, Dossier.HAIR, 1, 18, 40.0, Color(0, 0, 0, 0.6)))
+		_box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		Paper.sheet(_box, 7.0, Paper.NIGHT_PAPER, 13.0)
 		_box.size = Vector2(minf(W, vp.x - 60.0), minf(760.0, vp.y - 60.0))
 		_box.position = (vp - _box.size) / 2.0
 	add_child(_box)
@@ -57,9 +58,9 @@ func _ready() -> void:
 			found += 1
 	var top: float = 0.0 if embedded else 42.0
 	if not embedded:
-		_text(Vector2(32, 24), "THE CODEX  ·  %s" % str(Gauntlet.NAMES[variant]).to_upper(), "karla", 800, 12, Dossier.SOFT)
+		_text(Vector2(32, 24), "The Codex  ·  %s" % str(Gauntlet.NAMES[variant]), "karla", 700, 15, Dossier.SOFT)
 		_text(Vector2(32, 42), "Synergies", "cinzel", 700, 30, Dossier.INK)
-	_text(Vector2(8 if embedded else 32, top + (8.0 if embedded else 44.0)), "Discovered %d of %d.  Hold both powers of a pair, then take the synergy when a draft offers it. Its level is the lower of its two powers' tiers." % [found, all.size()], "karla", 500, 13, Dossier.SOFT, _box.size.x - (16.0 if embedded else 64.0))
+	_text(Vector2(0 if embedded else 32, top + (8.0 if embedded else 44.0)), "Discovered %d of %d.  Hold both powers of a pair, then take the synergy when a draft offers it. Its level is the lower of its two powers' tiers." % [found, all.size()], "karla", 500, 15, Dossier.SOFT, _box.size.x - (16.0 if embedded else 64.0))
 	_tabs = HBoxContainer.new()
 	_tabs.position = Vector2(_box.size.x - 360, 34)
 	_tabs.size = Vector2(330, 40)
@@ -67,8 +68,8 @@ func _ready() -> void:
 	_tabs.add_theme_constant_override("separation", 8)
 	_box.add_child(_tabs)
 	_scroll = ScrollContainer.new()
-	_scroll.position = Vector2(0, 64) if embedded else Vector2(24, 128)
-	_scroll.size = _box.size - (Vector2(0, 64) if embedded else Vector2(48, 200))
+	_scroll.position = Vector2(0, 76) if embedded else Vector2(32, 128)
+	_scroll.size = _box.size - (Vector2(0, 76) if embedded else Vector2(64, 200))
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_box.add_child(_scroll)
 	_list = VBoxContainer.new()
@@ -96,6 +97,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 func _text(at: Vector2, s: String, family: String, weight: int, fs: int, c: Color, w: float = -1.0) -> Label:
 	var l: Label = Label.new()
+	if w > 0.0:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.text = s
 	l.position = at
 	l.add_theme_font_override("font", Kit.font(family, weight))
@@ -104,7 +107,6 @@ func _text(at: Vector2, s: String, family: String, weight: int, fs: int, c: Colo
 	if w > 0.0:
 		l.custom_minimum_size = Vector2(w, 0)
 		l.size = Vector2(w, 0)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_box.add_child(l)
 	return l
 
@@ -160,16 +162,25 @@ func _paint() -> void:
 
 func _heading(t: String, sub: String = "") -> void:
 	var h: Label = Kit.text(_list, t, "heading", Dossier.INK)
-	h.add_theme_font_size_override("font_size", 17)
+	h.add_theme_font_size_override("font_size", 22)
 	if sub != "":
-		Kit.text(_list, sub, "small", Dossier.SOFT, true)
+		Kit.text(_list, sub, "body", Dossier.SOFT, true)
+
+
+func _cols() -> int:
+	return 2 if _list.custom_minimum_size.x > 700.0 else 1
+
+
+## The width of one entry.
+func _entry_w() -> float:
+	return (_list.custom_minimum_size.x - 32.0 * float(_cols() - 1)) / float(_cols())
 
 
 func _grid() -> GridContainer:
 	var g: GridContainer = GridContainer.new()
-	g.columns = 3 if _list.custom_minimum_size.x > 900.0 else (2 if _list.custom_minimum_size.x > 560.0 else 1)
-	g.add_theme_constant_override("h_separation", 10)
-	g.add_theme_constant_override("v_separation", 10)
+	g.columns = _cols()
+	g.add_theme_constant_override("h_separation", 32)
+	g.add_theme_constant_override("v_separation", 14)
 	_list.add_child(g)
 	return g
 
@@ -197,8 +208,6 @@ func _all_tab() -> void:
 	var gr: GridContainer = _grid()
 	for r: Dictionary in rs:
 		var en: Entry = Entry.new()
-		var cols: float = 3.0 if _list.custom_minimum_size.x > 900.0 else (2.0 if _list.custom_minimum_size.x > 560.0 else 1.0)
-		en.custom_minimum_size = Vector2((_list.custom_minimum_size.x - 10.0 * (cols - 1.0)) / cols, 200)
 		en.kind = "reaction"
 		en.seen = found.has(r["id"])
 		en.title = str(r["name"])
@@ -207,6 +216,7 @@ func _all_tab() -> void:
 			hv[1] = [str(r["b"]) + " + " + str(r["c"]), null]
 		en.halves = hv
 		en.levels = [str(r.get("desc", ""))]
+		en.fit(_entry_w())
 		gr.add_child(en)
 	if not crew.is_empty():
 		_heading("Crew synergies", "Co-op dives only. A bond power and a power: one captain may hold both, or two captains one each.")
@@ -262,8 +272,6 @@ func _dive_tab() -> void:
 ## One synergy's card: fogged until discovered.
 func _entry(e: Dictionary, conv: bool, level: int, note: String) -> Control:
 	var c: Entry = Entry.new()
-	var cols: float = 3.0 if _list.custom_minimum_size.x > 900.0 else (2.0 if _list.custom_minimum_size.x > 560.0 else 1.0)
-	c.custom_minimum_size = Vector2((_list.custom_minimum_size.x - 10.0 * (cols - 1.0)) / cols, 262)
 	c.seen = _seen(str(e["id"])) or level > 0 or note != ""
 	c.title = str(e["name"])
 	c.icon = _icon(e.get("image"))
@@ -280,6 +288,7 @@ func _entry(e: Dictionary, conv: bool, level: int, note: String) -> Control:
 			halves.append([str(cf.get("name", r["confluenceId"])), _icon(cf.get("image"))])
 	c.halves = halves
 	c.levels = Js.list(e.get("levels")).map(func(l: Dictionary) -> String: return str(l.get("desc", "")))
+	c.fit(_entry_w())
 	return c
 
 
@@ -302,48 +311,49 @@ class Entry:
 			_frames += 1
 			queue_redraw()
 
+	const X: float = 104.0
+
+	func _lines(t: String, w: float) -> float:
+		return Kit.font("karla", 600).get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, w, 15).y
+
+	func _line(k: int) -> String:
+		return levels[k] if kind == "reaction" else "%s  %s" % [Gauntlet.tier_label(k + 1), levels[k]]
+
+	## As tall as its words need at this width.
+	func fit(w: float) -> void:
+		var h: float = 86.0
+		if seen:
+			h = 58.0
+			for k: int in levels.size():
+				h += _lines(_line(k), w - X) + 3.0
+			if note != "":
+				h += 24.0
+		custom_minimum_size = Vector2(w, maxf(92.0, h + 8.0))
+
 	func _draw() -> void:
-		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		var tone: Color = Color("#c79bff") if conv else Color("#8b9cff")
-		BattleLook.draw_box(self, r, BattleLook.box(BattleLook.LACQUER_HI, Color(tone, 0.5) if level > 0 else Color(1, 1, 1, 0.07), 1, 14))
-		var c: Vector2 = Vector2(48, 50)
+		var r: Rect2 = Rect2(0, 2, 86, 81)
+		var big: Font = Kit.font("cinzel", 700)
+		var f: Font = Kit.font("karla", 600)
+		var w: float = size.x - X
 		if not seen:
-			draw_circle(c, 32.0, Color(0, 0, 0, 0.4))
-			draw_arc(c, 32.0, 0.0, TAU, 40, Color(1, 1, 1, 0.12), 1.5, true)
-			BattleLook.say(self, Kit.font("cinzel", 700), c.x, c.y + 9.0, "?", 26, Color(Dossier.FAINT, 0.9))
-			draw_string(Kit.font("cinzel", 700), Vector2(92, 46), "Undiscovered", HORIZONTAL_ALIGNMENT_LEFT, size.x - 104, 16, Dossier.SOFT)
-			draw_string(Kit.font("karla", 600), Vector2(92, 66), "Two captains, two elements, one ship." if kind == "reaction" else "A %s not yet taken." % ("convergence" if conv else "synergy"), HORIZONTAL_ALIGNMENT_LEFT, size.x - 104, 12, Dossier.FAINT)
+			BattleLook.dab(self, r, 0.22)
+			BattleLook.say(self, big, r.get_center().x, r.get_center().y + 11.0, "?", 30, Dossier.SOFT)
+			draw_string(big, Vector2(X, 38), "Undiscovered", HORIZONTAL_ALIGNMENT_LEFT, w, 19, Dossier.SOFT)
+			draw_string(f, Vector2(X, 60), "Two captains, two elements, one ship." if kind == "reaction" else "A %s not yet taken." % ("convergence" if conv else "synergy"), HORIZONTAL_ALIGNMENT_LEFT, w, 15, Dossier.FAINT)
 			return
-		draw_circle(c, 34.0, Color(tone, 0.14))
-		if icon != null:
-			draw_texture_rect(icon, Rect2(c - Vector2(30, 30), Vector2(60, 60)), false)
-		var kick: String = "Reaction" if kind == "reaction" else ("Convergence" if conv else "Synergy") + (("  ·  Level %s" % Gauntlet.tier_label(level)) if level > 0 else "")
-		draw_string(Kit.font("karla", 800), Vector2(92, 34), kick.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 104, 10, tone)
-		draw_multiline_string(Kit.font("cinzel", 700), Vector2(92, 54), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 104, 16, 2, Dossier.INK)
-		# The recipe.
-		var y: float = 104.0
-		var x: float = 16.0
-		for i: int in halves.size():
-			var h: Array = halves[i]
-			if h[1] != null:
-				draw_texture_rect(h[1], Rect2(Vector2(x, y - 15), Vector2(20, 20)), false)
-				x += 24.0
-			var t: String = str(h[0])
-			draw_string(Kit.font("karla", 700), Vector2(x, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Dossier.INK)
-			x += Kit.font("karla", 700).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 8.0
-			if i == 0:
-				draw_string(Kit.font("karla", 800), Vector2(x, y), "+", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Dossier.SOFT)
-				x += 16.0
-			if x > size.x - 60.0 and i == 0:
-				x = 16.0
-				y += 22.0
-		y += 12.0
+		BattleLook.on_dab(self, icon, r)
+		if icon == null:
+			# A reaction has no picture: its two elements' first letters.
+			BattleLook.say(self, big, r.get_center().x, r.get_center().y + 9.0, "+".join(PackedStringArray(halves.map(func(h: Array) -> String: return str(h[0]).substr(0, 1).to_upper()))), 24, Paper.INK)
+		draw_string(big, Vector2(X, 20), title, HORIZONTAL_ALIGNMENT_LEFT, w, 20, Dossier.INK)
+		if level > 0:
+			draw_string(f, Vector2(X, 20), "Level %s" % Gauntlet.tier_label(level), HORIZONTAL_ALIGNMENT_RIGHT, w, 15, Dossier.WARN)
+		draw_string(f, Vector2(X, 42), "  +  ".join(PackedStringArray(halves.map(func(h: Array) -> String: return str(h[0])))), HORIZONTAL_ALIGNMENT_LEFT, w, 15, Dossier.SOFT)
 		# What it does at each level (the live one lit).
+		var y: float = 50.0
 		for k: int in levels.size():
 			var on: bool = level == k + 1
-			var line: String = levels[k] if kind == "reaction" else "%s  %s" % [Gauntlet.tier_label(k + 1), levels[k]]
-			y += 4.0
-			draw_multiline_string(Kit.font("karla", 700 if on else 600), Vector2(16, y + 12), line, HORIZONTAL_ALIGNMENT_LEFT, size.x - 32, 12, 4 if kind == "reaction" else 2, tone.lightened(0.4) if on else Dossier.SOFT)
-			y += 32.0
+			draw_multiline_string(f, Vector2(X, y + 14.0), _line(k), HORIZONTAL_ALIGNMENT_LEFT, w, 15, -1, Dossier.WARN if on else Dossier.INK)
+			y += _lines(_line(k), w) + 3.0
 		if note != "":
-			draw_string(Kit.font("karla", 800), Vector2(16, size.y - 14), note, HORIZONTAL_ALIGNMENT_LEFT, size.x - 32, 12, Dossier.WARN)
+			draw_string(Kit.font("karla", 700), Vector2(X, y + 18.0), note, HORIZONTAL_ALIGNMENT_LEFT, w, 15, Dossier.WARN)

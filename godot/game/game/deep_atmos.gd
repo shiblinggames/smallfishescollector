@@ -159,8 +159,8 @@ func _spawn_screen(vp: Vector2, anywhere: bool) -> Dictionary:
 			p["p"] = Vector2(x, y if anywhere or randf() < 0.6 else vp.y + 30.0)
 			p["v"] = Vector2(randf_range(-6, 6), -randf_range(8, 22))
 			p["sw"] = 14.0
-			p["s"] = randf_range(40, 90)
-			p["a"] = randf_range(0.12, 0.26)
+			p["s"] = randf_range(2.0, 4.0)
+			p["a"] = randf_range(0.35, 0.7)
 		"speck":
 			p["p"] = Vector2(x, y)
 			p["v"] = Vector2(randf_range(-10, 10), randf_range(-8, 8))
@@ -221,7 +221,10 @@ func _draw_screen() -> void:
 		var s: float = float(p["s"])
 		match _kind:
 			"wisp":
-				_screen.draw_texture_rect(g, Rect2(at - Vector2(s, s * 0.6), Vector2(s * 2.0, s * 1.2)), false, Color(col, a))
+				# A small pale fleck in clean paint, leaning as it drifts (they
+				# were wide soft blurs, which read as smudges on the water).
+				var lean: Vector2 = Vector2.from_angle(float(p["ph"]) * 0.2 + sin(_t * 0.8 + float(p["ph"])) * 0.4) * s
+				_screen.draw_line(at - lean, at + lean, Color(col, a), s * 0.8, true)
 			"speck", "spore":
 				var tw: float = 0.6 + 0.4 * sin(_t * 3.0 + float(p["ph"]))
 				_screen.draw_texture_rect(g, Rect2(at - Vector2(s * 4.0, s * 4.0), Vector2(s * 8.0, s * 8.0)), false, Color(col, a * 0.35 * tw))

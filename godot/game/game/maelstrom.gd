@@ -161,12 +161,14 @@ func _ready() -> void:
 	_name_holder = holder
 	# Lettering on the water: the one ink (the name, its line under in INK_2).
 	_label = Kit.lift(Kit.text(holder, str(info.get("name", "")), "heading", Kit.SEA_INK))
+	_label.add_theme_font_size_override("font_size", 54)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.resized.connect(func() -> void: _label.position = Vector2(-_label.size.x / 2.0, 0))
 	_sub = Kit.lift(Kit.text(holder, "", "small", Kit.INK_2))
+	_sub.add_theme_font_size_override("font_size", 30)
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sub.modulate.a = 0.0
-	_sub.resized.connect(func() -> void: _sub.position = Vector2(-_sub.size.x / 2.0, 34))
+	_sub.resized.connect(func() -> void: _sub.position = Vector2(-_sub.size.x / 2.0, 72))
 
 
 ## The night undone for its name (Sea's lift, through CampaignWater): words on

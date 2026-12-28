@@ -14,7 +14,7 @@ one() {
     out=$(timeout 600 "$G" --headless --path "$P" -s "$f" 2>&1)
     n=$(echo "$out" | grep -c "SCRIPT ERROR")
     last=$(echo "$out" | grep -E "ok|FAILED" | tail -1)
-    if [ "$n" != "0" ] || echo "$last" | grep -q FAILED || [ -z "$last" ]; then echo "PROBLEM $(basename $f .gd) | $last | script_errors=$n"; fi
+    if [ "$n" != "0" ] || echo "$last" | grep -q FAILED || [ -z "$last" ]; then echo "PROBLEM $(basename $f .gd) | $last | script_errors=$n"; echo "$out" | grep -E "FAILED|SCRIPT ERROR" | head -5 | sed "s/^/    /"; fi
   done
 }
 B=$(mktemp); R=$(mktemp)
@@ -34,7 +34,7 @@ for f in tests/*_check.gd; do
 done
 wait
 cat "$B"
-bad=$(grep -c PROBLEM "$B")
+bad=$(grep -c "^PROBLEM" "$B")
 echo "test files with problems: $bad"
 timeout 300 "$G" --headless --path "$P" -s tests/smoke_charter.gd -- --role=host --as=anna --charter-port=24671 > "$H" 2>&1 &
 sleep 3

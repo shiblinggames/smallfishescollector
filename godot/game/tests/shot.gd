@@ -1378,6 +1378,23 @@ func _init() -> void:
 							var ck: String = str((Gauntlet.t()["contracts"] as Array)[0]["id"]) if Gauntlet.t()["contracts"] is Array else str((Gauntlet.t()["contracts"] as Dictionary).keys()[0])
 							gr["job"] = { "kind": ck, "offers": [Gauntlet.build_contract(ck, 1, 8), Gauntlet.build_contract(ck, 2, 8), Gauntlet.build_contract(ck, 3, 8)], "votes": {} }
 							gt._enter("contract")
+						"jobresult":
+							var jk: String = str((Gauntlet.t()["contracts"] as Dictionary).keys()[0])
+							gr["jobResult"] = { "job": Gauntlet.build_contract(jk, 2, 8), "met": true }
+							gt._enter("jobResult")
+						"marks":
+							var mids: Dictionary = { "shark": [{ "pct": 18, "cat": "damage" }, { "pct": 9, "cat": "crit" }], "whale": [{ "pct": 20, "cat": "hull" }, { "pct": 8, "cat": "heal" }] }
+							gr["donFall"] = {}
+							gr["marks"] = { "offers": { "me": mids }, "picks": {} }
+							gt._enter("marks")
+						"divecodex":
+							gr["caps"]["me"]["boons"] = { "wildfire": 2.0, "permafrost": 1.0, "broadside_mastery": 1.0, "grapeshot": 1.0, "executioner": 1.0 }
+							gr["caps"]["me"]["taken"] = ["thermal_shock"]
+							gt._breather()
+							for f9: int in 420:
+								await process_frame
+							for n9: Node in root.find_children("*", "GauntletOverlay", true, false):
+								(n9 as GauntletOverlay)._codex()
 						"fence":
 							gr["fence"] = { "stalls": { "me": { "items": Gauntlet.fence_stock(false), "sold": [] } }, "done": {}, "drafts": {} }
 							gt._enter("fence")

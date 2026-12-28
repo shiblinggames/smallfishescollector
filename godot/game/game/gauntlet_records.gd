@@ -34,23 +34,24 @@ func _ready() -> void:
 		scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(scrim)
 		var vp: Vector2 = get_viewport_rect().size
-		_box.add_theme_stylebox_override("panel", BattleLook.box(Dossier.FILL, Dossier.HAIR, 1, 18, 40.0, Color(0, 0, 0, 0.6)))
+		_box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		Paper.sheet(_box, 7.0, Paper.NIGHT_PAPER, 15.0)
 		_box.size = Vector2(minf(W, vp.x - 60.0), minf(760.0, vp.y - 60.0))
 		_box.position = (vp - _box.size) / 2.0
 	add_child(_box)
 	if not embedded:
-		var eb: Label = Kit.text(_box, "THE RECORDS  ·  %s" % str(Gauntlet.NAMES[variant]).to_upper(), "small", Dossier.SOFT)
+		var eb: Label = Kit.text(_box, "The Records  ·  %s" % str(Gauntlet.NAMES[variant]), "small", Dossier.SOFT)
 		eb.position = Vector2(32, 24)
 		var tl: Label = Kit.text(_box, "Your descents", "title", Dossier.INK)
 		tl.position = Vector2(32, 42)
 	var sc: ScrollContainer = ScrollContainer.new()
-	sc.position = Vector2(0, 8) if embedded else Vector2(24, 100)
-	sc.size = _box.size - (Vector2(0, 8) if embedded else Vector2(48, 170))
+	sc.position = Vector2(0, 8) if embedded else Vector2(32, 104)
+	sc.size = _box.size - (Vector2(0, 8) if embedded else Vector2(64, 174))
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_box.add_child(sc)
 	_list = VBoxContainer.new()
 	_list.custom_minimum_size = Vector2(sc.size.x - 14.0, 0)
-	_list.add_theme_constant_override("separation", 12)
+	_list.add_theme_constant_override("separation", 26)
 	sc.add_child(_list)
 	if not embedded:
 		var close: Button = Kit.button("Done", "primary")
@@ -87,14 +88,14 @@ func _fill() -> void:
 	var b: String = _base()
 	# The two modes, side by side.
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 44)
 	_list.add_child(row)
 	for m: Array in [["solo", "Solo"], ["coop", "Co-op"]]:
 		var pre: String = b + m[0] + "_"
 		var card: Stat = Stat.new()
 		card.title = m[1]
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(0, 186)
+		card.custom_minimum_size = Vector2(0, 200)
 		card.big = int(Js.num(profile.get(pre + "deepest")))
 		card.rows = [
 			["Best time to it", clock(Js.num(profile.get(pre + "best_depth_ms")))],
@@ -105,11 +106,11 @@ func _fill() -> void:
 		row.add_child(card)
 	if _list.custom_minimum_size.x < 760.0:
 		row = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
+		row.add_theme_constant_override("separation", 44)
 		_list.add_child(row)
 	var all: Stat = Stat.new()
 	all.title = "Every descent"
-	all.custom_minimum_size = Vector2(0, 186 if _list.custom_minimum_size.x >= 760.0 else 146)
+	all.custom_minimum_size = Vector2(0, 200 if _list.custom_minimum_size.x >= 760.0 else 148)
 	all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	all.big = -1
 	all.rows = [
@@ -126,7 +127,7 @@ func _fill() -> void:
 		rc.title = r[1]
 		rc.snap = snap
 		rc.tex = _tex
-		rc.custom_minimum_size = Vector2(0, 200 if not snap.is_empty() else 70)
+		rc.custom_minimum_size = Vector2(0, rc.tall(_list.custom_minimum_size.x))
 		_list.add_child(rc)
 
 
@@ -138,18 +139,15 @@ class Stat:
 	var rows: Array = []
 
 	func _draw() -> void:
-		BattleLook.draw_box(self, Rect2(Vector2.ZERO, size), BattleLook.box(BattleLook.LACQUER_HI, Color(1, 1, 1, 0.06), 1, 14))
-		draw_string(Kit.font("karla", 800), Vector2(20, 30), title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Dossier.SOFT)
 		var y: float = 54.0
+		draw_string(Kit.font("cinzel", 700), Vector2(0, 20), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Dossier.INK if big < 0 else Dossier.SOFT)
 		if big >= 0:
-			draw_string(Kit.font("cinzel", 700), Vector2(20, 76), "Depth %d" % big if big > 0 else "Not yet banked", HORIZONTAL_ALIGNMENT_LEFT, size.x - 40, 26 if big > 0 else 18, Dossier.INK if big > 0 else Dossier.FAINT)
-			y = 104.0
+			draw_string(Kit.font("cinzel", 700), Vector2(0, 58), "Depth %d" % big if big > 0 else "Not yet banked", HORIZONTAL_ALIGNMENT_LEFT, size.x, 32 if big > 0 else 22, Dossier.INK if big > 0 else Dossier.FAINT)
+			y = 96.0
 		for rw: Array in rows:
-			draw_string(Kit.font("karla", 600), Vector2(20, y), str(rw[0]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 120, 13, Dossier.SOFT)
-			var v: String = str(rw[1])
-			var vw: float = Kit.font("karla", 800).get_string_size(v, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			draw_string(Kit.font("karla", 800), Vector2(size.x - 20 - vw, y), v, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Dossier.INK)
-			y += 22.0
+			draw_string(Kit.font("karla", 600), Vector2(0, y), str(rw[0]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 80, 16, Dossier.SOFT)
+			draw_string(Kit.font("karla", 700), Vector2(0, y), str(rw[1]), HORIZONTAL_ALIGNMENT_RIGHT, size.x, 16, Dossier.INK)
+			y += 27.0
 
 
 ## A dive told back: depth, crew, pot, what it carried, how the guns went.
@@ -173,37 +171,46 @@ class Recap:
 			tex[p] = Skipper.tex(p)
 		return tex[p]
 
-	func _draw() -> void:
-		BattleLook.draw_box(self, Rect2(Vector2.ZERO, size), BattleLook.box(BattleLook.LACQUER_HI, Color(1, 1, 1, 0.06), 1, 14))
-		draw_string(Kit.font("karla", 800), Vector2(20, 28), title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Dossier.SOFT)
+	const PX: float = 54.0
+
+	## How many pictures stand in a row at this width.
+	func _per_row(w: float) -> int:
+		return maxi(1, int((w + 10.0) / (PX + 10.0)))
+
+	## As tall as the powers and the words need.
+	func tall(w: float) -> float:
 		if snap.is_empty():
-			draw_string(Kit.font("karla", 600), Vector2(20, 52), "Nothing yet.", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Dossier.FAINT)
+			return 66.0
+		var n: int = maxi(1, Js.obj(snap.get("boons")).size())
+		return 104.0 + ceilf(float(n) / _per_row(w)) * (PX + 8.0) + 24.0 + 76.0
+
+	func _draw() -> void:
+		draw_rect(Rect2(0, 0, size.x, 1), Dossier.HAIR)
+		draw_string(Kit.font("cinzel", 700), Vector2(0, 30), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Dossier.SOFT)
+		if snap.is_empty():
+			draw_string(Kit.font("karla", 600), Vector2(0, 54), "Nothing yet.", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Dossier.FAINT)
 			return
 		var banked: bool = snap.get("banked", false) == true
 		var head: String = "Depth %d  ·  %s" % [int(Js.num(snap.get("depth"))), "banked %s ⟡" % Js.thousands(Js.num(snap.get("pot"))) if banked else "sunk, %s ⟡ lost" % Js.thousands(Js.num(snap.get("pot")))]
-		draw_string(Kit.font("cinzel", 700), Vector2(20, 58), head, HORIZONTAL_ALIGNMENT_LEFT, size.x - 40, 20, Dossier.INK if banked else Dossier.HARM)
+		draw_string(Kit.font("cinzel", 700), Vector2(0, 60), head, HORIZONTAL_ALIGNMENT_LEFT, size.x, 24, Dossier.INK if banked else Dossier.HARM)
 		var crew: Array = Js.list(snap.get("crew"))
 		var sub: String = ("With %s" % ", ".join(PackedStringArray(crew))) if not crew.is_empty() else "Alone"
 		sub += "  ·  %s" % clock_s(Js.num(snap.get("ms")))
 		sub += "  ·  %s" % str(snap.get("at", "")).substr(0, 10)
-		draw_string(Kit.font("karla", 600), Vector2(20, 80), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 40, 12, Dossier.SOFT)
+		draw_string(Kit.font("karla", 600), Vector2(0, 84), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x, 16, Dossier.SOFT)
 		# The powers, as icons with their tiers; then synergies, Marks, curses.
-		var x: float = 20.0
 		var y: float = 100.0
 		var boons: Dictionary = Js.obj(snap.get("boons"))
+		var i: int = 0
 		for id: String in boons:
-			var b: Dictionary = Gauntlet.boon_def(id)
-			var ic: Texture2D = _icon(b.get("image"))
-			if ic != null:
-				draw_texture_rect(ic, Rect2(Vector2(x, y), Vector2(34, 34)), false)
-			draw_string(Kit.font("karla", 800), Vector2(x + 24, y + 34), Gauntlet.tier_label(int(boons[id])), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#c9d2ff"))
-			x += 42.0
-			if x > size.x - 60.0:
-				x = 20.0
-				y += 42.0
+			var at: Vector2 = Vector2(float(i % _per_row(size.x)) * (PX + 10.0), y + float(i / _per_row(size.x)) * (PX + 8.0))
+			BattleLook.on_dab(self, _icon(Gauntlet.boon_def(id).get("image")), Rect2(at, Vector2(PX, PX)))
+			draw_string_outline(Kit.font("cinzel", 700), at + Vector2(0, PX - 2.0), Gauntlet.tier_label(int(boons[id])), HORIZONTAL_ALIGNMENT_RIGHT, PX, 15, 6, Paper.NIGHT_PAPER_DEEP)
+			draw_string(Kit.font("cinzel", 700), at + Vector2(0, PX - 2.0), Gauntlet.tier_label(int(boons[id])), HORIZONTAL_ALIGNMENT_RIGHT, PX, 15, Dossier.INK)
+			i += 1
 		if boons.is_empty():
-			draw_string(Kit.font("karla", 600), Vector2(20, y + 20), "No powers taken.", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Dossier.FAINT)
-		y += 54.0
+			draw_string(Kit.font("karla", 600), Vector2(0, y + 24), "No powers taken.", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Dossier.FAINT)
+		y += ceilf(maxf(1.0, i) / _per_row(size.x)) * (PX + 8.0) + 18.0
 		var bits: Array = []
 		var syn: Array = Js.list(snap.get("taken")) + Js.list(snap.get("takenCv"))
 		if not syn.is_empty():
@@ -221,7 +228,7 @@ class Recap:
 		var st: Dictionary = Js.obj(snap.get("stats"))
 		var shots: float = Js.num(st.get("shots"))
 		bits.append("%d shots, %d%% critical, %s dealt, %s taken, biggest hit %s" % [int(shots), int(round(Js.num(st.get("crits")) / maxf(1.0, shots) * 100.0)), Js.thousands(Js.num(st.get("dmgDealt"))), Js.thousands(Js.num(st.get("dmgTaken"))), Js.thousands(Js.num(st.get("highestHit")))])
-		draw_multiline_string(Kit.font("karla", 600), Vector2(20, y), "  ·  ".join(PackedStringArray(bits)), HORIZONTAL_ALIGNMENT_LEFT, size.x - 40, 12, 4, Dossier.SOFT)
+		draw_multiline_string(Kit.font("karla", 600), Vector2(0, y), "  ·  ".join(PackedStringArray(bits)), HORIZONTAL_ALIGNMENT_LEFT, size.x, 16, 4, Dossier.SOFT)
 
 	static func clock_s(ms: float) -> String:
 		return GauntletRecords.clock(ms)
