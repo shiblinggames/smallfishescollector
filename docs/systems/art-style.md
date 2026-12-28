@@ -199,4 +199,11 @@ Kong: "The whole gauntlet ui and everything needs to be matched to our new art r
 
 - Built with no panels, like the Market and the Crew Hall (`game/tackle_room.gd` on `Side`): the shelves are tabs, every item is a picture with its price or lock under it, and the one picked stands large on the softened sea with what it does as large numbers. An amber dot on a shelf means something there is new to you and within your means. It opens on the shelf you last stood at.
 - Kong: "the auto catcher and those special items and the bait images are still not in the same art style". The seven baits, the Tide Turner, Phantom Hook, Auto Caster and Perfected Sigil are redrawn as one plain object each (`port_art/`). Rods, hooks, reels and lines stay as they were drawn; `*_big.png` are sharp enlargements of the hooks and reels, not new drawings.
-- The raid items (`primevileye.png`, `primevilmaw.png` and the rest) are still in the old, over-ornamented look.
+
+## The raid, forge and gauntlet items (2026-12-28)
+
+All 65 raid items and the Primeval Eye are one plain object each, at their old file names (`port_art/`).
+
+- Families: Corsair is black iron or gold with an orange-red band; Davy's guns are sea green, the Blood Cannon blood red; Krust's gear is a crab shell (gray, then orange-red with a gold rim); primers are powder horns; the Gunner's Sight is pale blue steel; Carrion has a dark red lens.
+- An upgrade is the same object in richer colors. A forged piece visibly wears both parents (compass in a powder horn, half fire and half ice). A new item follows its parents.
+- On the dark menus they stand on the gauntlets' flat dab (`BattleLook.ground`), gold for a legendary or ancient, never on the scratchy blot: the darkest pieces vanished on it.

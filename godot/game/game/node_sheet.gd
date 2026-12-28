@@ -375,6 +375,8 @@ func _drops(raid: Dictionary) -> void:
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.custom_minimum_size = Vector2(118, 80)
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if r[2] != "Ship skin" and r[1] != "":
+			BattleLook.ground(tr, r[2] in ["Legendary", "Ancient"]).show_behind_parent = true
 		v.add_child(tr)
 		var n: Label = Paper.text(v, r[0], "small", Paper.ink(), true)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -465,6 +467,7 @@ func _cache() -> void:
 		pic.custom_minimum_size = Vector2(0, 120)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		BattleLook.ground(pic, str(it.get("rarity", "")) in ["legendary", "ancient"]).show_behind_parent = true
 		card.add_child(pic)
 		Paper.text(card, str(it.get("name", id)), "body_strong", Paper.ink())
 		Paper.text(card, str(it.get("rarity", "")).to_upper(), "eyebrow", Paper.ink_soft())

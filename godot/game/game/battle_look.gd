@@ -623,6 +623,19 @@ static func dab(ci: CanvasItem, r: Rect2, alpha: float = 1.0, gold: bool = false
 		ci.draw_texture_rect_region(_dab, Rect2(r.position, r.size * Vector2(1.0, cut)), Rect2(Vector2.ZERO, _dab.get_size() * Vector2(1.0, cut)), Color((DAB_GOLD if gold else DAB).lightened(0.16 * lit), alpha))
 
 
+## The dab as a node filling `host`, behind what is added to it after: a
+## square in the middle of whatever room it is given.
+static func ground(host: Control, gold: bool = false, alpha: float = 1.0) -> Control:
+	var g: Control = Control.new()
+	g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.draw.connect(func() -> void:
+		var s: float = minf(g.size.x, g.size.y) * 1.04
+		dab(g, Rect2((g.size - Vector2(s, s)) / 2.0, Vector2(s, s)), alpha, gold))
+	host.add_child(g)
+	return g
+
+
 ## A picture on its dab, whole and unstretched, inside r.
 static func on_dab(ci: CanvasItem, t: Texture2D, r: Rect2, alpha: float = 1.0, gold: bool = false, lit: float = 0.0) -> void:
 	dab(ci, r, alpha, gold, lit)

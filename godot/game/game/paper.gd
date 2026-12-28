@@ -577,6 +577,9 @@ class Tile:
 	var dim: bool = false
 	## Not collected: the art in grey pencil, the blot faint, the name faint.
 	var grey: bool = false
+	## Ship's gear stands on the flat dab the gauntlets use, not the blot:
+	## "plain", or "gold" for a legendary.
+	var ground: String = ""
 	var _t: float = 0.0
 	var _hot: float = 0.0
 	var _pic: TextureRect
@@ -594,7 +597,10 @@ class Tile:
 		holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		holder.offset_bottom = -24
 		add_child(holder)
-		Paper.blot(holder, Color(0.5, 0.48, 0.45) if grey else pigment, 0.35 if grey else (0.9 if not dim else 0.4), float(absi(label.hash()) % 5000) / 100.0)
+		if ground != "":
+			BattleLook.ground(holder, ground == "gold", 0.18 if grey else 1.0)
+		else:
+			Paper.blot(holder, Color(0.5, 0.48, 0.45) if grey else pigment, 0.35 if grey else (0.9 if not dim else 0.4), float(absi(label.hash()) % 5000) / 100.0)
 		_pic = TextureRect.new()
 		_pic.texture = art
 		_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

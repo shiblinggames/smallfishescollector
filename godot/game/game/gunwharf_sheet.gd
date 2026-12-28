@@ -291,6 +291,7 @@ func _item_tile(id: Variant, mounted: bool, eq: Array, n: int = 1) -> Control:
 	box.add_child(bt)
 	if id == null:
 		bt.label = "An empty mount"
+		bt.ground = "plain"
 		bt.grey = true
 		bt.disabled = true
 		bt.focus_mode = Control.FOCUS_NONE
@@ -298,7 +299,7 @@ func _item_tile(id: Variant, mounted: bool, eq: Array, n: int = 1) -> Control:
 	bt.on = mounted
 	bt.art = Skipper.tex(str(it.get("image", "")).trim_prefix("/"))
 	bt.label = str(it.get("name", id))
-	bt.pigment = Paper.rarity(rar)
+	bt.ground = "gold" if rar in ["legendary", "ancient"] else "plain"
 	if n > 1:
 		bt.corner = "x%d" % n
 	var rl: Label = Paper.text(box, rar, "eyebrow", Paper.ink_faint())

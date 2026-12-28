@@ -142,7 +142,7 @@ func _tile(id: String, px: Vector2, sub: String, on: bool = false) -> Button:
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(holder)
-	Paper.blot(holder, _rcol(id) if id != "" else Paper.NIGHT_INK_FAINT, 0.55 if id != "" else 0.25, float(absi((id + sub).hash()) % 5000) / 100.0)
+	BattleLook.ground(holder, _grand(id), 1.0 if id != "" else 0.18)
 	var pic: TextureRect = TextureRect.new()
 	if id != "":
 		pic.texture = Skipper.tex(str(Armory.item(id).get("image", "")).trim_prefix("/"))
@@ -174,7 +174,12 @@ func _grade_tag(st: Dictionary, id: String) -> String:
 	return "  +%d" % g if g > 0 else ""
 
 
-## A bare picture of an item (lists, where the name is beside it).
+## A legendary or better stands on gold.
+func _grand(id: String) -> bool:
+	return id != "" and str(Armory.item(id).get("rarity", "")) in ["legendary", "ancient"]
+
+
+## A picture of an item on its dab (lists, where the name is beside it).
 func _icon(id: String, px: float) -> TextureRect:
 	var pic: TextureRect = TextureRect.new()
 	pic.texture = Skipper.tex(str(Armory.item(id).get("image", "")).trim_prefix("/"))
@@ -182,6 +187,7 @@ func _icon(id: String, px: float) -> TextureRect:
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	BattleLook.ground(pic, _grand(id)).show_behind_parent = true
 	return pic
 
 
