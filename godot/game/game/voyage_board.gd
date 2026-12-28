@@ -219,6 +219,7 @@ const CLOSE: Dictionary = {
 	"Minnow_v2": Rect2(62, 0, 146, 146),
 	"Pufferfish_v2": Rect2(82, 2, 164, 164),
 	"Sardine_v2": Rect2(124, 2, 130, 130),
+	"Salmon": Rect2(66, 24, 158, 158),
 	"Tuna_v2": Rect2(88, 2, 144, 144),
 	"Laz_deadeye": Rect2(66, 26, 176, 176),
 	"Laz_fossil": Rect2(84, 16, 176, 176),

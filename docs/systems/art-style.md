@@ -66,7 +66,7 @@ less cool: the drama comes from the pose, the low viewpoint, the silhouette and 
   Orca, Blue Whale, Blue Marlin, Sailfish,
   Goblin Shark, Humpback Whale, Great White, Swordfish, Tiger Shark, Hammerhead, Anglerfish, Manta Ray, Lionfish, Nurse Shark, Beluga Whale, Oarfish, Blobfish (his original repainted, not redrawn: Kong wanted that exact face). Done, no skins: Bass, Krill, Piranha,
   Red Snapper, Clownfish, Goldfish, Koi, Eel, Flounder, Minnow, Pufferfish,
-  Sardine, Tuna (one plain joke each, taken from their crew lines). Only Salmon (the cook) still waits.
+  Sardine, Tuna, Salmon (one plain joke each, taken from their crew lines). That is every crew member and skin.
 - Common crew stay plain deckhands: simple clothes, simple pose, one small joke. Never epic.
 - Kat keeps her original angle: the fish tipped up, her head and paws out over the rim, its eye
   behind the rim, belly fins below. The mark on her eye patch (an X-eyed fish head over crossed
