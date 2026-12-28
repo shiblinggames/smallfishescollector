@@ -21,8 +21,12 @@ var _scroll: ScrollContainer
 ## Where each side's list was scrolled to (a repaint keeps it).
 var _keep: Dictionary = {}
 
-const ROOM_W: float = 700.0
-const ROOM_H: float = 700.0 * 666.0 / 1008.0
+## Every room is one 1280 by 720 picture from one straight-on camera, and every
+## furnishing is drawn at its true size for it (port_rules homeRooms): a piece
+## needs only the spot it stands on, and K brings the lot to the page.
+const ROOM_W: float = 752.0
+const ROOM_H: float = ROOM_W * 720.0 / 1280.0
+const K: float = ROOM_W / 1280.0
 
 
 func _ready() -> void:
@@ -133,7 +137,12 @@ func _paint() -> void:
 	var list: VBoxContainer = VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
-	scroll.add_child(list)
+	# Room at the right for the scroll bar, so it never sits on the words.
+	var gutter: MarginContainer = MarginContainer.new()
+	gutter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gutter.add_theme_constant_override("margin_right", 14)
+	gutter.add_child(list)
+	scroll.add_child(gutter)
 	match _side:
 		"furnish": _furnish(list, h)
 		"build": _build(list, h)
@@ -145,23 +154,39 @@ func _paint() -> void:
 
 # ── The room, painted ────────────────────────────────────────────────────────
 
-func _pic(parent: Control, art: String, spot: Dictionary, anchor_bottom: bool, flip: bool = false) -> void:
-	if art == "":
-		return
-	var t: Texture2D = Skipper.tex(art.trim_prefix("/"))
-	if t == null:
-		return
+## A picture stood on the room at `at` (the room's own pixels): its feet there,
+## or its middle for what hangs. `size` is the picture's own unless given.
+func _stand(parent: Control, t: Texture2D, at: Vector2, hangs: bool = false, size: Vector2 = Vector2.ZERO, flip: bool = false) -> TextureRect:
+	if size == Vector2.ZERO:
+		size = t.get_size()
 	var tr: TextureRect = TextureRect.new()
 	tr.texture = t
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	var w: float = ROOM_W * float(spot["w"]) / 100.0
-	var hh: float = w * float(t.get_height()) / float(t.get_width())
-	tr.size = Vector2(w, hh)
-	tr.position = Vector2(ROOM_W * float(spot["x"]) / 100.0 - w / 2.0, ROOM_H * float(spot["y"]) / 100.0 - (hh if anchor_bottom else hh / 2.0))
+	tr.size = size * K
+	tr.position = (at - Vector2(size.x / 2.0, size.y / 2.0 if hangs else size.y)) * K
 	tr.flip_h = flip
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(tr)
+	return tr
+
+
+## The flat shadow a thing drops where it stands (or, pale, the ring of water
+## round a swimmer).
+func _shade(parent: Control, at: Vector2, wide: float, tint: Color = Color(0.18, 0.09, 0.04, 0.36)) -> void:
+	var pts: PackedVector2Array = PackedVector2Array()
+	for k: int in 28:
+		var a: float = TAU * float(k) / 28.0
+		pts.append((at + Vector2(cos(a) * wide * 0.56, sin(a) * 14.0)) * K)
+	var p: Polygon2D = Polygon2D.new()
+	p.polygon = pts
+	p.color = tint
+	p.antialiased = true
+	parent.add_child(p)
+
+
+func _v(a: Variant) -> Vector2:
+	return Vector2(float(a[0]), float(a[1]))
 
 
 func _room_view(h: Dictionary) -> Control:
@@ -176,45 +201,47 @@ func _room_view(h: Dictionary) -> Control:
 	var bg: TextureRect = TextureRect.new()
 	bg.texture = Skipper.tex(Homestead.room_art(room, t).trim_prefix("/"))
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
 	bg.size = Vector2(ROOM_W, ROOM_H)
 	box.add_child(bg)
 	var p: Dictionary = session.profile()
+	var plan: Dictionary = Rules.data()["homeRooms"]
 	match _room:
 		"main":
-			var spots: Dictionary = Homestead.room_spots(room, t)
+			var spots: Dictionary = plan["spots"]
 			# Floor first, so what stands on it stands in front.
-			for slot: String in ["floor", "hearth", "mount", "cornerL", "cornerR"]:
+			for slot: String in ["floor", "mount", "hearth", "cornerL", "cornerR"]:
 				if not Homestead.open_slots(h).has(slot) or not spots.has(slot):
 					continue
-				var it: Dictionary = Homestead.in_slot(h, slot)
-				if it.get("art") != null:
-					_pic(box, str(it["art"]), spots[slot], true)
+				var art: Variant = Homestead.in_slot(h, slot).get("art")
+				var tex: Texture2D = Skipper.tex(str(art).trim_prefix("/")) if art != null else null
+				if tex == null:
+					continue
+				var at: Vector2 = _v(spots[slot])
+				if slot != "floor" and slot != "mount":
+					_shade(box, at, tex.get_size().x)
+				_stand(box, tex, at, slot == "mount")
 		"gallery":
-			var c: Dictionary = room["content"]
-			var row: HBoxContainer = HBoxContainer.new()
-			row.alignment = BoxContainer.ALIGNMENT_CENTER
-			row.add_theme_constant_override("separation", 14)
-			var w: float = ROOM_W * float(c["w"]) / 100.0
-			row.size = Vector2(w, 120)
-			row.position = Vector2(ROOM_W * float(c["x"]) / 100.0 - w / 2.0, ROOM_H * float(c["y"]) / 100.0 - 60.0)
-			box.add_child(row)
 			var defs: Dictionary = {}
 			for d: Dictionary in Achievements.defs():
 				defs[d["id"]] = d
-			for id: Variant in h["pinned"]:
-				var d: Dictionary = defs.get(id, {})
-				var ic: TextureRect = TextureRect.new()
-				ic.texture = Skipper.tex(str(d.get("imageUrl", "")).trim_prefix("/"))
-				ic.custom_minimum_size = Vector2(84, 84)
-				ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				ic.tooltip_text = str(d.get("name", id))
-				row.add_child(ic)
+			# One to a hook, from the middle out.
+			var hooks: Array = plan["hooks"]
+			var pins: Array = h["pinned"]
+			var first: int = maxi(0, (hooks.size() - pins.size()) / 2)
+			for k: int in mini(pins.size(), hooks.size()):
+				var d: Dictionary = defs.get(pins[k], {})
+				var tex: Texture2D = Skipper.tex(str(d.get("imageUrl", "")).trim_prefix("/"))
+				if tex == null:
+					continue
+				var side: float = 158.0
+				var ic: TextureRect = _stand(box, tex, Vector2(float(hooks[first + k]), float(plan["hookY"]) + side), false, Vector2(side, side * tex.get_size().y / tex.get_size().x))
+				ic.tooltip_text = str(d.get("name", pins[k]))
+				ic.mouse_filter = Control.MOUSE_FILTER_PASS
 			var logged: int = session.store.collection_ids(session.uid).size()
 			var total: int = (session.store.save["species"] as Array).size()
 			var tag: Label = Paper.text(box, "%d of %d species logged" % [logged, total], "body_strong", Paper.INK)
-			tag.position = Vector2(ROOM_W * 0.5 - 110.0, ROOM_H * 0.72)
+			tag.position = Vector2(ROOM_W * 0.5 - 110.0, ROOM_H * 0.585)
 			tag.size = Vector2(220, 30)
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			if (h["pinned"] as Array).is_empty():
@@ -223,33 +250,61 @@ func _room_view(h: Dictionary) -> Control:
 				e.size = Vector2(340, 30)
 				e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		"menagerie":
-			var spots: Dictionary = Homestead.data()["menagerie"]
-			for id: Variant in Js.list(p.get("unlocked_pets")):
+			# Each on its own place (the perch, the ledge, the floor, the pool),
+			# the far ones first. A pet's picture is mostly air: petBox is the
+			# part its species fills.
+			var pets: Dictionary = plan["pets"]
+			var mine: Array = Js.list(p.get("unlocked_pets")).filter(func(id: Variant) -> bool: return pets.has(str(id)))
+			mine.sort_custom(func(a: Variant, b: Variant) -> bool: return float(pets[str(a)][1]) < float(pets[str(b)][1]))
+			for id: Variant in mine:
 				var pt: Dictionary = Skipper._find("pets", id)
-				if pt.is_empty():
+				var tex: Texture2D = Skipper.tex(str(pt.get("restImageUrl", "")).trim_prefix("/")) if not pt.is_empty() else null
+				if tex == null:
 					continue
-				var sp: Dictionary = Js.obj(spots.get(str(id), Homestead.data()["menagerieFallback"]))
-				_pic(box, str(pt.get("restImageUrl", "")), sp, true, sp.get("flip", false) == true)
+				var sp: Array = pets[str(id)]
+				var bx: Array = plan["petBox"][str(id).get_slice("_", 0)]
+				var full: Vector2 = tex.get_size()
+				var cut: Rect2 = Rect2(_v(bx) * full, (Vector2(float(bx[2]), float(bx[3])) - _v(bx)) * full)
+				var tall: float = float(sp[2])
+				var swims: bool = (plan["swims"] as Array).has(str(id))
+				var size: Vector2 = Vector2(tall * cut.size.x / cut.size.y, tall)
+				if swims:
+					# Under the waterline there is only water.
+					cut.size.y *= 0.8
+					size.y *= 0.8
+				var at: AtlasTexture = AtlasTexture.new()
+				at.atlas = tex
+				at.region = cut
+				var feet: Vector2 = _v(sp)
+				if swims:
+					_shade(box, feet, size.x * 1.05, Color(0.62, 0.88, 0.86, 0.55))
+				elif feet.y > 200.0:
+					_shade(box, feet, size.x * 0.9)
+				var ic: TextureRect = _stand(box, at, feet, false, size, float(sp[3]) > 0.0)
+				ic.tooltip_text = str(pt.get("name", ""))
+				ic.mouse_filter = Control.MOUSE_FILTER_PASS
 		"trophy":
-			var c: Dictionary = room["content"]
-			var row: HBoxContainer = HBoxContainer.new()
-			row.alignment = BoxContainer.ALIGNMENT_CENTER
-			row.add_theme_constant_override("separation", 10)
-			var w: float = ROOM_W * float(c["w"]) / 100.0
-			row.size = Vector2(w, 130)
-			row.position = Vector2(ROOM_W * float(c["x"]) / 100.0 - w / 2.0, ROOM_H * float(c["y"]) / 100.0 - 65.0)
-			box.add_child(row)
 			var landed: Array = Js.list(p.get("ancient_catches"))
+			var giants: Array = []
 			for f: Dictionary in session.store.save["species"]:
 				if f["habitat"] == "ancient_deep" and Js.num(f.get("sell_value")) == 0.0 and landed.has(f["id"]):
-					var ic: TextureRect = TextureRect.new()
-					ic.texture = Skipper.fish_thumb(str(f["name"]))
-					ic.custom_minimum_size = Vector2(100, 100)
-					ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					ic.tooltip_text = str(f["name"])
-					row.add_child(ic)
-			if row.get_child_count() == 0:
+					giants.append(str(f["name"]))
+			# Up to three across, then a second row.
+			var rows: int = 1 if giants.size() <= 3 else 2
+			var across: int = ceili(float(giants.size()) / float(rows)) if not giants.is_empty() else 1
+			for k: int in giants.size():
+				var tex: Texture2D = Skipper.fish_thumb(giants[k])
+				if tex == null:
+					continue
+				var r2: int = k / across
+				var here: int = mini(across, giants.size() - r2 * across)
+				var room_for: Vector2 = Vector2(400, 380 if rows == 1 else 245)
+				var fit: float = minf(room_for.x / tex.get_size().x, room_for.y / tex.get_size().y)
+				var at: Vector2 = Vector2(640.0 + (float(k % across) - float(here - 1) / 2.0) * 340.0, 245.0 if rows == 1 else 150.0 + 190.0 * r2)
+				var ic: TextureRect = _stand(box, tex, at, true, tex.get_size() * fit)
+				ic.tooltip_text = giants[k]
+				ic.mouse_filter = Control.MOUSE_FILTER_PASS
+			if giants.is_empty():
 				var e: Label = Kit.lift(Paper.text(box, "No giant on the wall yet. They live in the Ancient Deep.", "small", Kit.SEA_INK))
 				e.position = Vector2(ROOM_W * 0.5 - 200.0, ROOM_H * 0.4)
 				e.size = Vector2(400, 30)

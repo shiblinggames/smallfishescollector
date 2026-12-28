@@ -45,5 +45,13 @@ func _init() -> void:
 	check(Homestead.of(db)["pinned"] == ["unbroken", "saltlung"], "only earned badges hang")
 	var got: Array = Achievements.sweep(db, uid)
 	check(got.has("roof_of_your_own") and got.has("the_longhouse") and got.has("name_on_the_chart") and not got.has("the_great_hall"), "the house badges (%s)" % str(got))
+	# Every furnishing has its spot and its picture, every pet its place.
+	var plan: Dictionary = Rules.data()["homeRooms"]
+	for f: Dictionary in Homestead.data()["furniture"]:
+		check((plan["spots"] as Dictionary).has(f["slot"]), "a spot for %s" % f["slot"])
+		for o: Dictionary in f["options"]:
+			check(o.get("art") == null or ResourceLoader.exists("res://art%s" % o["art"]), "a picture of %s" % o["id"])
+	for id: String in (Homestead.data()["menagerie"] as Dictionary):
+		check((plan["pets"] as Dictionary).has(id) and (plan["petBox"] as Dictionary).has(id.get_slice("_", 0)), "a place for %s" % id)
 	print("  homestead check: %s" % ("ok" if bad == 0 else "%d FAILED" % bad))
 	quit(0 if bad == 0 else 1)

@@ -1849,7 +1849,15 @@ func _init() -> void:
 				"furniture": { "hearth": "hearth-copper", "floor": "floor-sail", "mount": "mount-catch", "cornerL": "cornerl-rods" },
 				"owned": ["hearth-copper", "floor-sail", "mount-catch", "cornerl-rods"], "pinned": ["unbroken", "saltlung", "beginners_luck"] }
 			p["unlocked_badges"] = ["unbroken", "saltlung", "beginners_luck", "crate_digger", "dead_eye"]
-			p["unlocked_pets"] = ["parrot_red", "seal_brown", "crab_blue"]
+			if OS.get_environment("HFURN") != "":
+				var fu: Dictionary = {}
+				for pr: String in OS.get_environment("HFURN").split(","):
+					fu[pr.get_slice("=", 0)] = pr.get_slice("=", 1)
+				sea.session.store.save["homestead"]["furniture"] = fu
+				sea.session.store.save["homestead"]["owned"] = fu.values()
+			p["unlocked_pets"] = ["parrot_red", "seal_brown", "crab_blue"] if OS.get_environment("HALL") == "" else (Rules.data()["homeRooms"]["pets"] as Dictionary).keys()
+			if OS.get_environment("HALL") != "":
+				p["ancient_catches"] = [143.0, 144.0, 145.0, 146.0, 147.0, 148.0]
 			p["doubloons"] = 500000.0
 			hud._set_phase("idle")
 			hud._dial.visible = false

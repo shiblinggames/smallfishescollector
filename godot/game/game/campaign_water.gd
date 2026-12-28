@@ -752,7 +752,9 @@ class Span:
 # ── The Sounding: a fog bank that never lifts ─────────────────────────────────
 
 ## A FOG BANK (seaBanks.ts): seven puffs lying on the water and four drifting
-## in the air above them, pale and breathing, drawn lighter than the sea.
+## in the air above them, pale and breathing. It VEILS what lies in it (laid
+## over, never added up as light: eleven puffs of light burned white and hid
+## the isle and the hull inside).
 class FogBank:
 	extends Node2D
 	var info: Dictionary = {}
@@ -763,16 +765,13 @@ class FogBank:
 		position = Vector2(float(info["at"]["x"]), float(info["at"]["y"]))
 		z_index = 8
 		var r: float = float(info["r"])
-		var mat: CanvasItemMaterial = CanvasItemMaterial.new()
-		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		var tex: Texture2D = Glow.radial(256, Color(0.85, 0.9, 0.95))
+		var tex: Texture2D = Glow.radial(256, Color(0.72, 0.8, 0.82))
 		var rnd: RandomNumberGenerator = RandomNumberGenerator.new()
 		rnd.seed = hash(str(info["id"]))
 		for k: int in 11:
 			var lying: bool = k < 7
 			var s: Sprite2D = Sprite2D.new()
 			s.texture = tex
-			s.material = mat
 			var size: float = r * (rnd.randf_range(0.9, 1.6) if lying else rnd.randf_range(1.5, 2.2))
 			s.scale = Vector2(size, size * (1.0 if lying else 0.62 / Chart.GROUND)) / 128.0
 			var at: Vector2 = Vector2.from_angle(rnd.randf() * TAU) * r * rnd.randf_range(0.0, 0.7)
@@ -786,7 +785,7 @@ class FogBank:
 			var s: Sprite2D = p["s"]
 			var ph: float = float(p["ph"])
 			s.position = (p["at"] as Vector2) + Vector2(sin(_t * 0.05 + ph) * 160.0, cos(_t * 0.037 + ph * 1.3) * 90.0)
-			s.modulate.a = float(p["a"]) * (0.8 + 0.2 * sin(_t * 0.3 + ph)) * 0.55
+			s.modulate.a = float(p["a"]) * (0.8 + 0.2 * sin(_t * 0.3 + ph)) * 0.32
 
 
 

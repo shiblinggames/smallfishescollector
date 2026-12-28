@@ -79,17 +79,11 @@ static func in_slot(h: Dictionary, slot: String) -> Dictionary:
 	return opts[0]
 
 
-## The main room's painting and spots for the house that stands.
+## The main room's painting for the house that stands (what stands where in it is
+## port_rules homeRooms).
 static func room_art(room: Dictionary, t: int) -> String:
 	var a: Variant = room["art"]
 	return str(a[clampi(t, 0, (a as Array).size() - 1)]) if a is Array else str(a)
-
-
-static func room_spots(room: Dictionary, t: int) -> Dictionary:
-	var s: Variant = room.get("spots")
-	if not (s is Array):
-		return {}
-	return (s as Array)[clampi(t, 0, (s as Array).size() - 1)]
 
 
 static func build(db: CaptainStore, uid: String) -> Dictionary:
