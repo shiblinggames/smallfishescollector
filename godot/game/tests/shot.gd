@@ -9,6 +9,12 @@ extends SceneTree
 ## crate opening), golden (the golden choice), level (a level-up). Default dial.
 
 
+## The scripted clock is let go before the engine shuts down: its lambda belongs
+## to this script, and held past it, every photo ended in a crash (2026-12-28).
+func _finalize() -> void:
+	Clock.install(Callable())
+
+
 func _init() -> void:
 	Captains.dir_override = "user://shot_captains"
 	# SHOT_SAVE: play a real captain's save (a copy; the file is untouched),
