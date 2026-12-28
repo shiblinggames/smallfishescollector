@@ -57,6 +57,11 @@ water's own color (`Chart.sea_at`) in washes, long swells and a few thin strokes
 edges and broken foam lines. No blur, smoke or glitter; light on the water is strokes catching it.
 Night is dark blue, never black. Anything new on the water is drawn the same way.
 
+The cloud over unsailed water (`fx/fog_bank.gdshader`) is round puffs heaped in rows with lit tops, and
+the maelstroms (`fx/whirl.gdshader`) are the sea's own strokes wound into a funnel seen from the chart's own angle
+(far wall open to view, near lip hiding the bottom; never a tilted plate): three flat tones,
+drawn edges, no smoke and no glowing layers.
+
 ## Menus and lettering
 
 Kong, 2026-12-28: the lettering, and then "the paper UI look", did not match the art. Titles, names,
