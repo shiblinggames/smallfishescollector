@@ -53,3 +53,83 @@ static func trace(s: Sprite2D) -> void:
 		o.occluder = op
 		o.sdf_collision = true
 		s.add_child(o)
+
+const FOOT_COLS: int = 64
+static var _feet: Dictionary = {}
+
+
+## A STANDING ROCK'S FOOT: down each column of its picture, how far down it is
+## painted and where it starts, as shares of the height; and the first of them as
+## a strip the shader reads (fx/rock_foot.gdshader). gap: the columns (shares of
+## the width) that hang over open water and have no foot (the arch's passage).
+static func foot_of(tex: Texture2D, gap: Vector2 = Vector2.ZERO) -> Dictionary:
+	var key: String = tex.resource_path
+	if _feet.has(key):
+		return _feet[key]
+	var img: Image = tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	var low: PackedFloat32Array = PackedFloat32Array()
+	var top: PackedFloat32Array = PackedFloat32Array()
+	for i: int in FOOT_COLS:
+		var x: int = clampi(int((i + 0.5) / FOOT_COLS * w), 0, w - 1)
+		var a: float = -1.0
+		var b: float = -1.0
+		for y: int in range(h - 1, -1, -2):
+			if img.get_pixel(x, y).a > 0.5:
+				a = float(y + 1) / h
+				break
+		for y: int in range(0, h, 2):
+			if img.get_pixel(x, y).a > 0.5:
+				b = float(y) / h
+				break
+		var at: float = (i + 0.5) / FOOT_COLS
+		if at > gap.x and at < gap.y:
+			a = -1.0
+		low.append(a)
+		top.append(b)
+	var strip: Image = Image.create(FOOT_COLS, 1, false, Image.FORMAT_RF)
+	for i: int in FOOT_COLS:
+		# Over open water: a foot far below, so nothing there is wet.
+		strip.set_pixel(i, 0, Color(low[i] if low[i] >= 0.0 else 3.0, 0, 0))
+	_feet[key] = { "low": low, "top": top, "strip": ImageTexture.create_from_image(strip) }
+	return _feet[key]
+
+
+## The ground a standing rock covers, for the sea to lap round: a band along
+## its foot, not the whole tall picture (which would lap round its peak).
+static func trace_foot(s: Sprite2D, gap: Vector2 = Vector2.ZERO) -> void:
+	var f: Dictionary = foot_of(s.texture, gap)
+	var size: Vector2 = s.texture.get_size()
+	var low: PackedFloat32Array = f["low"]
+	var top: PackedFloat32Array = f["top"]
+	var shift: Vector2 = -size / 2.0 + s.offset
+	var deep: float = size.x * 0.16
+	var i: int = 0
+	while i < FOOT_COLS:
+		if low[i] < 0.0:
+			i += 1
+			continue
+		var j: int = i
+		while j < FOOT_COLS and low[j] >= 0.0:
+			j += 1
+		var near: PackedVector2Array = PackedVector2Array()
+		var far: PackedVector2Array = PackedVector2Array()
+		for k: int in range(i, j, 3):
+			var x: float = (k + 0.5) / FOOT_COLS * size.x
+			var y: float = low[k] * size.y - 6.0
+			near.append(Vector2(x, y) + shift)
+			far.append(Vector2(x, maxf(top[k] * size.y + 4.0, y - deep)) + shift)
+		far.reverse()
+		near.append_array(far)
+		if near.size() >= 6:
+			var o: LightOccluder2D = LightOccluder2D.new()
+			var op: OccluderPolygon2D = OccluderPolygon2D.new()
+			op.polygon = near
+			op.cull_mode = OccluderPolygon2D.CULL_DISABLED
+			o.occluder = op
+			o.sdf_collision = true
+			s.add_child(o)
+		i = j

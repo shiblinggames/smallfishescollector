@@ -370,7 +370,11 @@ void fragment() {
 		vec2 g = vec2(texture_sdf(ssp + vec2(2.0, 0.0)) - texture_sdf(ssp - vec2(2.0, 0.0)), texture_sdf(ssp + vec2(0.0, 2.0)) - texture_sdf(ssp - vec2(0.0, 2.0)));
 		float gl = length(g);
 		vec2 gn = gl > 0.0001 ? g / gl : vec2(1.0, 0.0);
-		float sd = s0 * length(vec2(gn.x, gn.y / GROUND)) / max(u_zoom, 0.01);
+		// Farther out the plane's stretch eases to one number for every
+		// direction: between two shores the direction flips, and the shoal
+		// would crease along the line where it does (the reef's many rocks).
+		float zs = s0 / max(u_zoom, 0.01);
+		float sd = zs * mix(length(vec2(gn.x, gn.y / GROUND)), 1.3, smoothstep(30.0, 110.0, zs));
 		if (sd < 420.0) {
 			float shoal = 1.0 - smoothstep(0.0, 260.0, sd);
 			col = mix(col, col * 1.18 + vec3(0.06, 0.13, 0.11), shoal * 0.55 * (1.0 - u_dark * 0.6));

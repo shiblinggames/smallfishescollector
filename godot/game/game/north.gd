@@ -31,16 +31,17 @@ const KEEP: float = 150.0
 
 ## The port's own rock (Godot over the web baseline; Kong 2026-10-02: the
 ## web's pale side-on crags did not fit), painted from the camera's angle in
-## the islands' blue-grey stone: [art, least width, most width].
+## the islands' plain grey slabs (redrawn 2026-12-28): [art, least width, most width].
 const BOULDERS: Array = [["sea/north-reef-1.png", 480.0, 660.0], ["sea/north-reef-2.png", 400.0, 560.0], ["sea/north-reef-3.png", 300.0, 400.0], ["sea/north-reef-4.png", 420.0, 580.0], ["sea/north-reef-5.png", 400.0, 540.0], ["sea/north-reef-6.png", 380.0, 520.0], ["sea/north-reef-9.png", 460.0, 620.0], ["sea/north-reef-10.png", 360.0, 480.0]]
 const SHINGLE: Array = [["sea/north-reef-7.png", 160.0, 300.0], ["sea/north-reef-8.png", 200.0, 340.0], ["sea/north-reef-2.png", 150.0, 260.0], ["sea/north-reef-5.png", 150.0, 240.0]]
 ## The anchorage's wall: older, darker basalt.
-const WALL: Array = [["sea/north-wall-1.png", 480.0, 660.0], ["sea/north-wall-2.png", 340.0, 460.0], ["sea/north-wall-3.png", 420.0, 580.0], ["sea/north-wall-4.png", 420.0, 560.0]]
+const WALL: Array = [["sea/north-wall-1.png", 480.0, 660.0], ["sea/north-wall-2.png", 240.0, 330.0], ["sea/north-wall-3.png", 420.0, 580.0], ["sea/north-wall-4.png", 420.0, 560.0]]
 const WALL_SHINGLE: Array = [["sea/north-wall-5.png", 170.0, 320.0], ["sea/north-wall-3.png", 160.0, 280.0], ["sea/north-reef-8.png", 180.0, 300.0]]
 ## The arch: one picture over the passage; its opening is 0.26 to 0.83 of its
 ## width, and its far (right) footing stands higher in the picture than the near.
 const ARCH: String = "sea/north-arch.png"
 const ARCH_WIDE: float = 1600.0
+const ARCH_GAP: Vector2 = Vector2(0.26, 0.80)
 
 
 ## Is this point north of the reef (the anchorage)?
@@ -128,8 +129,8 @@ static func rocks() -> Array:
 	var gate: float = (SEA_GATE_HALF + 370.0) / EXP_EDGE
 	var gw: Vector2 = at.call(mid - gate, 40.0)
 	var ge: Vector2 = at.call(mid + gate, 40.0)
-	out.append(["sea/north-wall-2.png", gw.x, gw.y, 620.0])
-	out.append(["sea/north-wall-2.png", ge.x, ge.y, 620.0])
+	out.append(["sea/north-wall-2.png", gw.x, gw.y, 440.0])
+	out.append(["sea/north-wall-2.png", ge.x, ge.y, 440.0])
 	for side: float in [-1.0, 1.0]:
 		var c: Vector2 = at.call(mid + side * (SEA_GATE_HALF + 640.0) / EXP_EDGE, -140.0)
 		out.append(["sea/north-wall-1.png", c.x, c.y, 560.0])

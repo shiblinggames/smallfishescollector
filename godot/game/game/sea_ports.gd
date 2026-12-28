@@ -140,10 +140,9 @@ static func refresh_home(o: Sea) -> void:
 ## The reef and the anchorage's wall, rock by rock (North), and the names
 ## over the arch and the Sea Gate.
 static func draw_north(o: Sea) -> void:
-	# IN THE WATER, as the boats are (Kong: "the boulders don't look
-	# submerged"): the foot of each rock below a lapping waterline, and the
-	# water it pushes aside ringing it. Each its own material, since the
-	# shader's sizes follow the rock's.
+	# STANDING IN THE SEA (Kong: "the waterlines on the rocks don't look good
+	# or natural"): wet and dark along its own foot (fx/rock_foot.gdshader),
+	# with the shore's foam lapping round it as it does the islands.
 	for r: Array in North.rocks():
 		var t: Texture2D = Skipper.tex(r[0])
 		if t == null:
@@ -155,29 +154,19 @@ static func draw_north(o: Sea) -> void:
 		s.texture = t
 		var sc: float = float(r[3]) / float(t.get_width())
 		s.scale = Vector2(sc, sc / Chart.GROUND)
-		# The painted foot, and the water a little up from it.
 		var band: Vector2 = Skipper._band(t)
 		# Standing on the water: the picture's foot at its point (so the
 		# arch's span draws over a boat in the passage behind its front foot).
 		s.offset = Vector2(0, -t.get_height() * (band.y - 0.5))
 		var arch: bool = r[0] == North.ARCH
-		var cut: float = band.y - 0.13
-		var depth: float = 0.12
-		var phase: float = randf() * 6.0
-		if arch:
-			# Its two feet at different heights: the water slopes between them.
-			cut = 0.72
-		var m: ShaderMaterial = Skipper.afloat_mat("res://game/fx/waterline.gdshader", s, cut, depth, phase)
-		m.set_shader_parameter("lap_amp", 0.4)
-		if arch:
-			m.set_shader_parameter("tilt", -0.43)
+		var gap: Vector2 = North.ARCH_GAP if arch else Vector2.ZERO
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = load("res://game/fx/rock_foot.gdshader")
+		m.set_shader_parameter("foot", Shore.foot_of(t, gap)["strip"])
+		m.set_shader_parameter("size", t.get_size() * sc)
+		m.set_shader_parameter("seed", randf() * 50.0)
 		s.material = m
-		# The ring sits behind the rock, from its own shape (not the arch's:
-		# one ring would run across the open passage).
-		if not arch:
-			var ring: Sprite2D = Skipper.collar_of(s, cut, depth, phase)
-			ring.offset = s.offset
-			holder.add_child(ring)
+		Shore.trace_foot(s, gap)
 		holder.add_child(s)
 		if arch:
 			o._arch = s
