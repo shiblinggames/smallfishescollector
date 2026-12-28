@@ -312,13 +312,11 @@ static func ship_side(o: Sea) -> void:
 		o._sided = true
 		return
 	var sa: Dictionary = North.ship_art(o.session.profile().get("ship_tier"), o.session.profile().get("equipped_ship_skin"))
-	var def: Dictionary = sa["def"]
 	var art: String = sa["art"]
-	var wide: float = sa["wide"]
 	# The first time (opening the sea already north) is no crossing.
 	var crossing: bool = o._sided
 	o._sided = true
-	o._boat.set_ship(want, def, Skipper.tex(art), wide, crossing)
+	o._boat.set_ship(want, Skipper.tex(art), crossing)
 	o._hud.set_side(want, crossing)
 	if not crossing:
 		return
@@ -333,7 +331,7 @@ static func ship_side(o: Sea) -> void:
 	else:
 		Sound.bell()
 	if want:
-		o._hud.side_banner("The Anchorage", "Your %s is under you" % str(def.get("name", "ship")))
+		o._hud.side_banner("The Anchorage", "Your %s is under you" % str((sa["def"] as Dictionary).get("name", "ship")))
 	else:
 		o._hud.side_banner("The Fishing Grounds", "Back on your boat")
 
@@ -385,7 +383,7 @@ static func reship(o: Sea) -> void:
 	if not o._boat.on_ship:
 		return
 	var sa: Dictionary = North.ship_art(o.session.profile().get("ship_tier"), o.session.profile().get("equipped_ship_skin"))
-	o._boat.set_ship(true, sa["def"], Skipper.tex(sa["art"]), sa["wide"], false)
+	o._boat.set_ship(true, Skipper.tex(sa["art"]))
 
 
 ## The Sea Gate opens with a captain seated to fight (an empty ship does not

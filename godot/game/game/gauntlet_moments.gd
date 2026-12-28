@@ -759,8 +759,7 @@ func launch_arrive(at: Vector2) -> void:
 		return
 	var n: HullRig = HullRig.new()
 	n.tex = Skipper.tex("ship-hero/sloop_v3.png")
-	n.def = {}
-	n.box = 230.0
+	n.box = 340.0
 	n.face = -1.0
 	n.position = at + Vector2(760, 40)
 	n.modulate = Color(0.55, 0.9, 0.65, 0.0)

@@ -106,10 +106,8 @@ func _side() -> void:
 		skipper.visible = true
 		return
 	_hull = HullRig.new()
-	_hull.face = signf(skipper.scale.x) if skipper.scale.x != 0.0 else 1.0
+	_hull.face = -signf(skipper.scale.x) if skipper.scale.x != 0.0 else 1.0
 	_hull.tex = tex
-	_hull.def = sa["def"]
-	_hull.box = 340.0 * float(sa["wide"])
 	add_child(_hull)
 	move_child(_hull, 0)
 
@@ -141,7 +139,12 @@ func _process(delta: float) -> void:
 	if _hull != null:
 		if face_lock != 0.0:
 			skipper.scale.x = -face_lock
-		_hull.turn(1.0 if skipper.scale.x > 0.0 else -1.0)
+		if face_lock == 0.0 and _vel.length() > 20.0:
+			_hull.aim(_vel)
+		elif face_lock != 0.0:
+			_hull.aim(Vector2(face_lock, 0))
+		else:
+			_hull.turn(-1.0 if skipper.scale.x > 0.0 else 1.0)
 	_plate.modulate = lift
 	_drop_at = lerpf(_drop_at, plate_drop, 1.0 - exp(-8.0 * delta))
 	_plate.position = Vector2(-_plate.size.x / 2.0, _drop_at)
@@ -167,7 +170,7 @@ var _ang: float = 0.0
 ## fishing boat's otherwise.
 func wake_contact(id: String) -> Dictionary:
 	if _hull != null:
-		return _hull.wake_contact(id, position, -signf(skipper.scale.x))
+		return _hull.wake_contact(id, position)
 	return Boat.contact_for(id, position, skipper)
 
 

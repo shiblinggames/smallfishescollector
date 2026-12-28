@@ -540,7 +540,9 @@ class Ship:
 	var _st: String = ""
 	var _near: bool = false
 	var _t: float = randf() * 6.0
-	var _w: float = 300.0
+	var _w: float = 320.0
+	## How tall she stands, for the face over her.
+	var _h: float = 280.0
 	var lift: Color = Color.WHITE
 
 	func dock() -> Vector2:
@@ -548,13 +550,12 @@ class Ship:
 
 	func _ready() -> void:
 		position = Vector2(float(enc["at"]["x"]), float(enc["at"]["y"]))
-		var art: Dictionary = Js.obj(enc.get("art"))
 		rig = HullRig.new()
 		var hull_art: String = North.fleet_art(enc.get("hull", ""), str(enc.get("bay", "")))
 		rig.tex = Skipper.tex(hull_art.trim_prefix("/"))
-		rig.def = { "seaFlip": North.bow_left(hull_art) }
-		_w = float(art.get("box", 240.0)) / 0.8
-		rig.box = _w
+		var own: float = 1.1 if hull_art.contains("finnship") else 1.0
+		rig.box = 340.0 * own
+		_h = HullViews.size(HullViews.ship_of(hull_art)).y * own
 		rig.face = -1.0
 		add_child(rig)
 		_face = Sprite2D.new()
@@ -564,7 +565,7 @@ class Ship:
 			var s: float = _w * 0.46 / sqrt(float(_face.texture.get_width() * _face.texture.get_height()))
 			_face.scale = Vector2(s, s / Chart.GROUND)
 			_face.offset = Vector2(0, -_face.texture.get_height() / 2.0)
-		_face.position = Vector2(0, -_w * 0.74 / Chart.GROUND)
+		_face.position = Vector2(0, -_h * 0.97 / Chart.GROUND)
 		_face.z_index = 5
 		add_child(_face)
 		_glyph = Glyph.new()
@@ -579,7 +580,7 @@ class Ship:
 		CampaignWater.tint(_face, STATE_DONE if st == "cleared" else Color.WHITE, primed)
 		CampaignWater.tint(rig, want, primed and not rising)
 		_glyph.kind = "next" if is_next else ("done" if st == "cleared" else "")
-		var top: float = -_w * 0.74 / Chart.GROUND
+		var top: float = -_h * 0.97 / Chart.GROUND
 		if _face.texture != null and _face.visible:
 			top -= _face.texture.get_height() * _face.scale.y
 		_glyph.position = Vector2(0, top - 34.0 / Chart.GROUND)
@@ -588,7 +589,7 @@ class Ship:
 
 	func _process(delta: float) -> void:
 		_t += delta
-		_face.position.y = (-_w * 0.74 + sin(_t * TAU / 6.8) * 6.0) / Chart.GROUND
+		_face.position.y = (-_h * 0.97 + sin(_t * TAU / 6.8) * 6.0) / Chart.GROUND
 		_glyph.modulate = lift
 		# The dock rings pulse, so they are drawn again each frame, but only
 		# while she is near enough to see them; a ship that goes locked or to a

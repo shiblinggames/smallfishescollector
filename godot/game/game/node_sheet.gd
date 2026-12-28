@@ -374,7 +374,6 @@ func _drops(raid: Dictionary) -> void:
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.custom_minimum_size = Vector2(118, 80)
-		tr.flip_h = r[2] == "Ship skin" and North.bow_left(r[1])
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(tr)
 		var n: Label = Paper.text(v, r[0], "small", Paper.ink(), true)

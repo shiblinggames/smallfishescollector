@@ -785,7 +785,7 @@ func _init() -> void:
 			var bdb: CaptainStore = sea.session.store
 			var bu: String = sea.session.uid
 			p["expedition_xp"] = 2000.0
-			p["ship_tier"] = 4.0
+			p["ship_tier"] = float(OS.get_environment("SHIP_TIER")) if OS.get_environment("SHIP_TIER") != "" else 4.0
 			for d: int in 2:
 				var st1: Dictionary = RulesApi.run(bdb, bu, "getCrewState", [])
 				for c: Dictionary in st1["board"]:
@@ -1029,7 +1029,7 @@ func _init() -> void:
 			var rdb: CaptainStore = sea.session.store
 			var ru: String = sea.session.uid
 			p["expedition_xp"] = 2000.0
-			p["ship_tier"] = 4.0
+			p["ship_tier"] = float(OS.get_environment("SHIP_TIER")) if OS.get_environment("SHIP_TIER") != "" else 4.0
 			rdb.add_clear(ru, "corsairs_reckoning", 9000.0)
 			rdb.add_clear(ru, "corsairs_reckoning@coop", 9000.0)
 			for d: int in 2:
@@ -1115,7 +1115,7 @@ func _init() -> void:
 			var kdb: CaptainStore = sea.session.store
 			var ku: String = sea.session.uid
 			p["expedition_xp"] = 2000.0
-			p["ship_tier"] = 4.0
+			p["ship_tier"] = float(OS.get_environment("SHIP_TIER")) if OS.get_environment("SHIP_TIER") != "" else 4.0
 			for d: int in 2:
 				var kst: Dictionary = RulesApi.run(kdb, ku, "getCrewState", [])
 				for c: Dictionary in kst["board"]:
@@ -1459,7 +1459,7 @@ func _init() -> void:
 			var cu: String = sea.session.uid
 			p["expedition_xp"] = 3000000.0
 			p["doubloons"] = 60000.0
-			p["ship_tier"] = 4.0
+			p["ship_tier"] = float(OS.get_environment("SHIP_TIER")) if OS.get_environment("SHIP_TIER") != "" else (6.0 if OS.get_environment("SHIP_SKIN") != "" else 4.0)
 			var st0: Dictionary = RulesApi.run(cdb, cu, "getCrewState", [])
 			for c: Dictionary in st0["board"]:
 				RulesApi.run(cdb, cu, "recruitCrew", [c["id"]])
@@ -1493,6 +1493,10 @@ func _init() -> void:
 							if i["id"] == isl["isle"]:
 								where = Vector2(float(i["x"]), float(i["y"])) + Vector2(-float(i["r"]) - 120.0, 120.0)
 			sea._boat.position = where
+			# CAMP_SAIL: under way that way (x,y), to see her turned.
+			if OS.get_environment("CAMP_SAIL") != "":
+				var sl: PackedStringArray = OS.get_environment("CAMP_SAIL").split(",")
+				sea._boat.target = where + Vector2(float(sl[0]), float(sl[1])).normalized() * 4000.0
 			if OS.get_environment("CAMP_ZOOM") != "":
 				sea._camera.zoom = Vector2.ONE * float(OS.get_environment("CAMP_ZOOM"))
 			for f: int in 40:

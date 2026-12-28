@@ -92,7 +92,6 @@ func _arrive(hull: String, face: String, from: Vector2, to: Vector2, secs: float
 	add_child(_ship)
 	_rig = HullRig.new()
 	_rig.tex = Skipper.tex(hull)
-	_rig.def = { "seaFlip": North.bow_left(hull) }
 	_rig.box = 300.0
 	_rig.face = facing
 	_rig.field = sea._field
@@ -103,7 +102,7 @@ func _arrive(hull: String, face: String, from: Vector2, to: Vector2, secs: float
 		var s: float = 300.0 * 0.42 / float(_face.texture.get_width())
 		_face.scale = Vector2(s, s / GROUND)
 		_face.offset = Vector2(0, -_face.texture.get_height() / 2.0)
-	_face.position = Vector2(0, -300.0 * 0.76 / GROUND)
+	_face.position = Vector2(0, -HullViews.size(HullViews.ship_of(hull)).y * 0.8 / GROUND)
 	_face.modulate.a = 0.0
 	_face.z_index = 5
 	_ship.add_child(_face)

@@ -430,7 +430,7 @@ static func _unhandled_input(bs: BattleStage, e: InputEvent) -> void:
 			return
 		# A click on a ship's plate opens that captain's ledger.
 		for i: int in (bs.b["seats"] as Array).size():
-			var sp: Vector2 = bs._plate_at.get(i, bs._screen(bs._seat_at(i)) + Vector2(0, bs._plate_lift(215.0)))
+			var sp: Vector2 = bs._plate_at.get(i, bs._screen(bs._seat_at(i)) + Vector2(0, bs._plate_lift(i)))
 			if Rect2(sp + Vector2(-121, 0), Vector2(258, 60)).has_point((e as InputEventMouseButton).position):
 				bs.get_viewport().set_input_as_handled()
 				bs._open_captain_card(i)

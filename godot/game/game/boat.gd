@@ -147,13 +147,11 @@ var _about_t: float = 0.0
 ## THE CHANGE OF BOAT (North): past the sign in the arch, the ship you own
 ## for expeditions; back through it, the fishing boat. Drawn as the web's
 ## Warship (SeaMap.tsx): the hull's sea art (lib/ships.ts seaImageUrl, or an
-## equipped ship skin's hull) in a 340-wide box, its keel (seaKeel) on the
-## water. IN the water as the fishing boats are (Kong): the hull sinks below
+## equipped ship skin's hull) at her own size (HullViews). IN the water as the fishing boats are (Kong): the hull sinks below
 ## its waterline through the same waterline shader, the same collar of
 ## pushed-aside water rings it, and its reflection is the boats' own, a twin
 ## mirrored about the waterline through the hull-mirror shader, lying down and
-## swaying. def: the rules' "ships" row; tex: the picture; wide: how much
-## wider a skin's padded plate is drawn.
+## swaying. tex: her side-on picture; HullRig finds the other two.
 ## THE CROSSING (Kong: "very satisfying and seamless"): with `animate`, a
 ## pool of light blooms under her (gold going north, sea-blue coming home),
 ## the hull she leaves fades down into the water and the one she takes rises
@@ -161,7 +159,7 @@ var _about_t: float = 0.0
 var _swap_tw: Tween
 
 
-func set_ship(on: bool, def: Dictionary = {}, tex: Texture2D = null, wide: float = 1.0, animate: bool = false) -> void:
+func set_ship(on: bool, tex: Texture2D = null, animate: bool = false) -> void:
 	on_ship = on
 	if _swap_tw != null and _swap_tw.is_valid():
 		_swap_tw.kill()
@@ -200,10 +198,8 @@ func set_ship(on: bool, def: Dictionary = {}, tex: Texture2D = null, wide: float
 		return
 	var rig: HullRig = HullRig.new()
 	rig.tex = tex
-	rig.def = def
-	rig.box = 340.0 * wide
 	rig.phase = _ship_phase
-	rig.face = -_facing
+	rig.face = _facing
 	rig.field = field
 	add_child(rig)
 	_ship_rig = rig
@@ -415,7 +411,9 @@ func steer(input: Vector2, delta: float) -> void:
 		# The ship sits in the swell as the fishing boat does (HullRig), the
 		# heel and the bow's lift a little less the bigger she is, and comes
 		# about through her beam when she turns.
-		_ship_rig.turn(-_facing)
+		_ship_rig.turn(_facing)
+		if speed > 26.0:
+			_ship_rig.aim(Vector2(_facing * absf(velocity.x), velocity.y))
 		_ship_rig.rough = rough
 		_ship_rig.lean_deg = (heel + pitch) * lerpf(0.9, 0.6, _ship_rig.heft)
 
@@ -431,7 +429,7 @@ const KEEL_Y: float = 34.0
 func wake_contact() -> Dictionary:
 	var speed: float = velocity.length()
 	if _ship_rig != null:
-		var c: Dictionary = _ship_rig.wake_contact("me", position, _facing)
+		var c: Dictionary = _ship_rig.wake_contact("me", position)
 		c["ang"] = atan2(velocity.y, velocity.x) if speed > 1.0 else heading
 		c["force"] = minf(1.0, speed / (SPEED * 0.9)) if speed > 26.0 else 0.0
 		return c
@@ -639,7 +637,7 @@ func face_to(f: float) -> void:
 	# and the hull is otherwise only turned while she sails, so a Man-o-War,
 	# painted bow-left, went into a fight facing away from the enemy).
 	if _ship_rig != null:
-		_ship_rig.turn(-_facing, true)
+		_ship_rig.aim(Vector2(_facing, 0), true)
 
 
 

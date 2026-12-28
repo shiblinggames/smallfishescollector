@@ -12,6 +12,8 @@ shader_type canvas_item;
 uniform float cut = 0.9;
 // The keel's slope, as fx/waterline.gdshader: the ring tilts with the hull.
 uniform float tilt = 0.0;
+uniform sampler2D foot : filter_linear, repeat_disable;
+uniform float bowed = 0.0;
 uniform float depth = 0.05;
 uniform float aspect = 1.0;
 uniform float phase = 0.0;
@@ -33,7 +35,7 @@ void fragment() {
 	float breathe = sin(TIME * 1.6 + phase) * 0.5 + 0.5;
 	float hw = max(span.y - span.x, 0.001) * 0.5;
 	float cx = (span.x + span.y) * 0.5;
-	float cut_here = cut + tilt * (UV.x - 0.5);
+	float cut_here = bowed > 0.5 ? texture(foot, vec2(clamp(UV.x, 0.0, 1.0), 0.5)).r - cut : cut + tilt * (UV.x - 0.5);
 	float dy = (UV.y - cut_here) / depth;
 	// The lip: a thin lens heaped against her at the water, thickest
 	// amidships, running a little past bow and stern, thinner below.

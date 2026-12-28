@@ -263,7 +263,7 @@ func _ready() -> void:
 		_enemy_at = mark.position
 	_frame()
 	var aura: HullAura = HullAura.new()
-	aura.width = 300.0
+	_fit_aura(aura, me)
 	aura.face = 1.0
 	aura.z_index = 2
 	sea._boat.add_child(aura)
@@ -451,12 +451,19 @@ func _in_place(i: int) -> float:
 	return 1.0 - smoothstep(500.0, 900.0, m.position.distance_to(_at + _offset(i)))
 
 
+## The effects round a seat's ship, to her size.
+func _fit_aura(a: HullAura, i: int) -> void:
+	var r: HullRig = BattleStagePlayback._rig_of(self, i)
+	a.width = r.box if r != null else 300.0
+	a.tall = _tall(i)
+
+
 func _mate_aura(i: int) -> HullAura:
 	var m: Shipmate = _mate_of(i)
 	if m == null:
 		return null
 	var a: HullAura = HullAura.new()
-	a.width = 300.0
+	_fit_aura(a, i)
 	a.face = 1.0
 	a.z_index = 2
 	m.add_child(a)
@@ -487,9 +494,7 @@ func _enemy_enters() -> void:
 		# A chapter's raid: its ships in the gang's colours (North.fleet_art).
 		var hull_art: String = North.fleet_art(e["image"], North.raid_bay(str(b.get("raidId", ""))))
 		node.tex = Skipper.tex(hull_art.trim_prefix("/"))
-		# Bow toward the line: a bow-left painting (a Man-o-War) is not turned.
-		node.def = { "seaFlip": North.bow_left(hull_art) }
-		node.box = 400.0 if e["boss"] else (340.0 if j == 0 else 300.0)
+		node.box = 370.0 if e["boss"] else (340.0 if j == 0 else 300.0)
 		node.face = -1.0
 		var at: Vector2 = lead_at + _foe_offset(j)
 		var anchored: bool = at_anchor and j == 0
@@ -505,6 +510,7 @@ func _enemy_enters() -> void:
 			lead_spot = at
 		var ea: HullAura = HullAura.new()
 		ea.width = node.box
+		ea.tall = node.tall()
 		ea.face = -1.0
 		node.add_child(ea)
 		_auras["e%d" % j] = ea
@@ -1060,7 +1066,7 @@ func _foe_plate_hit(p: Vector2) -> int:
 		var en: Variant = _foe_nodes[j]
 		if en == null or not is_instance_valid(en) or float((en as HullRig).sink) > 0.3:
 			continue
-		var pa: Vector2 = _plate_at.get("e%d" % j, _screen((en as Node2D).position) + Vector2(0, _plate_lift(225.0)))
+		var pa: Vector2 = _plate_at.get("e%d" % j, _screen((en as Node2D).position) + Vector2(0, _plate_lift(-1 - j)))
 		if Rect2(pa + Vector2(-121, 0), Vector2(258, 60)).has_point(p):
 			return j
 	return -1
@@ -1074,7 +1080,7 @@ func _foe_hull_hit(p: Vector2) -> int:
 		var at: Vector2 = _screen((en as Node2D).position)
 		var bx: float = (en as HullRig).box
 		var z: float = _z()
-		if Rect2(at + Vector2(-bx * 0.5 * z, -200.0 * z), Vector2(bx * z, 240.0 * z)).has_point(p):
+		if Rect2(at + Vector2(-bx * 0.5 * z, -(en as HullRig).tall() * z), Vector2(bx * z, ((en as HullRig).tall() + 40.0) * z)).has_point(p):
 			return j
 	return -1
 
@@ -1111,21 +1117,26 @@ func _z() -> float:
 	return float(Js.obj(sea.stage).get("zoom", 1.0)) * sea.fight_zoom if sea != null and sea.stage is Dictionary else 1.0
 
 
-## How far above a hull's keel its plate sits: a fixed lift over the masthead
-## (the caller's height at zoom one), not scaled with the zoom.
-func _plate_lift(at_one: float) -> float:
-	return -at_one
+## How far above a hull's keel its plate sits: clear of the masthead.
+func _plate_lift(who: int) -> float:
+	return -(_tall(who) * _z() + 74.0)
+
+
+## How tall a ship stands: a seat's (0 up), or an enemy's (-1 down).
+func _tall(who: int) -> float:
+	var r: Variant = BattleStagePlayback._rig_of(self, who) if who >= 0 else (_foe_nodes[-1 - who] if -1 - who < _foe_nodes.size() else null)
+	return (r as HullRig).tall() if r is HullRig and is_instance_valid(r) else 250.0
 
 
 ## A slim hull tag's height over the keel (frames mode), following the zoom.
-func _tag_lift() -> float:
-	return -clampf(200.0 * _z(), 110.0, 240.0)
+func _tag_lift(who: int) -> float:
+	return -(_tall(who) * _z() + 16.0)
 
 
 ## Frames rather than plates on the water: a field of enemies, or more than
-## two ships in the line (they would crowd the water and each other).
+## one ship in the line (tall ships and their plates would cover each other).
 func _frames_mode() -> bool:
-	return not b.is_empty() and (Battle.foes(b).size() > 1 or (b["seats"] as Array).size() > 2)
+	return not b.is_empty() and (Battle.foes(b).size() > 1 or (b["seats"] as Array).size() > 1)
 
 
 ## A hold on contact (game/battle_stage_playback.gd) never outlives the fight.

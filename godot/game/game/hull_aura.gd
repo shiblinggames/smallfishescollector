@@ -34,6 +34,8 @@ extends Node2D
 const GROUND: float = Chart.GROUND
 
 var width: float = 300.0
+## How tall she stands (HullRig.tall): what hangs over the masthead hangs by it.
+var tall: float = 186.0
 var face: float = -1.0
 var burn: bool = false
 var ice: bool = false
@@ -187,7 +189,7 @@ func _draw() -> void:
 		for k: int in 4:
 			draw_circle(Vector2.ZERO, width * (0.5 + k * 0.1) * (1.0 + 0.04 * sin(_t * 6.0 + k)), Color(0.85, 0.15, 0.1, 0.06 * _surge_a))
 	draw_set_transform(Vector2.ZERO, 0.0, up)
-	var top: float = -width * 0.62
+	var top: float = -tall
 	# The shield: a bubble over the hull, rim shimmering.
 	if _sh_a > 0.02:
 		# A dome over the hull, not a ball round it: wide, low, its rim catching light.
@@ -310,7 +312,7 @@ func _sc(id: String) -> Color:
 
 ## The wear's particles born this frame: each status its own shape and motion.
 func _emit(delta: float) -> void:
-	var top: float = -width * 0.62
+	var top: float = -tall
 	var bow: float = face if face != 0.0 else -1.0
 	var hw: float = width * 0.3
 	# Weakened: violet chevrons sinking in a column by the mast.
@@ -385,7 +387,7 @@ func _draw_part(on: CanvasItem, q: Dictionary, rest: Transform2D) -> void:
 func _draw_light() -> void:
 	var up: Vector2 = Vector2(1.0, 1.0 / GROUND)
 	var rest: Transform2D = Transform2D(0.0, up, 0.0, Vector2.ZERO)
-	var top: float = -width * 0.62
+	var top: float = -tall
 	var bow: float = face if face != 0.0 else -1.0
 	if _burn_a > 0.02:
 		for k: int in 5:

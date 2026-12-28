@@ -197,24 +197,9 @@ const COMING: Dictionary = {
 }
 
 
-## Whether a hull painting has her bow to the LEFT (Kong, 2026-10-05: every
-## ship is painted bow-right but the Man-o-War and its skins, and the
-## Man-o-War hulls the enemies sail). seaFlip on the ship tiers says the same
-## for the player's own; this answers it for any painting by its file.
-static func bow_left(path: Variant) -> bool:
-	var p: String = str(path).trim_prefix("/")
-	if p.contains("man-o-war") or p.contains("finnship"):
-		return true
-	# A skin's Man-o-War painting (its smaller hulls face right like the rest).
-	for sk: Dictionary in Js.list(Rules.data().get("shipSkins")):
-		if str(Js.obj(sk.get("imageByTier")).get("6", "")).trim_prefix("/") == p:
-			return true
-	return false
-
-
 ## EACH CHAPTER SAILS IN ITS GANG'S COLOURS (Kong, 2026-10-06: bosses "should
 ## be wearing their dropped hull cosmetic"; the whole chapter fleet; on the v3
-## ships): the v3 ships recoloured in each bay's hull (tools/dye_fleet.py bakes
+## ships): the v3 ships recoloured in each bay's hull (tools/hulls.py bakes
 ## art/fleet/<bay>_<ship>.png). Finn's own red ship is his already.
 const FLEET_BAYS: Array = ["thread", "sunken_hand", "the_coffers", "the_last_fathom"]
 const FLEET_SHIPS: Array = ["man-o-war", "brigantine", "schooner", "galleon", "sloop"]
@@ -264,8 +249,7 @@ static func fleet_art(image: Variant, bay: String) -> String:
 
 
 ## A captain's expedition ship as the web's chart draws it (lib/ships.ts; a
-## skin's hull if worn): the rules' row, the picture, how much wider a skin's
-## padded plate is drawn.
+## skin's hull if worn): the rules' row and the picture.
 static func ship_art(ship_tier: Variant, skin: Variant) -> Dictionary:
 	var tier: int = clampi(int(Js.num(ship_tier)), 2, 6)
 	var def: Dictionary = {}
@@ -273,12 +257,10 @@ static func ship_art(ship_tier: Variant, skin: Variant) -> Dictionary:
 		if int(sd["tier"]) == tier:
 			def = sd
 	var art: String = str(def.get("seaImageUrl", ""))
-	var wide: float = 1.0
 	for sk: Dictionary in Js.list(Rules.data().get("shipSkins")):
 		# A skin shows on the Man-o-War only (docs ship.md).
 		if sk["id"] == skin and tier >= Hulls.SKIN_TIER and sk.get("imageByTier") != null:
 			var by: Dictionary = sk["imageByTier"]
 			if by.has(str(tier)):
 				art = str(by[str(tier)])
-				wide = 0.969 / 0.651
-	return { "def": def, "art": art, "wide": wide }
+	return { "def": def, "art": art }

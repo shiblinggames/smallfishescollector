@@ -73,9 +73,9 @@ static func _draw(bs: BattleStage) -> void:
 			want.append(["e%d" % j2, Vector2(vp.x - 150.0, BattleStage.BAR + 22.0 + 76.0 * row)])
 			row += 1
 			var e1: Dictionary = fs2[j2]
-			_hull_tag(bs, bs._screen(en.position) + Vector2(0, bs._tag_lift()), str(e1["name"]), float(bs._shown_hp.get("e%d" % j2, e1["hp"])) / maxf(1.0, float(e1["max"])), BattleLook.FOE, bs._strip_lit == -1 - j2 or (aiming and j2 == bs._target), 1.0 - float(en.sink))
+			_hull_tag(bs, bs._screen(en.position) + Vector2(0, bs._tag_lift(-1 - j2)), str(e1["name"]), float(bs._shown_hp.get("e%d" % j2, e1["hp"])) / maxf(1.0, float(e1["max"])), BattleLook.FOE, bs._strip_lit == -1 - j2 or (aiming and j2 == bs._target), 1.0 - float(en.sink))
 		else:
-			want.append(["e%d" % j2, bs._screen(en.position) + Vector2(0, bs._plate_lift(225.0))])
+			want.append(["e%d" % j2, bs._screen(en.position) + Vector2(0, bs._plate_lift(-1 - j2))])
 	# A seat whose hull is not in its place (dropped, sunk and sailed home, got
 	# away) keeps its plate down the left like a frame, greyed, never over
 	# empty water; one still sailing into its slot shows it as it arrives.
@@ -88,13 +88,13 @@ static func _draw(bs: BattleStage) -> void:
 		if frames:
 			want.append([i, Vector2(150.0, BattleStage.BAR + 22.0 + 76.0 * i)])
 			if float(place[i]) > 0.05:
-				_hull_tag(bs, bs._screen(bs._seat_at(i)) + Vector2(0, bs._tag_lift()), "You" if i == bs.me else str(s1["name"]), float(bs._shown_hp.get(i, s1["hp"])) / maxf(1.0, float(s1["max"])), BattleLook.ALLY, bs._strip_lit == i, float(place[i]) * (0.5 if out1 else 1.0))
+				_hull_tag(bs, bs._screen(bs._seat_at(i)) + Vector2(0, bs._tag_lift(i)), "You" if i == bs.me else str(s1["name"]), float(bs._shown_hp.get(i, s1["hp"])) / maxf(1.0, float(s1["max"])), BattleLook.ALLY, bs._strip_lit == i, float(place[i]) * (0.5 if out1 else 1.0))
 		elif out1 and float(place[i]) < 0.5:
 			want.append([i, Vector2(150.0, BattleStage.BAR + 22.0 + 76.0 * side)])
 			place[i] = 1.0
 			side += 1
 		else:
-			want.append([i, bs._screen(bs._seat_at(i)) + Vector2(0, bs._plate_lift(215.0))])
+			want.append([i, bs._screen(bs._seat_at(i)) + Vector2(0, bs._plate_lift(i))])
 	bs._plate_at = want.reduce(func(acc: Dictionary, w: Array) -> Dictionary:
 		acc[w[0]] = w[1]
 		return acc, {}) if frames else _spread(want)
@@ -119,7 +119,7 @@ static func _draw(bs: BattleStage) -> void:
 			if not frames:
 				BattleLook.say(bs, Kit.font("karla", 800), ep.x + 8.0, ep.y + 76.0, "CLICK FOR STATS", 10, Color(BattleLook.GOLD, 0.6 + 0.3 * sin(bs._t * Motion.PULSE_CALL)), 4)
 			else:
-				BattleLook.say(bs, Kit.font("karla", 800), ep.x + 8.0, ep.y - 14.0, "CLICK A FRAME FOR STATS", 10, Color(BattleLook.GOLD, 0.6 + 0.3 * sin(bs._t * Motion.PULSE_CALL)), 4)
+				BattleLook.say(bs, Kit.font("karla", 800), ep.x + 8.0, ep.y + 76.0, "CLICK A FRAME FOR STATS", 10, Color(BattleLook.GOLD, 0.6 + 0.3 * sin(bs._t * Motion.PULSE_CALL)), 4)
 	for i: int in (bs.b["seats"] as Array).size():
 		var s: Dictionary = bs.b["seats"][i]
 		var sp: Vector2 = bs._plate_at[i]

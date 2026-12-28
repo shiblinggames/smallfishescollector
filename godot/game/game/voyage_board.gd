@@ -451,7 +451,7 @@ func _route_card(r: Dictionary, crew_n: int, st: Dictionary) -> Control:
 	art.texture = Skipper.tex(str(r["image"]).trim_prefix("/"))
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.custom_minimum_size = Vector2(0, 250)
+	art.custom_minimum_size = Vector2(0, 330)
 	art.clip_contents = true
 	art.modulate = Color.WHITE if open else Color(0.5, 0.5, 0.5)
 	v.add_child(art)
