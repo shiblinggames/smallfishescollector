@@ -107,5 +107,10 @@ Kong, 2026-12-28: the old ones do not fit the style. Redone port by port, buildi
   and a big open flat top wherever a building stands. Always judge an island with its building on it.
 - The Mainland's town is ONE picture (`sea/mainland-town.png`) put together from the same six building
   pictures the ashore menu shows, so change both or neither. Buildings left of the square are mirrored.
+- **One scale everywhere (Kong, 2026-12-28).** A door is the same size at every port as in town (about 40 to
+  55 on the sea, where the Mainland is 1000 wide), and a building is only bigger if the place really is:
+  the Tally House is Parlor-sized; the Shipyard, Gunwharf and Charterhouse are larger. The islands keep
+  their size (docking depends on it), so paint less bare ground around a small building.
 - New land goes in `port_art/sea`; `tools/setup.mjs` copies it over and makes its light map.
-- Done: the Mainland and its six places. Rods, hooks and reels stay as they are (Kong).
+- Done: the Mainland and its six places, the Tally House. A port building is resized or moved in
+  `port_rules.json` textEdits.ports (by port index), never in rules.json. Rods, hooks and reels stay as they are (Kong).
