@@ -1,155 +1,281 @@
 class_name HomesteadRoom
-extends Control
+extends SideMenu
 ## THE HOMESTEAD (Godot port of /home's RoomView and its panels; core/
-## homestead.gd), on the paper, when you tie up at your island. On the left
-## the room you are in, painted, with what you have put in it standing where it
-## stands: the house (its furniture), the gallery (badges you hang, and the
-## Almanac's count), the menagerie (every pet you took in), the trophy room
-## (the giants you landed). On the right: FURNISH the house's slots, BUILD the
-## next rung, HANG badges in the gallery. The island's name is set at the top.
-## Esc or a press outside closes it.
-
-signal closed
-
-var session: Session
-var _body: VBoxContainer
-var _room: String = "main"
-var _side: String = "furnish"
-var _flash: String = ""
-var _parts: Dictionary = {}
-var _scroll: ScrollContainer
-## Where each side's list was scrolled to (a repaint keeps it).
-var _keep: Dictionary = {}
+## homestead.gd), when you tie up at your island. A menu with no panel
+## (game/side_menu.gd; Kong, 2026-12-28), on the day's cream: a narrow field at
+## the left, and the room you are in, painted, large on the sea with everything
+## you have put in it standing where it stands.
+##   HOUSE      its furniture as pictures; one picked is tried in the room
+##              before it is bought or put there
+##   GALLERY    badges to hang on the rail, and the Almanac's count
+##   MENAGERIE  every pet you took in
+##   TROPHIES   the giants you landed
+##   BUILD      the five houses; the next for sale; the island's name
+## A room not built yet is not in the tabs: Build says what each house opens.
 
 ## Every room is one 1280 by 720 picture from one straight-on camera, and every
 ## furnishing is drawn at its true size for it (port_rules homeRooms): a piece
-## needs only the spot it stands on, and K brings the lot to the page.
-const ROOM_W: float = 752.0
-const ROOM_H: float = ROOM_W * 720.0 / 1280.0
-const K: float = ROOM_W / 1280.0
+## needs only the spot it stands on, and _k brings the lot to the page.
+var _rw: float = 900.0
+var _rh: float = 506.0
+var _k: float = 0.7
+var _home: Dictionary = {}
 
 
-func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
-	# THE shell every sheet shares (Paper.open): the day's paper.
-	_parts = Paper.open(self, Paper.SHEET_WIDE, false, close, 26)
-	_body = _parts["body"]
+func _init() -> void:
+	heading = "The Homestead"
+	night = false
+	wide = 690.0
+	_tab = "main"
+
+
+func _tabs() -> Array:
+	_home = Homestead.of(session.store)
+	_rw = get_viewport_rect().size.x - wide - Side.Field.WANDER - 70.0
+	_rh = _rw * 720.0 / 1280.0
+	_k = _rw / 1280.0
+	var out: Array = [["main", "House"]]
+	for r: Array in [["gallery", "Gallery"], ["menagerie", "Menagerie"], ["trophy", "Trophies"]]:
+		if _open(r[0]):
+			out.append(r)
+	var nx: Dictionary = Homestead.next_build(_home)
+	out.append(["build", "Build", not nx.is_empty() and _purse() >= float(nx["cost"])])
+	return out
+
+
+func _open(room: String) -> bool:
+	for r: Dictionary in Homestead.data()["rooms"]:
+		if r["id"] == room:
+			return Homestead.tier(_home) >= int(r["needsHouse"])
+	return false
+
+
+func _purse() -> float:
+	return Js.num(session.profile().get("doubloons"))
+
+
+func _purses() -> Array:
+	return [["doubloons", _purse(), "%s ⟡"]]
+
+
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
+	match _tab:
+		"gallery":
+			_gallery(box, v)
+		"menagerie":
+			_menagerie(box, v)
+		"trophy":
+			_trophies(box, v)
+		"build":
+			_build(box, v)
+		_:
+			_house(box, v)
+
+
+func _act(op: String, args: Array, big: bool = false) -> void:
+	var r: Variant = await session.act(op, args)
+	session.persist()
+	if _refused(r):
+		Sound.slack()
+	elif big:
+		Sound.chest(true)
+	else:
+		Sound.plip()
 	_paint()
 
 
-func close() -> void:
-	if Motion.closing(self):
-		return
-	closed.emit()
-	Paper.close(self, _parts)
+## The room on the sea, under the island's name.
+func _show_room(v: VBoxContainer, which: String, try_on: Dictionary = {}) -> void:
+	_title(v, Homestead.name_of(_home))
+	var r: Control = _room_view(_home, which, try_on)
+	r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(r)
+	_field.gap(12, v)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("fish_back"):
-		get_viewport().set_input_as_handled()
-		close()
+## A few words on the room itself.
+func _over(box: Control, t: String, at: float) -> void:
+	var l: Label = Side.word(box, t, 28, Side.ink(true), true)
+	l.position = Vector2(0, _rh * at)
+	l.size = Vector2(_rw, 40)
 
 
-func _h() -> Dictionary:
-	return Homestead.of(session.store)
+# ── The house ─────────────────────────────────────────────────────────────────
+
+func _house(box: VBoxContainer, v: VBoxContainer) -> void:
+	var slots: Array = Homestead.open_slots(_home)
+	var ids: Array = []
+	for slot: String in slots:
+		for o: Dictionary in Homestead.slot_def(slot)["options"]:
+			ids.append(o["id"])
+	var pick: String = _picked(ids, Homestead.in_slot(_home, slots[0])["id"])
+	for slot: String in slots:
+		_head(box, str(Homestead.slot_def(slot)["label"]))
+		var g: GridContainer = _shelf(box, 3)
+		for o: Dictionary in Homestead.slot_def(slot)["options"]:
+			var id: String = o["id"]
+			var here: bool = Homestead.in_slot(_home, slot)["id"] == id
+			var owned: bool = (_home["owned"] as Array).has(id) or float(o["cost"]) == 0.0 and o.get("found") == null
+			var far: bool = o.get("found") != null and not owned
+			var r: Side.Row = _thing(g, 136.0, id == pick, Skipper.tex(o.get("art")), str(o["name"]), "In place" if here else ("Yours" if owned else ("Far out at sea" if far else "%s ⟡" % Js.thousands(float(o["cost"])))), "", func() -> void: _choose(id))
+			if far and id != pick:
+				(r.get_meta("pic") as Control).modulate.a = 0.45
+			if o.get("art") == null:
+				_bare(r)
+	if Homestead.tier(_home) < 4:
+		_field.gap(16, box)
+		_says(box, "A bigger house has room for more.")
+	var f: Dictionary = Homestead.furnishing(pick)
+	var item: Dictionary = f["item"]
+	_show_room(v, "main", f)
+	_name(v, str(item["name"]))
+	if Homestead.in_slot(_home, f["slot"])["id"] == pick:
+		_words(v, "In place.", 25)
+	elif (_home["owned"] as Array).has(pick) or (float(item["cost"]) == 0.0 and item.get("found") == null):
+		_button(v, "Put it here" if item.get("art") != null else "Leave it bare", func() -> void: _act("homesteadFurnish", [pick]))
+	elif item.get("found") != null:
+		_words(v, "Nobody sells this. There is one on an isle a long way out.", 24)
+	else:
+		_buy(v, float(item["cost"]), 0, func() -> void: _act("homesteadFurnish", [pick], true))
 
 
-func _paint() -> void:
-	if _scroll != null and is_instance_valid(_scroll):
-		_keep[_scroll.get_meta("side", "")] = _scroll.scroll_vertical
-	for c: Node in _body.get_children():
-		_body.remove_child(c)
-		c.queue_free()
-	var h: Dictionary = _h()
-	# THE shared header: the island over its name on the left; the name field,
-	# Name it and Close on the right; the rule.
-	var hd: Dictionary = Paper.header(_body, Homestead.name_of(h), "Your island  ·  %s" % str(Homestead.built(h)["name"]), close)
-	var head: HBoxContainer = hd["right"]
-	var field: LineEdit = LineEdit.new()
-	field.placeholder_text = "Name your island"
-	field.text = str(Js.nz(h.get("name"), ""))
-	field.max_length = 24
-	field.custom_minimum_size = Vector2(220, 0)
-	field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(field)
-	var nb: Pane.PaneButton = Paper.button("Name it")
-	nb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	nb.pressed.connect(func() -> void: _act("homesteadRename", [field.text], "Named."))
-	field.text_submitted.connect(func(_t: String) -> void: nb.pressed.emit())
-	head.add_child(nb)
-	# The feedback line: reserved, so a message never pushes the rooms down.
-	var status: Label = Paper.status_line(_body)
-	if _flash != "":
-		Paper.say(status, _flash.trim_prefix("!"), Paper.RED if _flash.begins_with("!") else Paper.GREEN)
-		_flash = ""
-	var cols: HBoxContainer = HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 24)
-	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.add_child(cols)
-	var left: VBoxContainer = VBoxContainer.new()
-	left.add_theme_constant_override("separation", 8)
-	cols.add_child(left)
-	var rooms: HBoxContainer = HBoxContainer.new()
-	rooms.add_theme_constant_override("separation", 6)
-	left.add_child(rooms)
+## Nothing there: only the spot where something could stand.
+func _bare(r: Side.Row) -> void:
+	var pic: Control = r.get_meta("pic")
+	pic.draw.connect(func() -> void:
+		var pts: PackedVector2Array = PackedVector2Array()
+		for k: int in 28:
+			var a: float = TAU * float(k) / 28.0
+			pts.append(pic.size / 2.0 + Vector2(cos(a) * 46.0, sin(a) * 15.0))
+		pic.draw_colored_polygon(pts, Color(r.ink(), 0.16)))
+
+
+func _name(v: Control, t: String) -> void:
+	Side.word(v, t, 38, Side.ink(true), true)
+
+
+# ── The other rooms ───────────────────────────────────────────────────────────
+
+func _gallery(box: VBoxContainer, v: VBoxContainer) -> void:
+	var cap: int = int(Homestead.data()["pinnedMax"])
+	var pinned: Array = (_home["pinned"] as Array).duplicate()
+	var earned: Array = Js.list(session.profile().get("unlocked_badges"))
+	_says(box, "Press a badge to hang it on the rail, or take it down." if not earned.is_empty() else "Earn a badge and it can hang here.")
+	var g: GridContainer = _shelf(box, 3)
+	for d: Dictionary in Achievements.defs():
+		if not earned.has(d["id"]):
+			continue
+		var id: String = d["id"]
+		var on: bool = pinned.has(id)
+		_thing(g, 146.0, on, Skipper.tex(d.get("imageUrl")), str(d["name"]), "On the rail" if on else "", "", func() -> void:
+			_refocus = false
+			if on:
+				pinned.erase(id)
+			elif pinned.size() < cap:
+				pinned.append(id)
+			else:
+				_say("The rail holds %d. Take one down first." % cap)
+				Sound.slack()
+				_paint()
+				return
+			_act("homesteadPin", [pinned]))
+	_show_room(v, "gallery")
+	Side.numbers(v, [["%d/%d" % [pinned.size(), cap], "On the rail"], ["%d/%d" % [session.store.collection_ids(session.uid).size(), (session.store.save["species"] as Array).size()], "Species logged"]], 46)
+
+
+func _menagerie(box: VBoxContainer, v: VBoxContainer) -> void:
+	var places: Dictionary = Rules.data()["homeRooms"]["pets"]
+	var mine: Array = Js.list(session.profile().get("unlocked_pets"))
+	var g: GridContainer = _shelf(box, 3)
+	var n: int = 0
+	var all: Array = places.keys()
+	all.sort_custom(func(a: String, b: String) -> bool: return mine.has(a) and not mine.has(b))
+	for id: String in all:
+		var pt: Dictionary = Skipper._find("pets", id)
+		if pt.is_empty():
+			continue
+		var has: bool = mine.has(id)
+		n += 1 if has else 0
+		_shape(g, 136.0, _pet_tex(id), str(pt.get("name", "")) if has else "?", has)
+	_show_room(v, "menagerie")
+	Side.numbers(v, [["%d/%d" % [n, all.size()], "Pets taken in"]], 46)
+
+
+## A pet, cut out of its mostly empty picture.
+static func _pet_tex(id: String) -> Texture2D:
+	var tex: Texture2D = Skipper.tex(Skipper._find("pets", id).get("restImageUrl"))
+	if tex == null:
+		return null
+	var bx: Array = Rules.data()["homeRooms"]["petBox"][id.get_slice("_", 0)]
+	var at: AtlasTexture = AtlasTexture.new()
+	at.atlas = tex
+	at.region = Rect2(Vector2(float(bx[0]), float(bx[1])) * tex.get_size(), Vector2(float(bx[2]) - float(bx[0]), float(bx[3]) - float(bx[1])) * tex.get_size())
+	return at
+
+
+## Something to look at, not to press; not yours, it is a dark shape.
+func _shape(g: GridContainer, h: float, tex: Texture2D, name: String, mine: bool, sub: String = "") -> void:
+	var r: Side.Row = Side.tile(_field, g, floorf((_inner() - GAP * (g.columns - 1)) / g.columns), h, false, tex, name, sub)
+	r.focus_mode = Control.FOCUS_NONE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not mine:
+		(r.get_meta("pic") as Control).modulate = Color(0.12, 0.16, 0.17, 0.4)
+
+
+func _trophies(box: VBoxContainer, v: VBoxContainer) -> void:
+	var landed: Array = Js.list(session.profile().get("ancient_catches"))
+	_says(box, "The giants of the Ancient Deep.")
+	var g: GridContainer = _shelf(box, 2)
+	var n: int = 0
+	var all: int = 0
+	for f: Dictionary in session.store.save["species"]:
+		if f["habitat"] != "ancient_deep" or Js.num(f.get("sell_value")) != 0.0:
+			continue
+		all += 1
+		var has: bool = landed.has(f["id"])
+		n += 1 if has else 0
+		_shape(g, 160.0, Skipper.fish_thumb(str(f["name"])), str(f["name"]) if has else "?", has)
+	_show_room(v, "trophy")
+	Side.numbers(v, [["%d/%d" % [n, all], "Giants landed"]], 46)
+
+
+# ── Building ──────────────────────────────────────────────────────────────────
+
+func _build(box: VBoxContainer, v: VBoxContainer) -> void:
+	var t: int = Homestead.tier(_home)
+	var house: Array = Homestead.data()["house"]
+	var pick: int = _picked(range(house.size()), mini(t + 1, house.size() - 1))
+	for k: int in house.size():
+		var r: Side.Row = _line(box, 122.0, k == pick, Skipper.tex(house[k]["seaArt"]), str(house[k]["name"]), "", "Home" if k == t else ("" if k < t else "%s ⟡" % Js.thousands(float(house[k]["cost"]))), func() -> void: _choose(k))
+		if k > t + 1 and k != pick:
+			(r.get_meta("pic") as Control).modulate.a = 0.5
+	var b: Dictionary = house[pick]
+	_picture(v, Skipper.tex(b["seaArt"]), 0.46)
+	_title(v, Homestead.name_of(_home) if pick == t else str(b["name"]))
+	_words(v, " ".join([str(b["blurb"]), str(b["adds"])]).strip_edges(), 24)
+	var each: Array = [[int(Homestead.data()["slots"][pick]), "Place to furnish" if pick == 0 else "Places to furnish"]]
+	Side.numbers(v, each)
 	for r: Dictionary in Homestead.data()["rooms"]:
-		var open: bool = Homestead.tier(h) >= int(r["needsHouse"])
-		var b: Pane.PaneButton = Paper.tab(str(r["name"]).trim_prefix("The ").capitalize() if open else "%s  ·  %s" % [str(r["name"]).trim_prefix("The ").capitalize(), Homestead.data()["house"][int(r["needsHouse"])]["name"]], _room == r["id"], false)
-		b.disabled = not open
-		var rid: String = r["id"]
-		b.pressed.connect(func() -> void:
-			_room = rid
-			if rid == "gallery":
-				_side = "hang"
-			elif _side == "hang":
-				_side = "furnish"
-			_paint())
-		rooms.add_child(b)
-	left.add_child(_room_view(h))
-	var room: Dictionary = {}
-	for r: Dictionary in Homestead.data()["rooms"]:
-		if r["id"] == _room:
-			room = r
-	Paper.text(left, str(room.get("blurb", "")), "small", Paper.INK_SOFT, true)
-	var right: VBoxContainer = VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 8)
-	cols.add_child(right)
-	var tabs: HBoxContainer = HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 6)
-	right.add_child(tabs)
-	var sides: Array = [["furnish", "Furnish"], ["build", "Build"]]
-	if Homestead.tier(h) >= 2:
-		sides.append(["hang", "Hang badges"])
-	for t: Array in sides:
-		var tb: Pane.PaneButton = Paper.tab(t[1], _side == t[0], false)
-		var sid: String = t[0]
-		tb.pressed.connect(func() -> void:
-			_side = sid
-			_paint())
-		tabs.add_child(tb)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right.add_child(scroll)
-	var list: VBoxContainer = VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 6)
-	# Room at the right for the scroll bar, so it never sits on the words.
-	var gutter: MarginContainer = MarginContainer.new()
-	gutter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gutter.add_theme_constant_override("margin_right", 14)
-	gutter.add_child(list)
-	scroll.add_child(gutter)
-	match _side:
-		"furnish": _furnish(list, h)
-		"build": _build(list, h)
-		"hang": _hang(list, h)
-	_scroll = scroll
-	_scroll.set_meta("side", _side)
-	_scroll.set_deferred("scroll_vertical", int(_keep.get(_side, 0)))
+		if pick > t and int(r["needsHouse"]) == pick:
+			_words(v, "It opens %s." % str(r["name"]).to_lower(), 26, GOOD)
+	_field.gap(12, v)
+	if pick == t:
+		var row: HBoxContainer = _row(v, 12)
+		var field: LineEdit = Side.write(24, "Name your island")
+		field.text = str(Js.nz(_home.get("name"), ""))
+		row.add_child(field)
+		field.text_submitted.connect(func(x: String) -> void: _act("homesteadRename", [x]))
+		_button(row, "Name it", func() -> void: _act("homesteadRename", [field.text]), false, true)
+	elif pick < t:
+		_words(v, "You have built past this.", 24)
+	elif pick == t + 1:
+		_buy(v, float(b["cost"]), 0, func() -> void:
+			_picks.erase("build")
+			await _act("homesteadBuild", [], true)
+			_picks["build"] = Homestead.tier(Homestead.of(session.store))
+			_paint(), "Build it")
+	else:
+		_words(v, "First %s." % str(house[t + 1]["name"]).to_lower(), 26)
 
 
 # ── The room, painted ────────────────────────────────────────────────────────
@@ -163,8 +289,8 @@ func _stand(parent: Control, t: Texture2D, at: Vector2, hangs: bool = false, siz
 	tr.texture = t
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.size = size * K
-	tr.position = (at - Vector2(size.x / 2.0, size.y / 2.0 if hangs else size.y)) * K
+	tr.size = size * _k
+	tr.position = (at - Vector2(size.x / 2.0, size.y / 2.0 if hangs else size.y)) * _k
 	tr.flip_h = flip
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(tr)
@@ -177,7 +303,7 @@ func _shade(parent: Control, at: Vector2, wide: float, tint: Color = Color(0.18,
 	var pts: PackedVector2Array = PackedVector2Array()
 	for k: int in 28:
 		var a: float = TAU * float(k) / 28.0
-		pts.append((at + Vector2(cos(a) * wide * 0.56, sin(a) * 14.0)) * K)
+		pts.append((at + Vector2(cos(a) * wide * 0.56, sin(a) * 14.0)) * _k)
 	var p: Polygon2D = Polygon2D.new()
 	p.polygon = pts
 	p.color = tint
@@ -189,31 +315,32 @@ func _v(a: Variant) -> Vector2:
 	return Vector2(float(a[0]), float(a[1]))
 
 
-func _room_view(h: Dictionary) -> Control:
+## try_on: a furnishing shown in its place before it is bought or put there.
+func _room_view(h: Dictionary, which: String, try_on: Dictionary = {}, t_shown: int = -1) -> Control:
 	var box: Control = Control.new()
-	box.custom_minimum_size = Vector2(ROOM_W, ROOM_H)
+	box.custom_minimum_size = Vector2(_rw, _rh)
 	box.clip_contents = true
 	var room: Dictionary = {}
 	for r: Dictionary in Homestead.data()["rooms"]:
-		if r["id"] == _room:
+		if r["id"] == which:
 			room = r
-	var t: int = Homestead.tier(h)
+	var t: int = Homestead.tier(h) if t_shown < 0 else t_shown
 	var bg: TextureRect = TextureRect.new()
 	bg.texture = Skipper.tex(Homestead.room_art(room, t).trim_prefix("/"))
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.size = Vector2(ROOM_W, ROOM_H)
+	bg.size = Vector2(_rw, _rh)
 	box.add_child(bg)
 	var p: Dictionary = session.profile()
 	var plan: Dictionary = Rules.data()["homeRooms"]
-	match _room:
+	match which:
 		"main":
 			var spots: Dictionary = plan["spots"]
 			# Floor first, so what stands on it stands in front.
 			for slot: String in ["floor", "mount", "hearth", "cornerL", "cornerR"]:
 				if not Homestead.open_slots(h).has(slot) or not spots.has(slot):
 					continue
-				var art: Variant = Homestead.in_slot(h, slot).get("art")
+				var art: Variant = (try_on["item"] if try_on.get("slot") == slot else Homestead.in_slot(h, slot)).get("art")
 				var tex: Texture2D = Skipper.tex(str(art).trim_prefix("/")) if art != null else null
 				if tex == null:
 					continue
@@ -238,17 +365,8 @@ func _room_view(h: Dictionary) -> Control:
 				var ic: TextureRect = _stand(box, tex, Vector2(float(hooks[first + k]), float(plan["hookY"]) + side), false, Vector2(side, side * tex.get_size().y / tex.get_size().x))
 				ic.tooltip_text = str(d.get("name", pins[k]))
 				ic.mouse_filter = Control.MOUSE_FILTER_PASS
-			var logged: int = session.store.collection_ids(session.uid).size()
-			var total: int = (session.store.save["species"] as Array).size()
-			var tag: Label = Paper.text(box, "%d of %d species logged" % [logged, total], "body_strong", Paper.INK)
-			tag.position = Vector2(ROOM_W * 0.5 - 110.0, ROOM_H * 0.585)
-			tag.size = Vector2(220, 30)
-			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			if (h["pinned"] as Array).is_empty():
-				var e: Label = Paper.text(box, "The rail is bare. Hang badges from the right.", "small", Paper.INK_SOFT)
-				e.position = Vector2(ROOM_W * 0.5 - 170.0, ROOM_H * 0.42)
-				e.size = Vector2(340, 30)
-				e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			if pins.is_empty():
+				_over(box, "The rail is bare. Press a badge to hang it.", 0.42)
 		"menagerie":
 			# Each on its own place (the perch, the ledge, the floor, the pool),
 			# the far ones first. A pet's picture is mostly air: petBox is the
@@ -305,128 +423,5 @@ func _room_view(h: Dictionary) -> Control:
 				ic.tooltip_text = giants[k]
 				ic.mouse_filter = Control.MOUSE_FILTER_PASS
 			if giants.is_empty():
-				var e: Label = Kit.lift(Paper.text(box, "No giant on the wall yet. They live in the Ancient Deep.", "small", Kit.SEA_INK))
-				e.position = Vector2(ROOM_W * 0.5 - 200.0, ROOM_H * 0.4)
-				e.size = Vector2(400, 30)
-				e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				_over(box, "No giant on the wall yet.", 0.4)
 	return box
-
-
-# ── The panels ───────────────────────────────────────────────────────────────
-
-func _furnish(list: VBoxContainer, h: Dictionary) -> void:
-	var open: Array = Homestead.open_slots(h)
-	var doubloons: float = Js.num(session.profile().get("doubloons"))
-	for f: Dictionary in Homestead.data()["furniture"]:
-		var slot: String = f["slot"]
-		if not open.has(slot):
-			var at: int = 0
-			var slots: Array = Homestead.data()["slots"]
-			for k: int in slots.size():
-				if (Homestead.data()["furniture"] as Array).slice(0, int(slots[k])).any(func(x: Dictionary) -> bool: return x["slot"] == slot):
-					at = k
-					break
-			Paper.text(list, "%s  ·  opens with %s" % [f["label"], str(Homestead.data()["house"][at]["name"]).to_lower()], "small", Paper.INK_FAINT)
-			continue
-		Paper.text(list, str(f["label"]).to_upper(), "eyebrow", Paper.INK_SOFT)
-		var here: Dictionary = Homestead.in_slot(h, slot)
-		for o: Dictionary in f["options"]:
-			var row: HBoxContainer = HBoxContainer.new()
-			row.add_theme_constant_override("separation", 8)
-			list.add_child(row)
-			var nm: Label = Paper.text(row, str(o["name"]), "body_strong" if here["id"] == o["id"] else "body", Paper.INK)
-			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var owned: bool = (h["owned"] as Array).has(o["id"])
-			if here["id"] == o["id"]:
-				Paper.text(row, "In place", "small", Paper.GREEN)
-				continue
-			var found: bool = o.get("found") != null
-			if found and not owned:
-				Paper.text(row, "Found on a far isle", "small", Paper.INK_FAINT)
-				continue
-			var cost: float = float(o["cost"])
-			var b: Pane.PaneButton = Paper.button("Put it here" if owned or cost == 0.0 else "%s ⟡" % Js.thousands(cost))
-			b.disabled = not owned and cost > doubloons
-			var oid: String = o["id"]
-			b.pressed.connect(func() -> void: _act("homesteadFurnish", [oid], "%s, in place." % o["name"]))
-			row.add_child(b)
-
-
-func _build(list: VBoxContainer, h: Dictionary) -> void:
-	var t: int = Homestead.tier(h)
-	var doubloons: float = Js.num(session.profile().get("doubloons"))
-	var house: Array = Homestead.data()["house"]
-	for k: int in house.size():
-		var b: Dictionary = house[k]
-		var v: VBoxContainer = VBoxContainer.new()
-		v.add_theme_constant_override("separation", 1)
-		list.add_child(v)
-		var top: HBoxContainer = HBoxContainer.new()
-		v.add_child(top)
-		var nm: Label = Paper.text(top, str(b["name"]), "body_strong", Paper.INK if k <= t + 1 else Paper.INK_FAINT)
-		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if k <= t:
-			Paper.text(top, "Standing", "small", Paper.GREEN)
-		elif k == t + 1:
-			var bb: Pane.PaneButton = Paper.button("Build  ·  %s ⟡" % Js.thousands(float(b["cost"])), true)
-			bb.disabled = float(b["cost"]) > doubloons
-			bb.pressed.connect(func() -> void: _act("homesteadBuild", [], "%s, built." % b["name"]))
-			top.add_child(bb)
-		else:
-			Paper.text(top, "%s ⟡" % Js.thousands(float(b["cost"])), "small", Paper.INK_FAINT)
-		Paper.text(v, str(b["blurb"]) + ("  " + str(b["adds"]) if str(b["adds"]) != "" else ""), "small", Paper.INK_SOFT if k <= t + 1 else Paper.INK_FAINT, true)
-		var opens: Array = (Homestead.data()["rooms"] as Array).filter(func(r: Dictionary) -> bool: return int(r["needsHouse"]) == k and k > 0)
-		if not opens.is_empty():
-			Paper.text(v, "Opens %s." % str(opens[0]["name"]).to_lower(), "small", Paper.INK_SOFT)
-		Paper.rule(list)
-
-
-func _hang(list: VBoxContainer, h: Dictionary) -> void:
-	var cap: int = int(Homestead.data()["pinnedMax"])
-	var pinned: Array = (h["pinned"] as Array).duplicate()
-	Paper.text(list, "Up to %d badges on the gallery's rail. Press one to hang it or take it down." % cap, "small", Paper.INK_SOFT, true)
-	var earned: Array = Js.list(session.profile().get("unlocked_badges"))
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	list.add_child(grid)
-	for d: Dictionary in Achievements.defs():
-		if not earned.has(d["id"]):
-			continue
-		var on: bool = pinned.has(d["id"])
-		var t: Paper.Tile = Paper.Tile.new()
-		t.on = on
-		t.label = str(d["name"])
-		t.art = Skipper.tex(str(d.get("imageUrl", "")).trim_prefix("/"))
-		t.pigment = Color(0.6, 0.48, 0.3)
-		t.custom_minimum_size = Vector2(84, 96)
-		var id: String = d["id"]
-		t.pressed.connect(func() -> void:
-			if pinned.has(id):
-				pinned.erase(id)
-			elif pinned.size() < cap:
-				pinned.append(id)
-			else:
-				_flash = "!The rail holds %d. Take one down first." % cap
-				_paint()
-				return
-			_act("homesteadPin", [pinned], ""))
-		grid.add_child(t)
-	if earned.is_empty():
-		Paper.text(list, "Earn a badge and it can hang here.", "small", Paper.INK_FAINT)
-
-
-func _act(op: String, args: Array, ok: String) -> void:
-	var r: Variant = await session.act(op, args)
-	session.persist()
-	if r is Dictionary and (r as Dictionary).has("error"):
-		Sound.slack()
-		_flash = "!" + str(r["error"])
-	else:
-		if op == "homesteadBuild":
-			Sound.chest(true)
-		else:
-			Sound.plip()
-		_flash = ok
-	_paint()

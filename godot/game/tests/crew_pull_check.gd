@@ -24,6 +24,7 @@ func _rar(st: Dictionary) -> Array:
 
 func _init() -> void:
 	Captains.dir_override = "user://crew_pull_check"
+	Charter.dir_override = Captains.dir_override + "_charters"
 	if DirAccess.dir_exists_absolute(Captains.dir_override):
 		for f: String in DirAccess.get_files_at(Captains.dir_override):
 			DirAccess.remove_absolute("%s/%s" % [Captains.dir_override, f])

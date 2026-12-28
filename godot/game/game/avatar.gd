@@ -85,6 +85,47 @@ func _ready() -> void:
 	add_child(ring)
 
 
+## The captain, head and shoulders and hat, with no circle and no frame: for a
+## menu with no panel (game/side_menu.gd). `wide_px` wide, cut level at the
+## chest, so it stands on something: a tile's name, or a table.
+const BUST: Rect2 = Rect2(402, 400, 336, 222)
+
+static func bust(f: Dictionary, wide_px: float) -> Control:
+	var k: float = wide_px / BUST.size.x
+	var c: Control = Control.new()
+	c.custom_minimum_size = BUST.size * k
+	c.size = c.custom_minimum_size
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cut: Control = Control.new()
+	cut.size = c.size
+	cut.clip_contents = true
+	cut.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if f.get("mirrored", false):
+		cut.pivot_offset = cut.size / 2.0
+		cut.scale.x = -1.0
+	c.add_child(cut)
+	var sheet: Texture2D = Skipper.tex("fishing_%s_rest.png" % f.get("characterColor", "default"))
+	if sheet == null:
+		sheet = Skipper.tex("fishing_rest.png")
+	var whole: Vector2 = sheet.get_size()
+	var body: TextureRect = Side.picture(cut, sheet, 0.0)
+	body.stretch_mode = TextureRect.STRETCH_SCALE
+	body.position = -BUST.position * k
+	body.size = whole * k
+	var hat: Dictionary = Skipper._find("hats", f.get("hat"))
+	var ht: Texture2D = Skipper.tex(hat.get("restImageUrl"))
+	if ht != null:
+		var hp: Dictionary = hat["positions"]["rest"]
+		var hw: float = whole.x * float(hp["width"]) / 100.0
+		var h: TextureRect = Side.picture(body, ht, 0.0)
+		h.stretch_mode = TextureRect.STRETCH_SCALE
+		h.size = Vector2(hw, hw * ht.get_height() / ht.get_width()) * k
+		h.position = whole * Vector2(float(hp["left"]), float(hp["top"])) / 100.0 * k
+		h.pivot_offset = h.size / 2.0
+		h.rotation_degrees = float(hp["rotate"])
+	return c
+
+
 ## A portrait as a texture (a fight's plates, the muster's seats): a 128 px
 ## SubViewport under `parent`, drawn on the fight's dark ground with no ring.
 ## The portrait is static and its art loads synchronously in _ready, so the

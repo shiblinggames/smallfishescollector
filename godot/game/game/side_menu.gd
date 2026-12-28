@@ -1,8 +1,8 @@
 class_name SideMenu
 extends Control
-## WHAT THE FORGE AND THE GUNWHARF SHARE: a menu with no panel (game/side.gd)
-## on the night side. A dark field at the left with the title, the tabs and
-## what there is to press; whatever is picked, large on the sea. A menu says
+## WHAT THE FORGE, THE GUNWHARF, THE HOMESTEAD AND THE TAVERN SHARE: a menu with
+## no panel (game/side.gd). A field at the left (dark, or the fishing side's
+## cream with night = false) with the title, the tabs and what there is to press; whatever is picked, large on the sea. A menu says
 ## what its tabs are (_tabs), fills the field (_fill) and the sea with it, and
 ## what stands along the top (_purses).
 
@@ -18,6 +18,9 @@ const BAD: Color = Color(1.0, 0.64, 0.54)
 
 var session: Session
 var heading: String = ""
+## Which side it is on, and how wide its field is (set in _init).
+var night: bool = true
+var wide: float = FIELD_W
 var _tab: String = ""
 ## What is picked on each tab.
 var _picks: Dictionary = {}
@@ -38,10 +41,11 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = UiTheme.make()
-	set_meta("night_root", true)
+	if night:
+		set_meta("night_root", true)
 	Side.sea(self)
-	_right = Side.open_side(self, FIELD_W)
-	_field = Side.Field.new(FIELD_W, true)
+	_right = Side.open_side(self, wide)
+	_field = Side.Field.new(wide, night)
 	add_child(_field)
 	_field.come_in()
 	_paint()
@@ -99,7 +103,7 @@ func _paint() -> void:
 			c.queue_free()
 	_drawn = _place()
 	var top: VBoxContainer = _field.pad(0)
-	Side.word(top, heading, 66, Side.ink(true))
+	Side.word(top, heading, 66, Side.ink(night))
 	var t: Array = _tabs()
 	if not t.is_empty():
 		_field.gap(4, top)
@@ -155,16 +159,21 @@ func _top_bar() -> void:
 		bar.move_child(e, 0)
 
 
+## The words' room inside the field.
+func _inner() -> float:
+	return wide - Side.LEFT - Side.RIGHT
+
+
 # ── In the field ──────────────────────────────────────────────────────────────
 
 func _says(box: VBoxContainer, t: String) -> void:
-	Side.word(_field.pad(0, box), t, 23, Side.soft(true), false, "read", true)
+	Side.word(_field.pad(0, box), t, 23, Side.soft(night), false, "read", true)
 	_field.gap(10, box)
 
 
 func _head(box: VBoxContainer, t: String) -> void:
 	_field.gap(18, box)
-	Side.word(_field.pad(0, box), t, 30, Side.ink(true))
+	Side.word(_field.pad(0, box), t, 30, Side.ink(night))
 	_field.gap(6, box)
 
 
@@ -180,10 +189,10 @@ func _shelf(box: VBoxContainer, cols: int) -> GridContainer:
 
 ## One thing on a shelf. shine: how rare, as light.
 func _thing(g: GridContainer, h: float, on: bool, tex: Texture2D, name: String, sub: String, shine: String, press: Callable) -> Side.Row:
-	var w: float = floorf((INNER - GAP * (g.columns - 1)) / g.columns)
+	var w: float = floorf((_inner() - GAP * (g.columns - 1)) / g.columns)
 	var r: Side.Row = Side.tile(_field, g, w, h, on, tex, name, sub)
 	if shine != "":
-		Side.shine(r.get_meta("pic") as Control, shine, on)
+		Side.shine(r.get_meta("pic") as Control, shine, on == night)
 	_pressing(r, on, press)
 	return r
 
@@ -234,7 +243,7 @@ func _picture(v: Control, tex: Texture2D, tall: float, key: String = "") -> Text
 
 
 func _title(v: Control, t: String) -> void:
-	Side.fit(Side.word(v, t, 64, Side.ink(true), true), get_viewport_rect().size.x - FIELD_W - Side.Field.WANDER - 80.0, 64, 36)
+	Side.fit(Side.word(v, t, 64, Side.ink(true), true), get_viewport_rect().size.x - wide - Side.Field.WANDER - 80.0, 64, 36)
 
 
 func _words(v: Control, t: String, px: int = 24, col: Color = Side.ink(true)) -> void:

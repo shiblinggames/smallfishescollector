@@ -1,0 +1,139 @@
+extends SceneTree
+## THE HOMESTEAD AND THE TAVERN, PRESSED (Godot port): the two menus on a fresh
+## captain given coin, badges, pets and a giant. It presses what a captain
+## presses and checks the rules were asked for the right thing; the rules
+## themselves are tests/homestead_check.gd's.
+##
+##   godot --headless --path godot/game -s tests/home_menus_check.gd
+
+var bad: int = 0
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		bad += 1
+		print("  FAILED: %s" % what)
+
+
+func _init() -> void:
+	Captains.dir_override = "user://home_menus_check"
+	for f: String in DirAccess.get_files_at(Captains.dir_override) if DirAccess.dir_exists_absolute(Captains.dir_override) else PackedStringArray():
+		DirAccess.remove_absolute("%s/%s" % [Captains.dir_override, f])
+	Main.straight_to_sea = true
+	var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	await process_frame
+	var sea: Sea = main.get_child(main.get_child_count() - 1)
+	var s: Session = sea.session
+	var p: Dictionary = s.profile()
+	p["doubloons"] = 9000000.0
+	p["unlocked_badges"] = ["unbroken", "saltlung", "beginners_luck", "crate_digger", "dead_eye", "roof_of_your_own", "the_longhouse"]
+	p["unlocked_pets"] = ["parrot_red", "seal_brown"]
+	p["ancient_catches"] = [143.0]
+
+	# ── The Homestead ──
+	var hr: HomesteadRoom = HomesteadRoom.new()
+	hr.session = s
+	sea._room_layer.add_child(hr)
+	await _wait()
+	check(not _has(hr, "Gallery"), "a lean-to has no gallery")
+	await _press(hr, "Iron brazier")
+	check(Homestead.in_slot(_home(s), "hearth")["id"] == "hearth-stone", "a piece picked is only tried in the room")
+	await _press(hr, "Buy for")
+	check(Homestead.in_slot(_home(s), "hearth")["id"] == "hearth-iron" and Js.num(s.profile()["doubloons"]) == 8985000.0, "the brazier is bought and stands there")
+	await _press(hr, "Stone hearth")
+	await _press(hr, "Put it here")
+	check(Homestead.in_slot(_home(s), "hearth")["id"] == "hearth-stone", "the old one goes back free")
+	await _press(hr, "An abyssal firestone")
+	check(not _has(hr, "Buy for") and _says(hr, "Nobody sells this"), "a found piece is not for sale")
+	await _press(hr, "Build")
+	await _press(hr, "The Estate")
+	check(_says(hr, "First a cottage"), "a house out of turn says what comes first")
+	for name: String in ["A cottage", "A longhouse", "A great hall", "The Estate"]:
+		await _press(hr, name)
+		await _press(hr, "Build it for")
+	check(Homestead.tier(_home(s)) == 4, "every house built in turn (%d)" % Homestead.tier(_home(s)))
+	var field: LineEdit = hr.find_children("", "LineEdit", true, false)[0]
+	field.text = "Salt Hollow"
+	await _press(hr, "Name it")
+	check(_home(s)["name"] == "Salt Hollow" and _says(hr, "Salt Hollow"), "the island is named")
+	await _press(hr, "Gallery")
+	var defs: Array = Achievements.defs().filter(func(d: Dictionary) -> bool: return Js.list(s.profile()["unlocked_badges"]).has(d["id"]))
+	for d: Dictionary in defs.slice(0, 6):
+		await _press(hr, str(d["name"]))
+	check((_home(s)["pinned"] as Array).size() == 6, "six badges hang (%d)" % (_home(s)["pinned"] as Array).size())
+	await _press(hr, str(defs[6]["name"]))
+	check((_home(s)["pinned"] as Array).size() == 6 and _says(hr, "The rail holds 6"), "a seventh is refused, and says why")
+	await _press(hr, str(defs[0]["name"]))
+	check((_home(s)["pinned"] as Array).size() == 5, "pressed again, one comes down")
+	await _press(hr, "Menagerie")
+	check(_says(hr, "2/20"), "the pets are counted")
+	await _press(hr, "Trophies")
+	check(_says(hr, "1/6"), "the giants are counted")
+	hr.close()
+	await _wait(20)
+	check(not is_instance_valid(hr), "the Homestead closes")
+
+	# ── The Tavern ──
+	var f0: Dictionary = Folk.roster()[2]
+	Folk._ensure(s.store, f0["id"])
+	Folk._row(s.store, f0["id"])["points"] = 16.0
+	sea._enter_room("tavern")
+	await _wait()
+	var tv: TavernRoom = sea._room_layer.get_child(sea._room_layer.get_child_count() - 1)
+	# By place: two tables can go by the same name.
+	var talk: Array = Tavern.overheard(s.uid, Clock.now_ms())
+	for i: int in talk.size():
+		(tv._scroll.find_children("", "Button", true, false)[i] as Button).pressed.emit()
+		await _wait()
+		check(_says(tv, str(talk[i]["say"][-1])), "table %d is overheard" % i)
+	await _press(tv, "The regulars")
+	check(_says(tv, str(f0["name"])) and _says(tv, "Good company"), "the regular who knows you best comes first")
+	for f: Dictionary in Folk.roster():
+		await _press(tv, str(f["short"]))
+		check(_says(tv, str(f["name"])), "%s is shown" % f["short"])
+	await _press(tv, "Your crew")
+	check(_says(tv, "Just you"), "alone, it says so")
+	tv.close()
+	await _wait(20)
+	check(not is_instance_valid(tv), "the Tavern closes")
+	print("home menus ok" if bad == 0 else "home menus: %d FAILED" % bad)
+	main.queue_free()
+	await _wait(3)
+	quit(1 if bad > 0 else 0)
+
+
+func _home(s: Session) -> Dictionary:
+	return Homestead.of(s.store)
+
+
+func _has(menu: Node, words: String) -> bool:
+	return menu.find_children("", "Button", true, false).any(func(b: Node) -> bool: return (b as Button).text.begins_with(words))
+
+
+func _wait(n: int = 4) -> void:
+	for f: int in n:
+		await process_frame
+
+
+## Press the first button that says this (its own words, or a label on it);
+## the words must start with it.
+func _press(menu: Node, words: String) -> void:
+	for n: Node in menu.find_children("", "Button", true, false):
+		var b: Button = n
+		var hit: bool = b.text.begins_with(words)
+		for l: Node in b.find_children("", "Label", true, false):
+			hit = hit or (l as Label).text.begins_with(words)
+		if hit:
+			check(not b.disabled, "\"%s\" can be pressed" % words)
+			b.pressed.emit()
+			await _wait()
+			return
+	check(false, "there is a \"%s\" to press" % words)
+
+
+func _says(menu: Node, words: String) -> bool:
+	for l: Node in menu.find_children("", "Label", true, false):
+		if (l as Label).text.contains(words):
+			return true
+	return menu.find_children("", "Button", true, false).any(func(b: Node) -> bool: return (b as Button).text.contains(words))

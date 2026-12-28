@@ -256,7 +256,8 @@ static func go_ashore(o: Sea) -> void:
 
 
 static func enter_room(o: Sea, door: String) -> void:
-	var room: Room
+	# A Room, or a menu with no panel (SideMenu).
+	var room: Control
 	match door:
 		"market":
 			room = MarketRoom.new()
@@ -276,8 +277,8 @@ static func enter_room(o: Sea, door: String) -> void:
 			room = TavernRoom.new()
 		_:
 			room = TackleRoom.new()
-	room.session = o.session
-	room.closed.connect(func() -> void:
+	room.set("session", o.session)
+	room.connect("closed", func() -> void:
 		o._boat.set_look(Skipper.look_of(o.session.profile()))
 		o._boat.set_fit(o.session.profile())
 		o._send_look()

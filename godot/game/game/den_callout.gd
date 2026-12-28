@@ -50,9 +50,9 @@ func _at_den() -> bool:
 	return false
 
 
-func _room_open() -> Room:
+func _room_open() -> Control:
 	for c: Node in sea._room_layer.get_children():
-		if c is Room and not c.is_queued_for_deletion() and not Motion.closing(c):
+		if (c is Room or c is TavernRoom) and not c.is_queued_for_deletion() and not Motion.closing(c):
 			return c
 	return null
 
@@ -78,7 +78,7 @@ func _show(game: String, who: String) -> void:
 	_t = 0.0
 	# Over a room you are in (the Market, the Tackle Shop), else on the water
 	# over the HUD (a sheet open there holds it back: _pending).
-	var room: Room = _room_open()
+	var room: Control = _room_open()
 	var layer: CanvasLayer = sea._room_layer if room != null else sea._hud_layer
 	if get_parent() != layer:
 		get_parent().remove_child(self)
@@ -149,9 +149,9 @@ func _join(game: String) -> void:
 	_close()
 	if sea.stage != null or _at_den():
 		return
-	var room: Room = _room_open()
+	var room: Control = _room_open()
 	if room != null:
-		room.close()
+		room.call("close")
 	sea._enter_room("den:%s" % game)
 
 

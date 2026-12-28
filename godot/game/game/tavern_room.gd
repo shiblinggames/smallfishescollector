@@ -1,139 +1,202 @@
 class_name TavernRoom
-extends Room
+extends SideMenu
 ## THE TAVERN (Godot port of /tavern, the social room; core/tavern.gd), the
-## room with other people in it. It says how things STAND:
-##   OVERHEARD     three snatches of the room's talk, turning over on the hour
-##                 (how the game teaches itself: nobody is talking to you)
-##   YOUR CREW     the Charter's captains, who is aboard now (alone: a word on
-##                 founding one); a face opens that captain's papers
-##   THE SALT ROAD where you stand with the nine regulars, read only: rapport
-##                 moves by pulling alongside them on the water
+## room with other captains in it. A menu with no panel (game/side_menu.gd;
+## Kong, 2026-12-28), on the day's cream:
+##   OVERHEARD  three snatches of the room's talk, turning over on the hour
+##              (how the game teaches itself: nobody is talking to you); the
+##              two at that table stand on the sea, talking
+##   REGULARS   the nine out on the water and where you stand with them, read
+##              only: rapport moves by pulling alongside them
+##   YOUR CREW  the Charter's captains, who is aboard now, and their papers
 ## The web's daily tot and races are gone with the port's cuts.
 
-const AMBER: Color = Color("#e0a545")
+## The talk last read out (it is said line by line only the first time).
+var _said: String = ""
 
 
 func _init() -> void:
-	title = "The Tavern"
-	accent = AMBER
+	heading = "The Tavern"
+	night = false
+	wide = 700.0
+	_tab = "heard"
 
 
-func _backdrop() -> void:
-	var bg: ColorRect = ColorRect.new()
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color("#15100b")
-	add_child(bg)
-	var glow: TextureRect = TextureRect.new()
-	glow.texture = Glow.radial(256, Color(1.0, 0.7, 0.35))
-	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	glow.modulate = Color(1, 1, 1, 0.1)
-	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(glow)
+func _tabs() -> Array:
+	return [["heard", "Overheard"], ["regulars", "The regulars"], ["crew", "Your crew"]]
 
 
-func _paper(parent: Control) -> VBoxContainer:
-	var p: Pane = Kit.pane(parent, { "radius": Kit.R_LARGE, "fill": [Kit.PAPER], "border": [1, Color(Kit.PAPER_INK, 0.3)], "shadow": [Color(0, 0, 0, 0.45), 16, Vector2(0, 5)], "pad": [22, 14, 22, 16], "paper": true })
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	p.add_child(v)
-	return v
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
+	match _tab:
+		"regulars":
+			_regulars(box, v)
+		"crew":
+			_crew(box, v)
+		_:
+			_overheard(box, v)
 
 
-func _avatar(parent: Control, face: Dictionary, px: float) -> void:
-	var a: Avatar = Avatar.new()
-	a.face = face
-	a.px = px
-	a.custom_minimum_size = Vector2(px, px)
-	a.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	parent.add_child(a)
+## A captain in the place of a tile's or a line's picture.
+static func _stand_in(r: Side.Row, face: Dictionary, wide_px: float) -> void:
+	var pic: Control = r.get_meta("pic")
+	var b: Control = Avatar.bust(face, wide_px)
+	b.set_anchors_preset(Control.PRESET_CENTER)
+	b.position = -b.custom_minimum_size / 2.0
+	pic.add_child(b)
 
 
-func _build() -> void:
-	# OVERHEARD.
-	var ov: VBoxContainer = _paper(col)
-	Kit.text(ov, "OVERHEARD", "eyebrow", Kit.ink(AMBER))
-	for heard: Dictionary in Tavern.overheard(session.uid, Clock.now_ms()):
-		var says: Array = heard["say"]
-		var faces: Array = heard["faces"]
-		var block: VBoxContainer = VBoxContainer.new()
-		block.add_theme_constant_override("separation", 6)
-		ov.add_child(block)
-		for i: int in says.size():
-			var row: HBoxContainer = HBoxContainer.new()
-			row.add_theme_constant_override("separation", 12)
-			block.add_child(row)
-			var right: bool = i % 2 == 1
-			if not right:
-				_avatar(row, faces[0], 44.0)
-			var t: Label = Kit.text(row, "“%s”" % says[i], "body", Kit.PAPER_INK)
-			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
-			if right:
-				_avatar(row, faces[1], 44.0)
-		var from: Label = Kit.text(block, "%s" % heard["from"], "small", Kit.PAPER_INK_SOFT)
-		from.add_theme_font_override("font", Kit.italic())
-		Paper.rule(ov)
-	Kit.text(ov, "The room turns over on the hour.", "small", Kit.PAPER_INK_SOFT)
-	# YOUR CREW.
-	var cr: VBoxContainer = _paper(col)
-	Kit.text(cr, "YOUR CREW", "eyebrow", Kit.ink(AMBER))
+## One of two at a table, turned to the other.
+static func _turned(face: Dictionary, at: int) -> Dictionary:
+	return face.merged({ "mirrored": at == 0 }, true)
+
+
+## Captains sat at a table, lamplight behind them: one, or two talking.
+func _at_table(v: Control, faces: Array, px: float) -> void:
+	var tall: float = px * Avatar.BUST.size.y / Avatar.BUST.size.x
+	var gap: float = px * 0.16
+	var across: float = px * faces.size() + gap * (faces.size() - 1)
+	var c: Control = Control.new()
+	c.custom_minimum_size = Vector2(across + 120.0, tall + 74.0)
+	c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(c)
+	for i: int in faces.size():
+		var b: Control = Avatar.bust(_turned(faces[i], i) if faces.size() > 1 else faces[i], px)
+		b.position = Vector2(60.0 + i * (px + gap), 0)
+		Side.shine(b, "rare", false, false, LAMP)
+		c.add_child(b)
+	var top: Control = Control.new()
+	top.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.draw.connect(func() -> void:
+		var w: float = top.size.x
+		for x: float in [34.0, w - 58.0]:
+			Side.slip(top, PackedVector2Array([Vector2(x, tall + 20), Vector2(x + 24, tall + 20), Vector2(x + 21, tall + 72), Vector2(x + 3, tall + 70)]), Color("#3a2215"))
+		Side.slip(top, PackedVector2Array([Vector2(6, tall - 5), Vector2(w - 3, tall - 3), Vector2(w - 8, tall + 30), Vector2(2, tall + 28)]), Color("#4a2c1b"))
+		Side.slip(top, PackedVector2Array([Vector2(0, tall - 7), Vector2(w - 2, tall - 5), Vector2(w, tall + 9), Vector2(3, tall + 8)]), Color("#8a5a34")))
+	c.add_child(top)
+
+
+# ── Overheard ─────────────────────────────────────────────────────────────────
+
+func _overheard(box: VBoxContainer, v: VBoxContainer) -> void:
+	var talk: Array = Tavern.overheard(session.uid, Clock.now_ms())
+	var pick: int = _picked(range(talk.size()), 0)
+	for i: int in talk.size():
+		var h: Dictionary = talk[i]
+		var two: bool = (h["say"] as Array).size() > 1
+		var r: Side.Row = Side.Row.new(_field, 150.0, i == pick)
+		box.add_child(r)
+		_pressing(r, i == pick, func() -> void: _choose(i))
+		var row: HBoxContainer = r.inside(4)
+		for k: int in (2 if two else 1):
+			var b: Control = Avatar.bust(_turned(h["faces"][k], k) if two else h["faces"][k], 128.0)
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(b)
+		var l: Label = Side.give(Side.word(row, _cap(str(h["from"])), 27, r.ink()))
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_field.gap(16, box)
+	_says(box, "The room turns over on the hour.")
+	var table: Dictionary = talk[pick]
+	var says: Array = table["say"]
+	_at_table(v, (table["faces"] as Array).slice(0, 2 if says.size() > 1 else 1), 290.0 if says.size() > 1 else 400.0)
+	_field.gap(26, v)
+	var first: bool = _said != str(says[0])
+	_said = str(says[0])
+	for i: int in says.size():
+		var l: Label = Side.word(v, "“%s”" % says[i], 30, Side.ink(true), true, "read", true)
+		if says.size() > 1:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if i % 2 == 1 else HORIZONTAL_ALIGNMENT_LEFT
+		_field.gap(8, v)
+		if first and i > 0:
+			l.modulate.a = 0.0
+			var tw: Tween = l.create_tween()
+			tw.tween_interval(0.9 * i)
+			tw.tween_property(l, "modulate:a", 1.0, 0.25)
+
+
+static func _cap(t: String) -> String:
+	return t.left(1).to_upper() + t.substr(1)
+
+
+# ── The regulars ──────────────────────────────────────────────────────────────
+
+func _regulars(box: VBoxContainer, v: VBoxContainer) -> void:
+	var st: Array = Folk.state(session.store, session.uid)
+	st.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["points"]) > float(b["points"]))
+	var ids: Array = st.map(func(r: Dictionary) -> String: return str(r["folkId"]))
+	var pick: String = _picked(ids, ids[0])
+	var g: GridContainer = _shelf(box, 3)
+	for r: Dictionary in st:
+		var id: String = str(r["folkId"])
+		var f: Dictionary = Folk.by_id(id)
+		var row: Side.Row = _thing(g, 180.0, id == pick, null, str(f.get("short", f["name"])), Folk.TIER_NAME[int(r["tier"])], "", func() -> void: _choose(id))
+		_stand_in(row, Js.obj(f.get("face")), 150.0)
+		if float(r["points"]) <= 0.0 and id != pick:
+			(row.get_meta("pic") as Control).modulate.a = 0.5
+		if id == pick:
+			_regular_side(v, f, r)
+
+
+func _regular_side(v: VBoxContainer, f: Dictionary, r: Dictionary) -> void:
+	var tier: int = int(r["tier"])
+	_at_table(v, [Js.obj(f.get("face"))], 400.0)
+	_field.gap(12, v)
+	_title(v, str(f["name"]))
+	_words(v, "%s, in %s." % [str(f["role"]), _water(str(f["zoneId"]))], 25)
+	_words(v, Kit.clean_copy(str(f.get("blurb", ""))), 23)
+	_field.gap(6, v)
+	Side.word(v, Folk.TIER_NAME[tier], 44, Side.ink(true), true)
+	_words(v, "They could not think more of you." if tier >= 4 else ("Pull alongside and have a word. Regulars warm to captains who keep turning up." if float(r["points"]) <= 0.0 else "Next, %s." % Folk.TIER_NAME[tier + 1].to_lower()), 23)
+	if r["want"] != null:
+		_field.gap(10, v)
+		var row: HBoxContainer = _row(v, 12)
+		Side.picture(row, Skipper.fish_thumb(str(r["want"]["name"])), 84.0, 130.0)
+		var l: Label = Side.word(row, "Would love a %s." % str(r["want"]["name"]), 26, Side.ink(true), true)
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+static func _water(zone: String) -> String:
+	return str(Finn.WATER_NAMES.get(zone, "Open water")).replace("The ", "the ")
+
+
+# ── Your crew ─────────────────────────────────────────────────────────────────
+
+func _crew(box: VBoxContainer, v: VBoxContainer) -> void:
 	var ch: Charter = session.charter
 	var berths: Array = Js.list(ch.data.get("berths")) if ch != null else []
 	if berths.size() <= 1:
-		Kit.text(cr, "Sailing on your own. A Charter is a crew of captains sharing one sea, one purse and one homestead; it is founded from the title screen, and friends join it there.", "body", Kit.PAPER_INK, true)
-	else:
-		var row2: HBoxContainer = HBoxContainer.new()
-		row2.add_theme_constant_override("separation", 16)
-		cr.add_child(row2)
-		var aboard: int = 0
-		for b: Dictionary in berths:
-			var here: bool = ch.sessions.has(b["key"])
-			if here:
-				aboard += 1
-			var v: VBoxContainer = VBoxContainer.new()
-			v.add_theme_constant_override("separation", 2)
-			row2.add_child(v)
-			var look: Dictionary = Js.obj(b.get("look"))
-			_avatar(v, { "characterColor": str(look.get("color", "default")), "hat": look.get("hat"), "bg": "#1d150d", "ring": "#e0a545" if here else "#5a4a36" }, 56.0)
-			# A crewmate's face opens their papers (the Captain's Log, read only).
-			var face: Control = v.get_child(0)
-			face.mouse_filter = Control.MOUSE_FILTER_STOP
-			face.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			face.tooltip_text = "%s's papers" % str(b.get("name", "?"))
-			var key: String = str(b["key"])
-			face.gui_input.connect(func(e: InputEvent) -> void:
-				if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-					_papers(ch, key))
-			Kit.text(v, str(b.get("name", "?")), "small", Kit.PAPER_INK)
-			Kit.text(v, "aboard" if here else "ashore", "small", Paper.GREEN if here else Kit.PAPER_INK_SOFT)
-		Kit.text(cr, "%s  ·  %d of %d aboard now" % [str(ch.data.get("name", "The Charter")), aboard, berths.size()], "small", Kit.PAPER_INK_SOFT)
-	# THE SALT ROAD.
-	var sr: VBoxContainer = _paper(col)
-	Kit.text(sr, "THE SALT ROAD", "eyebrow", Kit.ink(AMBER))
-	var st: Array = Folk.state(session.store, session.uid)
-	var known: int = st.filter(func(r: Dictionary) -> bool: return float(r["points"]) > 0.0).size()
-	var trusted: int = st.filter(func(r: Dictionary) -> bool: return int(r["tier"]) >= 3).size()
-	var top: Array = st.duplicate()
-	top.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["points"]) > float(b["points"]))
-	top = top.filter(func(r: Dictionary) -> bool: return float(r["points"]) > 0.0).slice(0, 3)
-	if top.is_empty():
-		Kit.text(sr, "Nobody out on the water knows you yet. Pull alongside the regulars and have a word; they warm to the captains who keep turning up.", "body", Kit.PAPER_INK, true)
-	else:
-		var row3: HBoxContainer = HBoxContainer.new()
-		row3.add_theme_constant_override("separation", 22)
-		sr.add_child(row3)
-		for r: Dictionary in top:
-			var f: Dictionary = Folk.by_id(str(r["folkId"]))
-			var v2: VBoxContainer = VBoxContainer.new()
-			v2.add_theme_constant_override("separation", 2)
-			row3.add_child(v2)
-			_avatar(v2, Js.obj(f.get("face")), 60.0)
-			Kit.text(v2, str(f.get("short", f.get("name", ""))), "body_strong", Kit.PAPER_INK)
-			# Where you stand, in words (no colour per regular).
-			Kit.text(v2, Folk.TIER_NAME[int(r["tier"])], "small", Kit.PAPER_INK_SOFT)
-	Kit.text(sr, "%d of %d know your face  ·  %d trust you" % [known, st.size(), trusted], "small", Kit.PAPER_INK_SOFT)
+		_says(box, "You are sailing on your own.")
+		_says(box, "A Charter is a crew of captains sharing one sea, one purse and one homestead. Found one from the title screen, and friends can join it there.")
+		_at_table(v, [_look(Skipper.look_of(session.profile()))], 440.0)
+		_field.gap(12, v)
+		_title(v, "Just you")
+		return
+	var pick: String = _picked(berths.map(func(b: Dictionary) -> String: return str(b["key"])), str(berths[0]["key"]))
+	var g: GridContainer = _shelf(box, 3)
+	var aboard: int = 0
+	for b: Dictionary in berths:
+		var key: String = str(b["key"])
+		var here: bool = ch.sessions.has(b["key"])
+		aboard += 1 if here else 0
+		var r: Side.Row = _thing(g, 180.0, key == pick, null, str(b.get("name", "?")), "Aboard" if here else "Ashore", "", func() -> void: _choose(key))
+		_stand_in(r, _look(Js.obj(b.get("look"))), 150.0)
+		if not here and key != pick:
+			(r.get_meta("pic") as Control).modulate.a = 0.5
+		if key != pick:
+			continue
+		_at_table(v, [_look(Js.obj(b.get("look")))], 440.0)
+		_field.gap(12, v)
+		_title(v, str(b.get("name", "?")))
+		_words(v, "Aboard now." if here else "Ashore.", 26)
+		_field.gap(12, v)
+		_button(v, "Read the papers", func() -> void: _papers(ch, key))
+	_field.gap(16, box)
+	_says(box, "%s, %d of %d aboard." % [str(ch.data.get("name", "The Charter")), aboard, berths.size()])
+
+
+static func _look(l: Dictionary) -> Dictionary:
+	return { "characterColor": str(Js.nz(l.get("color"), "default")), "hat": l.get("hat") }
 
 
 func _papers(ch: Charter, key: String) -> void:

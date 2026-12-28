@@ -217,3 +217,11 @@ Both are menus with no panel on the night side, built on `game/side_menu.gd` (`S
 - **An item's effects** are a number and two or three words (`Forge.figure`), never a sentence unless there is no number.
 - **Drawn for it:** five repair kits, the three ultimates, the schematics, two refits, four classes and the Refit (`port_art/`, `ult_*`, `refit_*`, `class_*`, `schematics`, `repair_*`).
 - `tests/yard_menus_check.gd` presses through both.
+
+## The Homestead and the Tavern (Godot, 2026-12-28)
+
+The same menu on the day side: `SideMenu` with `night = false` and its own `wide`.
+
+- **Homestead:** the painted room stands large on the sea. A furnishing picked at the left is tried in the room before it is bought. Pets and giants not yet had are dark shapes. Build shows the five houses as pictures.
+- **Tavern:** captains are shown head and shoulders with no circle (`Avatar.bust`), sat at a plain drawn table with lamplight behind. Two at a table face each other.
+- `tests/home_menus_check.gd` presses through both.

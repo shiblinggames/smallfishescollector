@@ -1906,6 +1906,32 @@ func _init() -> void:
 				Folk._ensure(sea.session.store, f0["id"])
 				Folk._row(sea.session.store, f0["id"])["points"] = [40.0, 16.0, 6.0, 2.0][Folk.roster().find(f0)]
 			sea._enter_room("tavern")
+			if OS.get_environment("TV_TAB") != "":
+				var tv: TavernRoom = sea._room_layer.get_child(sea._room_layer.get_child_count() - 1)
+				tv._tab = OS.get_environment("TV_TAB")
+				if OS.get_environment("TV_CREW") != "":
+					Charter.dir_override = "user://shot_charters"
+					sea.session.charter = Charter.found("The Salt Hand", false, "b0", "Kong")
+					# Three more captains in the Charter, ashore.
+					for o: Array in [["b1", "Yoon", "sand", "black"], ["b2", "Matty", "pink", "blue"], ["b3", "Cass", "gray", "offwhite"]]:
+						(sea.session.charter.data["berths"] as Array).append({ "key": o[0], "name": o[1], "look": { "color": o[2], "hat": o[3] } })
+				if OS.get_environment("TV_PICK") == "pair":
+					# The first table this hour, or in the next few, with two at it.
+					var from: float = Clock.now_ms()
+					tv._picks.clear()
+					for hr: int in 12:
+						Clock.install(func() -> float: return from + hr * 3600000.0)
+						for k: int in 3:
+							if (Tavern.overheard(sea.session.uid, Clock.now_ms())[k]["say"] as Array).size() > 2:
+								tv._picks[tv._tab] = k
+						if tv._picks.has(tv._tab):
+							break
+				elif OS.get_environment("TV_PICK") != "":
+					tv._picks[tv._tab] = int(OS.get_environment("TV_PICK"))
+				tv._paint()
+				for f: int in 130:
+					await process_frame
+				Clock.install(Callable())
 			for f: int in 40:
 				await process_frame
 		"homestead":
@@ -1931,9 +1957,9 @@ func _init() -> void:
 			for n: Node in sea._room_layer.get_children():
 				if n is HomesteadRoom:
 					if OS.get_environment("HROOM") != "":
-						n._room = OS.get_environment("HROOM")
-					if OS.get_environment("HSIDE") != "":
-						n._side = OS.get_environment("HSIDE")
+						n._tab = OS.get_environment("HROOM")
+					if OS.get_environment("HPICK") != "":
+						n._picks[n._tab] = int(OS.get_environment("HPICK")) if n._tab == "build" else OS.get_environment("HPICK")
 					n._paint()
 			for f: int in 20:
 				await process_frame
