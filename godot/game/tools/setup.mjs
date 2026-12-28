@@ -283,7 +283,7 @@ if (sheets.length) {
 // side. Built from the painting: its blurred brightness as fine relief, and its
 // blurred alpha as a rounded rim, through a Sobel. Remembered by hash.
 const LANDS = [
-  'sea/port-mainland.webp', 'sea/mainland-town.png', 'sea/port-home.webp', 'sea/port-tally-house.webp', 'sea/tally-house-v2.webp',
+  'sea/port-mainland.webp', 'sea/mainland-town.png', 'sea/port-home.webp', ...[1, 2, 3, 4, 5].map(n => `sea/home-house-${n}.webp`), 'sea/port-tally-house.webp', 'sea/tally-house-v2.webp',
   'sea/port-crew-hall.webp', ...[1, 2, 3, 4, 5, 6].flatMap(n => [`crew/hall_${n}.png`, `crew/hall-drill-${n}.png`, `crew/hall-stores-${n}.png`]),
   'sea/port-posting-house.webp',
   'sea/posting-house-v3.webp', 'sea/port-forge.webp', 'sea/forge-1.png', 'sea/forge-2.png', 'sea/forge-3.png', 'sea/port-gunwharf.webp', 'sea/gunwharf-v3.webp',

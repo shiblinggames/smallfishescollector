@@ -180,5 +180,4 @@ static func pin(db: CaptainStore, uid: String, ids: Array) -> Dictionary:
 
 ## The island's house on the chart: the rung's painting at its spot.
 static func sea_building(db: CaptainStore) -> Dictionary:
-	var b: Dictionary = built(of(db))
-	return { "art": b["seaArt"], "x": b["x"], "y": b["y"], "scale": b["scale"] }
+	return Rules.data()["homeHouses"][tier(of(db))]
