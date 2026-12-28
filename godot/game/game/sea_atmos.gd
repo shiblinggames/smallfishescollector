@@ -83,8 +83,6 @@ static func light(o: Sea, delta: float, now: float, clock: Dictionary, at: Vecto
 	# moonlight.
 	var shadow_k: float = smoothstep(0.02, 0.2, elev) * (0.4 if sky["moon"] else 1.0)
 	o._water.set_shader_parameter("u_dark", dark)
-	o._water.set_shader_parameter("u_shelf", Chart.SHELF)
-	o._water.set_shader_parameter("u_sand", Vector2(3000.0, 6200.0) + Vector2.ONE * SeaScale.d)
 	o._water.set_shader_parameter("u_warm", warm)
 	o._water.set_shader_parameter("u_light", toward)
 	o._water.set_shader_parameter("u_sun_h", elev)

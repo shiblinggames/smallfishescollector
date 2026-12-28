@@ -49,6 +49,14 @@ holds out a hook you still owe him for, and the price tag on his hat is the only
 half the figure in shadow, small narrow eyes, a shut mouth. No round white eyes, no big grins, no
 slapstick props.
 
+## The water
+
+Kong, 2026-12-28: the old sea looked "like it's from a different game" beside the new islands, and a
+first flat version was "a little too cartoony". `game/water.gdshader` paints it: three tones of that
+water's own color (`Chart.sea_at`) in washes, long swells and a few thin strokes, with frayed brush
+edges and broken foam lines. No blur, smoke or glitter; light on the water is strokes catching it.
+Night is dark blue, never black. Anything new on the water is drawn the same way.
+
 ## Leave alone
 
 The pets, fish, buildings, isles and the paper menus already hold together, and so do most of the

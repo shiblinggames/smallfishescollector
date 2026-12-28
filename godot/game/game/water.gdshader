@@ -1,18 +1,17 @@
-// THE WATER (Godot port, stage 1).
+// THE WATER, PAINTED (Kong, 2026-12-28: beside the new islands the old sea
+// "looks like it's from a different game"; a first flat one was "a little too
+// cartoony"). It is brushed as the islands are: three tones of the water's own
+// colour (Chart.sea_at, blended on the CPU by place and hour), laid in washes,
+// long low swells and a few thin strokes, every edge frayed by the bristles.
+// No blur, no smoke, no glitter: light on the water is strokes catching it.
 //
-// A port of web/app/(app)/sea/seaWater.ts, whose notes explain every term: the
-// CSS gradient it grew out of, the golden hour stack, the swell stretched along
-// a fixed wind, the shelf darkening with depth, caustics over the sandy
-// shallows, glints facing the sun, whitecaps on the crests, and the moon's road
-// at night. The colour is decided by Chart.sea_at on the CPU (the zone blend
-// and the night pull); this shader only disturbs it, in brightness, never hue.
-//
-// Added for Godot (Kong, 2026-09-30, "water shaders on the plates"):
-//   FLOW   the swell is advected along a slow current that bends with the
-//          coarse field, so the sea drifts past rather than breathing in place;
-//   LANTERN a warm pool on the water around the boat at night, the one light
-//          that reaches the surface (the 2D lights reach the sprites).
-// Storms, blooms and the campaign bays come with those systems.
+//   WASHES   lighter far off, deeper toward you, uneven;
+//   SWELL    long bands lying across the screen, one tone either side;
+//   STROKES  short thin waves in loose groups, drifting and dying; the sun's
+//            and the moon's roads are these strokes, lit;
+//   FOAM     broken brush lines round the land, running up and falling back;
+//   WAKES, CURRENTS, WEATHER, LAMPS lie over it as before (the lantern's
+//   warm pool on the water at night included).
 
 shader_type canvas_item;
 render_mode unshaded;
@@ -32,9 +31,6 @@ uniform float u_sun_h = 0.7;
 uniform float u_shadow = 1.0;
 uniform float u_swell = 1.0;
 uniform float u_rush = 0.0;
-uniform vec2 u_shelf = vec2(1400.0, 22600.0);
-// Where the sandy shallows' caustics fade out (widened with the sea).
-uniform vec2 u_sand = vec2(3000.0, 6200.0);
 uniform float u_lantern = 0.0;
 // THE DISTURBANCE (game/sea_field.gd): height from every wake, hull, cast and
 // splash, at half the screen's resolution.
@@ -83,6 +79,12 @@ const vec3 GLOW_TEAL = vec3(0.37, 0.92, 0.83);
 const vec3 LAMP = vec3(1.0, 0.76, 0.46);
 const vec2 WIND = vec2(0.8231, 0.5679);
 
+// The way the brush was dragged: nearly level across the screen.
+const vec2 BRUSH = vec2(0.978, 0.208);
+// The painting's own scale: one of its units is a screen pixel at the sea's
+// ordinary zoom.
+const float PAINT = 0.55;
+
 vec2 along_wind(vec2 p, float k) {
 	return vec2(dot(p, WIND), dot(p, vec2(-WIND.y, WIND.x)) * k);
 }
@@ -105,28 +107,18 @@ float vnoise(vec2 p) {
 	           mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
+float wash3(vec2 p) {
+	return vnoise(p) * 0.55 + vnoise(p * 2.1 + 3.0) * 0.29 + vnoise(p * 4.3 + 7.0) * 0.16;
+}
+
 void fragment() {
 	vec2 uv = UV;
 
-	// The gradient the CSS drew.
-	vec2 g = (uv - vec2(0.5, -0.10)) / vec2(1.30, 1.04);
-	float t = clamp(length(g), 0.0, 1.0);
-	vec3 col;
-	if (t < 0.24) col = mix(u_shallow, u_mid, t / 0.24);
-	else if (t < 0.60) col = mix(u_mid, u_deep, (t - 0.24) / 0.36);
-	else col = mix(u_deep, u_deep * 0.62, (t - 0.60) / 0.40);
-
-	// Golden hour: fire at the horizon end, gold around it, a little everywhere.
-	// The fire sits on the sun's side of the sky: the east in the morning, the
-	// west at sunset.
-	float ts = clamp(length((uv - vec2(0.5 + u_light.x * 0.5, -0.10)) / vec2(1.30, 1.04)), 0.0, 1.0);
-	float horizon = 1.0 - smoothstep(0.0, 0.72, ts);
-	float ember = 1.0 - smoothstep(0.0, 0.30, ts);
-	vec3 gold = vec3(1.00, 0.56, 0.20);
-	vec3 fire = vec3(0.98, 0.26, 0.11);
-	vec3 warm_col = mix(gold, fire, ember * 0.85);
-	col = mix(col, col * 0.34 + warm_col * 0.92, u_warm * horizon * 0.88);
-	col = mix(col, col * 0.78 + gold * 0.30, u_warm * 0.38);
+	// The water's own three tones, and the pale one its foam is.
+	vec3 c_mid = mix(u_mid, u_shallow, 0.10);
+	vec3 c_deep = mix(u_deep, u_mid, 0.28);
+	vec3 c_lite = mix(u_mid, u_shallow, 0.62);
+	vec3 c_foam = mix(vec3(0.87, 0.90, 0.84), u_shallow * 1.5 + vec3(0.10), u_dark * 0.65);
 
 	// Screen to world, undoing the squash so a wave is as long across as along.
 	vec2 px = (uv - 0.5) * u_res;
@@ -147,14 +139,11 @@ void fragment() {
 		w += fg * 0.35;
 	}
 
-	// FLOW: a slow current, bent by a very coarse field, carries the swell.
+	// A slow swell under everything: it carries the strokes and bends what is
+	// seen through the water.
 	vec2 wa = along_wind(w, 0.62);
-	float bend = vnoise(wa * 0.35 + vec2(TIME * 0.004, 0.0)) - 0.5;
-	vec2 flow = vec2(TIME * 0.020, TIME * -0.013) + vec2(bend, -bend) * 0.8;
-	float d1 = vnoise(wa + flow);
-	float d2 = vnoise(wa * 2.7 + vec2(-TIME * 0.031, TIME * 0.017) + flow * 0.5);
-	float fine = min(0.62, 0.16 * (1.0 - 0.85 * u_rush));
-	float swell = (d1 * (1.0 - fine) + d2 * fine) - 0.5;
+	float d1 = vnoise(wa + vec2(TIME * 0.020, TIME * -0.013));
+	float swell = d1 - 0.5;
 
 	// How deep under the front's cloud this water is: between its edges, built
 	// up over 1,600px, the edges frayed by noise so they read as weather and
@@ -169,92 +158,81 @@ void fragment() {
 	storm *= smoothstep(0.15, 0.6, vnoise(world * 0.0012 + vec2(TIME * 0.01, 0.0)) * 0.5 + storm * 0.9);
 	swell *= 1.0 + storm * 1.6;
 
-	// What swims beneath: refracted by the swell and the stirred water, and
-	// dimmed by the water above it; the surface's light, glints and foam are
-	// all laid over it below.
+	// THE BRUSH. m is the water in the painting's units; b runs along the
+	// strokes and across them. Seen from far off the bristles are let go
+	// (finer than a pixel, they would only crawl).
+	vec2 m = world * PAINT;
+	vec2 b = vec2(dot(m, BRUSH), dot(m, vec2(-BRUSH.y, BRUSH.x))) + vec2(swell * 14.0 + TIME * -5.0, swell * 9.0) + fg * 60.0;
+	float bris = (vnoise(b * vec2(0.03, 0.42)) * 0.6 + vnoise(b * vec2(0.07, 0.90) + 5.0) * 0.4 - 0.5) * smoothstep(0.22, 0.5, u_zoom);
+	float rough = u_swell + storm * 1.2;
+	// Washes: clearer far off, deeper toward you, never even.
+	float g = uv.y * 0.9 + (vnoise(m * vec2(0.0016, 0.0024)) * 0.66 + vnoise(m * vec2(0.0036, 0.0054) + 3.0) * 0.34 - 0.5) * 1.1;
+	vec3 col = mix(c_mid, c_deep, clamp((g - 0.18 + bris * 0.10) / 0.75, 0.0, 1.0) * 0.80);
+	// The swell: long low bands, a tone darker and a tone lighter.
+	float sw = wash3(b * vec2(0.0042, 0.0165) + vec2(TIME * 0.012, TIME * 0.020)) + bris * 0.10;
+	col = mix(col, c_deep, smoothstep(0.52, 0.58, sw) * min(0.42 * rough, 0.7));
+	col = mix(col, c_lite, (1.0 - smoothstep(0.365, 0.425, sw)) * 0.30);
+	// What swims beneath: refracted by the swell and the stirred water. A
+	// shadow in the water, never a highlight: pale fish read as glitter.
 	vec2 refr = vec2(swell * 0.010, swell * 0.006) + fg * 0.02;
 	vec4 fish = texture(u_under, SCREEN_UV + refr);
-	// A shadow in the water, never a highlight: pale fish read as glitter.
 	col *= 1.0 - clamp(fish.a, 0.0, 1.0) * 0.42;
-
-	float shelf = smoothstep(u_shelf.x, u_shelf.y, length(world));
-	float shade = 1.0 + swell * 0.20 * u_swell * (1.0 - recede * 0.55);
-	shade *= 1.0 - shelf * 0.14;
-	float facing = dot(normalize(vec2(swell, swell * 0.6) + vec2(0.0001)), normalize(u_light));
-	shade += facing * 0.035 * u_swell;
-	// The stirred water's slope catches the light on one side, shadows the other.
-	shade += dot(fg, normalize(u_light)) * 0.85 + fh * 0.05;
-	col *= shade;
-
-	// Caustics over the sandy shallows, by day.
-	float sandy = 1.0 - smoothstep(u_sand.x, u_sand.y, length(world));
-	if (sandy > 0.01 && u_dark < 0.9) {
-		vec2 cw = w * 3.1 + vec2(swell * 1.5, swell * -0.9);
-		vec2 cwa = along_wind(cw, 0.44);
-		float c1 = vnoise(cwa + vec2(TIME * 0.035, TIME * 0.021));
-		float c2 = vnoise(cwa * 2.1 + vec2(c1 * 0.9 - TIME * 0.026, TIME * 0.033));
-		float r1 = 1.0 - abs(c1 * 2.0 - 1.0);
-		float r2 = 1.0 - abs(c2 * 2.0 - 1.0);
-		float ridged = pow(r1, 2.4) * 0.62 + pow(r2, 3.6) * 0.30;
-		float vary = 0.40 + 0.60 * vnoise(cw * 0.55 - vec2(TIME * 0.013, TIME * 0.008));
-		float caust = ridged * vary * sandy * (1.0 - u_dark) * (1.0 - 0.85 * u_rush);
-		col += caust * vec3(0.72, 0.92, 0.86) * 0.07 * u_swell;
+	// Small waves: a few thin strokes, in loose groups. The groups drift one
+	// way and the strokes another, so each one swells, thins and is gone.
+	float lay = vnoise(vec2(b.x * 0.016, b.y * 0.10 + vnoise(b * 0.012) * 2.4) + vec2(TIME * 0.05, 0.0));
+	float grp = vnoise(b * vec2(0.0045, 0.0065) + vec2(9.0 - TIME * 0.035, TIME * 0.02));
+	float wave = lay + (grp - 0.5) * 0.40 + bris * 0.05 + (rough - 1.0) * 0.035;
+	float stroke = smoothstep(0.86, 0.91, wave) * (1.0 - 0.35 * u_rush);
+	col = mix(col, c_lite, stroke * 0.55);
+	// Up close (a cast, a fight) the big strokes are the size of a boat: finer
+	// ones come in between them.
+	float near = smoothstep(0.75, 1.3, u_zoom);
+	if (near > 0.0) {
+		float small = vnoise(vec2(b.x * 0.036, b.y * 0.24 + vnoise(b * 0.03 + 11.0) * 2.0) - vec2(TIME * 0.06, 0.0)) + (grp - 0.5) * 0.3 + bris * 0.05;
+		col = mix(col, c_lite, smoothstep(0.88, 0.93, small) * 0.42 * near);
 	}
+	// The stirred water: its slope lit on one side and shaded on the other, in
+	// two tones like everything else.
+	float lean = dot(fg, normalize(u_light)) + bris * 0.02;
+	col *= 1.0 + dot(fg, normalize(u_light)) * 0.35;
+	col = mix(col, c_lite, smoothstep(0.035, 0.075, lean) * 0.45);
+	col = mix(col, c_deep, smoothstep(0.035, 0.075, -lean) * 0.45);
 
-	// The moon's road.
-	if (u_dark > 0.02) {
+	// Golden hour: fire at the horizon end, gold around it, a little everywhere.
+	// The fire sits on the sun's side of the sky: the east in the morning, the
+	// west at sunset.
+	float ts = clamp(bris * 0.05 + length((uv - vec2(0.5 + u_light.x * 0.5, -0.10)) / vec2(1.30, 1.04)), 0.0, 1.0);
+	float horizon = 1.0 - smoothstep(0.0, 0.72, ts);
+	float ember = 1.0 - smoothstep(0.0, 0.30, ts);
+	vec3 gold = vec3(1.00, 0.56, 0.20);
+	vec3 fire = vec3(0.98, 0.26, 0.11);
+	vec3 warm_col = mix(gold, fire, ember * 0.85);
+	col = mix(col, col * 0.34 + warm_col * 0.92, u_warm * horizon * 0.88);
+	col = mix(col, col * vec3(0.92, 0.80, 0.86) + gold * 0.10, u_warm * 0.50);
+
+	// THE LIGHT'S ROAD toward the sun, or the moon: the strokes there are more,
+	// and lit. Broad and strong when it is low.
+	{
 		vec2 lp = vec2(px.x, px.y / GROUND);
 		vec2 axis = normalize(u_light);
-		float along_l = dot(lp, axis);
-		float across_l = abs(dot(lp, vec2(axis.y, -axis.x)));
-		float half_w = mix(0.10, 0.36, 1.0 - depth) * u_res.x * 0.5;
-		float lane = exp(-pow(across_l / max(1.0, half_w), 2.0));
-		float toward_moon = 0.5 + 0.5 * smoothstep(-0.9, 0.9, along_l / (u_res.x * 0.5));
-		// Fine flecks (the web's scale smeared into big shapes up close).
-		float gl = vnoise(w * 13.0 + axis * 1.5 + vec2(TIME * 0.12, TIME * -0.07));
-		float glit = smoothstep(mix(0.985, 0.88, lane), 1.0, gl) * smoothstep(0.30, 0.80, d1);
-		float road = lane * 0.030 + glit * 0.42 * lane;
-		col += road * toward_moon * vec3(0.80, 0.88, 1.0) * u_dark * u_swell * (1.0 - 0.88 * u_rush);
+		float along_l = dot(lp, axis) / (u_res.x * 0.5);
+		float half_w = mix(0.10, 0.34, 1.0 - depth) * u_res.x * 0.5;
+		float lane = exp(-pow(dot(lp, vec2(axis.y, -axis.x)) / max(1.0, half_w), 2.0)) * smoothstep(-0.5, 0.9, along_l);
+		float lit = smoothstep(0.80, 0.85, wave + lane * 0.16) * lane;
+		vec3 light_col = mix(mix(c_foam, vec3(1.0, 0.70, 0.36), u_warm), vec3(0.62, 0.74, 0.88), u_dark);
+		col = mix(col, light_col, lit * mix(mix(0.42, 0.14, u_sun_h), 0.40, u_dark) * (1.0 - 0.6 * u_rush));
 	}
 
-	// Glints facing the sun.
-	if (u_dark < 0.98) {
-		vec2 gv = vec2(u_light.y, -u_light.x);
-		float sparkle = vnoise(w * 3.2 + gv * 2.0 + vec2(TIME * 0.05, TIME * 0.03));
-		float lo = mix(0.86, 0.72, u_warm);
-		sparkle = smoothstep(lo, 1.0, sparkle) * smoothstep(0.30, 0.75, d1) * 0.7;
-		float sun_road = mix(1.0, 1.0 + horizon * 1.1, u_warm);
-		vec3 glint_col = mix(vec3(1.0), vec3(1.0, 0.62, 0.28), u_warm);
-		col += sparkle * glint_col * 0.060 * sun_road * u_swell * (1.0 - u_dark) * (1.0 - 0.88 * u_rush);
-		// THE SUN'S ROAD: a band of glitter across the water toward where the
-		// sun stands, brightest when it is low (east at sunrise, west at sunset),
-		// as the moon has its own by night.
-		vec2 sl = vec2(px.x, px.y / GROUND);
-		vec2 sax = normalize(u_light);
-		float s_along = dot(sl, sax);
-		float s_across = abs(dot(sl, vec2(sax.y, -sax.x)));
-		float s_half = mix(0.10, 0.30, 1.0 - depth) * u_res.x * 0.5;
-		float s_lane = exp(-pow(s_across / max(1.0, s_half), 2.0));
-		float toward_sun = smoothstep(-0.4, 0.9, s_along / (u_res.x * 0.5));
-		float sg = vnoise(w * 11.0 + sax * 1.5 + vec2(TIME * 0.14, TIME * -0.09));
-		float s_glit = smoothstep(mix(0.97, 0.86, s_lane), 1.0, sg) * smoothstep(0.30, 0.80, d1);
-		float s_road = (s_lane * 0.025 + s_glit * 0.30 * s_lane) * toward_sun * mix(0.25, 1.0, 1.0 - u_sun_h);
-		col += s_road * glint_col * u_swell * (1.0 - u_dark) * (1.0 - 0.85 * u_rush);
-	}
-
-	// Whitecaps on the crests.
-	float crest = smoothstep(0.60, 0.80, d1) * smoothstep(0.50, 0.85, d2);
+	// Whitecaps, only when it is rough: the heart of the biggest strokes.
 	float rag = vnoise(wa * 7.0 + vec2(TIME * 0.09, TIME * -0.05));
-	crest *= smoothstep(0.35, 0.75, rag);
-	float cap_amt = 0.09 * 0.6 * u_swell * (1.0 - u_dark * 0.55) * (1.0 - 0.55 * u_rush) * (1.0 - recede * 0.6);
-	col += crest * vec3(0.90, 0.96, 1.0) * cap_amt;
+	float crest = smoothstep(0.96, 1.0, wave) * smoothstep(1.0, 1.8, rough);
+	col = mix(col, c_foam, crest * 0.55 * (1.0 - u_dark * 0.5));
 
 	// SQUALL: the water goes slate and choppy, whipped white on the crests,
 	// and pocked by rain.
 	if (storm > 0.01) {
 		vec3 slate = vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(0.78, 0.86, 0.92);
 		col = mix(col, slate * 0.72, storm * 0.7);
-		col += crest * vec3(0.85, 0.92, 1.0) * storm * 0.18;
 		vec2 rc = world / 34.0;
 		vec2 cell = floor(rc);
 		float rh = hash(cell);
@@ -265,9 +243,9 @@ void fragment() {
 	}
 	col += vec3(0.75, 0.82, 1.0) * u_flash * 0.35;
 
-	// Foam where it is most stirred, and broken by the swell.
-	float froth = smoothstep(0.30, 0.95, fh) * (0.55 + 0.45 * smoothstep(0.3, 0.7, rag));
-	col += froth * vec3(0.90, 0.96, 1.0) * 0.16 * (1.0 - u_dark * 0.5);
+	// Foam where it is most stirred, dabbed on.
+	float froth = smoothstep(0.42, 0.56, fh + bris * 0.45 + (rag - 0.5) * 0.35);
+	col = mix(col, c_foam, froth * 0.34 * (1.0 - u_dark * 0.5));
 	// AT NIGHT THE STIRRED WATER GLOWS: plankton lighting up in the wake, round
 	// a cast, under a hull that moves.
 	col += GLOW_TEAL * smoothstep(0.05, 0.7, fh) * u_dark * 0.55 * (0.7 + 0.3 * rag);
@@ -330,13 +308,13 @@ void fragment() {
 			vec2 gq = world * 0.0008 - fd * TIME * 0.05;
 			float gather = 0.55 + 0.45 * smoothstep(0.3, 0.7, vnoise(gq) * 0.6 + vnoise(gq * 2.1 + 1.3) * 0.4);
 			col = mix(col, col * vec3(0.9, 0.96, 1.0) + vec3(0.0, 0.015, 0.03), body * 0.3);
-			col += vec3(0.80, 0.93, 1.0) * smoothstep(0.52, 0.8, streak) * body * gather * (0.15 - u_dark * 0.05);
+			col = mix(col, c_lite, smoothstep(0.56, 0.66, streak + bris * 0.08) * body * gather * 0.62);
 			// Where it frays: small eddies turning off the current, broken,
 			// not a seam.
 			float edge = smoothstep(0.02, 0.25, body) * (1.0 - smoothstep(0.25, 0.6, body));
 			vec2 er = world * 0.022 + fp * sin(TIME * 0.6 + dot(world, fd) * 0.004) * 0.6;
 			float eddy = smoothstep(0.68, 0.86, vnoise(er + fd * TIME * 0.5));
-			col += vec3(0.85, 0.95, 1.0) * edge * eddy * 0.07;
+			col = mix(col, c_lite, edge * eddy * 0.35);
 		}
 	}
 
@@ -376,28 +354,30 @@ void fragment() {
 		float zs = s0 / max(u_zoom, 0.01);
 		float sd = zs * mix(length(vec2(gn.x, gn.y / GROUND)), 1.3, smoothstep(30.0, 110.0, zs));
 		if (sd < 420.0) {
-			float shoal = 1.0 - smoothstep(0.0, 260.0, sd);
-			col = mix(col, col * 1.18 + vec3(0.06, 0.13, 0.11), shoal * 0.55 * (1.0 - u_dark * 0.6));
-			// Sand showing through the last few yards.
-			col = mix(col, vec3(0.62, 0.66, 0.52) * (1.0 - u_dark * 0.75), (1.0 - smoothstep(0.0, 26.0, sd)) * 0.16);
-			float wob = vnoise(world * 0.012 + vec2(TIME * 0.05, 0.0)) * 18.0;
+			// The bed showing, let out through two brushed steps; then foam:
+			// a line at the land and one that runs up and falls back.
+			float ds = sd * PAINT;
+			float wob = wash3(m * 0.016 + vec2(TIME * 0.02, 0.0)) * 40.0 - 20.0;
+			vec3 bed = mix(c_lite, vec3(0.44, 0.70, 0.62) * mix(1.0, 0.42, u_dark), 0.38);
+			col = mix(col, bed, clamp((64.0 + wob - ds + bris * 16.0) / 34.0, 0.0, 1.0) * 0.36);
+			col = mix(col, bed, clamp((26.0 + wob * 0.6 - ds + bris * 10.0) / 10.0, 0.0, 1.0) * 0.44);
+			float thick = max(1.0, 0.55 / u_zoom);
+			float breath = sin(TIME * 0.7 + wob * 0.12) * 1.6;
+			float edge = clamp((2.2 - abs(ds - 6.0 - wob * 0.10 - breath) / thick) / 1.2, 0.0, 1.0) * smoothstep(0.36, 0.48, vnoise(m * 0.05 + vec2(TIME * 0.10, 0.0)));
 			float lap = 0.0;
-			for (int k = 0; k < 3; k++) {
-				float ph = fract(TIME * 0.11 + float(k) / 3.0);
-				float at = mix(70.0, 4.0, ph) + wob;
-				float band = exp(-pow((sd - at) / (4.0 + 6.0 * ph), 2.0));
-				// Broken along the shore, so it is foam and not a contour line.
-				float broken = smoothstep(0.35, 0.75, vnoise(world * 0.018 + vec2(float(k) * 7.3, TIME * 0.04)));
-				lap += band * sin(ph * 3.14159) * broken * (0.6 + 0.4 * rag);
+			for (int k = 0; k < 2; k++) {
+				float ph = fract(TIME * 0.075 + float(k) * 0.5);
+				float at = mix(40.0, 10.0, ph) + wob * 0.45;
+				lap += clamp((1.6 - abs(ds - at) / thick) / 1.2, 0.0, 1.0) * sin(ph * 3.14159) * smoothstep(0.52, 0.62, vnoise(m * 0.032 + vec2(float(k) * 7.3, TIME * 0.04)));
 			}
-			float edge = exp(-pow(sd / 6.0, 2.0)) * smoothstep(0.3, 0.8, vnoise(world * 0.04 + vec2(TIME * 0.25, 0.0)));
-			col += (lap * 0.13 + edge * 0.22) * vec3(0.92, 0.97, 1.0) * (1.0 - u_dark * 0.55);
-			col += (lap + edge) * GLOW_TEAL * u_dark * 0.12;
+			float white = clamp(edge * 0.72 + lap * 0.46, 0.0, 1.0);
+			col = mix(col, c_foam, white * (1.0 - u_dark * 0.25));
+			col += white * GLOW_TEAL * u_dark * 0.05;
 		}
 	}
 
-	// MOORINGS: a calmer, lighter harbour patch with a soft foam edge, broken
-	// like the shores' lapping; it warms while she is in it.
+	// MOORINGS: a ring of loose brush strokes on the water, nothing filled in;
+	// it warms while she is in it.
 	for (int bi = 0; bi < 4; bi++) {
 		vec4 B = u_berths[bi];
 		if (B.z < 1.0) continue;
@@ -405,12 +385,11 @@ void fragment() {
 		if (bd > 1.25) continue;
 		float wob = (vnoise(world * 0.006 + vec2(float(bi) * 3.1, TIME * 0.03)) - 0.5) * 0.10;
 		float inside = 1.0 - smoothstep(0.82, 1.0, bd + wob);
-		col = mix(col, col * 1.10 + vec3(0.025, 0.06, 0.055) * (1.0 - u_dark * 0.6), inside * 0.45);
-		float edge = exp(-pow((bd + wob - 0.96) / 0.035, 2.0));
-		float broken = smoothstep(0.35, 0.75, vnoise(world * 0.014 + vec2(TIME * 0.05, float(bi))));
-		col += vec3(0.92, 0.96, 1.0) * edge * broken * 0.14 * (1.0 - u_dark * 0.5);
+		float edge = (1.0 - smoothstep(0.004, 0.011, abs(bd + wob * 0.9 - 0.96 + bris * 0.03)));
+		float broken = smoothstep(0.50, 0.60, vnoise(world * 0.020 + vec2(TIME * 0.05, float(bi))));
+		col = mix(col, c_lite, edge * broken * 0.50);
 		vec3 warm = LAMP;
-		col += warm * (inside * 0.05 + edge * broken * 0.10) * B.w;
+		col += warm * (inside * 0.03 + edge * broken * 0.16) * B.w;
 		col += warm * inside * 0.04 * u_dark;
 	}
 

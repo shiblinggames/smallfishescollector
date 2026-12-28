@@ -85,13 +85,13 @@ static func drift_r(at: Vector2, zone_id: String) -> float:
 ## The five waters, inside out. `sea` is the palette: deep, middle, lit.
 ## (Widened by core/sea_scale.gd when the port's rules load.)
 static var WATERS: Array[Dictionary] = [
-	{ "id": "shallows", "name": "The Shallows", "blurb": "Calm water, common fish", "inner": 1400.0, "outer": 3800.0, "sea": ["#123139", "#2a6165", "#60b9af"] },
+	{ "id": "shallows", "name": "The Shallows", "blurb": "Calm water, common fish", "inner": 1400.0, "outer": 3800.0, "sea": ["#123b44", "#2a6a70", "#60b9af"] },
 	{ "id": "open_waters", "name": "Open Waters", "blurb": "Further out, better catches", "inner": 3800.0, "outer": 6900.0, "sea": ["#0e2937", "#244f64", "#4c8fb4"] },
 	{ "id": "deep", "name": "The Deep", "blurb": "Long waits, real weight", "inner": 6900.0, "outer": 10900.0, "sea": ["#0a1e2d", "#183c55", "#3a6b91"] },
 	{ "id": "abyss", "name": "The Abyss", "blurb": "Where the dark begins", "inner": 10900.0, "outer": 16000.0, "sea": ["#060f1b", "#10263a", "#254660"] },
 	{ "id": "ancient_deep", "name": "The Ancient Deep", "blurb": "Giants, and worse", "inner": 16000.0, "outer": 22600.0, "sea": ["#07101a", "#16202f", "#31363f"] },
 ]
-const OPEN_SEA: Array[String] = ["#0b1a24", "#1c3a48", "#4a6f7d"]
+const OPEN_SEA: Array[String] = ["#0f3547", "#1f5b70", "#56949f"]
 ## North of the reef: deeper and greener slate, the expedition side's water.
 const ANCHORAGE_SEA: Array[String] = ["#0a171b", "#1a3438", "#3f6262"]
 static var LAST_OUTER: float = 22600.0
@@ -136,7 +136,7 @@ static func water_at(p: Vector2) -> Dictionary:
 
 ## seaAt: the three stops (deep, middle, lit) for this position and this hour,
 ## blended across the bands so no edge is ever visible, and pulled toward cold
-## blue-black at night.
+## blue at night.
 static func sea_at(p: Vector2, darkness: float) -> Array[Color]:
 	var w_sum: float = 0.18
 	var acc: Array[Color] = []
@@ -171,11 +171,12 @@ static func sea_at(p: Vector2, darkness: float) -> Array[Color]:
 					bay_c[k] += Color((b["sea"] as Array)[k]) * wgt
 				bay_w += wgt
 	var out: Array[Color] = []
-	var night: Color = Color8(6, 11, 22)
 	for k: int in 3:
 		var c: Color = (acc[k] / w_sum).lerp(Color(ANCHORAGE_SEA[k]), past)
 		if bay_w > 0.0:
 			c = c.lerp(bay_c[k] / bay_w, minf(1.0, bay_w))
 		c.a = 1.0
-		out.append(c.lerp(night, darkness * 0.78))
+		# Night takes from the water what it takes from the land (sea_atmos's
+		# night light): a dark blue painting, not a black hole round it.
+		out.append(c.lerp(Color(c.r * 0.36 + 0.012, c.g * 0.42 + 0.020, c.b * 0.60 + 0.070), darkness))
 	return out
