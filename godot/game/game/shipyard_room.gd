@@ -1,65 +1,74 @@
 class_name ShipyardRoom
-extends Room
-## THE SHIPYARD (Godot port of app/(app)/shipyard/ShipyardClient.tsx, on the
-## style kit). Tie up at the Shipyard and this opens over the chart.
+extends SideMenu
+## THE SHIPYARD. Tie up at the Shipyard and this opens over the chart, with no
+## panel (game/side.gd): the fishing side's cream field at the left, your own
+## boat large on the softened sea.
 ##
-## Two tabs. REFIT YOUR BOAT: five ladders, each bought a rung at a time and
-## each read in units people use (top speed in m/s, turning in degrees a second,
+## Two tabs. REFITS: five ladders, each a picture with what it gives you now,
+## read in units people use (top speed in m/s, turning in degrees a second,
 ## pick-up in seconds to top speed, the hold in fish, the lantern in metres of
-## light): the value now, what it does and why it matters, the whole ladder,
-## and the next rung behind a confirm (it cannot be undone). YOUR RIG: what you
-## carry (the loadout), changed here; the Tackle Shop ashore sells it.
-##
-## The rod rack the web once sold here was retired there (2 players of 81
-## ever bought a rung); every rod you own sails with you.
+## light). The one picked stands on the sea as now and next, and its whole
+## ladder as rising steps, each with its price; a refit cannot be undone, so
+## the button asks once. YOUR RIG: what you own, slot by slot, tried on the boat
+## as you point at it and worn with a press; the Tackle Shop ashore sells it.
 
+const LockerLoadout = preload("res://game/locker_loadout.gd")
 const LADDERS: Array = [
-	# key, tab, title, accent, unit, column
-	["hull", "Speed", "Speed", "#9fc9e8", "top speed", "hull_speed_tier"],
-	["handling", "Turning", "Turning", "#7dd3fc", "how fast she turns", "hull_handling_tier"],
-	["accel", "Pick-up", "Pick-up", "#a7f3d0", "to reach top speed", "hull_accel_tier"],
-	["hold", "Hold", "Fish hold", "#f0c040", "before you have to sell", "fish_hold_tier"],
-	["lantern", "Lantern", "Lantern", "#ffc07a", "lit after dark", "lantern_tier"],
+	# key, picture, name, colour (the Locker's dots), what the number is, column
+	["hull", "refit_speed.png", "Speed", "#9fc9e8", "top speed", "hull_speed_tier"],
+	["handling", "refit_turning.png", "Turning", "#7dd3fc", "how fast she turns", "hull_handling_tier"],
+	["accel", "refit_pickup.png", "Pick-up", "#a7f3d0", "to reach top speed", "hull_accel_tier"],
+	["hold", "refit_hold.png", "Fish hold", "#f0c040", "before you have to sell", "fish_hold_tier"],
+	["lantern", "refit_lantern.png", "Lantern", "#ffc07a", "of light after dark", "lantern_tier"],
 ]
 const EXPLAIN: Dictionary = {
-	"hull": ["Raises your top speed, so you cross the chart in less time.", "It changes nothing about fishing. Bites, catch zones and rarity are untouched. It only shortens the sail to the deep water and back."],
-	"handling": ["Turns the boat faster, so she comes round in fewer degrees of drift.", "Top speed is the long haul out. This is everything you do once you are there: pulling alongside a drifting trader, threading a wreck field, holding a line through a hotspot."],
-	"accel": ["Reaches top speed sooner after every stop.", "Every stop and start: after a cast, after a hail, coming off a dock. It does not raise your top speed, only how quickly you reach it."],
-	"hold": ["Holds more fish, so you can stay out longer before selling.", "A full hold stops you casting. Selling to a zone buyer or at the market ashore is what empties it."],
-	"lantern": ["Widens the pool of light your boat casts at night.", "It changes nothing at all by day, and nothing about fishing at any hour. What it changes is how much of the water ahead you can see once the sun is down."],
+	"hull": "A faster boat crosses the sea in less time.",
+	"handling": "She comes round quicker, with less drift.",
+	"accel": "She is back at top speed sooner after every stop.",
+	"hold": "More fish aboard before you have to sell. A full hold stops you casting.",
+	"lantern": "A wider pool of light at night. It does nothing by day.",
 }
+const SLOTS: Array = [["rod", "Rod"], ["skin", "Look"], ["hat", "Hat"], ["boat", "Boat"], ["pet", "Pet"]]
 
-var _tab: String = "refit"
-var _ladder: String = "hull"
 var _busy: bool = false
+var _asking: bool = false
 var _error: String = ""
+var _slot: String = "rod"
+var _boat: Skipper
+var _stage: Control
+var _big: Label
+var _worn_l: Label
 
 
 func _init() -> void:
-	title = "The Shipyard"
-	accent = Color("#9fc9e8")
+	heading = "The Shipyard"
+	night = false
+	wide = 640.0
+	_tab = "refit"
 
 
-func _backdrop() -> void:
-	var bg: ColorRect = ColorRect.new()
-	bg.color = Color("#08121c")
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var glow: TextureRect = TextureRect.new()
-	glow.texture = Glow.radial(256, Color("#2a5a7a"))
-	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	glow.modulate.a = 0.35
-	glow.anchor_left = -0.1
-	glow.anchor_right = 1.1
-	glow.anchor_top = -0.5
-	glow.anchor_bottom = 0.6
-	add_child(glow)
+func _tabs() -> Array:
+	return [["refit", "Refits"], ["rig", "Your rig"]]
 
 
-func _badge() -> Control:
-	var h: HBoxContainer = HBoxContainer.new()
-	Kit.money(h, Js.num(session.profile().get("doubloons")), "price", false, "number")
-	return h
+func _purses() -> Array:
+	return [["purse", Js.num(session.profile().get("doubloons")), "%s ⟡"]]
+
+
+func _opened() -> void:
+	_asking = false
+
+
+func _place() -> String:
+	return _tab + (_slot if _tab == "rig" else "")
+
+
+func _step_back() -> bool:
+	if _asking:
+		_asking = false
+		_paint()
+		return true
+	return false
 
 
 # ── The numbers, in units people read (lib/shipyard.ts) ───────────────────────
@@ -120,98 +129,6 @@ static func _cost(key: String, t: int) -> float:
 	return float((Shipyard.ladder(_col(key))["costs"] as Array)[t])
 
 
-# ── The page ───────────────────────────────────────────────────────────────────
-
-func _build() -> void:
-	if _error != "":
-		Kit.text(col, _error, "small", Color("#e6a0a0"), true)
-	var cols: HBoxContainer = HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 18)
-	col.add_child(cols)
-	_stage(cols)
-	var right: VBoxContainer = VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.size_flags_stretch_ratio = 1.4
-	right.add_theme_constant_override("separation", 12)
-	cols.add_child(right)
-	Kit.tabs(right, [["refit", "Refit your boat"], ["rig", "Your rig"]], _tab, accent, func(k: Variant) -> void:
-		_tab = k
-		rebuild(), true)
-	if _tab == "refit":
-		_refit(right)
-	else:
-		Kit.text(right, "Press anything to change it. Rods, reels and hooks are bought at the Tackle Shop ashore.", "note", Kit.DIM, true)
-		var view: LoadoutView = LoadoutView.new()
-		view.session = session
-		view.line_out = false
-		right.add_child(view)
-
-
-## Your boat as she sails, and what she is fitted with.
-func _stage(parent: Control) -> void:
-	var left: VBoxContainer = VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 10)
-	parent.add_child(left)
-	var frame: Pane = Kit.pane(left, { "radius": 16, "fill": [Color("#0b1a26")], "border": [1, Color(1, 1, 1, 0.1)], "pad": 0 })
-	frame.custom_minimum_size = Vector2(0, 260)
-	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	var pic: TextureRect = TextureRect.new()
-	pic.texture = Skipper.tex("welcome-harbour-open.webp")
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	frame.add_child(pic)
-	var holder: Control = Control.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(holder)
-	var sk: Skipper = Skipper.new()
-	sk.box_scale = 1.15
-	sk.scale.x = -1.0
-	holder.add_child(sk)
-	sk.set_look(Skipper.look_of(session.profile()))
-	holder.resized.connect(func() -> void: sk.position = Vector2(holder.size.x * 0.52, holder.size.y * 0.66))
-	var stats: Pane = Kit.pane(left, Kit.inset([14, 8, 14, 10]))
-	var sv: VBoxContainer = VBoxContainer.new()
-	sv.add_theme_constant_override("separation", 0)
-	stats.add_child(sv)
-	for l: Array in LADDERS:
-		Kit.stat_row(sv, l[2], _value(l[0], _tier(l[0])))
-
-
-func _refit(parent: Control) -> void:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	parent.add_child(row)
-	for l: Array in LADDERS:
-		var t: float = _tier(l[0])
-		var mx: int = _max(l[0])
-		var on: bool = _ladder == l[0]
-		var c: Color = Color(l[3])
-		var n: Dictionary = { "radius": 10, "fill": [Color(c, 0.13) if on else Color(1, 1, 1, 0.04)], "border": [1, Color(c, 0.5) if on else Color(1, 1, 1, 0.1)], "pad": 0 }
-		var hot: Dictionary = n.duplicate()
-		hot["border"] = [1, Color(c, 0.7)]
-		var b: Pane.PaneButton = Pane.PaneButton.new(n, hot)
-		b.custom_minimum_size = Vector2(0, 50)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var v: VBoxContainer = VBoxContainer.new()
-		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		v.add_theme_constant_override("separation", 0)
-		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(v)
-		var a: Label = Kit.text(v, l[1], "small", Kit.INK if on else Kit.INK_2)
-		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var s: Label = Kit.text(v, "Max" if int(t) >= mx else "%d/%d" % [int(t) + 1, mx + 1], "chip", c if on else Kit.DIM)
-		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		Kit.tap(b)
-		b.pressed.connect(func() -> void:
-			_ladder = l[0]
-			_error = ""
-			rebuild())
-		row.add_child(b)
-	_detail(parent)
-
-
 ## The Fishing level that gives a tier for free (the port's rules), or 0:
 ## the fish hold by its levelRewards holdFloor, the ship's sailing upgrades
 ## by Shipyard.free_at. Static: the Locker's Boat tab reads it too, so the
@@ -233,114 +150,127 @@ static func _gate_at(l: Array, i: int) -> int:
 	return int(Js.num(Js.obj(Js.obj(Js.obj(Rules.data().get("levelGates")).get("ship")).get(str(l[5]))).get(str(i))))
 
 
-func _detail(parent: Control) -> void:
-	var l: Array = []
-	for x: Array in LADDERS:
-		if x[0] == _ladder:
-			l = x
-	var c: Color = Color(l[3])
-	var t: int = int(_tier(_ladder))
-	var mx: int = _max(_ladder)
-	var card: Pane = Kit.pane(parent, Kit.card(c, 18))
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	card.add_child(v)
-	Kit.text(v, l[2], "eyebrow", Kit.a(c, 0.85))
-	var now: HBoxContainer = HBoxContainer.new()
-	now.add_theme_constant_override("separation", 10)
-	v.add_child(now)
-	var big: Label = Kit.text(now, _value(_ladder, t), "display", Kit.INK)
-	big.add_theme_font_size_override("font_size", 30)
-	var unit: Label = Kit.text(now, l[4], "small", Kit.DIM)
-	unit.size_flags_vertical = Control.SIZE_SHRINK_END
-	Kit.text(v, EXPLAIN[_ladder][0], "body", Kit.INK_2, true)
-	# The whole ladder.
-	var ladder: VBoxContainer = VBoxContainer.new()
-	ladder.add_theme_constant_override("separation", 0)
-	v.add_child(ladder)
-	for i: int in mx + 1:
-		var h: HBoxContainer = HBoxContainer.new()
-		h.custom_minimum_size = Vector2(0, 30)
-		h.modulate.a = 1.0 if i <= t + 1 else 0.55
-		ladder.add_child(h)
-		var mark: Label = Kit.text(h, "✓" if i <= t else ("›" if i == t + 1 else "·"), "value", c if i <= t + 1 else Kit.FAINT)
-		mark.custom_minimum_size = Vector2(18, 0)
-		var name_l: Label = Kit.text(h, "Tier %d  ·  %s" % [i + 1, _value(_ladder, i)], "small", Kit.INK if i == t + 1 else Kit.INK_2)
-		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var free: int = _free_at(l, i)
-		var price: String = "%s ⟡" % Js.thousands(_cost(_ladder, i))
-		if free == 0 and _gate_at(l, i) > 0:
-			price = "Fishing %d  ·  %s" % [_gate_at(l, i), price]
-		if free > 0:
-			price = "Free at Fishing %d  ·  or %s" % [free, price]
-		Kit.text(h, "Standard" if i == 0 else ("Owned" if i <= t else price), "value", Kit.GOOD if (i <= t and i > 0) else (Kit.GOLD if i > t else Kit.DIM))
-	if t >= mx:
-		Kit.text(v, "Fully upgraded", "heading", c)
-		return
-	var cost: float = _cost(_ladder, t + 1)
-	var purse: float = Js.num(session.profile().get("doubloons"))
-	Kit.text(v, "Next: %s (%s)" % [_value(_ladder, t + 1), _gain(_ladder, t)], "body_strong", Kit.INK)
-	var go: Button
-	var gneed: int = _gate_at(l, t + 1)
-	var lock: String = ("Needs Fishing %d" % gneed) if gneed > 0 and session.level() < gneed else ""
-	if _busy:
-		go = Kit.button("Working…", "primary")
-		go.disabled = true
-	elif lock != "":
-		go = Kit.button("Locked  ·  %s" % lock, "secondary")
-		go.disabled = true
-	elif purse < cost:
-		go = Kit.button("Need %s more ⟡" % Js.thousands(cost - purse), "secondary")
-		go.disabled = true
+static func _ladder(key: String) -> Array:
+	for l: Array in LADDERS:
+		if l[0] == key:
+			return l
+	return LADDERS[0]
+
+
+## The bare number in a tier's value, for counting it up.
+static func _figure(key: String, t: float) -> float:
+	return _value(key, t).to_float()
+
+
+# ── The page ───────────────────────────────────────────────────────────────────
+
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
+	if _tab == "refit":
+		_refits(box, v)
 	else:
-		go = Kit.button("Upgrade · %s ⟡" % Js.thousands(cost), "primary")
-		go.pressed.connect(func() -> void: _confirm(l, t, cost))
-	v.add_child(go)
+		_rig(box, v)
 
 
-## A refit cannot be undone: asked once, with what it buys and what it costs.
-func _confirm(l: Array, t: int, cost: float) -> void:
-	var sh: Sheet = Sheet.new()
-	sh.eyebrow = "Confirm refit"
-	sh.title = l[2]
-	sh.accent = Color(l[3])
-	sh.ready.connect(func() -> void:
-		Kit.text(sh.body, EXPLAIN[_ladder][0], "body", Kit.INK, true)
-		var why: Label = Kit.text(sh.body, EXPLAIN[_ladder][1], "note", Kit.DIM, true)
-		why.add_theme_font_override("font", Kit.italic())
-		var box: Pane = Kit.pane(sh.body, Kit.inset(12))
-		var bh: HBoxContainer = HBoxContainer.new()
-		bh.alignment = BoxContainer.ALIGNMENT_CENTER
-		bh.add_theme_constant_override("separation", 16)
-		box.add_child(bh)
-		Kit.text(bh, _value(_ladder, t), "number", Kit.DIM)
-		Kit.text(bh, "→", "number", Kit.DIM)
-		Kit.text(bh, _value(_ladder, t + 1), "number", Color(l[3]))
-		var purse: float = Js.num(session.profile().get("doubloons"))
-		Kit.text(sh.body, "This costs %s ⟡ and cannot be undone or refunded. You have %s ⟡." % [Js.thousands(cost), Js.thousands(purse)], "small", Kit.INK_2, true)
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		sh.body.add_child(row)
-		var no: Button = Kit.button("Not yet", "secondary")
-		no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		no.pressed.connect(sh.close)
-		row.add_child(no)
-		var pay: Button = Kit.button("Pay %s ⟡" % Js.thousands(cost) if purse >= cost else "Not enough ⟡", "primary")
-		pay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pay.disabled = purse < cost
-		pay.pressed.connect(func() -> void:
-			sh.close()
-			_buy(l))
-		row.add_child(pay))
-	add_child(sh)
+## Your boat as she sails, large on the sea, `tall` of the screen's height.
+func _your_boat(v: Control, tall: float, light: Color = LAMP) -> void:
+	_stage = Control.new()
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.custom_minimum_size = Vector2(0, get_viewport_rect().size.y * tall)
+	v.add_child(_stage)
+	var lamp: Control = Control.new()
+	lamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lamp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage.add_child(lamp)
+	Side.shine(lamp, "rare", false, false, light)
+	_boat = Skipper.new()
+	_boat.box_scale = _stage.custom_minimum_size.y / 135.0
+	_stage.add_child(_boat)
+	_boat.set_look(Skipper.look_of(session.profile()))
+	var stand: Callable = func() -> void: _boat.position = Vector2(_stage.size.x * 0.52, _stage.size.y * 0.7)
+	_stage.resized.connect(stand)
+	stand.call()
 
 
-func _buy(l: Array) -> void:
+# ── Refits ─────────────────────────────────────────────────────────────────────
+
+func _refits(box: VBoxContainer, v: VBoxContainer) -> void:
+	var keys: Array = LADDERS.map(func(l: Array) -> String: return l[0])
+	var now: String = _picked(keys, "hull")
+	for l: Array in LADDERS:
+		var key: String = l[0]
+		var t: int = int(_tier(key))
+		var mx: int = _max(key)
+		_line(box, 112.0, key == now, Skipper.tex(l[1]), l[2], "%s %s" % [_value(key, t), l[4]], "Full" if t >= mx else "%d of %d" % [t, mx], func() -> void:
+			_asking = false
+			_choose(key))
+	_refit(v, _ladder(now))
+
+
+func _refit(v: VBoxContainer, l: Array) -> void:
+	var key: String = l[0]
+	var t: int = int(_tier(key))
+	var mx: int = _max(key)
+	_your_boat(v, 0.34, Color("#ffc07a") if key == "lantern" else LAMP)
+	_title(v, l[2])
+	_words(v, "A refit cannot be undone or refunded." if _asking else str(EXPLAIN[key]))
+	_field.gap(6, v)
+	var row: HBoxContainer = _row(v, 40)
+	_big = _number(row, _value(key, t), l[4] if t >= mx else "now", Side.ink(true))
+	if t < mx:
+		_number(row, _value(key, t + 1), "next", Paper.NIGHT_GOLD)
+	_field.gap(8, v)
+	var steps: Steps = Steps.new()
+	for i: int in mx + 1:
+		var free: int = _free_at(l, i)
+		var gate: int = _gate_at(l, i)
+		steps.each.append([_value(key, i), "" if i <= t else "%s ⟡" % Js.thousands(_cost(key, i)), "" if i <= t else ("free at Fishing %d" % free if free > 0 else ("Fishing %d" % gate if gate > 0 else ""))])
+	steps.at = t
+	steps.custom_minimum_size = Vector2(0, 172)
+	v.add_child(steps)
+	_field.gap(10, v)
+	if t >= mx:
+		_words(v, "This is as far as she goes.", 26)
+		return
+	var cost: float = _cost(key, t + 1)
+	var purse: float = Js.num(session.profile().get("doubloons"))
+	var need: int = _gate_at(l, t + 1)
+	if _busy:
+		_button(v, "Fitting her out", func() -> void: pass, true)
+	elif need > 0 and session.level() < need:
+		_button(v, "Opens at Fishing %d" % need, func() -> void: pass, true)
+	elif purse < cost:
+		_button(v, "%s ⟡ short" % Js.thousands(cost - purse), func() -> void: pass, true)
+	elif not _asking:
+		_button(v, "Refit for %s ⟡" % Js.thousands(cost), func() -> void:
+			_asking = true
+			_paint())
+	else:
+		var two: HBoxContainer = _row(v, 16)
+		_button(two, "Pay %s ⟡" % Js.thousands(cost), func() -> void: _fit_out(l)).grab_focus.call_deferred()
+		_button(two, "Not yet", func() -> void:
+			_asking = false
+			_paint(), false, true).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+func _number(row: Control, t: String, under: String, c: Color) -> Label:
+	var one: VBoxContainer = VBoxContainer.new()
+	one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	one.add_theme_constant_override("separation", -8)
+	row.add_child(one)
+	var l: Label = Side.word(one, t, 58, c, true)
+	Side.word(one, under, 23, Side.ink(true), true, "read")
+	return l
+
+
+## Pay for the next rung.
+func _fit_out(l: Array) -> void:
 	if _busy:
 		return
 	_busy = true
 	_error = ""
-	rebuild()
+	_asking = false
+	var was: float = _figure(l[0], _tier(l[0]))
+	_paint()
 	var r: Variant
 	if l[0] == "hold":
 		r = await session.act("upgradeFishHold")
@@ -355,5 +285,116 @@ func _buy(l: Array) -> void:
 		_error = "That did not go through. Try again."
 	else:
 		session.persist()
+		Sound.clunk()
 		Rumble.buzz([0, 30, 40, 60])
-	rebuild()
+	_say(_error)
+	_paint()
+	if _error == "":
+		_fitted(l[0], was)
+
+
+## She is fitted: the boat settles on her new weight and the number counts up.
+func _fitted(key: String, was: float) -> void:
+	if _boat == null or _big == null or not is_instance_valid(_big):
+		return
+	var full: String = _value(key, _tier(key))
+	var unit: String = full.lstrip("0123456789.")
+	var places: String = "%.1f" if full.contains(".") else "%.0f"
+	Motion.count(_big, was, full.to_float(), func(x: float) -> void:
+		if is_instance_valid(_big):
+			_big.text = (places % x) + unit)
+	var y: float = _boat.position.y
+	var tw: Tween = _boat.create_tween()
+	tw.tween_property(_boat, "position:y", y + 12.0, 0.12).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_boat, "position:y", y, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# ── Your rig ───────────────────────────────────────────────────────────────────
+
+func _rig(box: VBoxContainer, v: VBoxContainer) -> void:
+	_field.tabs(_field.pad(0, box), SLOTS, _slot, func(k: Variant) -> void:
+		_slot = String(k)
+		_paint(), 25)
+	_field.gap(12, box)
+	var worn: Variant = LockerLoadout.worn(session, _slot, "")
+	var g: GridContainer = _shelf(box, 3)
+	for o: Array in LockerLoadout.options(session, _slot):
+		var on: bool = (o[0] == null and worn == null) or (o[0] != null and worn != null and str(o[0]) == str(worn))
+		var art: String = str(o[2])
+		# Nothing worn: the captain as they come.
+		var tex: Texture2D = Skipper.look_art(session.profile().get("character_color"))
+		if art.begins_with("look:"):
+			tex = Skipper.look_art(art.trim_prefix("look:"))
+		elif art != "":
+			tex = Skipper.tex(art.trim_prefix("/"))
+		var r: Side.Row = _thing(g, 138.0, on, tex, str(o[1]), "", "", func() -> void: _wear(o[0]))
+		r.mouse_entered.connect(_try_on.bind(o))
+		r.focus_entered.connect(_try_on.bind(o))
+		r.mouse_exited.connect(_try_on.bind([]))
+	_field.gap(12, box)
+	_says(box, LockerLoadout.HOW_TO_GET[_slot])
+	_your_boat(v, 0.52)
+	_worn_l = Side.word(v, "", 64, Side.ink(true), true)
+	_try_on([])
+
+
+## The boat wears what is pointed at; pointed at nothing, what is worn.
+func _try_on(o: Array) -> void:
+	if _boat == null or not is_instance_valid(_boat) or _worn_l == null or not is_instance_valid(_worn_l):
+		return
+	_boat.set_look(LockerLoadout.look_with(session, _slot, o))
+	var shown: Array = o
+	var worn: Variant = LockerLoadout.worn(session, _slot, "")
+	if shown.is_empty() and worn == null:
+		for x: Array in LockerLoadout.options(session, _slot):
+			if x[0] == null:
+				shown = x
+	_worn_l.text = str(shown[1]) if not shown.is_empty() else LockerLoadout.name_for(session, _slot, "")
+
+
+func _wear(id: Variant) -> void:
+	var r: Dictionary = await LockerLoadout.equip(session, _slot, id)
+	session.persist()
+	if not is_inside_tree():
+		return
+	_refused(r)
+	Sound.plip()
+	_paint()
+
+
+## THE LADDER AS STEPS: a flat slip a tier, each taller than the last; what is
+## fitted in cream, the next in gold, the rest faint. Its number stands on it,
+## its price and the level it wants under it.
+class Steps:
+	extends Control
+	## [[value, price, level], ...]
+	var each: Array = []
+	var at: int = 0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _words(f: Font, t: String, px: int, x: float, y: float, w: float, c: Color) -> void:
+		while px > 14 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > w:
+			px -= 1
+		var p: Vector2 = Vector2(x + (w - f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) / 2.0, y)
+		draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Side.OUTLINE)
+		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
+
+	func _draw() -> void:
+		var n: int = each.size()
+		if n == 0:
+			return
+		var w: float = minf(132.0, size.x / n)
+		var x0: float = (size.x - w * n) / 2.0
+		var foot: float = size.y - 50.0
+		var f: Font = Kit.font("read", 700)
+		for i: int in n:
+			var h: float = lerpf(16.0, foot - 30.0, float(i + 1) / n)
+			var x: float = x0 + w * i
+			var c: Color = Side.paper(false) if i <= at else (Paper.NIGHT_GOLD if i == at + 1 else Color(Side.ink(true), 0.22))
+			Side.slip(self, PackedVector2Array([Vector2(x + 5, foot - h + 3), Vector2(x + w - 6, foot - h), Vector2(x + w - 4, foot), Vector2(x + 4, foot)]), c)
+			var ink: Color = Color(Side.ink(true), 1.0 if i <= at + 1 else 0.75)
+			_words(f, str(each[i][0]), 21, x, foot - h - 8.0, w - 4.0, ink)
+			_words(f, str(each[i][1]), 20, x, foot + 21.0, w - 4.0, Color(Paper.NIGHT_GOLD, ink.a))
+			_words(f, str(each[i][2]), 18, x, foot + 42.0, w - 4.0, ink)

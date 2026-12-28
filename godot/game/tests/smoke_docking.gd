@@ -137,14 +137,14 @@ func _init() -> void:
 	var yard: ShipyardRoom = _find(sea, ShipyardRoom)
 	check(yard != null, "the Shipyard opens")
 	var hull_was: float = sea._boat.hull
-	await yard._buy(ShipyardRoom.LADDERS[0])
+	await yard._fit_out(ShipyardRoom.LADDERS[0])
 	check(Js.num(p.get("hull_speed_tier")) == 1.0, "a hull refit is fitted (%s)" % yard._error)
-	await yard._buy(ShipyardRoom.LADDERS[3])
+	await yard._fit_out(ShipyardRoom.LADDERS[3])
 	check(Js.num(p.get("fish_hold_tier")) == 1.0, "the hold is upgraded (%s)" % yard._error)
 	yard._tab = "rig"
-	yard.rebuild()
+	yard._paint()
 	await process_frame
-	yard._back()
+	yard.close()
 	await process_frame
 	check(sea._boat.hull > hull_was, "the boat sails on her new hull")
 

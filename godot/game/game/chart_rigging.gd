@@ -7,18 +7,16 @@ extends HBoxContainer
 ## back over your own rope takes it up. The week's board is solvable by
 ## construction; the solve is judged by the rules (core/chart_room.gd).
 ##
-## ON THE CHART SHEET (THE CHART ROOM AS A PLACE, Kong 2026-10-10): no plank
-## deck (he rejected the faux wood); the board is faint inked squares on the
-## sheet, the cleats rings of their rope's colour with an inked iron cleat
-## across. THE MOTION: lines are ROPES, drawn in code: a dark lay under the
-## coloured strand, a twisted stroke along it every few pixels. A rope being
+## ON THE SEA (no panel, 2026-12-28): the board's dark squares lie straight on
+## the softened water, the cleats rings of their rope's colour with an iron
+## cleat across. THE MOTION: lines are ROPES, drawn in code: a dark lay under
+## the coloured strand, a twisted stroke along it every few pixels. A rope being
 ## drawn SAGS between the squares it passes (it hangs in your hand); let go
 ## and it TIGHTENS, springing a touch past straight and settling. A rope cut
 ## by another flashes; a finished rope gives a tick; a complete rig tightens
 ## every rope at once with a small settle.
 
 const MAX_CELL: float = 72.0
-const SIDE_W: float = 400.0
 
 var room: ChartStudy
 var _st: Dictionary = {}
@@ -34,7 +32,9 @@ var _t: float = 0.0
 var _canvas: Control
 var _cell: float = 56.0
 var _org: Vector2 = Vector2.ZERO
-var _info: Label
+var _ropes_l: Label
+var _squares_l: Label
+var _msg: Label
 var _save_t: float = -1.0
 var _flash: Dictionary = {}
 ## When each rope was let go (its tightening), and how hard (a complete rig
@@ -54,7 +54,7 @@ func _ready() -> void:
 		_paths[int(str(k))] = (_st["paths"][k] as Array).map(func(x: Variant) -> int: return int(x))
 	_done = _st["status"] == "cleared"
 	_canvas = Control.new()
-	# The board and its words sit together in the middle of the sheet.
+	# The board and its words sit together in the middle of the open side.
 	alignment = BoxContainer.ALIGNMENT_CENTER
 	resized.connect(_size_canvas)
 	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -68,19 +68,15 @@ func _ready() -> void:
 		if _save_t > 0.0 and not _done:
 			_save_t = -1.0
 			_save())
-	var side: VBoxContainer = VBoxContainer.new()
-	side.custom_minimum_size = Vector2(SIDE_W, 0)
-	side.add_theme_constant_override("separation", 8)
-	add_child(side)
-	ChartStudy.inked(side, "LAY THE RIGGING", "eyebrow", Paper.RED)
-	ChartStudy.inked(side, "Rope each pair of matching cleats together. Every square must be under a rope, and no two ropes may cross. Drag from a cleat or a rope's loose end; drawing over another rope cuts it; going back takes your rope up. Lay it all to bank %d points." % int(_st["reward"]), "note", ChartStudy.SHEET_INK_SOFT, true)
-	Paper.rule(side, false)
-	_info = ChartStudy.inked(side, "", "heading", ChartStudy.SHEET_INK, true)
-	var gap: Control = Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	side.add_child(gap)
-	var clear: Button = Paper.button("Take up every rope", false, false)
-	clear.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var side: VBoxContainer = ChartStudy.beside(self)
+	_ropes_l = ChartStudy.figure(ChartStudy.figures(side), "of %d ropes laid" % _pairs.size(), 84)
+	ChartStudy.space(side, 8)
+	_squares_l = ChartStudy.figure(ChartStudy.figures(side), "squares still bare", 46)
+	ChartStudy.space(side, 8)
+	_msg = ChartStudy.says(side, "", 24, ChartStudy.GOOD, true)
+	ChartStudy.says(side, "Drag a rope from each cleat to its match. Cover every square and cross none. Drawing over a rope cuts it. Lay them all for %d points." % int(_st["reward"]), 21, Side.soft(true), true)
+	ChartStudy.space(side, 10)
+	var clear: Button = ChartStudy.second("Take up every rope")
 	clear.pressed.connect(func() -> void:
 		if _done:
 			return
@@ -92,12 +88,12 @@ func _ready() -> void:
 
 ## The board's size from the view: as large as fits, up to MAX_CELL.
 func _size_canvas() -> void:
-	_cell = ChartStudy.board_cell(size, _cols, _rows, MAX_CELL, SIDE_W)
+	_cell = ChartStudy.board_cell(size, _cols, _rows, MAX_CELL, ChartStudy.SIDE_W)
 	_canvas.custom_minimum_size = Vector2(_cols * _cell, 0)
 
 
 func _fit() -> void:
-	_org = Vector2(floorf((_canvas.size.x - _cols * _cell) / 2.0), 0.0)
+	_org = Vector2(floorf((_canvas.size.x - _cols * _cell) / 2.0), floorf(maxf(0.0, _canvas.size.y - _rows * _cell) / 2.0))
 	_canvas.queue_redraw()
 
 
@@ -140,10 +136,10 @@ func _covered() -> int:
 
 func _words() -> void:
 	var ropes: int = _pairs.filter(func(p: Dictionary) -> bool: return _complete(int(p["color"]))).size()
+	_ropes_l.text = str(ropes)
+	_squares_l.text = str(_cols * _rows - _covered())
 	if _done:
-		_info.text = "Rigged this week. %d points banked." % int(_st["pointsAwarded"])
-	else:
-		_info.text = "%d of %d ropes laid%s%d of %d squares covered" % [ropes, _pairs.size(), Kit.SEP, _covered(), _cols * _rows]
+		ChartStudy.say(_msg, "Rigged this week. %d points banked." % int(_st["pointsAwarded"]), ChartStudy.GOOD)
 
 
 func _cell_at(p: Vector2) -> int:
@@ -321,12 +317,11 @@ func _rope_points(p: Array, sag: float) -> PackedVector2Array:
 
 func _draw_board() -> void:
 	var bw: Vector2 = Vector2(_cols, _rows) * _cell
-	# The board on the sheet: faint inked squares, a dot in each, a thin rim.
+	# The board on the sea: dark squares, a dot in each.
 	for i: int in _cols * _rows:
 		var p: Vector2 = _org + Vector2(i % _cols, i / _cols) * _cell
-		_canvas.draw_rect(Rect2(p + Vector2(0.5, 0.5), Vector2(_cell - 1, _cell - 1)), Color(ChartStudy.SHEET_INK, 0.1), false, 1.0)
-		_canvas.draw_circle(p + Vector2(_cell, _cell) / 2.0, 1.6, Color(ChartStudy.SHEET_INK, 0.22))
-	_canvas.draw_rect(Rect2(_org - Vector2(3, 3), bw + Vector2(6, 6)), Color(ChartStudy.SHEET_INK, 0.45), false, 1.0)
+		_canvas.draw_rect(Rect2(p + Vector2(1, 1), Vector2(_cell - 2, _cell - 2)), ChartStudy.CELL)
+		_canvas.draw_circle(p + Vector2(_cell, _cell) / 2.0, 2.2, Color(Side.ink(true), 0.35))
 	var all_k: float = 0.0
 	if _flash.has("all"):
 		var ag: float = _t - float(_flash["all"])
@@ -368,7 +363,7 @@ func _draw_board() -> void:
 			_canvas.draw_circle(c + Vector2(_cell * 0.22, 0), _cell * 0.05, iron)
 			_canvas.draw_circle(c, _cell * 0.075, iron)
 			if done:
-				Paper.ring(_canvas, c, Vector2(_cell, _cell) * 0.4, 0.0, Color(ChartStudy.SHEET_INK, 0.7), 1.6)
+				Paper.ring(_canvas, c, Vector2(_cell, _cell) * 0.4, 0.0, Color(Side.ink(true), 0.9), 2.4)
 
 
 ## THE TWIST: short strokes across the rope at a lean, every few pixels

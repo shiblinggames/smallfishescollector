@@ -9,19 +9,18 @@ extends HBoxContainer
 ## and banks its difficulty in points. Progress saves as you go. The
 ## solutions never leave the rules (core/chart_room.gd).
 ##
-## ON THE CHART SHEET (THE CHART ROOM AS A PLACE, Kong 2026-10-10): the hold
-## lies large on the sheet, its bays ruled in ink; the givens are printed
-## straight on the paper, and your lots are CRATES (flat pale squares with an
-## ink rim and the figure on them). The four holds, the rules, the pad, Pencil
-## and Tally are ink words and paper buttons beside it. THE MOTION: a placed
-## lot's crate SLIDES into its cell (in from the left, a touch past and back);
-## a cleared one slides out and fades; a deck, hull section or bay filled with
-## nine different lots gets a small red ink stamp round it that presses in and
-## fades (local, never the whole board); wrong lots marked by a tally or a
-## hand-in SHAKE where they sit; a stowed hold is stamped STOWED.
+## ON THE SEA (no panel, 2026-12-28): the hold is one flat cream slip on the
+## softened water, its bays ruled in ink; the givens are printed on it, and your
+## lots are CRATES (flat pale squares with the figure on them). The four holds,
+## what each pays as large numbers, the pad, Pencil and Tally stand beside it.
+## THE MOTION: a placed lot's crate SLIDES into its cell (in from the left, a
+## touch past and back); a cleared one slides out and fades; a deck, hull
+## section or bay filled with nine different lots gets a small red ink stamp
+## round it that presses in and fades (local, never the whole board); wrong lots
+## marked by a tally or a hand-in SHAKE where they sit; a stowed hold is stamped
+## STOWED.
 
 const MAX_CELL: float = 72.0
-const SIDE_W: float = 400.0
 ## Your lots, inked (the crate's figure).
 const YOURS: Color = Color("#1f6f66")
 const STAMP_RED: Color = Color(0.69, 0.23, 0.18)
@@ -40,7 +39,9 @@ var _t: float = 0.0
 var _save_t: float = -1.0
 var _solved: Dictionary = {}
 var _canvas: Control
-var _tabs: HBoxContainer
+var _tabs: HFlowContainer
+var _pays_l: Label
+var _points_l: Label
 var _info: Label
 var _pencil_b: Button
 var _stamp_t: float = -10.0
@@ -62,7 +63,7 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	_st = RulesApi.run(room.session.store, room.session.uid, "getHoldState", [])
 	_canvas = Control.new()
-	# The board and its words sit together in the middle of the sheet.
+	# The board and its words sit together in the middle of the open side.
 	alignment = BoxContainer.ALIGNMENT_CENTER
 	resized.connect(_size_canvas)
 	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -71,44 +72,46 @@ func _ready() -> void:
 	_canvas.gui_input.connect(_board_input)
 	_canvas.resized.connect(_fit)
 	add_child(_canvas)
-	var side: VBoxContainer = VBoxContainer.new()
-	side.custom_minimum_size = Vector2(SIDE_W, 0)
-	side.add_theme_constant_override("separation", 8)
-	add_child(side)
-	ChartStudy.inked(side, "THE QUARTERMASTER'S HOLD", "eyebrow", Paper.RED)
-	_tabs = HBoxContainer.new()
-	_tabs.add_theme_constant_override("separation", 0)
+	var side: VBoxContainer = ChartStudy.beside(self)
+	_tabs = HFlowContainer.new()
+	_tabs.alignment = FlowContainer.ALIGNMENT_CENTER
+	_tabs.add_theme_constant_override("h_separation", 8)
+	_tabs.add_theme_constant_override("v_separation", 8)
 	side.add_child(_tabs)
-	ChartStudy.inked(side, "Stow the lots 1 to 9 so no deck (row), hull section (column) or bay (3 by 3) carries two of the same. Press a cell, then a number, or type it. A Tally marks wrong cells but spends the clean bonus. Solve any or all four this week.", "note", ChartStudy.SHEET_INK_SOFT, true)
-	Paper.rule(side, false)
-	_info = ChartStudy.inked(side, "", "heading", ChartStudy.SHEET_INK, true)
-	_msg = ChartStudy.inked(side, "", "body_strong", Paper.RED, true)
-	var gap: Control = Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	side.add_child(gap)
+	ChartStudy.space(side, 6)
+	var pays: HBoxContainer = ChartStudy.figures(side)
+	_pays_l = ChartStudy.figure(pays, "it pays", 54, Paper.NIGHT_GOLD)
+	_points_l = ChartStudy.figure(pays, "points", 54)
+	_info = ChartStudy.says(side, "", 22, Side.ink(true), true)
+	_msg = ChartStudy.says(side, "", 24, ChartStudy.BAD, true)
+	ChartStudy.says(side, "Stow the lots 1 to 9 so no row, column or bay holds two the same. A Tally marks what is wrong, but spends the clean bonus.", 21, Side.soft(true), true)
+	ChartStudy.space(side, 6)
 	var pad: GridContainer = GridContainer.new()
 	pad.columns = 5
-	pad.add_theme_constant_override("h_separation", 6)
-	pad.add_theme_constant_override("v_separation", 6)
+	pad.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pad.add_theme_constant_override("h_separation", 8)
+	pad.add_theme_constant_override("v_separation", 8)
 	side.add_child(pad)
-	for n: int in range(1, 10):
-		var b: Button = Paper.button(str(n), false, false)
-		b.custom_minimum_size = Vector2(64, 46)
-		b.pressed.connect(func() -> void: _put(n))
+	for n: int in range(1, 11):
+		var b: Side.Tag = Side.Tag.new(str(n) if n < 10 else "Clear", true, true, n == 10)
+		# Ten keys of one size.
+		for st: String in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+			b.get_theme_stylebox(st).content_margin_left = 6
+			b.get_theme_stylebox(st).content_margin_right = 6
+		b.custom_minimum_size = Vector2(60, 50)
+		if n < 10:
+			b.add_theme_font_size_override("font_size", 28)
+		b.pressed.connect(func() -> void: _put(n % 10))
 		pad.add_child(b)
-	var er: Button = Paper.button("Clear", false, false)
-	er.custom_minimum_size = Vector2(64, 46)
-	er.pressed.connect(func() -> void: _put(0))
-	pad.add_child(er)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	side.add_child(row)
-	_pencil_b = Paper.button("Pencil: off", false, false)
+	ChartStudy.space(side, 4)
+	var row: HBoxContainer = ChartStudy.figures(side)
+	row.add_theme_constant_override("separation", 8)
+	_pencil_b = ChartStudy.second("Pencil is off")
 	_pencil_b.pressed.connect(func() -> void:
 		_pencil = not _pencil
-		_pencil_b.text = "Pencil: %s" % ("ON" if _pencil else "off"))
+		_pencil_b.text = "Pencil is %s" % ("on" if _pencil else "off"))
 	row.add_child(_pencil_b)
-	var tally: Button = Paper.button("Tally (spends the clean bonus)", false, false)
+	var tally: Button = ChartStudy.second("Tally")
 	tally.pressed.connect(_tally)
 	row.add_child(tally)
 	## Leaving the room inside the save debounce would drop the last edit.
@@ -118,12 +121,12 @@ func _ready() -> void:
 
 ## The hold's size from the view: as large as fits, up to MAX_CELL.
 func _size_canvas() -> void:
-	_cell = ChartStudy.board_cell(size, 9, 9, MAX_CELL, SIDE_W)
+	_cell = ChartStudy.board_cell(size, 9, 9, MAX_CELL, ChartStudy.SIDE_W)
 	_canvas.custom_minimum_size = Vector2(9.0 * _cell, 0)
 
 
 func _fit() -> void:
-	_org = Vector2(floorf((_canvas.size.x - 9.0 * _cell) / 2.0), 0.0)
+	_org = Vector2(floorf((_canvas.size.x - 9.0 * _cell) / 2.0), floorf(maxf(0.0, _canvas.size.y - 9.0 * _cell) / 2.0))
 	_canvas.queue_redraw()
 
 
@@ -170,8 +173,8 @@ func _open(d: String) -> void:
 		c.queue_free()
 	for q: Dictionary in _st["puzzles"]:
 		var meta: Dictionary = ChartRoom.c()["hold"][q["difficulty"]]
-		var label: String = "%s%s" % [meta["label"], "  ✓" if q.get("solved") != null else ""]
-		var b: Button = Paper.tab(label, q["difficulty"] == d, false)
+		var label: String = "%s%s" % [meta["label"], ", stowed" if q.get("solved") != null else ""]
+		var b: Side.Tag = Side.Tag.new(label, true, true, q["difficulty"] != d)
 		var dd: String = q["difficulty"]
 		b.pressed.connect(func() -> void: _open(dd))
 		_tabs.add_child(b)
@@ -182,13 +185,16 @@ func _open(d: String) -> void:
 
 func _words() -> void:
 	var meta: Dictionary = ChartRoom.c()["hold"][_d]
-	var p: Dictionary = _puz(_d)
+	_points_l.text = str(int(meta["points"]))
+	(_points_l.get_parent().get_child(1) as Label).text = "point" if int(meta["points"]) == 1 else "points"
 	if not _solved.is_empty():
-		_info.text = "%s stowed this week: %s ⟡%s, %d point%s." % [meta["label"], Js.thousands(float(_solved["doubloons"])), " (clean)" if _solved["clean"] else "", int(meta["points"]), "" if int(meta["points"]) == 1 else "s"]
+		_pays_l.text = "%s ⟡" % Js.thousands(float(_solved["doubloons"]))
+		_info.text = "Stowed this week%s." % (", and clean" if _solved["clean"] else "")
 		return
+	_pays_l.text = "%s ⟡" % Js.thousands(float(meta["payout"]))
 	var clean_extra: float = float(Js.round(float(meta["payout"]) * float(ChartRoom.c()["hold"]["cleanFraction"])))
-	var hints: int = int(Js.num(p.get("hintsUsed")))
-	_info.text = "%s%spays %s ⟡%s and %d point%s%s" % [meta["label"], Kit.SEP, Js.thousands(float(meta["payout"])), (" + %s ⟡ clean" % Js.thousands(clean_extra)) if hints == 0 else "", int(meta["points"]), "" if int(meta["points"]) == 1 else "s", (Kit.SEP + "%d tall%s used" % [hints, "y" if hints == 1 else "ies"]) if hints > 0 else ""]
+	var hints: int = int(Js.num(_puz(_d).get("hintsUsed")))
+	_info.text = "And %s ⟡ more if you never tally." % Js.thousands(clean_extra) if hints == 0 else "%d tall%s used, so no clean bonus." % [hints, "y" if hints == 1 else "ies"]
 
 
 func _board_input(e: InputEvent) -> void:
@@ -341,7 +347,7 @@ func _tally() -> void:
 		_mark(r["wrong"])
 		_puz(_d)["hintsUsed"] = r["hintsUsed"]
 		_words()
-		ChartStudy.say(_msg, "The quartermaster marks %d wrong." % _wrong.size() if not _wrong.is_empty() else "Nothing stowed wrong so far.", Paper.RED if not _wrong.is_empty() else Paper.GREEN)
+		ChartStudy.say(_msg, "The quartermaster marks %d wrong." % _wrong.size() if not _wrong.is_empty() else "Nothing stowed wrong so far.", ChartStudy.BAD if not _wrong.is_empty() else ChartStudy.GOOD)
 
 
 func _mark(w: Array) -> void:
@@ -377,7 +383,7 @@ func _submit() -> void:
 	var stowed: String = "Stowed! +%s ⟡%s" % [Js.thousands(float(res["doubloonsWon"])), " (clean)" if res["clean"] else ""]
 	room.banked(float(res["pointsWon"]), _canvas.get_global_rect().position + _org + Vector2(9, 9) * _cell / 2.0)
 	_open(_d)
-	ChartStudy.say(_msg, stowed, Paper.GREEN)
+	ChartStudy.say(_msg, stowed, ChartStudy.GOOD)
 	# After the reopen (which clears the board's moments), the stamp lands.
 	_stamp_t = _t
 	_anim_until = _t + 0.4
@@ -408,7 +414,7 @@ func _crate(r: Rect2, n: int, col: Color, a: float) -> void:
 	_sb.set_border_width_all(1)
 	_sb.anti_aliasing = true
 	_canvas.draw_style_box(_sb, cr)
-	var big: Font = Kit.font("cinzel", 800)
+	var big: Font = Kit.font("title", 800)
 	var px: int = int(_cell * 0.48)
 	var s: String = str(n)
 	var w: float = big.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -416,10 +422,14 @@ func _crate(r: Rect2, n: int, col: Color, a: float) -> void:
 
 
 func _draw_board() -> void:
-	var big: Font = Kit.font("cinzel", 800)
-	var small: Font = Kit.font("karla", 700)
+	var big: Font = Kit.font("title", 800)
+	var small: Font = Kit.font("read", 700)
 	var px: int = int(_cell * 0.5)
 	var npx: int = maxi(10, int(_cell * 0.22))
+	# The hold: one flat cream slip under it all.
+	var o: Vector2 = _org
+	var e9: Vector2 = _org + Vector2(9, 9) * _cell
+	Side.slip(_canvas, PackedVector2Array([o + Vector2(-9, -6), Vector2(e9.x + 6, o.y - 9), e9 + Vector2(9, 6), Vector2(o.x - 6, e9.y + 9)]), Side.paper(false))
 	var sel_v: int = _entries[_sel] if _sel >= 0 else 0
 	for i: int in 81:
 		var r: Rect2 = _cell_rect(i)

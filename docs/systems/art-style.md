@@ -242,3 +242,12 @@ rank. What is played has no box round it.
 - **A giant not landed shows a question mark, never its shape**, in the
   Homestead's trophies and in the Almanac. Kong: the silhouettes are too
   recognizable. Any new place that lists the six does the same.
+
+## The Shipyard and the Chart Room (2026-12-28)
+
+Both are no-panel rooms on the fishing side's cream field.
+
+- **The Shipyard** (`shipyard_room.gd`, a SideMenu): five refits as pictures with what each gives now; your own boat large on the sea, "now" and "next" as large numbers, and the whole ladder as rising steps (cream fitted, gold next, faint later) with the price and level under each. The button asks once in place, never in a box. Your rig tries things on the boat as you point.
+- **The Chart Room** (`chart_study.gd` and its five boards): the puzzles and the World Chart are pictures in the field over your charting points. A board lies straight on the sea with its score as large numbers beside it (`ChartStudy.beside`, `figure`). Squares on the sea are a faint pale tint (`ChartStudy.CELL`); only what is read like print is cream: the Minefield's sounded tiles and the Hold.
+- The World Chart shows the next voucher large and all thirteen as a small shelf, never a list of thirteen lines.
+- Pictures: `port_art/refit_*.png` and `port_art/puzzle_*.png`.

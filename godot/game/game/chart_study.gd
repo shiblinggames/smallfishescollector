@@ -6,54 +6,46 @@ extends Room
 ## the fog off the World Chart, landmark by landmark; each landmark pays a
 ## skin voucher. Rules: core/chart_room.gd.
 ##
-## THE CHART ROOM AS A PLACE (Kong, 2026-10-10: the Chart Room, Parlor and Den
-## "were based on being a web app so ... animations and visuals and
-## everything were all a bit lacking"; the Den and the Parlor went first and
-## were approved, and this follows them). The room keeps the header every
-## room has, with the four puzzles and the World Chart as its tabs (a closed
-## one names its level). Under it the whole screen is the room: your charting
-## points, the next landmark and a slim bar as words along the top (no boxed
-## strip), then ONE flat CHART SHEET filling the rest: the day paper, rounded,
-## a thin ink rim, a faint ink grid and two rhumb roses drawn in code (no
-## texture, gradient or shadow; he wants it clean and rejected the faux wood).
-## Each puzzle lies on the sheet large, its rules and score as ink words
-## beside it (no boxed side panel), and every change of state moves (each
-## board's header says how). Points banked fly off the board to the points
-## line and count in.
+## NO PANEL (Kong, 2026-12-28; game/side.gd): the fishing side's cream field at
+## the left with the four puzzles and the World Chart as pictures, and your
+## charting points large under them; the board you are on lies straight on the
+## softened sea, its score as large numbers beside it. A closed puzzle names its
+## level. Every change of state moves (each board's header says how). Points
+## banked fly off the board to the points in the field and count in.
 
 const TEAL: Color = Color("#6fc4b4")
 const TABS: Array = [
-	["match", "Treasure Match"], ["minefield", "The Minefield"], ["rigging", "Lay the Rigging"],
-	["hold", "The Hold"], ["chart", "The World Chart"],
+	# key, name, picture
+	["match", "Treasure Match", "match/clownfish.png"], ["minefield", "The Minefield", "puzzle_mines.png"],
+	["rigging", "Lay the Rigging", "puzzle_rigging.png"], ["hold", "The Hold", "puzzle_hold.png"],
+	["chart", "The World Chart", "puzzle_chart.png"],
 ]
-## The height of the points line over the sheet.
-const TOP_H: float = 60.0
-## The sheet's inner margin.
-const PAD: float = 32.0
-## THE INKS ON THE CHART SHEET (the day paper's, named here so the boards
-## cannot drift).
+const FIELD_W: float = 500.0
+## The words' column beside a board.
+const SIDE_W: float = 344.0
+## The ink on what is cream (the Minefield's sounded water, the Hold, the
+## World Chart's ribbons).
 const SHEET_INK: Color = Paper.INK
 const SHEET_INK_SOFT: Color = Paper.INK_SOFT
-## The sheet's faint grid and rhumb lines.
-const HAIR: Color = Color(0.18, 0.13, 0.09, 0.07)
-## The words on the dark above the sheet.
-const CREAM: Color = Kit.SEA_INK
-const CREAM_SOFT: Color = Color(0.97, 0.94, 0.86, 0.68)
+const GOOD: Color = Color(0.62, 0.92, 0.66)
+const BAD: Color = Color(1.0, 0.64, 0.54)
+## A board's empty square on the sea.
+const CELL: Color = Color(0.86, 0.93, 0.92, 0.1)
 ## Charted water on the sheet (the Minefield's unsounded tiles, the Rigging's
 ## cells): a flat sea wash, the colour charts give the sea.
 const WASH: Color = Color(0.52, 0.66, 0.66)
 const WASH_DEEP: Color = Color(0.36, 0.5, 0.52)
 
 var tab: String = "match"
-var _tabs: HBoxContainer
-var _place: Control
-var _top: HBoxContainer
+var _field: Side.Field
+var _right: Control
+var _games: VBoxContainer
+var _said: Label
+var _said_tw: Tween
 var _pts_l: Label
 var _next_l: Label
 var _bar: Kit.Bar
-var _claim_l: Label
 var _charted_l: Label
-var _sheet: ChartSheet
 var _body: Control
 var _view: Control = null
 var _points: float = 0.0
@@ -66,111 +58,122 @@ func _init() -> void:
 	accent = TEAL
 
 
-## Behind the sheet: the room's plain dark (no picture, no glow; Kong wants
-## it clean).
+## The softened sea, and the field over its left.
 func _backdrop() -> void:
-	var bg: ColorRect = ColorRect.new()
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.05, 0.06, 0.06)
-	add_child(bg)
+	Side.sea(self, 0.34)
+	_right = Side.open_side(self, FIELD_W)
+	_field = Side.Field.new(FIELD_W, false)
+	add_child(_field)
+	_field.come_in()
 
 
-## The puzzles and the World Chart are the header's tabs, beside the back pill.
-func _badge() -> Control:
-	_tabs = HBoxContainer.new()
-	_tabs.add_theme_constant_override("separation", 2)
-	_tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return _tabs
+func rebuild() -> void:
+	# The Room's own column is not used: the field and the open side are.
+	_scroll.visible = false
+	for holder: Control in [_field.col, _right]:
+		for c: Node in holder.get_children():
+			holder.remove_child(c)
+			c.queue_free()
+	_build()
+
+
+## A word to the player, on the open side's top edge; it goes on its own.
+func toast(t: String, fg: Color = GOLD) -> void:
+	if t == "" or _said == null or not is_instance_valid(_said):
+		return
+	_said.text = t
+	_said.add_theme_color_override("font_color", fg)
+	if _said_tw != null:
+		_said_tw.kill()
+	_said.modulate.a = 1.0
+	_said_tw = _said.create_tween()
+	_said_tw.tween_interval(Motion.NOTE_IN + Motion.NOTE_HOLD)
+	_said_tw.tween_property(_said, "modulate:a", 0.0, 0.3)
 
 
 func _build() -> void:
-	var m: MarginContainer = col.get_parent() as MarginContainer
-	if m != null:
-		m.add_theme_constant_override("margin_bottom", 16)
-	_place = Control.new()
-	_place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_place)
-	# Where the charting stands, along the top: the points, the next landmark
-	# and its bar on the left; landmarks to claim and charted on the right.
-	_top = HBoxContainer.new()
-	_top.add_theme_constant_override("separation", 26)
-	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place.add_child(_top)
-	var left: VBoxContainer = VBoxContainer.new()
-	left.add_theme_constant_override("separation", 6)
-	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_top.add_child(left)
-	var line: HBoxContainer = HBoxContainer.new()
-	line.add_theme_constant_override("separation", 14)
-	left.add_child(line)
-	_pts_l = says(line, "", "title", CREAM)
-	_next_l = says(line, "", "small", CREAM_SOFT)
-	_next_l.size_flags_vertical = Control.SIZE_SHRINK_END
-	_bar = Kit.bar(left, 0.0, TEAL)
-	_bar.custom_minimum_size = Vector2(420, 6)
-	_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	# The name runs a little past the words' own margin, or it would push
+	# everything under it as wide as itself.
+	var head: VBoxContainer = _field.pad(0)
+	(head.get_parent() as MarginContainer).add_theme_constant_override("margin_right", 0)
+	Side.word(head, title, 56, Side.ink(false))
+	_field.gap(12)
+	_games = VBoxContainer.new()
+	_games.add_theme_constant_override("separation", 0)
+	_field.col.add_child(_games)
 	var gap: Control = Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_top.add_child(gap)
-	_claim_l = says(_top, "", "heading", Kit.SEA_GOLD)
-	_claim_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var ch: VBoxContainer = VBoxContainer.new()
-	ch.add_theme_constant_override("separation", 0)
-	ch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_top.add_child(ch)
-	says(ch, "Landmarks charted", "label", CREAM_SOFT).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_charted_l = says(ch, "", "display_sm", CREAM)
-	_charted_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_sheet = ChartSheet.new()
-	_place.add_child(_sheet)
+	_field.col.add_child(gap)
+	# Where the charting stands: the points, large, and the next landmark.
+	var v: VBoxContainer = _field.pad(0)
+	_pts_l = Side.word(v, "", 72, Side.ink(false))
+	Side.word(v, "charting points", 23, Side.soft(false), false, "read")
+	_field.gap(10, v)
+	_bar = Kit.bar(v, 0.0, Paper.MONEY)
+	_bar.custom_minimum_size = Vector2(0, 8)
+	_field.gap(8, v)
+	_next_l = Side.word(v, "", 21, Side.soft(false), false, "read", true)
+	_charted_l = Side.word(v, "", 21, Side.soft(false), false, "read")
+	_field.gap(34)
+	var bar: HBoxContainer = Side.top_bar(_right, close)
+	_said = Side.word(bar, "", 23, GOLD, true, "read", true)
+	bar.move_child(_said, 0)
 	_body = Control.new()
+	_body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_body.offset_left = 14
+	_body.offset_top = 92
+	_body.offset_right = -36
+	_body.offset_bottom = -30
 	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_sheet.add_child(_body)
-	_place.resized.connect(_layout)
-	_fit()
-	if not get_viewport().size_changed.is_connected(_fit):
-		get_viewport().size_changed.connect(_fit)
+	_right.add_child(_body)
 	refresh_strip(false)
 	open(tab)
 
 
-## The place to the screen: the column as wide as the window allows, down to
-## the foot (from the window, never a fixed 1600 x 900).
-func _fit() -> void:
-	if _place == null or not is_instance_valid(_place):
-		return
-	var vp: Vector2 = get_viewport_rect().size
-	col.custom_minimum_size = Vector2(maxf(640.0, vp.x - 40.0), 0)
-	var above: float = 0.0
-	var sep: float = float(col.get_theme_constant("separation"))
-	for c: Node in col.get_children():
-		if c == _place:
-			break
-		if c is Control:
-			above += (c as Control).get_combined_minimum_size().y + sep
-	_place.custom_minimum_size = Vector2(0, maxf(560.0, vp.y - 22.0 - 16.0 - above))
+## Words on the sea, never catching the mouse.
+static func says(parent: Node, t: String, px: int, c: Color = Paper.NIGHT_INK, wrap: bool = false, face: String = "read") -> Label:
+	return Side.word(parent, t, px, c, true, face, wrap)
 
 
-func _layout() -> void:
-	var w: float = _place.size.x
-	var h: float = _place.size.y
-	if w < 10.0 or h < 10.0:
-		return
-	_top.position = Vector2(4, 0)
-	_top.size = Vector2(w - 8.0, TOP_H)
-	var y0: float = TOP_H + 8.0
-	_sheet.position = Vector2(0, y0)
-	_sheet.size = Vector2(w, h - y0)
-	_body.position = Vector2(PAD, PAD - 6.0)
-	_body.size = _sheet.size - Vector2(PAD * 2.0, PAD * 2.0 - 12.0)
+## The column of words beside a board, in its middle.
+static func beside(host: Control) -> VBoxContainer:
+	var v: VBoxContainer = VBoxContainer.new()
+	v.custom_minimum_size = Vector2(SIDE_W, 0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 8)
+	host.add_child(v)
+	return v
 
 
-## Words on the dark (cream, or a tone), never catching the mouse.
-static func says(parent: Node, t: String, role: String, c: Color = CREAM, wrap: bool = false) -> Label:
-	var l: Label = Kit.text(parent, t, role, c, wrap)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+static func space(v: Control, h: float) -> void:
+	var g: Control = Control.new()
+	g.custom_minimum_size = Vector2(0, h)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(g)
+
+
+## Room for large numbers side by side.
+static func figures(v: Control) -> HBoxContainer:
+	var h: HBoxContainer = HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 34)
+	v.add_child(h)
+	return h
+
+
+## One large number with what it is under it; returns the number.
+## (its words are the next label in the same column).
+static func figure(row: Control, under: String, px: int = 58, c: Color = Paper.NIGHT_INK) -> Label:
+	var one: VBoxContainer = VBoxContainer.new()
+	one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	one.add_theme_constant_override("separation", -8)
+	one.custom_minimum_size = Vector2(92, 0)
+	row.add_child(one)
+	var l: Label = says(one, "", px, c, false, "title")
+	says(one, under, 22)
 	return l
 
 
@@ -183,10 +186,9 @@ static func board_cell(view: Vector2, cols: int, rows: int, max_cell: float, sid
 	return maxf(20.0, floorf(minf(max_cell, minf(w / float(cols), view.y / float(rows)))))
 
 
-## A RESULT WRITTEN ON THE SHEET (a strike, a tally, a claim): the board's
-## message line takes the words and they rise in. The room's toast is only
-## the fallback; results belong beside the board they happened on.
-static func say(l: Label, t: String, c: Color = Paper.RED) -> void:
+## A RESULT (a strike, a tally, a claim): the board's message line takes the
+## words and they rise in, beside the board they happened on.
+static func say(l: Label, t: String, c: Color = BAD) -> void:
 	if l == null or not is_instance_valid(l):
 		return
 	l.text = t
@@ -194,31 +196,13 @@ static func say(l: Label, t: String, c: Color = Paper.RED) -> void:
 	Motion.rise_word(l)
 
 
-## Words on the sheet, in ink.
-static func inked(parent: Node, t: String, role: String, c: Color = SHEET_INK, wrap: bool = false) -> Label:
-	var l: Label = Kit.text(parent, t, role, c, wrap)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
+## THE ONE THING TO DO (Claim, Play again), and any other press.
+static func primary(label: String) -> Side.Tag:
+	return Side.Tag.new(label)
 
 
-## THE ONE THING TO DO on the sheet (Claim, Play again): a flat ink button
-## with paper words. Not the wooden plank (Kong rejected the faux wood).
-static func primary(label: String) -> Pane.PaneButton:
-	var n: Dictionary = { "radius": Kit.R_SMALL, "fill": [SHEET_INK], "pad": [20, 8, 20, 9], "keep": true }
-	var h: Dictionary = n.duplicate()
-	h["fill"] = [SHEET_INK.lightened(0.14)]
-	var b: Pane.PaneButton = Pane.PaneButton.new(n, h)
-	b.text = label
-	var r: Array = Kit.ROLES["button_small"]
-	b.add_theme_font_override("font", Kit.tracked(r[0], r[1], r[2], r[3]))
-	b.add_theme_font_size_override("font_size", r[2])
-	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(st, Kit.PAPER)
-	b.add_theme_color_override("font_disabled_color", Color(Kit.PAPER, 0.45))
-	b.custom_minimum_size = Vector2(0, 36)
-	b.focus_mode = Control.FOCUS_ALL
-	Kit.tap(b)
-	return b
+static func second(label: String) -> Side.Tag:
+	return Side.Tag.new(label, true, true, true)
 
 
 ## The points, the next landmark and what it pays, and claims waiting.
@@ -251,9 +235,8 @@ func refresh_strip(animate: bool = true) -> void:
 		_next_l.text = "The whole sea is charted."
 	else:
 		var pay: String = str(Skins.kind_def(ChartRoom.voucher_for(int(nxt["id"]))).get("name", "a skin voucher"))
-		_next_l.text = "%d more to uncover %s%sit pays a %s" % [int(float(nxt["threshold"]) - _points), nxt["name"], Kit.SEP, pay]
-	_claim_l.text = ("%d landmark%s to claim" % [_pending, "" if _pending == 1 else "s"]) if _pending > 0 else ""
-	_charted_l.text = "%d of %d" % [claimed.size(), ChartRoom.landmarks().size()]
+		_next_l.text = "%d more to uncover %s. It pays a %s." % [int(float(nxt["threshold"]) - _points), nxt["name"], pay]
+	_charted_l.text = "%d of %d landmarks charted." % [claimed.size(), ChartRoom.landmarks().size()]
 	var prev_at: float = 0.0
 	for l: Dictionary in ChartRoom.landmarks():
 		if not nxt.is_empty() and int(l["id"]) == int(nxt["id"]):
@@ -264,33 +247,32 @@ func refresh_strip(animate: bool = true) -> void:
 
 
 static func _pts_words(p: float) -> String:
-	return "%s charting point%s" % [Js.thousands(p), "" if int(p) == 1 else "s"]
+	return Js.thousands(p)
 
 
 func _paint_tabs() -> void:
-	for c: Node in _tabs.get_children():
-		_tabs.remove_child(c)
+	for c: Node in _games.get_children():
+		_games.remove_child(c)
 		c.queue_free()
 	for t: Array in TABS:
 		var lock: String = "" if t[0] == "chart" else ChartRoom.gate(session.store, session.uid, t[0])
-		var label: String = t[1]
-		if lock != "":
-			label = t[1] + Kit.SEP + lock
-		# Only the tab shown is "on"; landmarks waiting are a dot beside it.
-		var b: Pane.PaneButton = Paper.tab(label, t[0] == tab, false)
-		if t[0] == "chart" and _pending > 0 and tab != "chart":
-			CrewHall.notice_dot(b)
+		var sub: String = lock
+		if t[0] == "chart" and _pending > 0:
+			sub = "%d landmark%s to claim" % [_pending, "" if _pending == 1 else "s"]
+		var r: Side.Row = Side.line(_field, _games, 90.0, t[0] == tab, Skipper.tex(t[2]), t[1], sub)
 		# A puzzle still closed says when, and does not open.
-		b.disabled = lock != ""
+		r.disabled = lock != ""
+		if lock != "":
+			r.mouse_default_cursor_shape = Control.CURSOR_ARROW
+			(r.get_child(0) as Control).modulate.a = 0.5
 		var key: String = t[0]
-		b.pressed.connect(func() -> void:
+		r.pressed.connect(func() -> void:
 			## A board mid-move (a cascade, a sounding, a claim) keeps the
-			## sheet: freeing it would strand its coroutine half done.
+			## sea: freeing it would strand its coroutine half done.
 			if _view != null and is_instance_valid(_view) and _view.get("_busy") == true:
 				return
 			if key != tab:
 				open(key))
-		_tabs.add_child(b)
 
 
 func open(which: String) -> void:
@@ -315,8 +297,7 @@ func open(which: String) -> void:
 	_body.add_child(v)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view = v
-	# The new board is laid down on the sheet: it slides a little from the
-	# right as it fades in (the sheet itself stays put).
+	# The new board slides a little from the right as it fades in.
 	v.modulate.a = 0.0
 	var tw: Tween = v.create_tween().set_parallel(true)
 	Motion.ease_fade(tw, v, "modulate:a", 1.0, Motion.PANEL_IN)
@@ -327,21 +308,21 @@ func open(which: String) -> void:
 
 
 ## A puzzle banked points: "+N" lifts off the board where they were won (a
-## point on screen; INF for the sheet's middle), flies to the points line and
-## the line counts them in.
+## point on screen; INF for the open side's middle), flies to the points in
+## the field and they count in.
 func banked(points: float, from: Vector2 = Vector2.INF) -> void:
 	if points <= 0.0:
 		return
 	Sound.chest(false)
 	if from == Vector2.INF:
-		from = _sheet.get_global_rect().get_center()
-	fly("+%d" % int(points), from, _pts_l.get_global_rect().position + Vector2(_pts_l.size.x * 0.3, _pts_l.size.y / 2.0), Kit.SEA_GOLD, func() -> void: refresh_strip(true))
+		from = _body.get_global_rect().get_center()
+	fly("+%d" % int(points), from, _pts_l.get_global_rect().position + Vector2(_pts_l.size.x * 0.3, _pts_l.size.y / 2.0), Paper.NIGHT_GOLD, func() -> void: refresh_strip(true))
 
 
 ## INK IN FLIGHT: a figure lifts off where it was won and flies in an arc to
 ## where it counts, shrinking as it goes; `landed` runs as it arrives.
 ## `art`: a picture flies instead of the words (a voucher).
-func fly(t: String, from: Vector2, to: Vector2, c: Color = Kit.SEA_GOLD, landed: Callable = Callable(), art: Texture2D = null) -> void:
+func fly(t: String, from: Vector2, to: Vector2, c: Color = Paper.NIGHT_GOLD, landed: Callable = Callable(), art: Texture2D = null) -> void:
 	var l: Control
 	if art != null:
 		var tr: TextureRect = TextureRect.new()
@@ -352,11 +333,7 @@ func fly(t: String, from: Vector2, to: Vector2, c: Color = Kit.SEA_GOLD, landed:
 		tr.size = Vector2(64, 64)
 		l = tr
 	else:
-		var lb: Label = says(null, t, "display_sm", c)
-		Kit.style(lb, "display_sm", c)
-		lb.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
-		lb.add_theme_constant_override("outline_size", 6)
-		l = lb
+		l = says(null, t, 46, c, false, "title")
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.top_level = true
 	l.z_index = 60
@@ -392,58 +369,6 @@ func fly(t: String, from: Vector2, to: Vector2, c: Color = Kit.SEA_GOLD, landed:
 ## Where a flying voucher lands (the charted count).
 func charted_point() -> Vector2:
 	return _charted_l.get_global_rect().get_center()
-
-
-# ── The chart sheet ────────────────────────────────────────────────────────────
-
-## THE CHART SHEET: one flat sheet of the day paper, R_LARGE corners, a thin
-## ink rim, a faint ink grid and two rhumb roses (lines fanning from a point,
-## as old charts have) drawn in code at low alpha. No texture, no gradient,
-## no shadow.
-class ChartSheet:
-	extends Control
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_PASS
-		resized.connect(queue_redraw)
-
-	func _draw() -> void:
-		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.bg_color = Kit.PAPER
-		sb.set_corner_radius_all(Kit.R_LARGE)
-		sb.border_color = Color(SHEET_INK, 0.55)
-		sb.set_border_width_all(1)
-		sb.anti_aliasing = true
-		draw_style_box(sb, Rect2(Vector2.ZERO, size))
-		# The grid: thin hairlines every 64px, inset from the rim.
-		var step: float = 64.0
-		var x: float = step
-		while x < size.x - 8.0:
-			draw_line(Vector2(x, 8), Vector2(x, size.y - 8), HAIR, 1.0)
-			x += step
-		var y: float = step
-		while y < size.y - 8.0:
-			draw_line(Vector2(8, y), Vector2(size.x - 8, y), HAIR, 1.0)
-			y += step
-		# Two rhumb roses: sixteen lines each, clipped to the sheet.
-		for c: Vector2 in [Vector2(size.x * 0.22, size.y * 0.62), Vector2(size.x * 0.8, size.y * 0.3)]:
-			for k: int in 16:
-				var d: Vector2 = Vector2.from_angle(TAU * k / 16.0)
-				var e: Vector2 = _clip(c, d)
-				draw_line(c, e, Color(HAIR, HAIR.a * (0.9 if k % 4 == 0 else 0.55)), 1.0, true)
-
-	## Where a line from c along d leaves the sheet (8px in from the rim).
-	func _clip(c: Vector2, d: Vector2) -> Vector2:
-		var t: float = 1e9
-		if d.x > 0.001:
-			t = minf(t, (size.x - 8.0 - c.x) / d.x)
-		elif d.x < -0.001:
-			t = minf(t, (8.0 - c.x) / d.x)
-		if d.y > 0.001:
-			t = minf(t, (size.y - 8.0 - c.y) / d.y)
-		elif d.y < -0.001:
-			t = minf(t, (8.0 - c.y) / d.y)
-		return c + d * t
 
 
 # ── Bits of ink and water (drawn in code) ─────────────────────────────────────

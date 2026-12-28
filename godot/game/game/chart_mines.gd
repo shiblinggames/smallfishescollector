@@ -7,20 +7,17 @@ extends HBoxContainer
 ## safe tile to bank the week's points. The mines never leave the rules; the
 ## board learns of one only by striking it.
 ##
-## ON THE CHART SHEET (THE CHART ROOM AS A PLACE, Kong 2026-10-10): the
-## harbour is unsounded water on the chart (flat sea-wash tiles); sounded
-## water is the bare paper with its sounding written in ink, as a chart's
-## depths are. THE MOTION, SOUNDING THE DEPTHS: a press drops a lead line (a
-## short drawn plumb on its line) into the tile; where it lands a ripple
-## opens, the water draws back to paper and the number writes itself in, left
-## to right; open water spreads outward from there, tile by tile by distance.
-## A mine: the lead finds it, a local splash of water bits jumps up, the
-## tile darkens and the mine shows, the tile shudders; then the harbour's
-## sounded water closes back over (the reset). A flag plants with a small pop.
-## A cleared harbour sends a ring of ink across it.
+## ON THE SEA (no panel, 2026-12-28): unsounded water is flat sea-wash tiles
+## straight on the softened sea; a sounded tile is cream, its sounding in ink.
+## THE MOTION, SOUNDING THE DEPTHS: a press drops a lead line (a short drawn
+## plumb on its line) into the tile; where it lands a ripple opens, the water
+## draws back and the number writes itself in, left to right; open water spreads
+## outward from there, tile by tile by distance. A mine: the lead finds it, a
+## local splash of water bits jumps up, the tile darkens and the mine shows, the
+## tile shudders; then the harbour's sounded water closes back over (the reset).
+## A flag plants with a small pop. A cleared harbour sends a ring across it.
 
 const MAX_CELL: float = 64.0
-const SIDE_W: float = 400.0
 const NUM_COL: Array = [Color(0, 0, 0, 0), Color("#2f6fb0"), Color("#2e8a4a"), Color("#b5352a"), Color("#5b3a9e"), Color("#8a3b12"), Color("#1d7a7a"), Color("#333333"), Color("#777777")]
 ## The lead's fall into a tile.
 const DROP: float = 0.2
@@ -50,7 +47,9 @@ var _bits: ChartStudy.Bits = ChartStudy.Bits.new()
 var _canvas: Control
 var _cell: float = 46.0
 var _org: Vector2 = Vector2.ZERO
-var _info: Label
+var _left_l: Label
+var _flags_l: Label
+var _busts_l: Label
 var _mode_b: Button
 var _msg: Label
 
@@ -64,7 +63,7 @@ func _ready() -> void:
 	for f: Variant in _st["flagged"]:
 		_flags[int(f)] = true
 	_canvas = Control.new()
-	# The board and its words sit together in the middle of the sheet.
+	# The board and its words sit together in the middle of the open side.
 	alignment = BoxContainer.ALIGNMENT_CENTER
 	resized.connect(_size_canvas)
 	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -73,35 +72,32 @@ func _ready() -> void:
 	_canvas.gui_input.connect(_board_input)
 	_canvas.resized.connect(_fit)
 	add_child(_canvas)
-	var side: VBoxContainer = VBoxContainer.new()
-	side.custom_minimum_size = Vector2(SIDE_W, 0)
-	side.add_theme_constant_override("separation", 8)
-	add_child(side)
-	ChartStudy.inked(side, "THE MINEFIELD", "eyebrow", Paper.RED)
-	ChartStudy.inked(side, "Sound the harbour: press a tile of water. Its number is how many mines touch it; open water spreads on its own. Right press, or Flag mode, marks a mine. Strike one and the harbour resets (your flags stay). Clear every safe tile to bank %d points; as many tries as you like." % int(_st["reward"]), "note", ChartStudy.SHEET_INK_SOFT, true)
-	Paper.rule(side, false)
-	_info = ChartStudy.inked(side, "", "heading", ChartStudy.SHEET_INK, true)
-	_msg = ChartStudy.inked(side, "", "body_strong", Paper.RED, true)
-	var gap: Control = Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	side.add_child(gap)
-	_mode_b = Paper.button("Flag mode: off", false, false)
-	_mode_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var side: VBoxContainer = ChartStudy.beside(self)
+	_left_l = ChartStudy.figure(ChartStudy.figures(side), "safe tiles left", 84)
+	ChartStudy.space(side, 8)
+	var two: HBoxContainer = ChartStudy.figures(side)
+	_flags_l = ChartStudy.figure(two, "of %d mines flagged" % int(_st["mineCount"]), 46)
+	_busts_l = ChartStudy.figure(two, "strikes", 46)
+	ChartStudy.space(side, 8)
+	_msg = ChartStudy.says(side, "", 24, ChartStudy.BAD, true)
+	ChartStudy.says(side, "A number says how many mines touch that tile. Right press flags a mine. Strike one and the harbour resets, but your flags stay. Clear it for %d points." % int(_st["reward"]), 21, Side.soft(true), true)
+	ChartStudy.space(side, 10)
+	_mode_b = ChartStudy.second("Flag mode is off")
 	_mode_b.pressed.connect(func() -> void:
 		_flag_mode = not _flag_mode
-		_mode_b.text = "Flag mode: %s" % ("ON" if _flag_mode else "off"))
+		_mode_b.text = "Flag mode is %s" % ("on" if _flag_mode else "off"))
 	side.add_child(_mode_b)
 	_words()
 
 
 ## The harbour's size from the view: as large as fits, up to MAX_CELL.
 func _size_canvas() -> void:
-	_cell = ChartStudy.board_cell(size, _cols, _rows, MAX_CELL, SIDE_W)
+	_cell = ChartStudy.board_cell(size, _cols, _rows, MAX_CELL, ChartStudy.SIDE_W)
 	_canvas.custom_minimum_size = Vector2(_cols * _cell, 0)
 
 
 func _fit() -> void:
-	_org = Vector2(floorf((_canvas.size.x - _cols * _cell) / 2.0), 0.0)
+	_org = Vector2(floorf((_canvas.size.x - _cols * _cell) / 2.0), floorf(maxf(0.0, _canvas.size.y - _rows * _cell) / 2.0))
 	_canvas.queue_redraw()
 
 
@@ -126,11 +122,11 @@ func _take(tiles: Array, from: int) -> void:
 
 
 func _words() -> void:
-	var safe: int = _cols * _rows - int(_st["mineCount"])
+	_left_l.text = str(_cols * _rows - int(_st["mineCount"]) - _adj.size())
+	_flags_l.text = str(_flags.size())
+	_busts_l.text = str(int(_st["busts"]))
 	if _st["status"] == "cleared":
-		_info.text = "Harbour cleared this week. %d points banked." % int(_st["pointsAwarded"])
-	else:
-		_info.text = "%d of %d safe tiles sounded%s%d mines%s%d flagged%s%d strike%s" % [_adj.size(), safe, Kit.SEP, int(_st["mineCount"]), Kit.SEP, _flags.size(), Kit.SEP, int(_st["busts"]), "" if int(_st["busts"]) == 1 else "s"]
+		ChartStudy.say(_msg, "Harbour cleared this week. %d points banked." % int(_st["pointsAwarded"]), ChartStudy.GOOD)
 
 
 func _board_input(e: InputEvent) -> void:
@@ -227,15 +223,13 @@ func _mid(i: int) -> Vector2:
 
 
 func _draw_board() -> void:
-	var fnt: Font = Kit.font("cinzel", 800)
+	var fnt: Font = Kit.font("title", 800)
 	var px: int = int(_cell * 0.46)
 	var bw: Vector2 = Vector2(_cols, _rows) * _cell
 	var boom_i: int = int(_boom.get("i", -1)) if not _boom.is_empty() and _t - float(_boom["t"]) < 1.1 else -1
 	for i: int in _cols * _rows:
 		var p: Vector2 = _pos(i)
 		var r: Rect2 = Rect2(p + Vector2(2, 2), Vector2(_cell - 4, _cell - 4))
-		# The faint inked cell every tile sits in.
-		_canvas.draw_rect(Rect2(p + Vector2(0.5, 0.5), Vector2(_cell - 1, _cell - 1)), Color(ChartStudy.SHEET_INK, 0.12), false, 1.0)
 		if i == boom_i:
 			_draw_mine(i, r)
 			continue
@@ -247,6 +241,9 @@ func _draw_board() -> void:
 			open_k = 1.0 - clampf((_t - float(_closing[i])) / 0.3, 0.0, 1.0)
 			if open_k <= 0.0:
 				_closing.erase(i)
+		if open_k > 0.0:
+			# Sounded: a cream tile.
+			_box(r, Color(Side.paper(false), open_k), 4.0)
 		if open_k < 1.0:
 			# Unsounded water: a flat wash, a slow swell through its shade;
 			# as it is sounded it draws back into its middle.
@@ -274,14 +271,13 @@ func _draw_board() -> void:
 					_ink_clipped(fnt, at, s, px, Color(NUM_COL[mini(n, 8)], 1.0), clip)
 		if _flags.has(i) and not _adj.has(i):
 			_draw_flag(i, r)
-	_canvas.draw_rect(Rect2(_org - Vector2(3, 3), bw + Vector2(6, 6)), Color(ChartStudy.SHEET_INK, 0.45), false, 1.0)
 	_draw_plumb()
 	_bits.draw(_canvas)
-	# A cleared harbour: a ring of ink running out across it.
+	# A cleared harbour: a ring of light running out across it.
 	if _t > _wave_t and _t - _wave_t < 1.2:
 		var u2: float = (_t - _wave_t) / 1.2
 		var c0: Vector2 = _mid(_wave_at)
-		_canvas.draw_arc(c0, bw.length() * u2, 0.0, TAU, 96, Color(Paper.RED, 0.5 * (1.0 - u2)), 3.0, true)
+		_canvas.draw_arc(c0, bw.length() * u2, 0.0, TAU, 96, Color(Paper.NIGHT_GOLD, 0.8 * (1.0 - u2)), 4.0, true)
 
 
 ## Ink clipped to a rectangle (a figure being written in): drawn letter by
@@ -316,7 +312,7 @@ func _draw_plumb() -> void:
 		return
 	var a: float = 1.0 if age < DROP + 0.15 else 1.0 - (age - DROP - 0.15) / 0.15
 	var lead: Vector2 = top.lerp(c, k)
-	_canvas.draw_line(top - Vector2(0, _cell * 0.3), lead, Color(ChartStudy.SHEET_INK, 0.6 * a), 1.5, true)
+	_canvas.draw_line(top - Vector2(0, _cell * 0.3), lead, Color(Side.ink(true), 0.8 * a), 2.0, true)
 	# The lead: a small tapered weight.
 	var w: float = _cell * 0.1
 	_canvas.draw_colored_polygon(PackedVector2Array([lead + Vector2(-w * 0.5, -w * 1.6), lead + Vector2(w * 0.5, -w * 1.6), lead + Vector2(w, 0), lead + Vector2(0, w * 0.5), lead + Vector2(-w, 0)]), Color(0.25, 0.25, 0.27, a))
