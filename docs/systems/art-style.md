@@ -207,3 +207,13 @@ All 65 raid items and the Primeval Eye are one plain object each, at their old f
 - Families: Corsair is black iron or gold with an orange-red band; Davy's guns are sea green, the Blood Cannon blood red; Krust's gear is a crab shell (gray, then orange-red with a gold rim); primers are powder horns; the Gunner's Sight is pale blue steel; Carrion has a dark red lens.
 - An upgrade is the same object in richer colors. A forged piece visibly wears both parents (compass in a powder horn, half fire and half ice). A new item follows its parents.
 - On the dark menus they stand on the gauntlets' flat dab (`BattleLook.ground`), gold for a legendary or ancient, never on the scratchy blot: the darkest pieces vanished on it.
+
+## The Forge and the Gunwharf (Godot, 2026-12-28)
+
+Both are menus with no panel on the night side, built on `game/side_menu.gd` (`SideMenu`: the field, tabs, purses, the one button, an item's effects as large numbers). A new expedition menu starts from it.
+
+- **Forge:** press two items at the left and they stand on the sea as a sum; what comes out is large under them. The book shows recipes as pictures, a hint as the two that fuse. A last copy is asked about before it is broken down.
+- **Gunwharf:** seats, mounts, hulls, guns, kits, refits and paint are all pictures. Pressing a seat and then a crewmate seats them. Mounting on a full ship says what comes off.
+- **An item's effects** are a number and two or three words (`Forge.figure`), never a sentence unless there is no number.
+- **Drawn for it:** five repair kits, the three ultimates, the schematics, two refits, four classes and the Refit (`port_art/`, `ult_*`, `refit_*`, `class_*`, `schematics`, `repair_*`).
+- `tests/yard_menus_check.gd` presses through both.

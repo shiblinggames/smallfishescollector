@@ -224,7 +224,8 @@ static func tile(f: Field, box: Control, w: float, h: float, on: bool, tex: Text
 	r.set_meta("pic", p)
 	for o: Array in [[name, 23, r.ink(), "title"], [sub, 19, r.soft(), "read"]]:
 		if o[0] != "":
-			give(word(v, o[0], o[1], o[2], false, o[3])).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			# A long name is written smaller before it is cut short.
+			fit(give(word(v, o[0], o[1], o[2], false, o[3])), w - 18.0, o[1], 16).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return r
 
 

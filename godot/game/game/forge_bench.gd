@@ -1,286 +1,199 @@
 class_name ForgeBench
-extends Control
-## THE FORGE ISLAND'S ANVIL (Godot port, the redesigned forge; core/forge.gd),
-## on the night paper. Three tabs. THE ANVIL: two slots; fill both and they
-## either take to each other (the result, both parts' effects beside it, what
-## the forge takes, and Forge it) or they do not (remembered); two copies of a
-## transmutable epic show its legendary. THE RECIPE BOOK: every recipe found,
-## its parts against what you hold, the notes bought with Fathoms. YOUR ITEMS:
-## each item with its copies and grade, Temper and Salvage. Esc steps back,
-## then closes.
+extends SideMenu
+## THE FORGE ISLAND (Godot port, the redesigned forge; core/forge.gd). A menu
+## with no panel (game/side_menu.gd; Kong, 2026-12-28).
+##   ANVIL    everything you hold, as pictures; press two and they stand on the
+##            sea as a sum. They take to each other (what comes out, large, and
+##            Forge it) or they do not (remembered: the picture goes faint for
+##            that pair). Two copies of a transmutable epic show its legendary.
+##   BOOK     every recipe found, large with its two parts and what you hold of
+##            them; the hints bought with Fathoms, as the two that fuse.
+##   ITEMS    each item with its copies and grade: Temper, and Salvage.
+## Esc clears the anvil, then closes.
 
-signal closed
-
-var session: Session
-var _body: VBoxContainer
-var _tab: String = "anvil"
 var _slots: Array = ["", ""]
-## The slot being filled (-1 none).
+## The place on the anvil the next press fills (-1: the first empty one).
 var _picking: int = -1
 var _outcome: Dictionary = {}
-var _flash: String = ""
-var _flash_col: Color = Color.WHITE
-
-const GREEN: Color = Paper.NIGHT_GREEN
-const GOLD: Color = Paper.NIGHT_GOLD
-const RED: Color = Paper.NIGHT_RED
-
-var _parts: Dictionary = {}
-## Where each tab's list was scrolled to (a repaint keeps it).
-var _keep: Dictionary = {}
+var _st: Dictionary = {}
+## A last copy asked to be salvaged once already.
+var _sure: String = ""
 
 
-func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
-	# THE shell every sheet shares (Paper.open), on the night paper.
-	_parts = Paper.open(self, Paper.SHEET_WIDE, true, close, 26)
-	_body = _parts["body"]
-	_paint()
+func _init() -> void:
+	heading = "The Forge"
+	_tab = "anvil"
 
 
-func close() -> void:
-	if Motion.closing(self):
+func _step_back() -> bool:
+	if _tab == "anvil" and (_slots[0] != "" or _slots[1] != ""):
+		_clear()
+		_paint()
+		return true
+	return false
+
+
+func _clear() -> void:
+	_slots = ["", ""]
+	_outcome = {}
+	_picking = -1
+	_say("")
+
+
+func _opened() -> void:
+	_sure = ""
+
+
+func _tabs() -> Array:
+	_st = RulesApi.run(session.store, session.uid, "forgeState", [])
+	if not _st["forge"]:
+		return []
+	return [["anvil", "Anvil"], ["book", "Recipe book"], ["items", "Your items"]]
+
+
+func _purses() -> Array:
+	return [["scrap", _st["scrap"], "%s scrap"], ["fathoms", _st["fathoms"], "%s Fathoms"]]
+
+
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
+	if not _st["forge"]:
+		_says(box, "The anvil is cold. The Forge opens in the Davy Jones Gauntlet's Locker.")
+		_says(box, "Once it is lit, two raid items put on the anvil may fuse into a better one. Spare copies make an item stronger, or break down into scrap.")
+		_picture(v, item_tex("dreadnought_cannon"), 0.5, "legendary")
 		return
-	closed.emit()
-	Paper.close(self, _parts)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("fish_back"):
-		get_viewport().set_input_as_handled()
-		if _picking >= 0:
-			_picking = -1
-			_paint()
-			return
-		close()
-
-
-func _st() -> Dictionary:
-	return RulesApi.run(session.store, session.uid, "forgeState", [])
-
-
-func _say(t: String, col: Color = GREEN) -> void:
-	_flash = t
-	_flash_col = col
-
-
-func _paint() -> void:
-	Paper.night = true
-	for sc: Node in _body.find_children("", "ScrollContainer", true, false):
-		_keep[str(_body.get_meta("tab", ""))] = (sc as ScrollContainer).scroll_vertical
-		break
-	_body.set_meta("tab", _tab if _picking < 0 else "picking")
-	for c: Node in _body.get_children():
-		_body.remove_child(c)
-		c.queue_free()
-	var st: Dictionary = _st()
-	# THE shared header: the forge's stock over the title, Close on the right,
-	# the tabs on their own row, the rule; the feedback line under it.
-	var tabs: Array = []
-	if st["forge"]:
-		tabs = [["anvil", "Anvil"], ["book", "Recipe book  %d of %d" % [(st["book"] as Array).size(), int(st["total"])]], ["items", "Your items"]]
-	Paper.header(_body, "The anvil", "The forge  ·  %s scrap  ·  %s fathoms" % [Js.thousands(float(st["scrap"])), Js.thousands(float(st["fathoms"]))], close, tabs, _tab, func(id: Variant) -> void:
-		if _tab == String(id) and _picking < 0:
-			return
-		_tab = String(id)
-		_picking = -1
-		_flash = ""
-		_paint())
-	if not st["forge"]:
-		Paper.text(_body, "The anvil is cold. The Forge opens in the Davy Jones Gauntlet's Locker.", "body", Paper.ink_soft(), true)
-		Paper.text(_body, "Once it is lit: put two raid items on the anvil to find what they fuse into, forge what you find, temper spare copies to make an item stronger, and break unwanted copies into scrap.", "small", Paper.ink_soft(), true)
-		Paper.night = false
-		return
-	var status: Label = Paper.status_line(_body)
-	if _flash != "":
-		Paper.say(status, _flash, _flash_col)
-		_flash = ""
 	match _tab:
-		"anvil": _anvil(st)
-		"book": _book(st)
-		"items": _items(st)
-	for sc: Node in _body.find_children("", "ScrollContainer", true, false):
-		UiTheme.night_scroll(sc as ScrollContainer)
-		(sc as ScrollContainer).set_deferred("scroll_vertical", int(_keep.get(str(_body.get_meta("tab", "")), 0)))
-		break
-	Paper.night = false
+		"book":
+			_book(box, v)
+		"items":
+			_items(box, v)
+		_:
+			_anvil(box, v)
 
 
-# ── Tiles ────────────────────────────────────────────────────────────────────
-
-func _name(id: String) -> String:
-	return str(Armory.item(id).get("name", id))
+func _grade(id: String) -> int:
+	return int(Js.num(Js.obj(_st["grades"]).get(id)))
 
 
-## An item's rarity colour, from THE rarity table (Kit.RARITY), as it reads on
-## the night paper.
-func _rcol(id: String) -> Color:
-	var r: String = str(Armory.item(id).get("rarity", ""))
-	return Kit.rarity(r) if Kit.rarity_key(r) != "" else Paper.NIGHT_INK_SOFT
+func _held(id: String) -> int:
+	return int(Js.num(Js.obj(_st["held"]).get(id)))
 
 
-## An item as a tile: frameless, its painting on a watercolour blot of its
-## rarity, the name and a line under it; the slot being filled is circled in
-## ink (Paper.ring). An empty slot is a faint blot that says what to do.
-func _tile(id: String, px: Vector2, sub: String, on: bool = false) -> Button:
-	var bt: Button = Button.new()
-	bt.flat = true
-	bt.custom_minimum_size = px
-	var v: VBoxContainer = VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 6
-	v.offset_right = -6
-	v.offset_top = 6
-	v.offset_bottom = -6
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_theme_constant_override("separation", 2)
-	bt.add_child(v)
-	var holder: Control = Control.new()
-	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(holder)
-	BattleLook.ground(holder, _grand(id), 1.0 if id != "" else 0.18)
-	var pic: TextureRect = TextureRect.new()
-	if id != "":
-		pic.texture = Skipper.tex(str(Armory.item(id).get("image", "")).trim_prefix("/"))
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+## "2 held, +1".
+func _count(id: String) -> String:
+	return "%d held%s" % [_held(id), ", +%d" % _grade(id) if _grade(id) > 0 else ""]
+
+
+## An item standing small on the sea; press: what pressing it does ({} none).
+func _part(row: HBoxContainer, id: String, px: float, sub: String, press: Callable = Callable()) -> void:
+	var r: VBoxContainer = VBoxContainer.new()
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.add_theme_constant_override("separation", -2)
+	r.custom_minimum_size = Vector2(px * 1.35, 0)
+	row.add_child(r)
+	var b: Button = Button.new()
+	b.flat = true
+	b.custom_minimum_size = Vector2(px, px)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	for st: String in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	b.tooltip_text = item_tip(id, _grade(id))
+	r.add_child(b)
+	var pic: TextureRect = Side.picture(b, item_tex(id), 0.0)
 	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(pic)
-	if on:
-		CrewHall.ring_over(holder)
-	CrewHall.art_hover(bt, pic)
-	if id == "":
-		var e: Label = Paper.text(v, sub, "small", Paper.ink_faint(), true)
-		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		e.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		return bt
-	var n: Label = Paper.text(v, _name(id), "small", Paper.ink(), true)
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Side.shine(pic, item_shine(id))
+	if press.is_valid():
+		CrewHall.art_hover(b, pic)
+		b.pressed.connect(press)
+	else:
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+	Side.fit(Side.word(r, item_name(id), 25, Side.ink(true), true), px * 1.6, 25, 17)
 	if sub != "":
-		var s: Label = Paper.text(v, sub, "small", Paper.ink_soft())
-		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for c: Node in v.get_children():
-		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return bt
+		Side.word(r, sub, 20, Side.ink(true), true, "read")
 
 
-func _grade_tag(st: Dictionary, id: String) -> String:
-	var g: int = int(Js.num(Js.obj(st["grades"]).get(id)))
-	return "  +%d" % g if g > 0 else ""
-
-
-## A legendary or better stands on gold.
-func _grand(id: String) -> bool:
-	return id != "" and str(Armory.item(id).get("rarity", "")) in ["legendary", "ancient"]
-
-
-## A picture of an item on its dab (lists, where the name is beside it).
-func _icon(id: String, px: float) -> TextureRect:
-	var pic: TextureRect = TextureRect.new()
-	pic.texture = Skipper.tex(str(Armory.item(id).get("image", "")).trim_prefix("/"))
-	pic.custom_minimum_size = Vector2(px, px)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	BattleLook.ground(pic, _grand(id)).show_behind_parent = true
-	return pic
-
-
-## An item's lines; one with no passive effect (a drum) says what it does.
-func _lines(id: String, grade: int) -> Array:
-	var l: Array = Forge.lines(id, grade)
-	if l.is_empty():
-		l = [str(Armory.item(id).get("description", ""))]
-	return l
-
-
-## An item's effect lines, under a heading.
-func _effects(parent: Control, heading: String, id: String, grade: int, col: Color = Color(0, 0, 0, 0)) -> void:
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 1)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(v)
-	Paper.text(v, heading, "eyebrow", col if col.a > 0.0 else Paper.ink_soft())
-	Paper.text(v, _name(id) + ("  +%d" % grade if grade > 0 else ""), "body_strong", _rcol(id))
-	for l: Variant in _lines(id, grade):
-		Paper.text(v, "·  " + str(l), "small", Paper.ink(), true)
+## A sign between two of them.
+func _sign(row: HBoxContainer, t: String, px: int) -> void:
+	Side.word(row, t, px, Side.ink(true), true).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
 # ── The anvil ────────────────────────────────────────────────────────────────
 
-func _anvil(st: Dictionary) -> void:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_body.add_child(row)
-	for k: int in 2:
-		var id: String = _slots[k]
-		var sub: String = "%d held%s" % [int(Js.num(Js.obj(st["held"]).get(id))), _grade_tag(st, id)] if id != "" else "Press to put an item here"
-		var b: Button = _tile(id, Vector2(170, 170), sub, _picking == k)
-		var kk: int = k
-		b.pressed.connect(func() -> void:
-			_picking = -1 if _picking == kk else kk
-			_paint())
-		row.add_child(b)
-		if k == 0:
-			var plus: Label = Paper.text(row, "+", "display", Paper.ink_soft())
-			plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var arrow: Label = Paper.text(row, "=", "display", Paper.ink_soft())
-	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var res: String = str(_outcome.get("result", "")) if _outcome.get("fused", false) else ""
-	row.add_child(_tile(res, Vector2(170, 170), "?" if _slots[0] == "" or _slots[1] == "" else ("Will not take" if res == "" else "")))
-	if _picking >= 0:
-		_picker(st)
-		return
-	if _slots[0] == "" or _slots[1] == "":
-		Paper.text(_body, "Put two raid items on the anvil. If they fuse, the recipe goes into your book for good; if they will not take to each other, the anvil remembers. Two copies of some epic boss items transmute into their legendary.", "small", Paper.ink_soft(), true)
-		return
-	_preview(st)
-
-
-func _picker(st: Dictionary) -> void:
-	Paper.rule(_body)
-	var other: String = _slots[1 - _picking]
-	Paper.text(_body, "WHAT GOES ON THE ANVIL", "eyebrow", Paper.ink_soft())
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_body.add_child(scroll)
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 8
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	scroll.add_child(grid)
-	var held: Dictionary = st["held"]
+func _anvil(box: VBoxContainer, v: VBoxContainer) -> void:
+	var held: Dictionary = _st["held"]
 	var ids: Array = held.keys()
-	ids.sort_custom(func(a: String, b: String) -> bool: return _name(a) < _name(b))
-	var known: Dictionary = {}
-	for r: Dictionary in Forge.recipes():
-		if Js.list(st["book"]).any(func(x: Dictionary) -> bool: return x["result"] == r["result"]):
-			known[Forge.pair_key(str(r["components"][0]), str(r["components"][1]))] = true
-	for id: String in ids:
-		var tag: String = "×%d%s" % [int(held[id]), _grade_tag(st, id)]
-		if other != "":
-			var key: String = Forge.pair_key(other, id)
-			if known.has(key):
-				tag += "  ·  fuses"
-			elif Js.list(st["tried"]).has(key):
-				tag += "  ·  tried"
-		var b: Button = _tile(id, Vector2(124, 132), tag)
-		var pid: String = id
-		b.pressed.connect(func() -> void:
-			_slots[_picking] = pid
-			_picking = -1
-			_flash = ""
-			_try())
-		grid.add_child(b)
+	ids.sort_custom(func(a: String, b: String) -> bool: return item_name(a) < item_name(b))
 	if ids.is_empty():
-		Paper.text(grid, "You hold no raid items yet. They come out of raid crates and gauntlet chests.", "small", Paper.ink_soft(), true)
+		_says(box, "You hold no raid items yet. They come out of raid crates and gauntlet chests.")
+	var known: Dictionary = {}
+	for r: Dictionary in _st["book"]:
+		known[Forge.pair_key(str(r["parts"][0]["id"]), str(r["parts"][1]["id"]))] = true
+	# With one on the anvil, the others say how they took to it before.
+	var beside: String = ""
+	if _slots[0] == "" or _slots[1] == "":
+		beside = str(_slots[0]) + str(_slots[1])
+	var g: GridContainer = _shelf(box, 3)
+	for id: String in ids:
+		var on: bool = _slots.has(id)
+		var sub: String = _count(id)
+		var no: bool = false
+		if beside != "" and beside != id:
+			var key: String = Forge.pair_key(beside, id)
+			if known.has(key):
+				sub = "These two fuse"
+			elif Js.list(_st["tried"]).has(key):
+				sub = "Tried, no good"
+				no = true
+		var r: Side.Row = _thing(g, 172.0, on, item_tex(id), item_name(id), sub, item_shine(id), func() -> void: _press(id))
+		r.tooltip_text = item_tip(id, _grade(id))
+		if no:
+			(r.get_meta("pic") as Control).modulate.a = 0.4
+	if _slots[0] != "" and _slots[1] != "" and _outcome.get("result") != null:
+		_outcome_side(v)
+		return
+	_sum(v, 230.0)
+	_field.gap(16, v)
+	if _slots[0] == "" or _slots[1] == "":
+		_words(v, "Press two raid items to see if they fuse." if _slots[0] == "" and _slots[1] == "" else "Press another to try it.", 27)
+	else:
+		_words(v, "They would fuse, but only at the Abyssal Forge, from the Don's Locker." if _outcome.get("kind") == "abyssal_locked" else "These two will not fuse.", 27)
+
+
+## The two on the anvil as a sum, a "?" for an empty place; pressed, one
+## comes off.
+func _sum(v: Control, px: float) -> void:
+	var row: HBoxContainer = _row(v, 10)
+	for k: int in 2:
+		if k == 1:
+			_sign(row, "+", int(px * 0.34))
+		if _slots[k] == "":
+			var q: Label = Side.word(row, "?", int(px * 0.62), Color(Side.ink(true), 0.55), true)
+			q.custom_minimum_size = Vector2(px * 1.35, px)
+			q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			continue
+		_part(row, _slots[k], px, "", func() -> void: _take_off(k))
+
+
+func _take_off(k: int) -> void:
+	_slots[k] = ""
+	_outcome = {}
+	_picking = k
+	Sound.plip()
+	_paint()
+
+
+## An item pressed: onto the anvil, or off it (a second copy goes on beside
+## the first). With both places full it takes the one filled last.
+func _press(id: String) -> void:
+	_say("")
+	var free: int = _picking if _picking >= 0 else _slots.find("")
+	if _slots.has(id) and (free < 0 or _held(id) < 2):
+		_take_off(_slots.find(id))
+		return
+	_slots[1 if free < 0 else free] = id
+	_picking = -1
+	Sound.plip()
+	_try()
 
 
 func _try() -> void:
@@ -292,70 +205,40 @@ func _try() -> void:
 			_outcome = r
 			if r.get("discovered", false):
 				Sound.chest(true)
-				_say("Discovered: %s. It is in your recipe book now." % _name(str(r["result"])), GOLD)
+				_say("A new recipe! It is in your book now.", GOOD)
+			elif r.has("error"):
+				_say(str(r["error"]))
 	_paint()
 
 
-func _preview(st: Dictionary) -> void:
-	var kind: String = str(_outcome.get("kind", ""))
-	var held: Dictionary = st["held"]
+## They take to each other: the sum small, what comes out large.
+func _outcome_side(v: VBoxContainer) -> void:
 	var a: String = _slots[0]
 	var b: String = _slots[1]
-	match kind:
-		"none":
-			Paper.text(_body, "These two do not take to each other. The anvil will remember.", "body_strong", Paper.ink_soft(), true)
-			return
-		"abyssal_locked":
-			Paper.text(_body, "These two would take, but only at the Abyssal Forge (the Don's Locker).", "body_strong", GOLD, true)
-			return
-		"transmute_locked":
-			Paper.text(_body, "Two of these could become %s by Transmuting, once the Abyssal Accelerator is unlocked in the Don's Locker." % _name(str(_outcome["result"])), "body_strong", GOLD, true)
-			return
-	if not _outcome.get("fused", false):
-		return
 	var res: String = str(_outcome["result"])
-	var cols: HBoxContainer = HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 22)
-	_body.add_child(cols)
-	var ga: int = int(Js.num(Js.obj(st["grades"]).get(a)))
-	var gb: int = int(Js.num(Js.obj(st["grades"]).get(b)))
-	_effects(cols, "IN", a, ga)
-	if a != b:
-		_effects(cols, "AND", b, gb)
-	_effects(cols, "OUT", res, int(Js.num(Js.obj(st["grades"]).get(res))), GOLD)
-	var act: HBoxContainer = HBoxContainer.new()
-	act.add_theme_constant_override("separation", 12)
-	_body.add_child(act)
-	var warn: Array = []
-	if kind == "transmute":
-		var enough: bool = int(held.get(a, 0)) >= 2 and float(st["scrap"]) >= Forge.TRANSMUTE_SCRAP
-		var tb: Pane.PaneButton = Paper.primary("Transmute  ·  2 copies and %d scrap" % int(Forge.TRANSMUTE_SCRAP), true)
-		tb.disabled = not enough
-		tb.pressed.connect(func() -> void: _do("forgeTransmute", [a], "Transmuted into %s." % _name(res)))
-		act.add_child(tb)
-		if int(held.get(a, 0)) < 2:
-			warn.append("You hold one copy; transmuting takes two.")
-	else:
-		var need: Dictionary = Forge.counts([a, b])
-		var enough: bool = true
-		for id: String in need:
-			if int(held.get(id, 0)) < int(need[id]):
-				enough = false
-		var fb: Pane.PaneButton = Paper.primary("Forge it  ·  one copy of each part", true)
-		fb.disabled = not enough
-		fb.pressed.connect(func() -> void: _do("forgeRaidItem", [res], "Forged: %s." % _name(res)))
-		act.add_child(fb)
-		for pid: String in need:
-			if int(held.get(pid, 0)) == int(need[pid]):
-				if int(Js.num(Js.obj(st["grades"]).get(pid))) > 0:
-					warn.append("%s is your last copy: its +%d goes with it." % [_name(pid), int(Js.num(Js.obj(st["grades"]).get(pid)))])
-				if Js.list(st["mounted"]).has(pid):
-					warn.append("%s is your last copy and comes off its mount." % _name(pid))
-	var tree: Array = _leaves(res)
-	if tree.size() > 2:
-		Paper.text(_body, "From the ground up it takes: %s." % ", ".join(tree.map(func(id: String) -> String: return _name(id))), "small", Paper.ink_soft(), true)
-	for w: Variant in warn:
-		Paper.text(_body, str(w), "small", RED, true)
+	_sum(v, 116.0)
+	_picture(v, item_tex(res), 0.29, item_shine(res))
+	_title(v, item_name(res))
+	_does(v, res, _grade(res))
+	_field.gap(10, v)
+	match str(_outcome.get("kind", "")):
+		"transmute_locked":
+			_words(v, "Two of these become this at the Abyssal Accelerator, from the Don's Locker.")
+		"transmute":
+			_button(v, "Transmute it for %d scrap" % int(Forge.TRANSMUTE_SCRAP), func() -> void: _do("forgeTransmute", [a], "%s is yours." % item_name(res)), _held(a) < 2 or float(_st["scrap"]) < Forge.TRANSMUTE_SCRAP)
+			_words(v, "It takes both copies." if _held(a) >= 2 else "It takes two copies. You hold one.", 21)
+		_:
+			var need: Dictionary = Forge.counts([a, b])
+			var short: Array = need.keys().filter(func(id: String) -> bool: return _held(id) < int(need[id]))
+			_button(v, "Forge it", func() -> void: _do("forgeRaidItem", [res], "%s is yours." % item_name(res)), not short.is_empty())
+			if not short.is_empty():
+				_words(v, "You still need %s." % " and ".join(PackedStringArray(short.map(func(id: String) -> String: return item_name(id)))), 21)
+				return
+			var warn: Array[String] = []
+			for id: String in need:
+				if _held(id) == int(need[id]) and (_grade(id) > 0 or Js.list(_st["mounted"]).has(id)):
+					warn.append("%s is your last%s%s." % [item_name(id), ", and its +%d goes with it" % _grade(id) if _grade(id) > 0 else "", ", and comes off your ship" if Js.list(_st["mounted"]).has(id) else ""])
+			_words(v, "It uses up one of each." if warn.is_empty() else " ".join(warn), 21, Side.ink(true) if warn.is_empty() else BAD)
 
 
 ## Every base drop behind a result (forgeBaseLeaves).
@@ -372,127 +255,175 @@ func _leaves(id: String) -> Array:
 func _do(op: String, args: Array, ok: String) -> void:
 	var r: Variant = await session.act(op, args)
 	session.persist()
+	_sure = ""
 	if r is Dictionary and (r as Dictionary).get("ok") == true:
 		Sound.chest(true)
-		_say(ok)
-		_slots = ["", ""]
-		_outcome = {}
+		_clear()
+		_say(ok, GOOD)
 	else:
 		Sound.slack()
-		_say(str((r as Dictionary).get("error", "That did not work.")) if r is Dictionary else "That did not work.", RED)
+		_say(str((r as Dictionary).get("error", "That did not work.")) if r is Dictionary else "That did not work.")
 	_paint()
 
 
 # ── The book ─────────────────────────────────────────────────────────────────
 
-func _book(st: Dictionary) -> void:
-	var top: HBoxContainer = HBoxContainer.new()
-	_body.add_child(top)
-	var tl: Label = Paper.text(top, "%d RECIPES FOUND, %d STILL TO FIND" % [(st["book"] as Array).size(), int(st["undiscovered"])], "eyebrow", Paper.ink_soft())
-	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var nb: Pane.PaneButton = Paper.button("Buy a recipe note  ·  %d Fathoms" % int(Forge.NOTE_COST))
-	nb.disabled = float(st["fathoms"]) < Forge.NOTE_COST or int(st["undiscovered"]) == 0
-	nb.pressed.connect(func() -> void:
-		var r: Variant = await session.act("forgeNote", [])
-		session.persist()
-		if r is Dictionary and (r as Dictionary).get("ok") == true:
-			Sound.plip()
-			_say("A note: %s and %s take to each other." % [_name(str(r["part"])), _name(str(r["with"]))], GOLD)
-		else:
-			Sound.slack()
-			_say(str((r as Dictionary).get("error", "")) if r is Dictionary else "", RED)
-		_paint())
-	top.add_child(nb)
-	var notes: Dictionary = st["notes"]
-	var found: Array = (st["book"] as Array).map(func(x: Dictionary) -> String: return x["result"])
-	for res: String in notes:
-		if found.has(res):
-			continue
-		var n: Dictionary = notes[res]
-		Paper.text(_body, "Note: %s and %s take to each other. Put them on the anvil." % [_name(str(n["part"])), _name(str(n["with"]))], "small", GOLD, true)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_body.add_child(scroll)
-	var list: VBoxContainer = VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 8)
-	scroll.add_child(list)
-	if (st["book"] as Array).is_empty():
-		Paper.text(list, "Nothing found yet. Try pairs on the anvil.", "small", Paper.ink_soft())
-	for e: Dictionary in st["book"]:
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		list.add_child(row)
-		var res: String = e["result"]
-		row.add_child(_icon(res, 72))
-		var v: VBoxContainer = VBoxContainer.new()
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_theme_constant_override("separation", 1)
-		row.add_child(v)
-		Paper.text(v, _name(res) + ("  ·  Abyssal" if int(e["tier"]) == 3 else ""), "body_strong", _rcol(res))
-		Paper.text(v, "  ·  ".join(_lines(res, 0)), "small", Paper.ink(), true)
-		Paper.text(v, "From %s." % " and ".join((e["parts"] as Array).map(func(pt: Dictionary) -> String: return "%s (%d held)" % [_name(str(pt["id"])), int(pt["held"])])), "small", Paper.ink_soft(), true)
-		var b: Pane.PaneButton = Paper.button("Put on the anvil")
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var parts: Array = e["parts"]
-		b.pressed.connect(func() -> void:
-			_slots = [str(parts[0]["id"]), str(parts[1]["id"])]
-			_tab = "anvil"
-			_flash = ""
-			_try())
-		row.add_child(b)
+func _book(box: VBoxContainer, v: VBoxContainer) -> void:
+	var found: Array = Js.list(_st["book"]).duplicate()
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["ready"] == true and b["ready"] != true)
+	var names: Array = found.map(func(x: Dictionary) -> String: return x["result"])
+	var hints: Array = Js.obj(_st["notes"]).keys().filter(func(res: String) -> bool: return not names.has(res))
+	_says(box, "%d of %d recipes found." % [names.size(), int(_st["total"])])
+	var keys: Array = names + hints
+	var pick: String = str(_picked(keys, keys[0] if not keys.is_empty() else ""))
+	if names.is_empty():
+		_says(box, "Try pairs on the anvil to find the first.")
+	else:
+		var g: GridContainer = _shelf(box, 3)
+		for e: Dictionary in found:
+			var res: String = e["result"]
+			var r: Side.Row = _thing(g, 172.0, res == pick, item_tex(res), item_name(res), "Ready to forge" if e["ready"] else "Parts missing", item_shine(res), func() -> void: _choose(res))
+			if not e["ready"] and res != pick:
+				(r.get_meta("pic") as Control).modulate.a = 0.55
+	if not hints.is_empty():
+		_head(box, "Hints")
+		for res: String in hints:
+			_hint_line(box, res, res == pick)
+	if int(_st["undiscovered"]) > 0:
+		_field.gap(18, box)
+		var nb: Side.Tag = _button(_field.pad(0, box), "Buy a hint for %d Fathoms" % int(Forge.NOTE_COST), _buy_hint, float(_st["fathoms"]) < Forge.NOTE_COST, true)
+		nb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	if pick == "":
+		return
+	if hints.has(pick):
+		var n: Dictionary = _st["notes"][pick]
+		_pair_side(v, str(n["part"]), str(n["with"]))
+		return
+	for e: Dictionary in found:
+		if e["result"] == pick:
+			_recipe_side(v, e)
+
+
+## A hint in the list: the two pictures that fuse.
+func _hint_line(box: VBoxContainer, res: String, on: bool) -> void:
+	var n: Dictionary = _st["notes"][res]
+	var r: Side.Row = Side.Row.new(_field, 104.0, on)
+	box.add_child(r)
+	_pressing(r, on, func() -> void: _choose(res))
+	var h: HBoxContainer = r.inside(10)
+	Side.picture(h, item_tex(str(n["part"])), 0.0, 100.0)
+	Side.word(h, "+", 40, r.ink()).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Side.picture(h, item_tex(str(n["with"])), 0.0, 100.0)
+	var w: Label = Side.give(Side.word(h, "These two fuse", 26, r.ink()))
+	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+func _buy_hint() -> void:
+	var r: Variant = await session.act("forgeNote", [])
+	session.persist()
+	if r is Dictionary and (r as Dictionary).get("ok") == true:
+		Sound.plip()
+		_say("A new hint.", GOOD)
+		for res: String in Js.obj(session.profile().get("forge_notes")):
+			var n: Dictionary = session.profile()["forge_notes"][res]
+			if n.get("part") == r.get("part") and n.get("with") == r.get("with"):
+				_picks["book"] = res
+	else:
+		Sound.slack()
+		_say(str((r as Dictionary).get("error", "")) if r is Dictionary else "")
+	_paint()
+
+
+func _pair_side(v: VBoxContainer, a: String, b: String) -> void:
+	var row: HBoxContainer = _row(v, 10)
+	_part(row, a, 230.0, _count(a) if _held(a) > 0 else "None held")
+	_sign(row, "+", 78)
+	_part(row, b, 230.0, _count(b) if _held(b) > 0 else "None held")
+	_field.gap(16, v)
+	var have: bool = _held(a) > 0 and _held(b) > 0
+	_button(v, "Put them on the anvil", func() -> void: _to_anvil(a, b), not have)
+	_words(v, "These two fuse into something new." if have else "These two fuse. You need one of each to find out into what.", 23)
+
+
+func _to_anvil(a: String, b: String) -> void:
+	_slots = [a, b]
+	_picking = -1
+	_tab = "anvil"
+	_say("")
+	_try()
+
+
+func _recipe_side(v: VBoxContainer, e: Dictionary) -> void:
+	var res: String = e["result"]
+	var a: Dictionary = e["parts"][0]
+	var b: Dictionary = e["parts"][1]
+	_picture(v, item_tex(res), 0.3, item_shine(res))
+	_title(v, item_name(res))
+	_does(v, res, 0)
+	_field.gap(8, v)
+	var row: HBoxContainer = _row(v, 10)
+	for k: int in 2:
+		if k == 1:
+			_sign(row, "+", 40)
+		var id: String = str(e["parts"][k]["id"])
+		_part(row, id, 100.0, _count(id) if _held(id) > 0 else "None held")
+	var tree: Array = _leaves(res)
+	if tree.size() > 2:
+		_words(v, "From the ground up: %s." % ", ".join(PackedStringArray(tree.map(func(id: String) -> String: return item_name(id)))), 19)
+	_field.gap(8, v)
+	_button(v, "Put them on the anvil", func() -> void: _to_anvil(str(a["id"]), str(b["id"])), _held(str(a["id"])) < 1 or _held(str(b["id"])) < 1)
+	if int(e["tier"]) == 3 and not _st["abyssal"]:
+		_words(v, "Only the Abyssal Forge, from the Don's Locker, can fuse these.", 21)
 
 
 # ── Your items ───────────────────────────────────────────────────────────────
 
-func _items(st: Dictionary) -> void:
-	Paper.text(_body, "TEMPER spends a spare copy and scrap to raise an item a grade (+1 to +3); each grade adds a tenth to its bonus, and every copy you hold shares it. SALVAGE breaks a copy into scrap: rare 5, epic 10, legendary 25. Your last copy of a mounted item stays.", "small", Paper.ink_soft(), true)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_body.add_child(scroll)
-	var list: VBoxContainer = VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 8)
-	scroll.add_child(list)
-	var held: Dictionary = st["held"]
+func _items(box: VBoxContainer, v: VBoxContainer) -> void:
+	var held: Dictionary = _st["held"]
 	var ids: Array = held.keys()
-	ids.sort_custom(func(a: String, b: String) -> bool: return int(held[a]) > int(held[b]) if int(held[a]) != int(held[b]) else _name(a) < _name(b))
+	ids.sort_custom(func(a: String, b: String) -> bool: return int(held[a]) > int(held[b]) if int(held[a]) != int(held[b]) else item_name(a) < item_name(b))
 	if ids.is_empty():
-		Paper.text(list, "You hold no raid items yet.", "small", Paper.ink_soft())
+		_says(box, "You hold no raid items yet. They come out of raid crates and gauntlet chests.")
+		return
+	_says(box, "A spare copy and some scrap make an item stronger. Or break one down into scrap.")
+	var pick: String = _picked(ids, ids[0])
+	var g: GridContainer = _shelf(box, 3)
 	for id: String in ids:
-		var g: int = int(Js.num(Js.obj(st["grades"]).get(id)))
-		var n: int = int(held[id])
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		list.add_child(row)
-		row.add_child(_icon(id, 64))
-		var v: VBoxContainer = VBoxContainer.new()
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_theme_constant_override("separation", 1)
-		row.add_child(v)
-		var mounted: bool = Js.list(st["mounted"]).has(id)
-		Paper.text(v, "%s%s  ·  ×%d%s" % [_name(id), "  +%d" % g if g > 0 else "", n, "  ·  mounted" if mounted else ""], "body_strong", _rcol(id))
-		var now: Array = _lines(id, g)
-		var nxt: Array = _lines(id, g + 1) if g < Forge.MAX_GRADE else []
-		Paper.text(v, "  ·  ".join(now), "small", Paper.ink(), true)
-		if Forge.temperable(id) and not nxt.is_empty() and nxt != now:
-			Paper.text(v, "At +%d:  %s" % [g + 1, "  ·  ".join(nxt)], "small", GOLD, true)
-		if g < Forge.MAX_GRADE and Forge.temperable(id):
-			var cost: float = float(Forge.TEMPER_SCRAP[g])
-			var can: bool = n >= 2 and float(st["scrap"]) >= cost
-			var tb: Pane.PaneButton = Paper.button("Temper to +%d  ·  a copy and %d scrap" % [g + 1, int(cost)])
-			tb.disabled = not can
-			tb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var tid: String = id
-			tb.pressed.connect(func() -> void: _do("forgeTemper", [tid], "%s tempered to +%d." % [_name(tid), g + 1]))
-			row.add_child(tb)
-		var worth: float = float(Forge.SALVAGE.get(str(Armory.item(id).get("rarity", "")), 0.0))
-		if worth > 0.0:
-			var sb: Pane.PaneButton = Paper.button("Salvage  ·  +%d scrap" % int(worth))
-			sb.disabled = n == 1 and mounted
-			sb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var sid: String = id
-			sb.pressed.connect(func() -> void: _do("forgeSalvage", [sid], "%s broken down for %d scrap." % [_name(sid), int(worth)]))
-			row.add_child(sb)
+		var r: Side.Row = _thing(g, 172.0, id == pick, item_tex(id), item_name(id), _count(id) + (", mounted" if Js.list(_st["mounted"]).has(id) else ""), item_shine(id), func() -> void:
+			_sure = ""
+			_choose(id))
+		r.tooltip_text = item_tip(id, _grade(id))
+	_item_side(v, pick)
+
+
+func _item_side(v: VBoxContainer, id: String) -> void:
+	var g: int = _grade(id)
+	var n: int = _held(id)
+	var mounted: bool = Js.list(_st["mounted"]).has(id)
+	var up: bool = g < Forge.MAX_GRADE and Forge.temperable(id)
+	_picture(v, item_tex(id), 0.36, item_shine(id))
+	_title(v, item_name(id) + ("  +%d" % g if g > 0 else ""))
+	_does(v, id, g, g + 1 if up else -1)
+	_field.gap(12, v)
+	if up:
+		var cost: float = float(Forge.TEMPER_SCRAP[g])
+		_button(v, "Temper to +%d for %d scrap" % [g + 1, int(cost)], func() -> void: _do("forgeTemper", [id], "%s is +%d now." % [item_name(id), g + 1]), n < 2 or float(_st["scrap"]) < cost)
+		_words(v, "It takes a spare copy. You hold %d." % n if n >= 2 else "It takes a spare copy. This is your only one.", 21)
+	elif g >= Forge.MAX_GRADE:
+		_words(v, "As strong as it gets.", 24)
+	var worth: float = float(Forge.SALVAGE.get(str(Armory.item(id).get("rarity", "")), 0.0))
+	if worth <= 0.0:
+		return
+	_field.gap(4, v)
+	if n == 1 and mounted:
+		_words(v, "Your last copy is on your ship, so it cannot be broken down.", 21)
+		return
+	var ask: bool = n == 1 and _sure == id
+	var sb: Side.Tag = _button(v, "Your only one. Press again" if ask else "Break one down for %d scrap" % int(worth), func() -> void:
+		if n == 1 and _sure != id:
+			_sure = id
+			_paint()
+			return
+		_do("forgeSalvage", [id], "+%d scrap." % int(worth)), false, true)
+	if ask:
+		sb.grab_focus.call_deferred()

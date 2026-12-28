@@ -1,0 +1,323 @@
+class_name SideMenu
+extends Control
+## WHAT THE FORGE AND THE GUNWHARF SHARE: a menu with no panel (game/side.gd)
+## on the night side. A dark field at the left with the title, the tabs and
+## what there is to press; whatever is picked, large on the sea. A menu says
+## what its tabs are (_tabs), fills the field (_fill) and the sea with it, and
+## what stands along the top (_purses).
+
+signal closed
+
+const FIELD_W: float = 820.0
+## The words' room inside the field.
+const INNER: float = FIELD_W - Side.LEFT - Side.RIGHT
+const GAP: int = 8
+const LAMP: Color = Color(0.93, 0.86, 0.68)
+const GOOD: Color = Color(0.62, 0.92, 0.66)
+const BAD: Color = Color(1.0, 0.64, 0.54)
+
+var session: Session
+var heading: String = ""
+var _tab: String = ""
+## What is picked on each tab.
+var _picks: Dictionary = {}
+var _field: Side.Field
+var _right: Control
+var _scroll: ScrollContainer
+## Where each list was scrolled to (a redraw keeps it).
+var _keep: Dictionary = {}
+var _drawn: String = ""
+var _refocus: bool = false
+## A line along the top of the sea: what went wrong, or what came of it.
+var _note: String = ""
+var _note_col: Color = BAD
+var _was: Dictionary = {}
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	theme = UiTheme.make()
+	set_meta("night_root", true)
+	Side.sea(self)
+	_right = Side.open_side(self, FIELD_W)
+	_field = Side.Field.new(FIELD_W, true)
+	add_child(_field)
+	_field.come_in()
+	_paint()
+
+
+func close() -> void:
+	if Motion.closing(self):
+		return
+	closed.emit()
+	Motion.dismiss(self)
+
+
+## Back out of whatever is open inside the menu; false when nothing was.
+func _step_back() -> bool:
+	return false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("fish_back"):
+		get_viewport().set_input_as_handled()
+		if not _step_back():
+			close()
+
+
+# ── What a menu fills in ──────────────────────────────────────────────────────
+
+func _tabs() -> Array:
+	return []
+
+
+## [[key, amount, "%s ⟡"], ...] along the top of the sea.
+func _purses() -> Array:
+	return []
+
+
+func _fill(_box: VBoxContainer, _v: VBoxContainer) -> void:
+	pass
+
+
+## The list's own name, for where it was scrolled to.
+func _place() -> String:
+	return _tab
+
+
+# ── The page ──────────────────────────────────────────────────────────────────
+
+func _paint() -> void:
+	if _field == null or not is_inside_tree() or Motion.closing(self):
+		return
+	if _scroll != null and is_instance_valid(_scroll):
+		_keep[_drawn] = _scroll.scroll_vertical
+	for holder: Control in [_field.col, _right]:
+		for c: Node in holder.get_children():
+			holder.remove_child(c)
+			c.queue_free()
+	_drawn = _place()
+	var top: VBoxContainer = _field.pad(0)
+	Side.word(top, heading, 66, Side.ink(true))
+	var t: Array = _tabs()
+	if not t.is_empty():
+		_field.gap(4, top)
+		_field.tabs(top, t, _tab, func(k: Variant) -> void:
+			_tab = String(k)
+			_say("")
+			_opened()
+			_paint(), 22)
+	_field.gap(14)
+	_top_bar()
+	var l: Dictionary = _field.list()
+	_scroll = l["scroll"]
+	_fill(l["box"], Side.show_col(_right))
+	_refocus = false
+	_scroll.set_deferred("scroll_vertical", int(_keep.get(_drawn, 0)))
+
+
+## A tab was pressed (before it is drawn).
+func _opened() -> void:
+	pass
+
+
+func _say(t: String, col: Color = BAD) -> void:
+	_note = t
+	_note_col = col
+
+
+## A rules call's answer: a refusal goes along the top.
+func _refused(r: Variant) -> bool:
+	if r is Dictionary and (r as Dictionary).has("error"):
+		_say(str(r["error"]))
+		return true
+	_say("")
+	return false
+
+
+func _top_bar() -> void:
+	var bar: HBoxContainer = Side.top_bar(_right, close)
+	var at: int = 0
+	for o: Array in _purses():
+		var key: String = o[0]
+		var now: float = float(o[1])
+		var how: String = o[2]
+		var pl: Label = Side.word(bar, how % Js.thousands(now), 32, Paper.NIGHT_GOLD, true)
+		bar.move_child(pl, at)
+		at += 1
+		if _was.has(key) and float(_was[key]) != now:
+			Motion.count(pl, float(_was[key]), now, func(x: float) -> void:
+				pl.text = how % Js.thousands(round(x)))
+		_was[key] = now
+	if _note != "":
+		var e: Label = Side.word(bar, _note, 22, _note_col, true, "read", true)
+		bar.move_child(e, 0)
+
+
+# ── In the field ──────────────────────────────────────────────────────────────
+
+func _says(box: VBoxContainer, t: String) -> void:
+	Side.word(_field.pad(0, box), t, 23, Side.soft(true), false, "read", true)
+	_field.gap(10, box)
+
+
+func _head(box: VBoxContainer, t: String) -> void:
+	_field.gap(18, box)
+	Side.word(_field.pad(0, box), t, 30, Side.ink(true))
+	_field.gap(6, box)
+
+
+## Pictures side by side, `cols` to a row.
+func _shelf(box: VBoxContainer, cols: int) -> GridContainer:
+	var g: GridContainer = GridContainer.new()
+	g.columns = cols
+	g.add_theme_constant_override("h_separation", GAP)
+	g.add_theme_constant_override("v_separation", GAP)
+	_field.pad(0, box).add_child(g)
+	return g
+
+
+## One thing on a shelf. shine: how rare, as light.
+func _thing(g: GridContainer, h: float, on: bool, tex: Texture2D, name: String, sub: String, shine: String, press: Callable) -> Side.Row:
+	var w: float = floorf((INNER - GAP * (g.columns - 1)) / g.columns)
+	var r: Side.Row = Side.tile(_field, g, w, h, on, tex, name, sub)
+	if shine != "":
+		Side.shine(r.get_meta("pic") as Control, shine, on)
+	_pressing(r, on, press)
+	return r
+
+
+## One line of a list.
+func _line(box: VBoxContainer, h: float, on: bool, tex: Texture2D, name: String, sub: String, right: String, press: Callable) -> Side.Row:
+	var r: Side.Row = Side.line(_field, box, h, on, tex, name, sub, right)
+	_pressing(r, on, press)
+	return r
+
+
+func _pressing(r: Side.Row, on: bool, press: Callable) -> void:
+	r.pressed.connect(func() -> void:
+		_refocus = true
+		Rumble.tap(8)
+		press.call())
+	if on and _refocus:
+		r.grab_focus.call_deferred()
+
+
+## Pick this and draw again.
+func _choose(key: Variant) -> void:
+	_picks[_tab] = key
+	_say("")
+	_paint()
+
+
+## What stands picked on this tab: still there, or `first`.
+func _picked(keys: Array, first: Variant) -> Variant:
+	if not _picks.has(_tab) or not keys.has(_picks[_tab]):
+		_picks[_tab] = first
+	return _picks[_tab]
+
+
+# ── On the sea ────────────────────────────────────────────────────────────────
+
+## The picture, `tall` of the screen's height, a light behind it. key: how
+## rare (Side.shine), a Legendary's with its shafts and embers; else a lamp.
+func _picture(v: Control, tex: Texture2D, tall: float, key: String = "") -> TextureRect:
+	var h: float = get_viewport_rect().size.y * tall
+	var p: TextureRect = Side.picture(v, tex, h, h * 1.25)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if key == "":
+		Side.shine(p, "rare", false, false, LAMP)
+	else:
+		Side.shine(p, key, false, true)
+	return p
+
+
+func _title(v: Control, t: String) -> void:
+	Side.fit(Side.word(v, t, 64, Side.ink(true), true), get_viewport_rect().size.x - FIELD_W - Side.Field.WANDER - 80.0, 64, 36)
+
+
+func _words(v: Control, t: String, px: int = 24, col: Color = Side.ink(true)) -> void:
+	if t != "":
+		Side.word(v, t, px, col, true, "read", true)
+
+
+func _row(v: Control, sep: int = 14) -> HBoxContainer:
+	var h: HBoxContainer = HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", sep)
+	v.add_child(h)
+	return h
+
+
+## The one button.
+func _button(v: Control, t: String, press: Callable, off: bool = false, quiet: bool = false) -> Side.Tag:
+	var b: Side.Tag = Side.Tag.new(t, true, quiet, quiet)
+	b.disabled = off
+	b.pressed.connect(press)
+	v.add_child(b)
+	return b
+
+
+## The button for something sold: its price, or what is still missing.
+func _buy(v: Control, cost: float, nav: int, press: Callable, word: String = "Buy") -> void:
+	_field.gap(12, v)
+	var p: Dictionary = session.profile()
+	var have: int = Loadout.nav_level_from_xp(Js.num(p.get("expedition_xp")))
+	var purse: float = Js.num(p.get("doubloons"))
+	if have < nav:
+		_button(v, "Opens at Navigation %d" % nav, press, true)
+		_words(v, "You are Navigation %d. It costs %s ⟡." % [have, Js.thousands(cost)], 22)
+		return
+	_button(v, "%s for %s ⟡" % [word, Js.thousands(cost)], press, purse < cost)
+	if purse < cost:
+		_words(v, "You are %s ⟡ short." % Js.thousands(cost - purse), 22)
+
+
+# ── Raid items ────────────────────────────────────────────────────────────────
+
+static func item_name(id: String) -> String:
+	return str(Armory.item(id).get("name", id))
+
+
+static func item_tex(id: String) -> Texture2D:
+	return Skipper.tex(str(Armory.item(id).get("image", "")).trim_prefix("/"))
+
+
+static func item_shine(id: String) -> String:
+	var r: String = Kit.rarity_key(Armory.item(id).get("rarity", ""))
+	return "legendary" if not Side.SHINE.has(r) and str(Armory.item(id).get("rarity", "")) == "ancient" else r
+
+
+## WHAT AN ITEM DOES, large: a number and a few words for each thing, then a
+## plain line for whatever is not a number. next: the grade it could go to, its
+## numbers under these (-1 for none).
+func _does(v: Control, id: String, grade: int, next: int = -1) -> void:
+	var now: Array = Forge.tempered_effects(Armory.effects_of(id), grade)
+	var then: Array = Forge.tempered_effects(Armory.effects_of(id), next) if next >= 0 else []
+	var each: Array = []
+	var plain: Array[String] = []
+	for i: int in now.size():
+		var f: Array = Forge.figure(now[i])
+		if f.is_empty():
+			plain.append(Forge.effect_line(now[i]) + ".")
+			continue
+		if i < then.size():
+			var g: Array = Forge.figure(then[i])
+			f.append_array(["%s at +%d" % [g[0], next] if g[0] != f[0] else "", GOOD])
+		each.append(f)
+	var small: bool = each.size() > 3
+	for i: int in range(0, each.size(), 3):
+		Side.numbers(v, each.slice(i, i + 3), 38 if small else 50)
+	if each.is_empty() and plain.is_empty():
+		plain.append(str(Armory.item(id).get("description", "")))
+	if not plain.is_empty():
+		_field.gap(4, v)
+		_words(v, " ".join(plain), 22)
+
+
+## What a press on an item says when held over it.
+static func item_tip(id: String, grade: int) -> String:
+	var l: Array = Forge.lines(id, grade)
+	return item_name(id) + "\n" + ("\n".join(PackedStringArray(l)) if not l.is_empty() else str(Armory.item(id).get("description", "")))

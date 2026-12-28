@@ -1,699 +1,643 @@
 class_name GunwharfSheet
-extends Control
-## THE GUNWHARF (Godot port; "where your ship lies at her berth, is refitted
-## and armed for the campaign"), on the night paper. For now: your raid
-## party's seats (who sails with you, the captain's hand first; one of each
-## fish), THE ARMORY (the raid items on her mounts, picked from those held;
-## two grades of a family, or a forged piece beside its own ingredients,
-## never ride together), and THE YARD'S REFITS (the sixth berth, the extra
-## mount). Seats are Crew.assign; the armory core/armory.gd; both parity.
+extends SideMenu
+## THE GUNWHARF (Godot port): her hull, the raid party's seats, what she
+## carries, her ultimate, repair kit, refits and paint. A menu with no panel
+## (game/side_menu.gd; Kong, 2026-12-28): pictures to press at the left, and
+## the ship, crew or gun picked large on the sea with its numbers.
+##   HULL      every hull, hers marked; the next for sale. Her name.
+##   PARTY     the seats on the sea; press a seat, then who sits in it.
+##   ARMORY    her mounts, then the hold; Mount it or Take it off.
+##   ULTIMATE  the three weapons: build, change, retool; the full schematics.
+##   KIT       the repair kits.
+##   YARD      the extra seat, the extra mount, and the Refit (every Captain's
+##             Choice again, one chapter at a time).
+##   LOOK      her paint.
+## Every change is a rules call (core/hulls, armory, repair_kits, campaign).
 
-signal closed
-
-var session: Session
-var _body: VBoxContainer
-var _tab: String = "hull"
-## THE shell (Paper.open): scrim, sheet, body.
-var _parts: Dictionary = {}
-## The feedback line under the header (Paper.status_line) and what it says
-## after a repaint: [text, colour].
-var _status: Label = null
-var _say: Array = ["", Color(0, 0, 0, 0)]
-## Where each tab's list was scrolled to (a repaint keeps it).
-var _keep: Dictionary = {}
-## The Refit's re-walk: the picks made so far, chapter by chapter (null: not
-## re-walking).
+## The Refit being chosen: { chapter: class } so far, or null.
 var _rewalk: Variant = null
+## The seat the next press fills.
+var _seat: int = 0
+var _p: Dictionary = {}
 
 
-func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
-	# THE shell every sheet shares (Paper.open): the scrim, the night paper
-	# rising in at the wide size, a body column.
-	_parts = Paper.open(self, Paper.SHEET_WIDE, true, close)
-	_body = _parts["body"]
-	_paint()
+func _init() -> void:
+	heading = "The Gunwharf"
+	_tab = "hull"
 
 
-func close() -> void:
-	if Motion.closing(self):
-		return
-	closed.emit()
-	Paper.close(self, _parts)
-
-
-## Escape (or the pad's B) backs out one level, then closes: a Refit
-## half re-walked is set down first.
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("fish_back"):
-		get_viewport().set_input_as_handled()
-		if _rewalk is Dictionary:
-			_rewalk = null
-			_paint()
-			return
-		close()
-
-
-## Say something on the feedback line (it outlasts the repaint that follows).
-func _tell(t: String, col: Color = Color(0, 0, 0, 0)) -> void:
-	_say = [t, col]
-	if _status != null and is_instance_valid(_status):
-		Paper.say(_status, t, col)
-
-
-## A rules call's answer: a refusal goes on the feedback line.
-func _refused(r: Variant) -> bool:
-	if r is Dictionary and (r as Dictionary).has("error"):
-		_tell(str(r["error"]), Paper.NIGHT_RED)
+func _step_back() -> bool:
+	if _rewalk is Dictionary:
+		_rewalk = null
+		_paint()
 		return true
-	_say = ["", Color(0, 0, 0, 0)]
 	return false
 
 
-func _paint() -> void:
-	Paper.night = true
-	# A repaint keeps each tab's scroll (the Armory's hold).
-	var was: ScrollContainer = _scroll_in(_body)
-	if was != null:
-		_keep[_tab] = was.scroll_vertical
-	for c: Node in _body.get_children():
-		_body.remove_child(c)
-		c.queue_free()
-	# THE shared header: the title on the left, "Close  Esc" on the right on
-	# every tab, the tabs on their own row, the rule; then the feedback line.
-	Paper.header(_body, "The Gunwharf", "", close, [["hull", "Hull"], ["crew", "Raid party"], ["armory", "Armory"], ["ultimate", "Ultimate"], ["kit", "Repair kit"], ["yard", "Refits"], ["look", "Look"]], _tab, func(id: Variant) -> void:
-		if _tab == String(id):
-			return
-		_tab = String(id)
-		_say = ["", Color(0, 0, 0, 0)]
-		_paint())
-	_status = Paper.status_line(_body)
-	if String(_say[0]) != "":
-		Paper.say(_status, String(_say[0]), _say[1])
+func _opened() -> void:
+	_rewalk = null
+
+
+func _place() -> String:
+	return _tab + ("walk" if _rewalk is Dictionary else "")
+
+
+func _tabs() -> Array:
+	_p = session.profile()
+	return [["hull", "Hull"], ["crew", "Raid party"], ["armory", "Armory"], ["ultimate", "Ultimate"], ["kit", "Repair kit"], ["yard", "Refits"], ["look", "Paint"]]
+
+
+func _purses() -> Array:
+	return [["doubloons", Js.num(_p.get("doubloons")), "%s ⟡"]]
+
+
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	match _tab:
-		"hull": _hull()
-		"look": _look()
-		"armory": _armory()
-		"yard": _yard()
-		"ultimate": _ultimate()
-		"kit": _kits()
-		_: _party()
-	var now: ScrollContainer = _scroll_in(_body)
-	if now != null and _keep.has(_tab):
-		now.set_deferred("scroll_vertical", _keep[_tab])
-	Paper.night = false
+		"hull":
+			_hull(box, v)
+		"armory":
+			_armory(box, v)
+		"ultimate":
+			_ultimate(box, v)
+		"kit":
+			_kits(box, v)
+		"yard":
+			if _rewalk is Dictionary:
+				_walk(box, v)
+			else:
+				_yard(box, v)
+		"look":
+			_look(box, v)
+		_:
+			_party(box, v)
 
 
-func _scroll_in(n: Node) -> ScrollContainer:
-	for c: Node in n.get_children():
-		if c is ScrollContainer:
-			return c
-	return null
+## A rules call, saved; good: the sound when it goes through.
+func _run(op: String, args: Array, good: Callable) -> bool:
+	var r: Variant = await session.act(op, args)
+	session.persist()
+	var bad: bool = _refused(r) or (r is Dictionary and (r as Dictionary).get("ok") == false)
+	if bad:
+		Sound.slack()
+	else:
+		good.call()
+	_paint()
+	return not bad
 
 
-## The raid party's seats.
-func _party() -> void:
-	var st: Dictionary = RulesApi.run(session.store, session.uid, "getCrewState", [])
-	var prof: Dictionary = session.profile()
-	var slots: int = Crew.party_slots(prof)
-	Paper.text(_body, "YOUR RAID PARTY  ·  %d SEAT%s" % [slots, "" if slots == 1 else "S"], "eyebrow", Paper.ink_soft())
-	Paper.text(_body, "Who sails into a fight with you. The first seat is your right hand (full stats); the rest give 80%. One of each fish. Their orders are your crew cards in battle.", "small", Paper.ink_soft(), true)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	_body.add_child(row)
-	var roster: Array = st["roster"]
-	for k: int in slots:
-		var who: Dictionary = {}
-		for mem: Dictionary in roster:
-			if mem.get("raidSlot") != null and int(mem["raidSlot"]) == k:
-				who = mem
-		row.add_child(_seat(k, who, roster))
-	Paper.rule(_body)
-	Paper.text(_body, "The campaign's water is out past the Sea Gate, due north. The Sea Gate lets her out once your right hand is seated.", "small", Paper.ink_soft(), true)
+func _paid() -> void:
+	Sound.chest(true)
+	Rumble.buzz([0, 40, 30, 60])
 
 
-func _seat(k: int, who: Dictionary, roster: Array) -> Control:
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 2)
-	v.custom_minimum_size = Vector2(130, 0)
-	var pic: TextureRect = TextureRect.new()
-	pic.custom_minimum_size = Vector2(120, 120)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if not who.is_empty():
-		pic.texture = Skipper.tex("card_thumbs/%s.png" % str(who["filename"]).get_basename())
-	v.add_child(pic)
-	Paper.text(v, ("Right hand" if k == 0 else "Seat %d" % (k + 1)), "eyebrow", Paper.ink_soft())
-	Paper.text(v, str(who.get("name", "Empty")), "body_strong", Paper.ink() if not who.is_empty() else Paper.ink_faint())
-	var pick: OptionButton = OptionButton.new()
-	pick.add_item("(empty)", 0)
-	var ids: Array = [null]
-	for mem: Dictionary in roster:
-		pick.add_item("%s  ·  Lv %d" % [mem["name"], Crew.level(Js.num(mem.get("xp")))], ids.size())
-		ids.append(mem["id"])
-		if not who.is_empty() and mem["id"] == who["id"]:
-			pick.select(ids.size() - 1)
-	pick.item_selected.connect(func(i: int) -> void:
-		var r: Variant
-		if ids[i] == null:
-			if not who.is_empty():
-				r = await session.act("benchCrew", [who["id"]])
-		else:
-			r = await session.act("assignToRaid", [ids[i], float(k)])
-		session.persist()
-		_refused(r)
-		_paint())
-	v.add_child(pick)
-	return v
-
-
-# ── The repair kits ─────────────────────────────────────────────────────────
-
-## The kit she carries (its heal with this crew's Fortune) and the ladder: the
-## kits owned (press one to carry it), the next to buy (its price and its
-## Navigation gate), the rest still to come.
-func _kits() -> void:
-	var p: Dictionary = session.profile()
-	var fortune: float = Js.num(Battle.seat_for(session.store, session.uid).get("fortune"))
-	var nav: int = Loadout.nav_level_from_xp(Js.num(p.get("expedition_xp")))
-	var worn: Dictionary = RepairKits.by_id(Js.nz(p.get("equipped_repair_kit"), "basic_repair_kit"))
-	var have: Array = RepairKits.owned(p)
-	var nx: Dictionary = RepairKits.next_kit(p)
-	Paper.text(_body, "THE REPAIR KIT  ·  A SPECIAL IN EVERY FIGHT", "eyebrow", Paper.ink_soft())
-	Paper.text(_body, "Press Special (S) in a fight to patch the hull: it costs your turn, once a fight. Your crew's Fortune lifts the top of the heal.", "small", Paper.ink_soft(), true)
-	var list: VBoxContainer = VBoxContainer.new()
-	list.add_theme_constant_override("separation", 8)
-	_body.add_child(list)
-	for k: Dictionary in RepairKits.all():
-		var id: String = k["id"]
-		var own: bool = have.has(id)
-		var is_next: bool = not nx.is_empty() and nx["id"] == id
-		var wearing: bool = not worn.is_empty() and worn["id"] == id
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 14)
-		row.modulate.a = 1.0 if (own or is_next) else 0.45
-		list.add_child(row)
-		var pic: TextureRect = TextureRect.new()
-		pic.texture = Skipper.tex(str(k.get("image", "")))
-		pic.custom_minimum_size = Vector2(64, 64)
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		row.add_child(pic)
-		var v: VBoxContainer = VBoxContainer.new()
-		v.add_theme_constant_override("separation", 0)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(v)
-		var rg: Vector2 = RepairKits.range_for(k, fortune)
-		Paper.text(v, "%s%s" % [k["name"], "  ·  carried" if wearing else ""], "body_strong", Paper.ink())
-		Paper.text(v, "Heals %d to %d  ·  %s" % [int(rg.x), int(rg.y), str(k.get("description", "")).replace(" Once per fight.", "")], "small", Paper.ink_soft(), true)
-		var id2: String = id
-		if own and not wearing:
-			var eb: Pane.PaneButton = Paper.button("Carry it")
-			eb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			eb.pressed.connect(func() -> void:
-				await session.act("equipRepairKit", [id2])
-				session.persist()
-				_paint())
-			row.add_child(eb)
-		elif is_next:
-			var gated: bool = nav < int(k["navLevelReq"])
-			# The one thing to do here is the wooden plank (Paper.primary).
-			var bb: Pane.PaneButton = Paper.button("Needs Navigation %d" % int(k["navLevelReq"])) if gated else Paper.primary("Buy  ·  %s ⟡" % Js.thousands(float(k["cost"])), true)
-			bb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			bb.disabled = gated
-			bb.pressed.connect(func() -> void:
-				var r: Variant = await session.act("buyRepairKit", [])
-				session.persist()
-				if _refused(r):
-					Sound.slack()
-				else:
-					Sound.chest(true)
-				_paint())
-			row.add_child(bb)
-		elif not own:
-			Paper.text(row, "Navigation %d  ·  %s ⟡" % [int(k["navLevelReq"]), Js.thousands(float(k["cost"]))], "small", Paper.ink_faint())
-	if nx.is_empty():
-		Paper.text(_body, "Every repair kit is yours.", "small", Paper.ink_soft())
-
-
-# ── The armory ────────────────────────────────────────────────────────────────
-
-func _armory() -> void:
-	var p: Dictionary = session.profile()
-	var cap: int = Armory.slots(p)
-	var eq: Array = Armory.live_items(p)
-	var held: Array = Js.list(p.get("raid_items"))
-	Paper.text(_body, ("HER MOUNTS  ·  %d" % cap) + ("  ·  AND THE FINALE'S" if Armory.finale_mount(p) else ""), "eyebrow", Paper.ink_soft())
-	Paper.text(_body, "What she carries into every fight. Press a piece to take it off; press one below to mount it. Two grades of the same piece, or a forged piece beside what it was forged from, never ride together.", "small", Paper.ink_soft(), true)
-	var mounts: HBoxContainer = HBoxContainer.new()
-	mounts.add_theme_constant_override("separation", 10)
-	_body.add_child(mounts)
-	var normal: Array = eq.filter(func(id: Variant) -> bool: return Armory.item(str(id)).get("finaleSlotOnly") != true)
-	for k: int in cap:
-		mounts.add_child(_item_tile(normal[k] if k < normal.size() else null, true, eq))
-	if Armory.finale_mount(p):
-		var fin: Array = eq.filter(func(id: Variant) -> bool: return Armory.item(str(id)).get("finaleSlotOnly") == true)
-		mounts.add_child(_item_tile(fin[0] if not fin.is_empty() else null, true, eq))
-	Paper.rule(_body)
-	Paper.text(_body, "IN THE HOLD", "eyebrow", Paper.ink_soft())
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_body.add_child(scroll)
-	var grid: HFlowContainer = HFlowContainer.new()
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	scroll.add_child(grid)
-	var seen: Array = []
-	for id: Variant in held:
-		if seen.has(id) or eq.has(id):
-			continue
-		seen.append(id)
-		grid.add_child(_item_tile(id, false, eq, held.count(id)))
-	if seen.is_empty():
-		Paper.text(grid, "Nothing else in the hold. Raid crates and the caches out on the water fill it.", "small", Paper.ink_faint())
-
-
-## A raid item on the night paper (Paper.Tile): its art on a blot in its
-## rarity's pigment, its name under, a count in the corner, the inked ring
-## round what is mounted; the rarity in words under it. An empty mount is a
-## faint, grey tile that does nothing.
-func _item_tile(id: Variant, mounted: bool, eq: Array, n: int = 1) -> Control:
-	var it: Dictionary = Armory.item(str(id)) if id != null else {}
-	var rar: String = str(it.get("rarity", ""))
-	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 0)
-	var bt: Paper.Tile = Paper.Tile.new()
-	bt.custom_minimum_size = Vector2(150, 150) if mounted else Vector2(124, 124)
-	box.add_child(bt)
-	if id == null:
-		bt.label = "An empty mount"
-		bt.ground = "plain"
-		bt.grey = true
-		bt.disabled = true
-		bt.focus_mode = Control.FOCUS_NONE
-		return box
-	bt.on = mounted
-	bt.art = Skipper.tex(str(it.get("image", "")).trim_prefix("/"))
-	bt.label = str(it.get("name", id))
-	bt.ground = "gold" if rar in ["legendary", "ancient"] else "plain"
-	if n > 1:
-		bt.corner = "x%d" % n
-	var rl: Label = Paper.text(box, rar, "eyebrow", Paper.ink_faint())
-	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var clash: Array = Armory.conflicts(str(id), eq) if not mounted else []
-	var tip: String = str(it.get("description", ""))
-	if not clash.is_empty():
-		tip += "\nWould replace: " + ", ".join(PackedStringArray(clash.map(func(x: Variant) -> String: return str(Armory.item(str(x)).get("name", x)))))
-	bt.tooltip_text = tip
-	bt.pressed.connect(func() -> void:
-		var next: Array = eq.duplicate()
-		if mounted:
-			next.erase(id)
-		else:
-			for c: Variant in clash:
-				next.erase(c)
-			# Onto the hull first; when full, the last mounted comes off.
-			next.push_front(id)
-		var r: Variant = await session.act("saveEquippedRaidItems", [next])
-		session.persist()
-		if not _refused(r):
-			Sound.seal(true)
-		_paint())
-	return box
+static func _ship_tex(tier: int, skin: Variant = null) -> Texture2D:
+	return Skipper.tex(str(North.ship_art(tier, skin)["art"]))
 
 
 # ── Her hull ──────────────────────────────────────────────────────────────────
 
-func _field(text: String) -> LineEdit:
-	var field: LineEdit = Paper.night_field(32)
-	field.text = text
-	return field
-
-
-func _hull() -> void:
-	var p: Dictionary = session.profile()
-	var tier: int = Hulls.tier_of(p)
-	var nav: int = Loadout.nav_level_from_xp(Js.num(p.get("expedition_xp")))
-	var cols: HBoxContainer = HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 28)
-	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.add_child(cols)
-	# Her, on the left: the picture the chart draws, her name, her numbers.
-	var left: VBoxContainer = VBoxContainer.new()
-	left.custom_minimum_size = Vector2(440, 0)
-	left.add_theme_constant_override("separation", 8)
-	cols.add_child(left)
-	var holder: Control = Control.new()
-	holder.custom_minimum_size = Vector2(0, 250)
-	left.add_child(holder)
-	Paper.blot(holder, Color(0.36, 0.5, 0.6), 0.6)
-	var pic: TextureRect = TextureRect.new()
-	pic.texture = Skipper.tex(str(North.ship_art(tier, p.get("equipped_ship_skin"))["art"]))
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	holder.add_child(pic)
-	var nm: HBoxContainer = HBoxContainer.new()
-	nm.add_theme_constant_override("separation", 6)
-	left.add_child(nm)
-	var field: LineEdit = _field(str(Js.nz(p.get("ship_name"), Hulls.hull(tier).get("name", "Sloop"))))
-	field.placeholder_text = "Name her"
-	nm.add_child(field)
-	var rb: Pane.PaneButton = Paper.button("Rename")
-	rb.pressed.connect(func() -> void:
-		var r: Variant = await session.act("renameShip", [field.text])
-		session.persist()
-		if _refused(r):
-			Sound.slack()
-		else:
-			Sound.plip()
-		_paint())
-	field.text_submitted.connect(func(_t: String) -> void: rb.pressed.emit())
-	nm.add_child(rb)
-	var c: Dictionary = Hulls.combat(tier)
-	Paper.stat(left, "Hull", "%s  ·  tier %d of %d" % [Hulls.hull(tier).get("name", "Sloop"), tier, Hulls.TOP])
-	Paper.stat(left, "Hull points", str(int(Js.num(c.get("durability")))))
-	Paper.stat(left, "Speed", str(int(Js.num(c.get("speed")))))
-	Paper.stat(left, "Crew seats", str(Crew.party_slots(p)))
-	Paper.stat(left, "Raid-item mounts", str(Armory.slots(p)))
-	# The ladder, on the right: every hull, hers marked, the next one for sale.
-	var right: VBoxContainer = VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 10)
-	cols.add_child(right)
-	Paper.text(right, "THE HULLS", "eyebrow", Paper.ink_soft())
-	Paper.text(right, "Each hull is bought in turn. A bigger hull seats more crew, mounts more raid items, takes more punishment and hits harder at its weakest.", "small", Paper.ink_soft(), true)
-	for h: Dictionary in Hulls.ladder():
-		var t: int = int(h["tier"])
-		var hc: Dictionary = Hulls.combat(t)
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 14)
-		row.modulate.a = 1.0 if t <= tier + 1 else 0.45
-		right.add_child(row)
-		var art: TextureRect = TextureRect.new()
-		art.texture = Skipper.tex(str(North.ship_art(t, null)["art"]))
-		art.custom_minimum_size = Vector2(84, 56)
-		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		row.add_child(art)
-		var v: VBoxContainer = VBoxContainer.new()
-		v.add_theme_constant_override("separation", 0)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(v)
-		var mounts: int = int(Js.num(hc.get("itemSlots")))
-		Paper.text(v, str(h["name"]), "body_strong", Paper.ink())
-		Paper.text(v, "%d hull  ·  %d speed  ·  %d crew  ·  %d mount%s  ·  %d least damage" % [int(Js.num(hc.get("durability"))), int(Js.num(hc.get("speed"))), int(Js.num(hc.get("crewSlots"))), mounts, "" if mounts == 1 else "s", int(Js.num(hc.get("minDamage")))], "small", Paper.ink_soft())
-		if t == tier:
-			Paper.text(row, "Sailing her", "body_strong", Paper.green())
-		elif t < tier:
-			Paper.text(row, "Outgrown", "small", Paper.ink_faint())
-		elif t == tier + 1:
-			var gated: bool = nav < int(h["navLevelReq"])
-			var cost: float = float(h["cost"])
-			var bb: Pane.PaneButton = Paper.button("Needs Navigation %d" % int(h["navLevelReq"])) if gated else Paper.primary("Buy  ·  %s ⟡" % Js.thousands(cost), true)
-			bb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			bb.disabled = gated or Js.num(p.get("doubloons")) < cost
-			bb.pressed.connect(func() -> void:
-				var r: Variant = await session.act("buyShip", [])
-				session.persist()
-				if _refused(r):
-					Sound.slack()
-				else:
-					Sound.chest(true)
+func _hull(box: VBoxContainer, v: VBoxContainer) -> void:
+	var tier: int = Hulls.tier_of(_p)
+	var nav: int = Loadout.nav_level_from_xp(Js.num(_p.get("expedition_xp")))
+	var list: Array = Hulls.ladder()
+	var pick: int = _picked(list.map(func(h: Dictionary) -> int: return int(h["tier"])), tier)
+	var h: Dictionary = {}
+	for d: Dictionary in list:
+		var t: int = int(d["tier"])
+		if t == pick:
+			h = d
+		var right: String = "Yours" if t == tier else ("" if t < tier else ("%s ⟡" % Js.thousands(float(d["cost"])) if nav >= int(d["navLevelReq"]) else "Navigation %d" % int(d["navLevelReq"])))
+		var r: Side.Row = _line(box, 124.0, t == pick, _ship_tex(t, _p.get("equipped_ship_skin")), str(d["name"]), "", right, func() -> void: _choose(t))
+		if t > tier + 1 and t != pick:
+			(r.get_meta("pic") as Control).modulate.a = 0.5
+	_picture(v, _ship_tex(pick, _p.get("equipped_ship_skin")), 0.42)
+	var mine: bool = pick == tier
+	_title(v, str(Js.nz(_p.get("ship_name"), h["name"])) if mine else str(h["name"]))
+	if mine and _p.get("ship_name") != null:
+		_words(v, "Your %s." % str(h["name"]), 25)
+	# What a hull gives, with this captain's own refits and class on top.
+	var now: Dictionary = Hulls.combat(tier)
+	var that: Dictionary = Hulls.combat(pick)
+	var seats: int = Crew.party_slots(_p) - int(Js.num(now.get("crewSlots")))
+	var mounts: int = Armory.slots(_p) - int(Js.num(now.get("itemSlots")))
+	var each: Array = []
+	for o: Array in [["durability", "Hull", 0], ["speed", "Speed", 0], ["minDamage", "Least damage", 0], ["crewSlots", "Crew", seats], ["itemSlots", "Mounts", mounts]]:
+		var n: int = int(Js.num(that.get(o[0])))
+		var one: Array = [n + int(o[2]), o[1]]
+		if not mine:
+			var d2: int = n - int(Js.num(now.get(o[0])))
+			one.append_array(["Same" if d2 == 0 else "%d %s" % [absi(d2), "more" if d2 > 0 else "less"], Side.ink(true) if d2 == 0 else (GOOD if d2 > 0 else BAD)])
+		each.append(one)
+	Side.numbers(v, each, 50)
+	_field.gap(14, v)
+	if mine:
+		var row: HBoxContainer = _row(v, 12)
+		var field: LineEdit = Side.write(32, "Name her")
+		field.text = str(Js.nz(_p.get("ship_name"), ""))
+		row.add_child(field)
+		var save: Callable = func() -> void: _run("renameShip", [field.text], Sound.plip)
+		field.text_submitted.connect(func(_t: String) -> void: save.call())
+		_button(row, "Name her", save, false, true)
+	elif pick < tier:
+		_words(v, "You have sailed past this one.", 24)
+	elif pick == tier + 1:
+		_buy(v, float(h["cost"]), int(h["navLevelReq"]), func() -> void:
+			if await _run("buyShip", [], _paid):
+				_picks.erase("hull")
 				_paint())
-			row.add_child(bb)
-		else:
-			Paper.text(row, "Navigation %d  ·  %s ⟡" % [int(h["navLevelReq"]), Js.thousands(float(h["cost"]))], "small", Paper.ink_faint())
-
-
-# ── Her paint ─────────────────────────────────────────────────────────────────
-
-func _look() -> void:
-	var p: Dictionary = session.profile()
-	var mow: bool = Hulls.tier_of(p) >= Hulls.SKIN_TIER
-	var worn: Variant = p.get("equipped_ship_skin")
-	Paper.text(_body, "HER PAINT", "eyebrow", Paper.ink_soft())
-	Paper.text(_body, "Paint shows on the Man-o-War only." + ("" if mow else " Buy her and every paint you hold can be worn."), "small", Paper.ink_soft(), true)
-	var owned: Array = Hulls.skins_owned(p)
-	if owned.is_empty():
-		Paper.text(_body, "No paint yet. Hull paints come off the deep end of the campaign and out of the gauntlets.", "body", Paper.ink_soft(), true)
-		return
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 14)
-	_body.add_child(grid)
-	var tiles: Array = [null]
-	tiles.append_array(owned)
-	for id: Variant in tiles:
-		var v: VBoxContainer = VBoxContainer.new()
-		v.custom_minimum_size = Vector2(240, 0)
-		v.add_theme_constant_override("separation", 4)
-		grid.add_child(v)
-		var pic: TextureRect = TextureRect.new()
-		pic.texture = Skipper.tex(str(North.ship_art(Hulls.SKIN_TIER, id)["art"]))
-		pic.custom_minimum_size = Vector2(240, 130)
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		v.add_child(pic)
-		Paper.text(v, "Plain hull" if id == null else str(Hulls.skin(str(id)).get("name", id)), "body_strong", Paper.ink())
-		if worn == id:
-			Paper.text(v, "Worn", "small", Paper.green())
-		elif not mow and id != null:
-			Paper.text(v, "Man-o-War only", "small", Paper.ink_faint())
-		else:
-			var b: Pane.PaneButton = Paper.button("Wear")
-			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			var sid: Variant = id
-			b.pressed.connect(func() -> void:
-				await session.act("equipShipSkin", [sid])
-				session.persist()
-				Sound.plip()
-				_paint())
-			v.add_child(b)
-
-
-# ── The yard's refits ─────────────────────────────────────────────────────────
-
-func _yard() -> void:
-	var p: Dictionary = session.profile()
-	Paper.text(_body, "THE YARD'S REFITS", "eyebrow", Paper.ink_soft())
-	var refits: Array = [
-		["has_sixth_berth", "buySixthBerth", "The Sixth Berth", "A sixth crew seat, framed into the deck the way Sal Brackwater framed his.", float(Rules.data()["sixthBerthCost"]), "the_blockade", "Beat Sal Brackwater first"],
-		["has_armory_expansion", "buyArmoryExpansion", "The Expanded Armory", "One more raid-item mount, cut by the don's own shipwright.", float(Rules.data()["armoryExpansionCost"]), "the_throne", "Take the Throne first"],
-	]
-	for r: Array in refits:
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 14)
-		_body.add_child(row)
-		var v: VBoxContainer = VBoxContainer.new()
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(v)
-		Paper.text(v, r[2], "body_strong", Paper.ink())
-		Paper.text(v, r[3], "small", Paper.ink_soft(), true)
-		if p.get(r[0]) == true:
-			Paper.text(row, "Fitted", "body_strong", Paper.green())
-			continue
-		var open: bool = session.store.has_cleared(session.uid, r[5])
-		var b: Pane.PaneButton = Paper.primary("%s ⟡" % Js.thousands(float(r[4])), true) if open else Paper.button(r[6])
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.disabled = not open or Js.num(p.get("doubloons")) < float(r[4])
-		var op: String = r[1]
-		b.pressed.connect(func() -> void:
-			var res: Variant = await session.act(op, [])
-			session.persist()
-			if res is Dictionary and res.get("ok") == true:
-				Sound.chest(true)
-			else:
-				_refused(res)
-			_paint())
-		row.add_child(b)
-	_refit_panel(p)
-
-
-## THE REFIT: every class pick re-chosen at once, in the order they were
-## made, once the don is under. The first is free.
-func _refit_panel(p: Dictionary) -> void:
-	var picks: Dictionary = Js.obj(p.get("ship_classes"))
-	if picks.is_empty() or not session.store.has_cleared(session.uid, "the_throne"):
-		return
-	var sc: Dictionary = Rules.data()["shipClasses"]
-	var order: Array = Js.list(sc["chapterOrder"]).filter(func(ch: Variant) -> bool: return picks.has(ch))
-	var cost: float = Campaign.refit_cost(Js.num(p.get("ship_refits_used")))
-	Paper.rule(_body)
-	Paper.text(_body, "THE REFIT", "eyebrow", Paper.ink_soft())
-	Paper.text(_body, "Re-choose every Captain's Choice at once, in the order you made them. Your map stays as it is; only your classes change. %s" % ("The first refit is free." if cost == 0.0 else "Each refit after the first costs %s ⟡." % Js.thousands(cost)), "small", Paper.ink_soft(), true)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	_body.add_child(row)
-	var walk: Dictionary = _rewalk if _rewalk is Dictionary else {}
-	for i: int in order.size():
-		var ch: String = order[i]
-		var v: VBoxContainer = VBoxContainer.new()
-		v.add_theme_constant_override("separation", 2)
-		row.add_child(v)
-		Paper.text(v, "CHAPTER %s" % ["I", "II", "III", "IV"][mini(i, 3)], "eyebrow", Paper.ink_faint())
-		var id: Variant = walk.get(ch) if _rewalk is Dictionary else picks.get(ch)
-		var c: Dictionary = Js.obj(Js.obj(sc["classes"]).get(id))
-		if c.is_empty():
-			Paper.text(v, "To choose", "body", Paper.ink_faint())
-		else:
-			Paper.text(v, str(c["name"]), "body_strong", Paper.ink())
-	if not (_rewalk is Dictionary):
-		var b: Pane.PaneButton = Paper.button("Begin a refit" + ("" if cost == 0.0 else "  ·  %s ⟡" % Js.thousands(cost)))
-		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		b.disabled = Js.num(p.get("doubloons")) < cost
-		b.pressed.connect(func() -> void:
-			_rewalk = {}
-			_paint())
-		_body.add_child(b)
-		return
-	# The next chapter's menu, given everything chosen before it.
-	var next_ch: String = ""
-	for ch: String in order:
-		if not walk.has(ch):
-			next_ch = ch
-			break
-	var acts: HBoxContainer = HBoxContainer.new()
-	acts.add_theme_constant_override("separation", 8)
-	_body.add_child(acts)
-	if next_ch != "":
-		for id: Variant in Campaign.offered_classes(walk):
-			var c: Dictionary = Js.obj(sc["classes"][id])
-			var ob: Pane.PaneButton = Paper.button(str(c["name"]))
-			ob.tooltip_text = str(c.get("tagline", ""))
-			var cid: Variant = id
-			var chk: String = next_ch
-			ob.pressed.connect(func() -> void:
-				walk[chk] = cid
-				_rewalk = walk
-				_paint())
-			acts.add_child(ob)
 	else:
-		var go: Pane.PaneButton = Paper.primary("Refit her" + ("" if cost == 0.0 else "  ·  %s ⟡" % Js.thousands(cost)), true)
-		go.pressed.connect(func() -> void:
-			var r: Variant = await session.act("refitShipClasses", [walk])
-			session.persist()
-			if r is Dictionary and (r as Dictionary).get("ok") == true:
-				Sound.horn()
-			else:
-				_refused(r)
-				Sound.slack()
-			_rewalk = null
+		_words(v, "First the %s." % str(Hulls.hull(tier + 1)["name"]), 26)
+
+
+# ── The raid party ────────────────────────────────────────────────────────────
+
+func _party(box: VBoxContainer, v: VBoxContainer) -> void:
+	var st: Dictionary = RulesApi.run(session.store, session.uid, "getCrewState", [])
+	var skins: Dictionary = Js.obj(Js.obj(RulesApi.run(session.store, session.uid, "skinsState", [])).get("equipped"))
+	var roster: Array = Js.list(st.get("roster"))
+	var slots: int = Crew.party_slots(_p)
+	var sat: Dictionary = {}
+	for m: Dictionary in roster:
+		if m.get("raidSlot") != null:
+			sat[int(m["raidSlot"])] = m
+	_seat = clampi(_seat, 0, slots - 1)
+	if roster.is_empty():
+		_says(box, "Nobody aboard yet. Hire a crew at the Crew Hall.")
+	else:
+		_says(box, "Press a seat, then who sits in it. One of each fish.")
+	var g: GridContainer = _shelf(box, 3)
+	for m: Dictionary in roster:
+		var at: Variant = m.get("raidSlot")
+		var here: bool = at != null and int(at) == _seat
+		var words: String = "Level %d" % Crew.level(Js.num(m.get("xp")))
+		if at != null:
+			words = "Right hand" if int(at) == 0 else "Seat %d" % (int(at) + 1)
+		_thing(g, 190.0, here, _face(m), str(m["name"]), words, _crew_shine(m, skins), func() -> void: _sit(m, here, sat, slots))
+	# The seats, on the sea.
+	var cols: int = mini(slots, 3)
+	var tall: float = 206.0 if slots > 3 else 250.0
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = cols
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 8)
+	v.add_child(grid)
+	for k: int in slots:
+		var who: Dictionary = Js.obj(sat.get(k))
+		var b: Side.Row = Side.tile(_field, grid, tall, tall, k == _seat, _face(who) if not who.is_empty() else null, str(who.get("name", "Empty")), "Right hand" if k == 0 else "Seat %d" % (k + 1))
+		if who.is_empty():
+			_plus(b.get_meta("pic") as Control, Color(b.ink(), 0.4))
+		else:
+			Side.shine(b.get_meta("pic") as Control, _crew_shine(who, skins), k == _seat)
+		b.pressed.connect(func() -> void:
+			_seat = k
+			Rumble.tap(8)
+			_say("")
 			_paint())
-		acts.add_child(go)
-	var cancel: Pane.PaneButton = Paper.button("Cancel")
-	cancel.pressed.connect(func() -> void:
-		_rewalk = null
-		_paint())
-	acts.add_child(cancel)
-	if next_ch != "":
-		for id: Variant in Campaign.offered_classes(walk):
-			var c: Dictionary = Js.obj(sc["classes"][id])
-			Paper.text(_body, "%s:  %s" % [c["name"], ",  ".join(Js.list(c.get("bullets")).map(func(bl: Dictionary) -> String: return str(bl["label"])))], "small", Paper.ink_soft())
+	_field.gap(10, v)
+	var cur: Dictionary = Js.obj(sat.get(_seat))
+	if cur.is_empty():
+		_words(v, "Nobody sits here yet.", 26)
+	else:
+		var full: Dictionary = Crew.leveled_stats({ "power": cur.get("power"), "dodge": cur.get("dodge"), "fortune": cur.get("fortune"), "xp": cur.get("xp", 0.0), "effects": Js.list(cur.get("effects")) })
+		Side.numbers(v, [[int(full["power"]), "Power"], [int(full["dodge"]), "Dodge"], [int(full["fortune"]), "Fortune"]], 48)
+	_words(v, "Your right hand gives you all of their stats." if _seat == 0 else "This seat gives you 80% of their stats.", 22)
+	if not cur.is_empty():
+		_field.gap(4, v)
+		_button(v, "Send %s back to the hall" % str(cur["name"]), func() -> void: _run("benchCrew", [cur["id"]], Sound.plip), false, true)
+	elif sat.is_empty():
+		_words(v, "The Sea Gate opens once your right hand is seated.", 22)
+
+
+static func _face(m: Dictionary) -> Texture2D:
+	return Skipper.tex("card_thumbs/%s.png" % str(m["filename"]).get_basename())
+
+
+static func _crew_shine(m: Dictionary, skins: Dictionary) -> String:
+	var skin: Dictionary = Skins.by_id(skins.get(str(m.get("slug", ""))))
+	return Skins.tier_of(skin) if not skin.is_empty() else str(CrewHall.RARITY_NAMES[clampi(int(Js.num(m.get("rarity"))), 1, 4) - 1])
+
+
+## A crewmate pressed: into the seat, or out of it; then the next empty seat.
+func _sit(m: Dictionary, here: bool, sat: Dictionary, slots: int) -> void:
+	if here:
+		_run("benchCrew", [m["id"]], Sound.plip)
+		return
+	var seat: int = _seat
+	var next: int = -1
+	for k: int in slots:
+		if next < 0 and k != seat and not sat.has(k):
+			next = k
+	var r: Variant = await session.act("assignToRaid", [m["id"], float(seat)])
+	session.persist()
+	if _refused(r):
+		Sound.slack()
+	else:
+		Sound.plip()
+		if next >= 0:
+			_seat = next
+	_paint()
+
+
+# ── The armory ────────────────────────────────────────────────────────────────
+
+## The Primeval Maw rides tagged with its charge level; saved, it is untagged.
+static func _bare(id: Variant) -> String:
+	return str(id).split("#")[0]
+
+
+static func _is_finale(id: Variant) -> bool:
+	return Armory.item(str(id)).get("finaleSlotOnly") == true
+
+
+func _armory(box: VBoxContainer, v: VBoxContainer) -> void:
+	var cap: int = Armory.slots(_p)
+	var eq: Array = Armory.live_items(_p)
+	var on_her: Array = eq.map(_bare)
+	var held: Array = Js.list(_p.get("raid_items"))
+	var hold: Array = []
+	for id: Variant in held:
+		if not hold.has(id) and not on_her.has(str(id)):
+			hold.append(id)
+	hold.sort_custom(func(a: Variant, b: Variant) -> bool: return item_name(str(a)) < item_name(str(b)))
+	var keys: Array = on_her + hold.map(func(x: Variant) -> String: return str(x))
+	var pick: String = str(_picked(keys, keys[0] if not keys.is_empty() else ""))
+	var normal: Array = eq.filter(func(id: Variant) -> bool: return not _is_finale(id))
+	_head(box, "On your ship, %d of %d" % [normal.size(), cap])
+	var g: GridContainer = _shelf(box, 3)
+	for id: Variant in normal:
+		_item_tile(g, _bare(id), pick, 1)
+	for k: int in maxi(0, cap - normal.size()):
+		_empty(g, "Empty mount")
+	if Armory.finale_mount(_p):
+		var fin: Array = eq.filter(_is_finale)
+		if fin.is_empty():
+			_empty(g, "The last mount")
+		else:
+			_item_tile(g, _bare(fin[0]), pick, 1)
+	_head(box, "In the hold")
+	if hold.is_empty():
+		_says(box, "Nothing else. Raid crates and the caches out on the water fill it.")
+	else:
+		var g2: GridContainer = _shelf(box, 3)
+		for id: Variant in hold:
+			_item_tile(g2, str(id), pick, held.count(id))
+	if pick != "":
+		_item_side(v, pick, on_her, normal, cap)
+
+
+func _item_grade(id: String) -> int:
+	return int(Js.num(Js.obj(_p.get("raid_item_grades")).get(id)))
+
+
+func _item_tile(g: GridContainer, id: String, pick: String, n: int) -> void:
+	var r: Side.Row = _thing(g, 172.0, id == pick, item_tex(id), item_name(id), ("%d held" % n) if n > 1 else ("+%d" % _item_grade(id) if _item_grade(id) > 0 else ""), item_shine(id), func() -> void: _choose(id))
+	r.tooltip_text = item_tip(id, _item_grade(id))
+
+
+func _empty(g: GridContainer, t: String) -> void:
+	var v: VBoxContainer = VBoxContainer.new()
+	v.custom_minimum_size = Vector2(floorf((INNER - GAP * 2) / 3.0), 172)
+	v.add_theme_constant_override("separation", -2)
+	g.add_child(v)
+	var room: Control = Control.new()
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(room)
+	_plus(room, Color(Side.soft(true), 0.45))
+	Side.word(v, t, 21, Side.soft(true), false, "read").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_field.gap(8, v)
+
+
+## Room for one more: a large faint plus.
+static func _plus(on: Control, col: Color) -> void:
+	var l: Label = Side.word(on, "+", 84, col)
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+
+func _item_side(v: VBoxContainer, id: String, on_her: Array, normal: Array, cap: int) -> void:
+	_picture(v, item_tex(id), 0.42, item_shine(id))
+	_title(v, item_name(id) + ("  +%d" % _item_grade(id) if _item_grade(id) > 0 else ""))
+	if id == "borrowed_jaw":
+		_words(v, str(Armory.item(id).get("description", "")), 22)
+	else:
+		_does(v, id, _item_grade(id))
+	_field.gap(14, v)
+	var next: Array = on_her.duplicate()
+	if on_her.has(id):
+		next.erase(id)
+		_button(v, "Take it off", func() -> void: _save(next))
+		return
+	if _is_finale(id) and not Armory.finale_mount(_p):
+		_button(v, "Needs the last mount", Callable(self, "_paint"), true)
+		return
+	# What comes off for it: whatever cannot ride beside it, then (every mount
+	# full) the last one mounted.
+	var off: Array = Armory.conflicts(id, on_her)
+	if _is_finale(id):
+		off.append_array(on_her.filter(_is_finale))
+	else:
+		var left: Array = normal.map(_bare).filter(func(x: Variant) -> bool: return not off.has(x))
+		if left.size() >= cap:
+			off.append(left[-1])
+	for x: Variant in off:
+		next.erase(x)
+	next.push_front(id)
+	_button(v, "Mount it", func() -> void: _save(next))
+	if not off.is_empty():
+		_words(v, "%s comes off." % " and ".join(PackedStringArray(off.map(func(x: Variant) -> String: return item_name(str(x))))), 23)
+
+
+func _save(next: Array) -> void:
+	_run("saveEquippedRaidItems", [next], func() -> void: Sound.seal(true))
 
 
 # ── The ultimate ──────────────────────────────────────────────────────────────
 
-func _ultimate() -> void:
+## The one number each weapon has that the others do not, and its catch.
+static func _weapon(a: Dictionary) -> Array:
+	match str(a["id"]):
+		"railgun":
+			return [["%d%%" % int(Js.round(float(Armory.aug()["railgunGraze"]) * 100.0)), "Even if they dodge"], "It never misses outright, and no armor stops it."]
+		"barrage":
+			return [[Js.list(a.get("hits")).size(), "Hits in one"], "Every hit can burn, freeze or weaken. A dodge only softens it."]
+		"nuke":
+			return [[int(Js.num(Js.obj(a.get("fallout")).get("turns"))), "Turns burning"], "The hardest hit there is. A dodge wastes the whole shot."]
+	return [[], Kit.clean_copy(str(a.get("identity", "")))]
+
+
+func _ultimate(box: VBoxContainer, v: VBoxContainer) -> void:
 	var st: Dictionary = RulesApi.run(session.store, session.uid, "getUltimateState", [])
-	var g: Dictionary = Armory.ultimate_gates(session.store, session.uid)
-	var story: Dictionary = Armory.aug()["story"]
+	var aug: Dictionary = Armory.aug()
+	var story: Dictionary = aug["story"]
 	var active: Variant = st.get("active")
 	var build: Variant = st.get("build")
 	var schem: bool = st.get("schematics", false)
-	Paper.text(_body, str(story["buildKicker"]).to_upper(), "eyebrow", Paper.ink_soft())
-	Paper.text(_body, str(story["buildBlurb"]).replace("{charges}", str(int(Armory.aug()["megaCost"]))), "small", Paper.ink_soft(), true)
-	if active == null and build == null:
-		# The four requirements, ticked or not.
-		var req: HBoxContainer = HBoxContainer.new()
-		req.add_theme_constant_override("separation", 18)
-		_body.add_child(req)
-		for r: Array in [["chapter3", "The Quartermaster beaten"], ["manowar", "A Man-o-War"], ["navLevel", "Navigation %d" % int(Armory.aug()["navLevel"])], ["rack", "The Extra Cannonball Rack (the Gauntlet's Locker)"]]:
-			var ok: bool = g[r[0]]
-			Paper.text(req, ("✓  " if ok else "✗  ") + r[1], "small", Paper.green() if ok else Paper.red())
-	elif build != null:
-		var left: float = maxf(0.0, Js.parse_ms(build["completesAt"]) - Clock.now_ms())
-		var line: String = str(story["retoolingLine"] if build.get("retool", false) else story["buildingLine"]).replace("{current}", str(Armory.augment(active).get("name", "")))
-		Paper.text(_body, "%s  ·  %s left" % [line, _hm(left)], "small", Paper.ink(), true)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	_body.add_child(row)
-	var gates_met: bool = g["chapter3"] and g["manowar"] and g["navLevel"] and g["rack"]
-	for a: Dictionary in Armory.aug()["list"]:
-		var id: String = a["id"]
-		var v: VBoxContainer = VBoxContainer.new()
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_theme_constant_override("separation", 4)
-		row.add_child(v)
-		var mounted: bool = active == id
-		var building: bool = build != null and build["id"] == id
-		var lit: bool = mounted or building
-		Paper.text(v, ("Mounted" if mounted else ("Being built" if building else "")), "eyebrow", Paper.CHOSEN)
-		Paper.text(v, str(a["name"]), "title", Paper.CHOSEN if lit else Paper.ink())
-		Paper.text(v, _clean(str(a["tagline"])), "small", Paper.ink(), true)
-		Paper.text(v, "x%s  ·  %s" % [str(a["megaMult"]), _clean(str(a["identity"]))], "small", Paper.ink_soft(), true)
-		for perk: Variant in Js.list(a.get("perks")):
-			Paper.text(v, _clean(str(perk)), "small", Paper.ink_faint(), true)
-		var label: String = ""
-		var op: String = ""
-		if active == null and build == null:
-			label = "Build it  ·  %s ⟡" % Js.thousands(float(Armory.aug()["cost"]))
-			op = "startUltimateBuild"
-		elif build != null and not building:
-			label = "Build this instead"
-			op = "swapUltimateBuild"
-		elif active != null and not mounted and build == null:
-			if schem:
-				label = "Switch to it"
-				op = "switchUltimate"
-			else:
-				label = "Retool  ·  %s ⟡" % Js.thousands(float(Armory.aug()["retoolCost"]))
-				op = "startUltimateRetool"
-		if op != "":
-			var locked: bool = op == "startUltimateBuild" and not gates_met
-			var main: bool = (op == "startUltimateBuild" or op == "switchUltimate") and not locked
-			var b: Pane.PaneButton = Paper.primary(label, true) if main else Paper.button(label if not locked else "Not yet")
-			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			b.disabled = locked
-			b.pressed.connect(func() -> void:
-				var r: Variant = await session.act(op, [id])
-				session.persist()
-				if r is Dictionary and r.get("ok") == true:
-					Sound.horn()
-				else:
-					_refused(r)
-				_paint())
-			v.add_child(b)
-	if active != null and not schem:
-		Paper.rule(_body)
-		var h: HBoxContainer = HBoxContainer.new()
-		_body.add_child(h)
-		var t: VBoxContainer = VBoxContainer.new()
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(t)
-		Paper.text(t, str(story["schematicsTitle"]), "body_strong", Paper.ink())
-		Paper.text(t, str(story["schematicsBlurb"]), "small", Paper.ink_soft(), true)
-		var sb: Pane.PaneButton = Paper.button("%s ⟡" % Js.thousands(float(Armory.aug()["schematicsCost"])))
-		sb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		sb.pressed.connect(func() -> void:
-			var r: Variant = await session.act("buyUltimateSchematics", [])
-			session.persist()
-			_refused(r)
-			_paint())
-		h.add_child(sb)
+	_says(box, "One great gun for your Man-o-War. It spends %d cannonballs a shot." % int(aug["megaCost"]))
+	var keys: Array = Js.list(aug["list"]).map(func(a: Dictionary) -> String: return a["id"])
+	if active != null:
+		keys.append("schematics")
+	var pick: String = _picked(keys, str(build["id"]) if build != null else (str(active) if active != null else keys[0]))
+	var a: Dictionary = {}
+	for d: Dictionary in aug["list"]:
+		var id: String = d["id"]
+		if id == pick:
+			a = d
+		_line(box, 150.0, id == pick, Skipper.tex("ult_%s.png" % id), str(d["name"]), "", "Mounted" if active == id else ("Being built" if build != null and build["id"] == id else ""), func() -> void: _choose(id))
+	if active != null:
+		_line(box, 150.0, pick == "schematics", Skipper.tex("schematics.png"), "The full schematics", "", "Yours" if schem else "%s ⟡" % Js.thousands(float(aug["schematicsCost"])), func() -> void: _choose("schematics"))
+	if pick == "schematics":
+		_picture(v, Skipper.tex("schematics.png"), 0.44)
+		_title(v, "The full schematics")
+		_words(v, "Change your ultimate whenever you like, for nothing, with no wait.", 26)
+		if schem:
+			_words(v, "Yours.", 26)
+		else:
+			_buy(v, float(aug["schematicsCost"]), 0, func() -> void: _run("buyUltimateSchematics", [], _paid))
+		return
+	var own: Array = _weapon(a)
+	_picture(v, Skipper.tex("ult_%s.png" % pick), 0.44, "legendary" if active == pick else "")
+	_title(v, str(a["name"]))
+	var each: Array = [["×%s" % str(a["megaMult"]), "Damage"], [int(aug["megaCost"]), "Cannonballs"]]
+	if not (own[0] as Array).is_empty():
+		each.append(own[0])
+	Side.numbers(v, each)
+	_words(v, str(own[1]), 24)
+	_field.gap(12, v)
+	var fire: Callable = Sound.horn
+	if build != null:
+		var left: String = _hm(maxf(0.0, Js.parse_ms(build["completesAt"]) - Clock.now_ms()))
+		if build["id"] == pick:
+			_words(v, "Ready in %s." % left, 30)
+		elif active != pick:
+			_button(v, "Build this one instead", func() -> void: _run("swapUltimateBuild", [pick], fire))
+			_words(v, "It is ready at the same time, in %s." % left, 22)
+		else:
+			_words(v, "Mounted until the new one is ready, in %s." % left, 24)
+	elif active == pick:
+		_words(v, "Mounted on your ship.", 26)
+	elif active != null:
+		if schem:
+			_button(v, "Mount it", func() -> void: _run("switchUltimate", [pick], fire))
+		else:
+			_buy(v, float(aug["retoolCost"]), 0, func() -> void: _run("startUltimateRetool", [pick], fire), "Change to it")
+			_words(v, "It takes %s to build." % _hm(float(aug["buildMs"])), 22)
+	else:
+		var gates: Dictionary = Armory.ultimate_gates(session.store, session.uid)
+		var need: Array[String] = []
+		for r: Array in [["chapter3", "beat the Quartermaster"], ["manowar", "sail a Man-o-War"], ["navLevel", "reach Navigation %d" % int(aug["navLevel"])], ["rack", "get the Extra Cannonball Rack from the Gauntlet's Locker"]]:
+			if not gates[r[0]]:
+				need.append(str(r[1]))
+		if need.is_empty():
+			_buy(v, float(aug["cost"]), 0, func() -> void: _run("startUltimateBuild", [pick], fire), "Build it")
+			_words(v, "It takes %s to build." % _hm(float(aug["buildMs"])), 22)
+		else:
+			_button(v, "Build for %s ⟡" % Js.thousands(float(aug["cost"])), Callable(self, "_paint"), true)
+			_words(v, "First, %s." % _and(need), 23)
 
 
-## The web's copy, without its dashes (house rule: no em-dashes).
-static func _clean(t: String) -> String:
-	return Kit.clean_copy(t)
+static func _and(l: Array[String]) -> String:
+	return l[0] if l.size() == 1 else ", ".join(PackedStringArray(l.slice(0, -1))) + " and " + l[-1]
 
 
 static func _hm(ms: float) -> String:
 	var m: int = int(ms / 60000.0)
+	if m % 60 == 0 and m > 0:
+		return "%d hours" % (m / 60)
 	return "%dh %02dm" % [m / 60, m % 60]
+
+
+# ── The repair kits ───────────────────────────────────────────────────────────
+
+func _kits(box: VBoxContainer, v: VBoxContainer) -> void:
+	var fortune: float = Js.num(Battle.seat_for(session.store, session.uid).get("fortune"))
+	var worn: String = str(Js.nz(_p.get("equipped_repair_kit"), "basic_repair_kit"))
+	var have: Array = RepairKits.owned(_p)
+	var nx: Dictionary = RepairKits.next_kit(_p)
+	var nav: int = Loadout.nav_level_from_xp(Js.num(_p.get("expedition_xp")))
+	_says(box, "Once a fight, it takes your turn and patches your hull.")
+	var pick: String = _picked(RepairKits.all().map(func(k: Dictionary) -> String: return k["id"]), str(nx["id"]) if not nx.is_empty() else worn)
+	var kit: Dictionary = {}
+	for k: Dictionary in RepairKits.all():
+		var id: String = k["id"]
+		if id == pick:
+			kit = k
+		var right: String = "Carried" if id == worn else ("Yours" if have.has(id) else ("%s ⟡" % Js.thousands(float(k["cost"])) if nav >= int(k["navLevelReq"]) else "Navigation %d" % int(k["navLevelReq"])))
+		var r: Side.Row = _line(box, 116.0, id == pick, Skipper.tex(str(k.get("image", "")).trim_prefix("/")), str(k["name"]), "", right, func() -> void: _choose(id))
+		if not have.has(id) and id != str(nx.get("id", "")) and id != pick:
+			(r.get_meta("pic") as Control).modulate.a = 0.5
+	_picture(v, Skipper.tex(str(kit.get("image", "")).trim_prefix("/")), 0.42, str(kit.get("rarity", "")))
+	_title(v, str(kit["name"]))
+	_words(v, Kit.clean_copy(str(kit.get("description", "")).replace(" Once per fight.", "")), 23)
+	var rg: Vector2 = RepairKits.range_for(kit, fortune)
+	Side.numbers(v, [["%d to %d" % [int(rg.x), int(rg.y)], "Hull patched"]], 58)
+	_words(v, "Your crew's Fortune lifts the most it can patch.", 21)
+	_field.gap(10, v)
+	if pick == worn:
+		_words(v, "On your ship.", 26)
+	elif have.has(pick):
+		_button(v, "Carry it", func() -> void: _run("equipRepairKit", [pick], Sound.plip))
+	elif str(nx.get("id", "")) == pick:
+		_buy(v, float(kit["cost"]), int(kit["navLevelReq"]), func() -> void: _run("buyRepairKit", [], _paid))
+	else:
+		_words(v, "First the %s." % str(nx["name"]), 26)
+
+
+# ── Refits ────────────────────────────────────────────────────────────────────
+
+func _yard(box: VBoxContainer, v: VBoxContainer) -> void:
+	var refits: Array = [
+		["berth", "has_sixth_berth", "buySixthBerth", "The Sixth Berth", "refit_berth.png", float(Rules.data()["sixthBerthCost"]), "the_blockade", "Beat Sal Brackwater first", "Crew seat", "One more of your crew comes to every fight."],
+		["armory", "has_armory_expansion", "buyArmoryExpansion", "The Expanded Armory", "refit_armory.png", float(Rules.data()["armoryExpansionCost"]), "the_throne", "Take the Throne first", "Raid item mount", "One more raid item rides on your ship."],
+	]
+	var walk: bool = not Js.obj(_p.get("ship_classes")).is_empty() and session.store.has_cleared(session.uid, "the_throne")
+	var keys: Array = refits.map(func(r: Array) -> String: return r[0])
+	if walk:
+		keys.append("refit")
+	var pick: String = _picked(keys, keys[0])
+	for r: Array in refits:
+		var open: bool = session.store.has_cleared(session.uid, r[6])
+		_line(box, 150.0, r[0] == pick, Skipper.tex(r[4]), r[3], "", "Fitted" if _p.get(r[1]) == true else ("%s ⟡" % Js.thousands(r[5]) if open else ""), func() -> void: _choose(r[0]))
+		if r[0] != pick:
+			continue
+		_picture(v, Skipper.tex(r[4]), 0.44)
+		_title(v, r[3])
+		Side.numbers(v, [["+1", r[8]]], 60)
+		_words(v, r[9], 25)
+		_field.gap(8, v)
+		if _p.get(r[1]) == true:
+			_words(v, "Fitted.", 28)
+		elif open:
+			_buy(v, r[5], 0, func() -> void: _run(r[2], [], _paid))
+		else:
+			_button(v, r[7], Callable(self, "_paint"), true)
+			_words(v, "It costs %s ⟡." % Js.thousands(r[5]), 22)
+	if not walk:
+		return
+	var cost: float = Campaign.refit_cost(Js.num(_p.get("ship_refits_used")))
+	_line(box, 150.0, pick == "refit", Skipper.tex("class_refit.png"), "The Refit", "", "Free" if cost == 0.0 else "%s ⟡" % Js.thousands(cost), func() -> void: _choose("refit"))
+	if pick != "refit":
+		return
+	_picture(v, Skipper.tex("class_refit.png"), 0.34)
+	_title(v, "The Refit")
+	_words(v, "Make every Captain's Choice again, in order. Your map stays as it is.", 25)
+	_field.gap(10, v)
+	_choices(v, Js.obj(_p.get("ship_classes")), 110.0)
+	_field.gap(12, v)
+	_button(v, "Choose again" + (" for free" if cost == 0.0 else ""), func() -> void:
+		_rewalk = {}
+		_picks.erase("yard")
+		_paint(), Js.num(_p.get("doubloons")) < cost)
+	if cost > 0.0:
+		_words(v, "It costs %s ⟡, paid when you are done." % Js.thousands(cost), 22)
+
+
+func _chapters() -> Array:
+	return Js.list(Rules.data()["shipClasses"]["chapterOrder"]).filter(func(ch: Variant) -> bool: return Js.obj(_p.get("ship_classes")).has(ch))
+
+
+static func _class(id: Variant) -> Dictionary:
+	return Js.obj(Js.obj(Rules.data()["shipClasses"]["classes"]).get(id))
+
+
+static func _class_tex(id: Variant) -> Texture2D:
+	for k: Array in [["master_gunner", "gunner"], ["ironside", "ironside"], ["surgeon", "surgeon"], ["helmsman", "helmsman"], ["armory", "armory"], ["crew_quarters", "berth"]]:
+		if str(id).begins_with(k[0]):
+			return Skipper.tex(("refit_%s.png" if k[1] in ["armory", "berth"] else "class_%s.png") % k[1])
+	return Skipper.tex("class_refit.png")
+
+
+## The choices made, a picture for each chapter; a "?" where one is to come.
+func _choices(v: Control, picks: Dictionary, px: float) -> void:
+	var row: HBoxContainer = _row(v, 30)
+	var order: Array = _chapters()
+	for i: int in order.size():
+		var one: VBoxContainer = VBoxContainer.new()
+		one.add_theme_constant_override("separation", -2)
+		one.custom_minimum_size = Vector2(px * 1.5, 0)
+		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(one)
+		var c: Dictionary = _class(picks.get(order[i]))
+		if c.is_empty():
+			var q: Label = Side.word(one, "?", int(px * 0.62), Color(Side.ink(true), 0.55), true)
+			q.custom_minimum_size = Vector2(0, px)
+			q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		else:
+			Side.shine(Side.picture(one, _class_tex(picks[order[i]]), px), "rare", false, false, LAMP)
+		Side.word(one, str(c.get("name", "To choose")), 24, Side.ink(true), true)
+		Side.word(one, "Chapter %s" % ["I", "II", "III", "IV"][mini(i, 3)], 20, Side.ink(true), true, "read")
+
+
+## THE REFIT: every class pick made again, in the order they were made; what a
+## chapter offers follows from the ones before it.
+func _walk(box: VBoxContainer, v: VBoxContainer) -> void:
+	var walk: Dictionary = _rewalk
+	var order: Array = _chapters()
+	var next_ch: String = ""
+	var at: int = 0
+	for i: int in order.size():
+		if not walk.has(order[i]):
+			next_ch = order[i]
+			at = i
+			break
+	var out: Callable = func() -> void:
+		_rewalk = null
+		_picks["yard"] = "refit"
+		_paint()
+	if next_ch == "":
+		var cost: float = Campaign.refit_cost(Js.num(_p.get("ship_refits_used")))
+		_says(box, "Every choice is made.")
+		_choices(v, walk, 170.0)
+		_field.gap(24, v)
+		_button(v, "Refit her for free" if cost == 0.0 else "Refit her for %s ⟡" % Js.thousands(cost), func() -> void:
+			_rewalk = null
+			_picks["yard"] = "refit"
+			_run("refitShipClasses", [walk], Sound.horn))
+	else:
+		_says(box, "Chapter %s. Who are you?" % ["I", "II", "III", "IV"][mini(at, 3)] if at == 0 else "Chapter %s. What do you add?" % ["I", "II", "III", "IV"][mini(at, 3)])
+		var ids: Array = Campaign.offered_classes(walk)
+		var pick: Variant = _picked(ids, ids[0])
+		for id: Variant in ids:
+			_line(box, 130.0, id == pick, _class_tex(id), str(_class(id)["name"]), str(_class(id).get("tagline", "")), "", func() -> void: _choose(id))
+		_choices(v, walk, 84.0)
+		var c: Dictionary = _class(pick)
+		_picture(v, _class_tex(pick), 0.28)
+		_title(v, str(c["name"]))
+		for b: Variant in Js.list(c.get("bullets")):
+			_words(v, str((b as Dictionary)["label"]).trim_suffix(".") + ".", 24)
+		_field.gap(12, v)
+		_button(v, "Choose %s" % str(c["name"]), func() -> void:
+			walk[next_ch] = pick
+			_rewalk = walk
+			_picks.erase("yard")
+			Sound.plip()
+			_paint())
+	_field.gap(18, box)
+	_button(_field.pad(0, box), "Keep what you have", out, false, true).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+
+
+# ── Her paint ─────────────────────────────────────────────────────────────────
+
+func _look(box: VBoxContainer, v: VBoxContainer) -> void:
+	var mow: bool = Hulls.tier_of(_p) >= Hulls.SKIN_TIER
+	var worn: Variant = _p.get("equipped_ship_skin")
+	var ids: Array = [null] + Hulls.skins_owned(_p)
+	_says(box, "Paint shows on a Man-o-War." if ids.size() > 1 else "No paint yet. It comes from deep in the campaign and out of the gauntlets.")
+	var pick: Variant = _picked(ids, worn if ids.has(worn) else null)
+	var g: GridContainer = _shelf(box, 2)
+	for id: Variant in ids:
+		_thing(g, 212.0, id == pick, _ship_tex(Hulls.SKIN_TIER, id), _paint_name(id), "On your ship" if worn == id and mow else "", "", func() -> void: _choose(id))
+	_picture(v, _ship_tex(Hulls.SKIN_TIER, pick), 0.6)
+	_title(v, _paint_name(pick))
+	_field.gap(12, v)
+	if not mow:
+		_words(v, "Buy a Man-o-War to wear it.", 26)
+	elif worn == pick:
+		_words(v, "On your ship.", 26)
+	else:
+		_button(v, "Paint her", func() -> void: _run("equipShipSkin", [pick], Sound.plip))
+
+
+static func _paint_name(id: Variant) -> String:
+	return "Plain hull" if id == null else str(Hulls.skin(str(id)).get("name", id))

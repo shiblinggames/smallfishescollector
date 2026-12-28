@@ -372,6 +372,34 @@ static func _n(x: float) -> String:
 	return str(int(r)) if is_equal_approx(r, round(r)) else str(r)
 
 
+## The same effect as a number and a few words, for showing large (the words
+## short enough to stand under it); [] for one that is not a number.
+const _FIGURES: Dictionary = {
+	"boss_damage_mult": "Boss damage", "nonboss_damage_mult": "Escort damage", "crit_damage_mult": "Critical damage",
+	"afflicted_damage_mult": "To afflicted ships", "first_shot_mult": "First shot", "max_hp_mult": "Hull",
+	"avenge_elite_mult": "Once an elite is down", "fire_damage_mult": "Fire damage", "volley_damage_mult": "Volley damage",
+	"mega_damage_mult": "Mega damage", "burn_chance": "Burn chance", "freeze_chance": "Freeze chance",
+	"parry_chance": "Parry chance", "first_blow_parry_chance": "First blow parried", "charge_on_hit_chance": "Hit loads a charge",
+	"reload_charge_chance": "Spare charge reloading", "start_charge_chance": "Start with a charge",
+	"extra_start_charge_chance": "Extra first charge", "crit_strip_charge": "Critical strips a charge",
+	"dodge_pierce_chance": "Hit through a dodge", "crit_upgrade_chance": "Hit turns critical",
+	"crit_spread_chance": "Critical splashes", "weaken_on_hit": "Hit weakens", "corrode_on_hit": "Hit corrodes",
+	"feeble_on_hit": "Hit enfeebles", "crit_charge_refund_chance": "Critical refunded", "incoming_damage_mult": "Damage taken",
+	"noncrit_damage_mult": "Ordinary hits", "ramp_damage_per_turn": "Damage every turn", "lifesteal_pct": "Damage healed back",
+	"ward_pct": "Of hull, as a ward", "ward_refill_pct": "Ward back a turn", "parry_reflect_pct": "Sent back on a parry",
+	"max_hit_pct": "Most one hit takes", "max_hit_chance": "Chance that holds", "speed_roll_nav_pct": "Navigation to speed",
+}
+
+
+static func figure(e: Dictionary) -> Array:
+	var t: String = str(e["type"])
+	if not _FIGURES.has(t):
+		return []
+	var num: RegEx = RegEx.create_from_string("[+-]?[0-9.]+%")
+	var m: RegExMatch = num.search(effect_line(e))
+	return [m.get_string(), _FIGURES[t]] if m != null else []
+
+
 ## An item's lines at a grade.
 static func lines(id: String, grade: int = 0) -> Array:
 	return tempered_effects(Armory.effects_of(id), grade).map(func(e: Dictionary) -> String: return effect_line(e))
