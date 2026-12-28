@@ -142,7 +142,7 @@ func _finn() -> void:
 	slip.size = Vector2(minf(980.0, size.x - 120.0), 196.0)
 	slip.position = Vector2((size.x - slip.size.x) / 2.0, size.y - slip.size.y - 44.0)
 	add_child(slip)
-	Paper.sheet(slip, 8.0, 0.8)
+	Paper.sheet(slip, 8.0)
 	var m: MarginContainer = MarginContainer.new()
 	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -208,7 +208,7 @@ static func primary(label: String) -> Pane.PaneButton:
 	var h: Dictionary = n.duplicate()
 	h["fill"] = [SHEET_INK.lightened(0.14)]
 	var b: Pane.PaneButton = Pane.PaneButton.new(n, h)
-	b.text = label.to_upper()
+	b.text = label
 	var r: Array = Kit.ROLES["button_small"]
 	b.add_theme_font_override("font", Kit.tracked(r[0], r[1], r[2], r[3]))
 	b.add_theme_font_size_override("font_size", r[2])

@@ -140,7 +140,7 @@ func _paint(fresh: bool) -> void:
 		_resize.kill()
 	if _sheet == null:
 		_sheet = Panel.new()
-		_sheet.add_theme_stylebox_override("panel", BattleLook.box(Color(Dossier.FILL, 0.97), Dossier.HAIR, 1, 18, 40.0, Color(0, 0, 0, 0.6)))
+		_sheet.add_theme_stylebox_override("panel", BattleLook.box(Color(Dossier.FILL, 0.97), Dossier.HAIR, 1, 18, 0.0, Color(0, 0, 0, 0)))
 		_sheet.clip_contents = true
 		add_child(_sheet)
 		_sheet.size = _ss

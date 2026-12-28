@@ -43,7 +43,7 @@ func _ready() -> void:
 	_sheet.offset_bottom = 285.0
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_sheet)
-	Paper.sheet(_sheet, 10.0, 1.4)
+	Paper.sheet(_sheet, 10.0)
 	var col: VBoxContainer = VBoxContainer.new()
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	col.offset_top = 26.0

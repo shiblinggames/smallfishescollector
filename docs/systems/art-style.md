@@ -57,6 +57,15 @@ water's own color (`Chart.sea_at`) in washes, long swells and a few thin strokes
 edges and broken foam lines. No blur, smoke or glitter; light on the water is strokes catching it.
 Night is dark blue, never black. Anything new on the water is drawn the same way.
 
+## Menus and lettering
+
+Kong, 2026-12-28: the lettering, and then "the paper UI look", did not match the art. Titles, names,
+buttons and numbers are Sansita; everything read is Alegreya Sans (both open licensed, in
+`port_art/fonts`; roles in `game/kit.gd`). Buttons, tabs and tags are in ordinary upper and lower
+case; only the small line above a title is in capitals. A panel is flat cream (dark brown on the
+expedition side) in a brushed ink outline: no grain, stains or torn edges. The sea's bottom buttons
+sit on one board.
+
 ## Leave alone
 
 The pets, fish, buildings, isles and the paper menus already hold together, and so do most of the

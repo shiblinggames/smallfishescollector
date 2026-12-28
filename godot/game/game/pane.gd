@@ -14,6 +14,7 @@ extends PanelContainer
 ##   inset       [color, blur px]
 ##   border      [width px, color];  top  [width px, color]
 ##   shadow      [color, blur px, Vector2 offset]
+##   bare        a button with no face of its own, set on a painted board
 ##   pad         px, or [left, top, right, bottom]
 ##
 ## To round off what is inside a pane (art in a slab), set clip_children on a
@@ -142,7 +143,7 @@ static func paperize(s: Dictionary) -> Dictionary:
 		return s
 	if s.get("paper", false):
 		# Already paper: on the night side its sheet is the night paper.
-		if s.get("night", false) and not s.has("_day"):
+		if s.get("night", false) and not s.get("bare", false):
 			var n: Dictionary = s.duplicate(true)
 			n["fill"] = [Paper.NIGHT_PAPER]
 			for key: String in ["border", "top"]:
@@ -350,7 +351,14 @@ class PaneButton:
 	## words (a disabled "Invited" read as an empty dark box, and a breather's
 	## other votes lost their labels: the disabled ink stayed the day's dark).
 	func go_night(on: bool) -> void:
-		if on and normal.get("paper", false) and not normal.get("keep", false):
+		if has_meta("primary"):
+			# The one thing to do swaps its whole face: cream with dark words.
+			var m: Array = get_meta("primary")
+			var ps: Array = Kit.primary_specs(on, m[0], m[1])
+			restyle(ps[0], ps[1])
+			Kit._ink_all(self, Paper.NIGHT_PAPER_DEEP if on else Kit.PAPER)
+			return
+		if on and normal.get("paper", false) and not normal.get("keep", false) and not normal.get("bare", false):
 			if not has_meta("day_specs"):
 				set_meta("day_specs", [normal, hot])
 			var ls: Array = Pane.lacquer(normal)

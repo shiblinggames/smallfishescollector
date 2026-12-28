@@ -246,7 +246,7 @@ func words() -> void:
 	note_l.add_theme_color_override("font_color", col)
 	if _fire_b != null:
 		_fire_b.disabled = solved_now or _firing or _failed
-		_fire_b.text = ("Lens lit" if solved_now else "Resetting" if _failed else "Firing" if _firing else "Fire again" if _revealed else "Fire the lantern").to_upper()
+		_fire_b.text = ("Lens lit" if solved_now else "Resetting" if _failed else "Firing" if _firing else "Fire again" if _revealed else "Fire the lantern")
 
 
 func on_reset() -> void:

@@ -45,14 +45,14 @@ func _ready() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", 4)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 	col.resized.connect(func() -> void: custom_minimum_size = col.get_combined_minimum_size())
 	_eyebrow = Kit.lift(Kit.text(col, "", "eyebrow", Color(Kit.INK, 0.6)))
-	_eyebrow.add_theme_font_size_override("font_size", 10)
+	_eyebrow.add_theme_font_size_override("font_size", 12)
 	_text = Kit.lift(Kit.text(col, "", "label", Kit.INK))
-	_text.add_theme_font_size_override("font_size", 14)
+	_text.add_theme_font_size_override("font_size", 16)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE

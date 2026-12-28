@@ -352,11 +352,11 @@ func _scrap_side(col: Control, total: float, side: int, verb_label: String, verb
 	sl.value_changed.connect(func(v: float) -> void:
 		_amount[side] = v
 		box.set_value_no_signal(v)
-		go.text = ("%s %s" % [verb_label, Js.thousands(v)]).to_upper())
+		go.text = "%s %s" % [verb_label, Js.thousands(v)])
 	box.value_changed.connect(func(v: float) -> void:
 		_amount[side] = v
 		sl.set_value_no_signal(v)
-		go.text = ("%s %s" % [verb_label, Js.thousands(v)]).to_upper())
+		go.text = "%s %s" % [verb_label, Js.thousands(v)])
 	var all: Pane.PaneButton = Paper.button("All %s" % Js.thousands(total))
 	all.pressed.connect(func() -> void:
 		sl.value = total)

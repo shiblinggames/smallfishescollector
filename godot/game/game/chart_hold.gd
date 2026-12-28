@@ -106,7 +106,7 @@ func _ready() -> void:
 	_pencil_b = Paper.button("Pencil: off", false, false)
 	_pencil_b.pressed.connect(func() -> void:
 		_pencil = not _pencil
-		_pencil_b.text = ("Pencil: %s" % ("ON" if _pencil else "off")).to_upper())
+		_pencil_b.text = "Pencil: %s" % ("ON" if _pencil else "off"))
 	row.add_child(_pencil_b)
 	var tally: Button = Paper.button("Tally (spends the clean bonus)", false, false)
 	tally.pressed.connect(_tally)

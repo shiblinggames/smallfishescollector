@@ -86,7 +86,7 @@ func _host(main: Main) -> void:
 				return m3.get("ready", false) == true
 		return false, 30.0), "the crewmate's Ready reaches the founder's harbour")
 	var lobby: HarbourLobby = main._screen
-	check(lobby._sail != null and lobby._sail.text.contains("2 OF 2 READY"), "Set Sail counts who is ready (%s)" % (lobby._sail.text if lobby._sail != null else "none"))
+	check(lobby._sail != null and lobby._sail.text.contains("2 of 2 ready"), "Set Sail counts who is ready (%s)" % (lobby._sail.text if lobby._sail != null else "none"))
 	lobby._sail.pressed.emit()
 	await process_frame
 	check(net.casting and main._screen is HarbourLobby, "Set Sail casts off first, in the harbour")

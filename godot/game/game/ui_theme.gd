@@ -3,26 +3,16 @@ extends RefCounted
 ## ONE THEME FOR THE GAME'S UI (Godot port, stage 1; derived from Kit's
 ## tokens since the 2026-10-09 visual pass).
 ##
-## Karla for reading, Cinzel for titles, as on the web. Controls are paper
+## Alegreya Sans for reading, Sansita for titles (Kit.ROLES). Controls are paper
 ## with ink (the day paper; a night screen restyles its own), radius 12 as
 ## Kit's large buttons, and focus is an inked ring at the control's radius + 3
 ## so a controller always shows where it is.
 
 static var _theme: Theme = null
-static var _title: FontFile = null
-
-
-static func _font(file: String) -> FontFile:
-	var path: String = "res://art/fonts/%s" % file
-	if ResourceLoader.exists(path):
-		return load(path)
-	return null
 
 
 static func title_font() -> Font:
-	if _title == null:
-		_title = _font("cinzel-latin-700-normal.woff2")
-	return _title if _title != null else ThemeDB.fallback_font
+	return Kit.font("title", 700)
 
 
 ## The ring a focused control wears (day paper: inked gold).
@@ -40,9 +30,7 @@ static func make() -> Theme:
 	if _theme != null:
 		return _theme
 	var t: Theme = Theme.new()
-	var body: FontFile = _font("karla-latin-400-normal.woff2")
-	if body != null:
-		t.default_font = body
+	t.default_font = Kit.font("read", 400)
 	t.default_font_size = int(Kit.ROLES["body"][2])
 
 	var btn: StyleBoxFlat = StyleBoxFlat.new()

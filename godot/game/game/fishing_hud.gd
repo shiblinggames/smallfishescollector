@@ -257,8 +257,8 @@ func _ready() -> void:
 	_auto = Pane.PaneButton.new(Kit.water_pill([10, 4, 12, 4]), Kit.water_pill([10, 4, 12, 4], true))
 	_auto.custom_minimum_size = Vector2(0, 28)
 	_auto.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_auto.add_theme_font_override("font", Kit.tracked("karla", 700, 11, 0.12))
-	_auto.add_theme_font_size_override("font_size", 11)
+	_auto.add_theme_font_override("font", Kit.role_font("button_small"))
+	_auto.add_theme_font_size_override("font_size", Kit.role_px("button_small"))
 	_auto.icon = Skipper.tex("autocaster.png")
 	_auto.expand_icon = false
 	_auto.add_theme_constant_override("icon_max_width", 16)
@@ -306,7 +306,7 @@ func _ready() -> void:
 		else:
 			toast("Bring the line in first"))
 	clock_row.add_child(_recall)
-	var chart: Button = _water_button("CHART  M")
+	var chart: Button = _water_button("Chart  M")
 	chart.focus_mode = Control.FOCUS_NONE
 	chart.tooltip_text = "The world chart: where everything is, and a course to anywhere"
 	chart.pressed.connect(func() -> void: chart_pressed.emit())
@@ -348,8 +348,9 @@ func _ready() -> void:
 	# ONE ROW (Kong, 2026-10-01): the bait on the line (a press opens the
 	# picker; Q for the wheel), the Locker (gear, hold, crates, log: I), and
 	# the hold (a press opens it in the Locker).
-	_place(bottom, Vector2(0.5, 1.0), Vector2(-460, -72), Vector2(920, 54))
+	_place(bottom, Vector2(0.5, 1.0), Vector2(-400, -70), Vector2(800, 52))
 	add_child(bottom)
+	_strip(bottom)
 	var bv: Array = _menu(bottom, "Bait", _toggle_bait_picker)
 	_m_bait = bv[0]
 	_bait_val = bv[1]
@@ -358,8 +359,8 @@ func _ready() -> void:
 	_bait_icon = TextureRect.new()
 	_bait_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_bait_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_bait_icon.position = Vector2(10, 7)
-	_bait_icon.size = Vector2(40, 40)
+	_bait_icon.position = Vector2(8, 10)
+	_bait_icon.size = Vector2(32, 32)
 	_bait_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_m_bait.add_child(_bait_icon)
 	var lv: Array = _menu(bottom, "Locker  ·  I", _open_loadout)
@@ -488,11 +489,29 @@ static func _place(c: Control, anchor: Vector2, offset: Vector2, size_px: Vector
 	c.offset_bottom = offset.y + size_px.y
 
 
+## THE STRIP a bottom row's buttons sit on: one painted board behind them all
+## (Kong, 2026-12-28: five loose scraps of paper were too much on the sea).
+## In a Node2D, so the row does not lay it out, and internal, so the row's
+## children are still only its buttons.
+func _strip(row: HBoxContainer, night: bool = false) -> void:
+	var n: Node2D = Node2D.new()
+	n.show_behind_parent = true
+	var p: Pane = Pane.new({ "radius": 12, "fill": [Kit.PAPER], "border": [1, Color(Kit.PAPER_INK, 0.85)], "shadow": [Color(0, 0, 0, 0.22), 9, Vector2(0, 3)], "pad": 0, "night": night, "paper": true })
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	n.add_child(p)
+	row.add_child(n, false, Node.INTERNAL_MODE_FRONT)
+	row.resized.connect(func() -> void:
+		p.position = Vector2(-8, -3)
+		p.size = row.size + Vector2(16, 8))
+
+
 ## A menu button: its name small above, its value below.
 func _menu(parent: Control, key: String, on_press: Callable, night: bool = false) -> Array:
+	# Words on the strip (_strip): the button itself is bare until pressed.
+	var ink: Color = Paper.NIGHT_INK if night else Kit.PAPER_INK
 	var b: Pane.PaneButton = Pane.PaneButton.new(
-		{ "radius": 10, "fill": [Color(0.024, 0.055, 0.086, 0.86)], "border": [1, Color(1, 1, 1, 0.16)], "shadow": [Color(0, 0, 0, 0.35), 12, Vector2(0, 3)], "pad": 0, "night": night },
-		{ "radius": 10, "fill": [Color(0.04, 0.08, 0.12, 0.92)], "border": [1, Color(1, 1, 1, 0.3)], "shadow": [Color(0, 0, 0, 0.35), 12, Vector2(0, 3)], "pad": 0, "night": night })
+		{ "radius": 9, "fill": [Color(ink, 0.0)], "pad": 0, "night": night, "paper": true, "bare": true },
+		{ "radius": 9, "fill": [Color(ink, 0.09)], "pad": 0, "night": night, "paper": true, "bare": true })
 	b.custom_minimum_size = Vector2(0, 54)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Kit.tap(b)
@@ -522,8 +541,9 @@ func _build_expedition_row() -> void:
 	_bottom_exp = HBoxContainer.new()
 	_bottom_exp.alignment = BoxContainer.ALIGNMENT_CENTER
 	_bottom_exp.add_theme_constant_override("separation", 8)
-	_place(_bottom_exp, Vector2(0.5, 1.0), Vector2(-300, -72), Vector2(600, 54))
+	_place(_bottom_exp, Vector2(0.5, 1.0), Vector2(-270, -70), Vector2(540, 52))
 	add_child(_bottom_exp)
+	_strip(_bottom_exp, true)
 	var cv: Array = _menu(_bottom_exp, "Crew", func() -> void: expedition_wanted.emit("crew"), true)
 	_crew_val = cv[1]
 	var rv: Array = _menu(_bottom_exp, "Recruits", func() -> void: expedition_wanted.emit("recruits"), true)
@@ -656,8 +676,8 @@ func _water_button(t: String) -> Button:
 	bt.custom_minimum_size = Vector2(0, 28)
 	bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bt.focus_mode = Control.FOCUS_NONE
-	bt.add_theme_font_override("font", Kit.tracked("karla", 700, 11, 0.12))
-	bt.add_theme_font_size_override("font_size", 11)
+	bt.add_theme_font_override("font", Kit.role_font("button_small"))
+	bt.add_theme_font_size_override("font_size", Kit.role_px("button_small"))
 	return bt
 
 
@@ -691,7 +711,7 @@ func _new_dot(b: Control) -> Control:
 	d.draw.connect(func() -> void:
 		if d.get_meta("on", false):
 			var col: Color = Kit.CAUTION if Paper.is_night(d) else Kit.ink(Kit.CAUTION)
-			var p: Vector2 = Vector2(d.size.x - 14.0, 12.0)
+			var p: Vector2 = Vector2(d.size.x / 2.0 + 40.0, 14.0)
 			var k: float = Motion.pulse(Time.get_ticks_msec() / 1000.0)
 			d.draw_circle(p, 7.0 + k * 2.0, Color(col, 0.25))
 			d.draw_circle(p, 5.0, col))
@@ -1030,8 +1050,8 @@ class SkyArc:
 ## The recall's state: ready (0), or the milliseconds until it is.
 func set_recall(left_ms: float) -> void:
 	var t: String = "Recall home" if left_ms <= 0.0 else "Recall in %dm" % int(ceil(left_ms / 60000.0))
-	if _recall.text != t.to_upper():
-		_recall.text = t.to_upper()
+	if _recall.text != t:
+		_recall.text = t
 		_recall.modulate.a = 1.0 if left_ms <= 0.0 else 0.6
 
 

@@ -3,8 +3,8 @@ extends RefCounted
 ## PAPER AND INK (Kong, 2026-10-01: the menus move off the dark kit onto
 ## painted paper and wood, to match the world chart and the watercolour sea).
 ##
-## The pieces every paper screen shares: a sheet (fx/paper.gdshader, grained,
-## tea-stained, deckled), a watercolour blot to set art on, ink buttons, ink
+## The pieces every paper screen shares: a sheet (fx/paper.gdshader, flat
+## paint in a brushed ink outline), a dab of paint to set art on, ink buttons, ink
 ## text, and the item tile (a blot, the art, a name, and a hand-drawn ring in
 ## red ink round the one you wear). Inks and pigments are named here so the
 ## screens cannot drift.
@@ -155,10 +155,10 @@ static func _seed_of(n: Node, extra: String = "") -> float:
 	return float(absi(("/".join(parts) + extra).hash()) % 5000) / 100.0
 
 
-## A sheet of paper filling its parent (or sized by the caller). seed: its
-## stains (negative: stable for where it sits, so a rebuild does not reshuffle
-## them).
-static func sheet(parent: Control, deckle: float = 7.0, stain: float = 1.0, tint: Color = PAPER, seed: float = -1.0) -> ColorRect:
+## A painted panel filling its parent (or sized by the caller). inset: how far
+## its inked edge sits in. seed: its brushwork (negative: stable for where it
+## sits, so a rebuild does not reshuffle it).
+static func sheet(parent: Control, inset: float = 7.0, tint: Color = PAPER, seed: float = -1.0) -> ColorRect:
 	var by_root: bool = tint == PAPER
 	if night and tint == PAPER:
 		tint = NIGHT_PAPER
@@ -167,8 +167,7 @@ static func sheet(parent: Control, deckle: float = 7.0, stain: float = 1.0, tint
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = _shader()
-	m.set_shader_parameter("u_deckle", deckle)
-	m.set_shader_parameter("u_stain", stain)
+	m.set_shader_parameter("u_inset", inset)
 	m.set_shader_parameter("u_paper", tint)
 	m.set_shader_parameter("u_seed", seed if seed >= 0.0 else _seed_of(parent))
 	r.material = m
@@ -183,10 +182,10 @@ static func sheet(parent: Control, deckle: float = 7.0, stain: float = 1.0, tint
 	return r
 
 
-## A watercolour blot of pigment, filling its parent. seed as sheet's (a tile
+## A dab of paint, filling its parent. seed as sheet's (a tile
 ## passes its name).
 static func blot(parent: Control, pigment: Color, strength: float = 1.0, seed: float = -1.0) -> ColorRect:
-	var r: ColorRect = sheet(parent, 0.0, 0.0, PAPER, seed)
+	var r: ColorRect = sheet(parent, 0.0, PAPER, seed)
 	var m: ShaderMaterial = r.material
 	m.set_shader_parameter("u_wash", Color(pigment, strength))
 	return r
@@ -224,7 +223,7 @@ static func open(host: Control, size: Vector2 = SHEET_WIDE, night_side: bool = f
 	var seed: float = -1.0
 	if host.get_script() != null:
 		seed = float(absi(str((host.get_script() as Script).resource_path).hash()) % 5000) / 100.0
-	sheet(sh, 8.0, 1.0, NIGHT_PAPER if night_side else PAPER, seed)
+	sheet(sh, 8.0, NIGHT_PAPER if night_side else PAPER, seed)
 	var m: MarginContainer = MarginContainer.new()
 	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -360,7 +359,7 @@ static func button(label: String, on: bool = false, nt: Variant = null) -> Pane.
 	var dark: bool = night if nt == null else bool(nt)
 	var specs: Array = _button_specs(on, dark)
 	var b: Pane.PaneButton = Pane.PaneButton.new(specs[0], specs[1])
-	b.text = label.to_upper()
+	b.text = label
 	var r: Array = Kit.ROLES["button_small"]
 	b.add_theme_font_override("font", Kit.tracked(r[0], r[1], r[2], r[3]))
 	b.add_theme_font_size_override("font_size", r[2])
@@ -427,7 +426,7 @@ static func tab(label: String, on: bool = false, nt: Variant = null) -> Pane.Pan
 	var hv: Dictionary = n.duplicate()
 	hv["fill"] = [Color(NIGHT_INK if dark else INK, 0.05)]
 	var b: Pane.PaneButton = Pane.PaneButton.new(n, hv)
-	b.text = label.to_upper()
+	b.text = label
 	var r: Array = Kit.ROLES["button_small"]
 	b.add_theme_font_override("font", Kit.tracked(r[0], r[1], r[2], r[3]))
 	b.add_theme_font_size_override("font_size", r[2])

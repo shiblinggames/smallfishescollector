@@ -234,7 +234,7 @@ func _bite() -> void:
 		_fight_hud()
 	var skips: int = _skips_left()
 	h._tide.visible = skips > 0
-	h._tide.text = ("Tide Turner · Skip · %d left" % skips).to_upper()
+	h._tide.text = "Tide Turner · Skip · %d left" % skips
 	Rumble.buzz(Rumble.BITE)
 	Sound.dial_start(diff)
 	_set_phase("hooked")

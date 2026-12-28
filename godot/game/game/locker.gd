@@ -394,7 +394,7 @@ func _build_card() -> void:
 	_card.offset_bottom = -30.0
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_card)
-	Paper.sheet(_card, 6.0, 0.6)
+	Paper.sheet(_card, 6.0)
 	var m: MarginContainer = MarginContainer.new()
 	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:

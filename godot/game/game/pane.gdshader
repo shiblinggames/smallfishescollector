@@ -40,7 +40,8 @@ uniform vec4 border_color : source_color = vec4(0.0);
 uniform float top_border = 0.0;
 uniform vec4 top_color : source_color = vec4(0.0);
 
-// Paper (1) or wood grain (0.6): grain, fibres, a torn edge, a tea stain.
+// Painted paper (1): flat, an unsteady brushed outline, a darker lip along the
+// bottom when it has a shadow. Wood grain (0.6).
 uniform float paper = 0.0;
 
 uniform vec4 shadow : source_color = vec4(0.0);
@@ -99,8 +100,7 @@ void fragment() {
 	float r = min(radius, min(half_size.x, half_size.y));
 	float d = box(c, half_size, r);
 	if (paper > 0.9) {
-		// A torn edge: the outline wanders a pixel or two, in and out.
-		d += (pnoise(local * 0.11) - 0.5) * 2.6 + (pnoise(local * 0.5) - 0.5) * 0.9;
+		d += (pnoise(local * 0.03) - 0.5) * 1.6;
 	}
 	vec4 col = vec4(0.0);
 	if (shadow.a > 0.0) {
@@ -119,11 +119,9 @@ void fragment() {
 			fill = over(fill, vec4(glow.rgb, glow.a * (1.0 - smoothstep(0.0, 1.0, length(g)))));
 		}
 		if (paper > 0.9) {
-			float grain = phash(floor(local * 0.9)) * 0.5 + pnoise(local * 0.12) * 0.5;
-			float mottle = pnoise(local * 0.012);
-			fill.rgb *= (0.95 + grain * 0.07) * (0.98 + mottle * 0.04);
-			float stain = 1.0 - smoothstep(0.0, 18.0 + pnoise(local * 0.03) * 16.0, -d);
-			fill.rgb = mix(fill.rgb, fill.rgb * vec3(0.84, 0.75, 0.62), stain * 0.45);
+			if (shadow.a > 0.0 && border > 0.0) {
+				fill.rgb *= mix(vec3(1.0), vec3(0.87, 0.83, 0.76), smoothstep(rect_size.y - border - 4.6, rect_size.y - border - 3.6, local.y));
+			}
 		} else if (paper > 0.5) {
 			// Wood: long grain along the plank.
 			float g = pnoise(vec2(local.x * 0.02, local.y * 0.5)) * 0.6 + pnoise(vec2(local.x * 0.06, local.y * 1.4)) * 0.4;
@@ -136,7 +134,11 @@ void fragment() {
 			fill = over(fill, vec4(inset.rgb, inset.a * (1.0 - smoothstep(0.0, max(1.0, inset_blur), -d))));
 		}
 		if (border > 0.0) {
-			fill = over(fill, vec4(border_color.rgb, border_color.a * (1.0 - smoothstep(border - 0.6, border + 0.6, -d))));
+			float wide = border;
+			if (paper > 0.9) {
+				wide = border * 1.7 + (pnoise(local * 0.022 + 7.0) - 0.5) * 0.9;
+			}
+			fill = over(fill, vec4(border_color.rgb, border_color.a * (1.0 - smoothstep(wide - 0.6, wide + 0.6, -d))));
 		}
 		if (top_border > 0.0) {
 			fill = over(fill, vec4(top_color.rgb, top_color.a * (1.0 - smoothstep(top_border - 0.6, top_border + 0.6, local.y))));

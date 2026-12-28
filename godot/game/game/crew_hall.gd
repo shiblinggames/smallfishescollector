@@ -790,7 +790,7 @@ func _landed(cd: Pull.Card, c: Dictionary) -> void:
 	if tab == null or not is_instance_valid(tab):
 		return
 	var n: int = Js.list(_state.get("roster")).size()
-	tab.text = ("Roster  %d" % (n - 1)).to_upper()
+	tab.text = "Roster  %d" % (n - 1)
 	await get_tree().process_frame
 	if not is_instance_valid(tab):
 		return
@@ -799,7 +799,7 @@ func _landed(cd: Pull.Card, c: Dictionary) -> void:
 	Rumble.tap(10)
 	var tw: Tween = tab.create_tween()
 	Motion.ease_rise(tw, tab, "scale", Vector2.ONE * 1.22, 0.09)
-	tw.tween_callback(func() -> void: tab.text = ("Roster  %d" % n).to_upper())
+	tw.tween_callback(func() -> void: tab.text = "Roster  %d" % n)
 	Motion.ease_pop(tw, tab, "scale", Vector2.ONE, 0.26)
 
 

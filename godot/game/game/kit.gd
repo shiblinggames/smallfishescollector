@@ -99,7 +99,7 @@ const BASE_DEEP: Color = Color("#080e15")
 ## SEA-WORN PARCHMENT (Kong, 2026-10-01: the first paper was too bright): a
 ## warm, aged ground, deeper than fresh paper, so a sheet sits in the scene
 ## instead of glaring over it. The inks are deepened to keep their contrast.
-const PAPER: Color = Color(0.83, 0.77, 0.65)
+const PAPER: Color = Color(0.91, 0.855, 0.73)
 const PAPER_INK: Color = Color(0.18, 0.13, 0.09)
 const PAPER_INK_SOFT: Color = Color(0.33, 0.26, 0.19)
 const WOOD_HI: Color = Color(0.6, 0.4, 0.22)
@@ -123,7 +123,8 @@ static func night_ink(c: Color) -> Color:
 	var l: float = c.get_luminance()
 	if l >= 0.5:
 		return c
-	if c.s < 0.28:
+	# The plain ink is a warm near-black: it goes to plain cream, not to tan.
+	if c.s < 0.28 or l < 0.16:
 		return Color(Paper.NIGHT_INK if l < 0.3 else Paper.NIGHT_INK_SOFT, c.a)
 	return Color.from_hsv(c.h, c.s * 0.8, maxf(0.82, c.v), c.a)
 
@@ -212,36 +213,40 @@ static func a(c: Color, alpha: float) -> Color:
 
 # ── Type ───────────────────────────────────────────────────────────────────────
 #
-# Role: [family, weight, px, tracking (em), upper]. Cinzel for names, titles
-# and numbers that matter; Karla for everything read.
+# Role: [family, weight, px, tracking (em), upper]. Sansita ("title") for
+# names, titles, buttons and numbers that matter; Alegreya Sans ("read") for
+# everything read. (Kong, 2026-12-28: Cinzel and Karla did not suit the new
+# art; screens that still ask for "cinzel" or "karla" by name get the pair
+# that took their places.) Both are under the SIL Open Font License, the
+# licences beside them in port_art/fonts.
 
 ## Small-caps tracking has two values: .16 for eyebrows, .08 for buttons,
 ## chips and tags. The floor is 10px. Toasts and sentences are Karla
 ## (body_strong or value); Cinzel is for names, titles and headline words.
 const ROLES: Dictionary = {
-	"hero": ["cinzel", 800, 48, 0.0, false],
-	"display": ["cinzel", 800, 34, 0.0, false],
-	"display_sm": ["cinzel", 800, 28, 0.0, false],
-	"title": ["cinzel", 700, 22, 0.02, false],
-	"figure": ["cinzel", 700, 24, 0.0, false],
-	"heading": ["cinzel", 700, 17, 0.02, false],
-	"name": ["cinzel", 700, 15, 0.0, false],
-	"name_strong": ["karla", 800, 15, 0.0, false],
-	"number": ["cinzel", 800, 17, 0.0, false],
-	"eyebrow": ["karla", 700, 11, 0.16, true],
-	"eyebrow_hero": ["karla", 700, 11, 0.16, true],
-	"label": ["karla", 600, 11, 0.08, true],
-	"body": ["karla", 400, 15, 0.0, false],
-	"body_strong": ["karla", 600, 15, 0.0, false],
-	"desc": ["karla", 500, 14, 0.0, false],
-	"small": ["karla", 600, 13, 0.0, false],
-	"note": ["karla", 400, 13, 0.0, false],
-	"value": ["karla", 700, 14, 0.0, false],
-	"button": ["cinzel", 700, 16, 0.0, false],
-	"button_quiet": ["karla", 700, 15, 0.0, false],
-	"button_small": ["karla", 700, 11, 0.08, true],
-	"chip": ["karla", 700, 10, 0.08, true],
-	"tag": ["karla", 800, 10, 0.08, true],
+	"hero": ["title", 800, 48, 0.0, false],
+	"display": ["title", 800, 34, 0.0, false],
+	"display_sm": ["title", 800, 28, 0.0, false],
+	"title": ["title", 700, 22, 0.02, false],
+	"figure": ["title", 700, 24, 0.0, false],
+	"heading": ["title", 700, 17, 0.02, false],
+	"name": ["title", 700, 15, 0.0, false],
+	"name_strong": ["read", 800, 17, 0.0, false],
+	"number": ["title", 800, 17, 0.0, false],
+	"eyebrow": ["read", 800, 12, 0.07, true],
+	"eyebrow_hero": ["read", 800, 13, 0.07, true],
+	"label": ["read", 700, 14, 0.0, false],
+	"body": ["read", 500, 17, 0.0, false],
+	"body_strong": ["read", 700, 17, 0.0, false],
+	"desc": ["read", 500, 16, 0.0, false],
+	"small": ["read", 700, 15, 0.0, false],
+	"note": ["read", 500, 15, 0.0, false],
+	"value": ["read", 800, 16, 0.0, false],
+	"button": ["title", 700, 16, 0.0, false],
+	"button_quiet": ["title", 700, 15, 0.0, false],
+	"button_small": ["title", 700, 14, 0.0, false],
+	"chip": ["read", 800, 13, 0.0, false],
+	"tag": ["read", 800, 13, 0.0, false],
 }
 
 static var _files: Dictionary = {}
@@ -249,11 +254,17 @@ static var _vars: Dictionary = {}
 
 
 static func font(family: String, weight: int) -> Font:
-	var key: String = "%s%d" % [family, weight]
-	if not _files.has(key):
-		var path: String = "res://art/fonts/%s-latin-%d-normal.woff2" % [family, weight]
-		_files[key] = load(path) if ResourceLoader.exists(path) else ThemeDB.fallback_font
-	return _files[key]
+	var file: String = "Sansita-ExtraBold" if weight >= 800 else "Sansita-Bold"
+	if family in ["read", "karla"]:
+		file = "AlegreyaSans-ExtraBold" if weight >= 800 else ("AlegreyaSans-Bold" if weight >= 600 else "AlegreyaSans-Medium")
+	if not _files.has(file):
+		var path: String = "res://art/fonts/%s.ttf" % file
+		var fv: FontVariation = FontVariation.new()
+		fv.base_font = load(path) if ResourceLoader.exists(path) else ThemeDB.fallback_font
+		# Figures that stand level with the capitals.
+		fv.opentype_features = { "lnum": 1 }
+		_files[file] = fv
+	return _files[file]
 
 
 ## A role's font (tracked), for draw_string and anything that is not a Label.
@@ -513,7 +524,7 @@ static func button(t: String, kind: String = "secondary", size: String = "large"
 			h["fill"] = [PAPER.lerp(red, 0.24)]
 			ink = red.darkened(0.2)
 		_:
-			n = { "radius": r, "fill": [PAPER], "border": [1, Color(PAPER_INK, 0.45)], "shadow": [Color(0, 0, 0, 0.14), 6, Vector2(0, 2)], "pad": pad, "paper": true }
+			n = { "radius": r, "fill": [PAPER], "border": [1, Color(PAPER_INK, 0.8)], "shadow": [Color(0, 0, 0, 0.14), 6, Vector2(0, 2)], "pad": pad, "paper": true }
 			h = n.duplicate()
 			h["fill"] = [PAPER.lightened(0.1)]
 			h["border"] = [1, Color(PAPER_INK, 0.75)]
@@ -532,11 +543,10 @@ static func button(t: String, kind: String = "secondary", size: String = "large"
 	b.add_theme_color_override("font_disabled_color", Color(ink, 0.4))
 	b.custom_minimum_size = Vector2(0, 46 if big else 32)
 	if kind == "primary":
+		b.set_meta("primary", [pad, r])
 		b.tree_entered.connect(func() -> void:
 			if Paper._root(b) == 1:
-				var ns: Array = Kit.primary_specs(true, pad, r)
-				b.restyle(ns[0], ns[1])
-				Kit._ink_all(b, Paper.NIGHT_PAPER_DEEP))
+				b.go_night(true))
 	tap(b)
 	return b
 
@@ -603,7 +613,7 @@ static func _close_specs(night: bool) -> Array:
 		nh["fill"] = [Paper.NIGHT_PAPER_HI.lightened(0.08)]
 		nh["border"] = [1, Color(Paper.NIGHT_INK, 0.7)]
 		return [nn, nh]
-	var n: Dictionary = { "radius": 15, "fill": [PAPER], "border": [1, Color(PAPER_INK, 0.45)], "shadow": [Color(0, 0, 0, 0.16), 5, Vector2(0, 2)], "pad": 0, "paper": true }
+	var n: Dictionary = { "radius": 15, "fill": [PAPER], "border": [1, Color(PAPER_INK, 0.8)], "shadow": [Color(0, 0, 0, 0.16), 5, Vector2(0, 2)], "pad": 0, "paper": true }
 	var h: Dictionary = n.duplicate()
 	h["fill"] = [PAPER.lightened(0.1)]
 	h["border"] = [1, Color(PAPER_INK, 0.8)]
@@ -625,7 +635,7 @@ static func _back_specs(dark: bool) -> Array:
 static func back_pill(label: String) -> Pane.PaneButton:
 	var specs: Array = _back_specs(false)
 	var b: Pane.PaneButton = Pane.PaneButton.new(specs[0], specs[1])
-	b.text = label.to_upper()
+	b.text = label
 	b.tooltip_text = "Back to %s" % label
 	var r: Array = ROLES["button_small"]
 	b.add_theme_font_override("font", tracked(r[0], r[1], r[2], r[3]))
@@ -838,7 +848,6 @@ static func tabs(parent: Node, options: Array, current: Variant, accent: Color, 
 		var role: Array = ROLES["button_small"]
 		b.add_theme_font_override("font", tracked(role[0], role[1], role[2], role[3]))
 		b.add_theme_font_size_override("font_size", role[2])
-		b.text = b.text.to_upper()
 		var tab_ink: Color = ink(accent).darkened(0.15) if on else PAPER_INK_SOFT
 		for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 			b.add_theme_color_override(st, tab_ink)

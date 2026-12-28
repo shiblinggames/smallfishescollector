@@ -89,7 +89,7 @@ func _ready() -> void:
 	_mode_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_mode_b.pressed.connect(func() -> void:
 		_flag_mode = not _flag_mode
-		_mode_b.text = ("Flag mode: %s" % ("ON" if _flag_mode else "off")).to_upper())
+		_mode_b.text = "Flag mode: %s" % ("ON" if _flag_mode else "off"))
 	side.add_child(_mode_b)
 	_words()
 

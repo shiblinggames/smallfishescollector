@@ -347,7 +347,7 @@ func _say() -> void:
 	_line.add_theme_color_override("font_color", Paper.NIGHT_INK)
 	if net.hosting:
 		if _sail != null:
-			_sail.text = ("Set Sail (%d of %d ready)" % [ready, aboard]).to_upper()
+			_sail.text = "Set Sail (%d of %d ready)" % [ready, aboard]
 			_sail.disabled = filled < 2
 			_sail.tooltip_text = "A Charter sails with at least two captains." if filled < 2 else ""
 		if filled < 2:
