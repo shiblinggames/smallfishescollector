@@ -1,24 +1,15 @@
 class_name Dossier
-extends Control
-## A FIGHTER'S DOSSIER: the one layout the enemy's stat card and the captain's
-## ledger share (Kong, 2026-10-03: the cards "look super AI especially with
-## the accent color strips ... can be redesigned to look a lot better").
+extends SideMenu
+## A FIGHTER'S STAT CARD: the one layout the enemy's card and the captain's
+## share, with no panel (game/side_menu.gd, 2026-12-28; before that a boxed
+## page). RIGHT, on the
+## sea, the fighter large with the hull under them and the numbers large.
+## LEFT, on the dark field, the name and then each thing it does, wears or
+## carries as a PICTURE with its words beside it. Colour is kept for meaning
+## (the hull's bar, gold for a warning to answer).
 ##
-## Set like a page, not a dashboard. LEFT, the art, large: the enemy's painting
-## (or a captain's ship, their avatar set into its corner) standing on a flat
-## disc of its colour (no shadow under it, M5). RIGHT, a quiet lead-in line, the
-## name, the hull as one wide bar, the numbers as a row of figures over small
-## words with hairlines between, and then plain sections: a sentence-case
-## heading, entries as a name and a line of description, no boxes, no strips,
-## no icon tiles. Colour is kept for meaning (red harm, green help, gold a
-## warning to answer). Flat, on the night side's browns. Escape, the X or a
-## click outside shuts it.
+## Its colours are also what the fight's log and the gauntlet's cards write in.
 
-signal closed
-
-const W: float = 920.0
-const ART_W: float = 360.0
-## The night paper's tokens (aliases, so the dossier cannot drift).
 const FILL: Color = Paper.NIGHT_PAPER_DEEP
 const ART_FILL: Color = Paper.NIGHT_PAPER
 const INK: Color = Paper.NIGHT_INK
@@ -29,14 +20,37 @@ const HARM: Color = Kit.HARM
 const HELP: Color = Kit.HELP
 const WARN: Color = Kit.CAUTION
 
-## The art and its ground.
+## What a status, or anything a fighter does, looks like.
+const PIC: Dictionary = {
+	# Statuses.
+	"weaken": "gauntlet/boons/chainshot", "feeble": "gauntlet/synergies/hull_render", "marked": "gauntlet/curses/the_mark",
+	"slowed": "perk_anchor", "silence": "stop_lock", "corrode": "gauntlet/synergies/sapping_fire", "fortify": "gauntlet/boons/reinforced_hull",
+	"enrage": "gauntlet/boons/wounded_fury", "regen": "perk_bandage", "blinded": "gauntlet/curses/inkfall", "narrowed": "gauntlet/curses/narrowed_sights",
+	"burn": "gauntlet/boons/wildfire", "frozen": "gauntlet/boons/permafrost", "snare": "perk_net", "ward": "gauntlet/boons/ghostward",
+	"brace": "gauntlet/bonds/bond_shield_wall", "aegis": "forge_thelastwall", "repossessed": "gauntlet/extras/contract",
+	# What meddles with the aim bar.
+	"decoys": "gauntlet/curses/false_colours", "hardened": "gauntlet/synergies/iron_bulwark", "squall": "gauntlet/boons/stormward",
+	# What an enemy does.
+	"dr": "gauntlet/boons/ironhide", "fog": "gauntlet/curses/sounding_fog", "drift": "gauntlet/curses/all_or_nothing", "parry": "gauntlet/synergies/riposte_wall",
+	"bite": "gauntlet/curses/bloodscent", "ultimate": "gauntlet/boons/broadside_mastery", "flares": "gauntlet/curses/flare_storm", "special": "gauntlet/boons/hexshot",
+	# Its part in a pack.
+	"shieldwright": "gauntlet/curses/the_warding", "sawbones": "gauntlet/synergies/field_hospital", "hexer": "gauntlet/boons/hexshot",
+	"rallier": "gauntlet/synergies/rally_the_line", "breakwater": "gauntlet/bonds/bond_shield_wall", "spotter": "gauntlet/bonds/bond_spotters_mark",
+	"hammer_anvil": "perk_anvil", "shield_sword": "gauntlet/boons/cutlass_guard", "called_shot": "gauntlet/synergies/bullseye",
+	"war_drums": "wardrum", "field_surgeon": "gauntlet/bonds/bond_surgeons_hand",
+	# An elite's affix.
+	"ledger": "perk_log", "ironclad": "gauntlet/synergies/iron_bulwark", "vampiric": "gauntlet/curses/bloodthirst", "volatile": "gauntlet/synergies/powder_keg",
+	"fleet": "gauntlet/boons/following_sea", "frenzied": "gauntlet/synergies/feeding_frenzy", "reflective": "gauntlet/synergies/return_to_sender",
+	"resilient": "gauntlet/extras/patch_hull", "marksman": "gauntlet/curses/sharpshooters", "scorching": "gauntlet/synergies/feed_the_fire",
+	"glacial": "gauntlet/boons/cold_fury", "riposte": "gauntlet/synergies/riposte_wall", "yawing": "gauntlet/curses/roiling_sea", "warded": "gauntlet/boons/ghostward",
+	# A captain's.
+	"tide": "gauntlet/boons/rising_tide",
+}
+
+## The fighter, large; a captain's avatar over their ship ({} for an enemy).
 var art: Texture2D
-var disc: Color = Color(0.3, 0.4, 0.45)
-## A captain's avatar, set into the art's corner (null for an enemy).
-var badge: Texture2D
-## Was: a shadow under a standing figure. Art has no floor shadow now (M5);
-## kept so the cards that set it still compile.
-var ground: bool = true
+var who: Dictionary = {}
+var called: String = ""
 var lead: String = ""
 var title: String = ""
 var hull: float = 0.0
@@ -45,253 +59,136 @@ var shield: float = 0.0
 var hull_col: Color = HARM
 ## [[figure, word], ...]
 var figures: Array = []
+## A plain line under the numbers.
+var foot: String = ""
 
-var _list: VBoxContainer
-var _card: Panel
-var _scrim: ColorRect
+
+func _init() -> void:
+	night = true
+	wide = 780.0
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
-	# THE scrim (Kit's tinted base at the sheet weight). It dims in at Kong's
-	# slower pace rather than going dark at once (2026-10-05: the card "pops
-	# up too quickly").
-	_scrim = Kit.scrim(self, Kit.SCRIM_SHEET, false)
-	_scrim.modulate.a = 0.0
-	Motion.ease_fade(create_tween(), _scrim, "modulate:a", 1.0, 0.3)
-	_scrim.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
-			_close())
-	var vp: Vector2 = get_viewport_rect().size
-	var h: float = minf(vp.y - 80.0, 620.0)
-	_card = Panel.new()
-	_card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	_card.size = Vector2(W, h)
-	_card.position = (vp - _card.size) / 2.0
-	_card.clip_contents = true
-	Paper.sheet(_card, 7.0, Paper.NIGHT_PAPER, 9.0)
-	add_child(_card)
-	var pane: ArtPane = ArtPane.new()
-	pane.d = self
-	pane.position = Vector2.ZERO
-	pane.size = Vector2(ART_W, h)
-	_card.add_child(pane)
-	# The page.
-	var page: MarginContainer = MarginContainer.new()
-	page.position = Vector2(ART_W, 0)
-	page.size = Vector2(W - ART_W, h)
-	for side: Array in [["left", 34], ["right", 34], ["top", 30], ["bottom", 24]]:
-		page.add_theme_constant_override("margin_" + side[0], side[1])
-	_card.add_child(page)
-	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
-	page.add_child(col)
-	_role(col, lead, "desc", SOFT)
-	_gap(col, 2)
-	_role(col, title, "display_sm", INK)
-	_gap(col, 16)
-	var hb: HullBar = HullBar.new()
-	hb.d = self
-	hb.custom_minimum_size = Vector2(0, 38)
-	col.add_child(hb)
-	_gap(col, 18)
-	var fr: Figures = Figures.new()
-	fr.items = figures
-	fr.custom_minimum_size = Vector2(0, 52)
-	col.add_child(fr)
-	_gap(col, 18)
-	var rule: ColorRect = ColorRect.new()
-	rule.color = HAIR
-	rule.custom_minimum_size = Vector2(0, 1)
-	col.add_child(rule)
-	var sc: ScrollContainer = ScrollContainer.new()
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	col.add_child(sc)
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 0)
-	sc.add_child(_list)
-	_content()
-	_gap(_list, 8)
-	# THE close button, on the night paper.
-	var x: Pane.PaneButton = Kit.close_button(true)
-	x.position = Vector2(W - 46, 14)
-	x.size = Vector2(30, 30)
-	x.focus_mode = Control.FOCUS_NONE
-	x.pressed.connect(_close)
-	_card.add_child(x)
-	_card.modulate.a = 0.0
-	# As tall as the page needs (the art wants some height), up to the screen.
-	await get_tree().process_frame
-	var need: float = col.get_combined_minimum_size().y - sc.get_combined_minimum_size().y + _list.get_combined_minimum_size().y + 54.0
-	h = clampf(need, 480.0, h)
-	_card.size.y = h
-	pane.size.y = h
-	page.size.y = h
-	_card.position = (vp - _card.size) / 2.0
-	# THE panel move (Motion.panel_in: SINE fade, CUBIC rise, no BACK), at
-	# Kong's slower pace for this card.
-	Motion.panel_in(_card, true, 1.25)
+	heading = title
+	super._ready()
+	if _plain():
+		_field.hide()
+		_right.offset_left = 0.0
 
 
-## Filled by the card: sections on the page.
-func _content() -> void:
+## A plain fighter, with nothing to say on the field: no field, and they stand
+## in the middle with their name under them.
+func _plain() -> bool:
+	return false
+
+
+static func pic(key: String) -> Texture2D:
+	return Skipper.tex("%s.png" % PIC[key]) if PIC.has(key) else null
+
+
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
+	if lead != "":
+		_words_in(box, lead, 23, Side.soft(true))
+	_content(box)
+	_stand(v)
+
+
+## What the field says of them.
+func _content(_box: VBoxContainer) -> void:
 	pass
 
 
-## Escape or the pad's B closes it; other keys pass on.
-func _unhandled_input(ev: InputEvent) -> void:
-	if ev.is_action_pressed("fish_back"):
-		get_viewport().set_input_as_handled()
-		_close()
+# ── On the water ──────────────────────────────────────────────────────────────
+
+func _stand(v: VBoxContainer) -> void:
+	if not who.is_empty():
+		var b: Control = Avatar.bust(who, 170.0)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(b)
+		Side.word(v, called, 34, Side.ink(true), true)
+	if art != null:
+		_picture(v, art, 0.29 if not who.is_empty() else (0.42 if _plain() else 0.47))
+	if _plain():
+		Side.word(v, title, 60, Side.ink(true), true)
+		_words(v, lead, 22)
+	_field.gap(4, v)
+	var row: HBoxContainer = _row(v, 12)
+	Side.word(row, "%s / %s" % [Js.thousands(hull), Js.thousands(hull_max)], 46, Side.ink(true), true)
+	Side.word(row, "hull", 26, Side.ink(true), true, "read").size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if shield > 0.0:
+		Side.word(row, "+%d shield" % int(shield), 28, BattleLook.SHIELD.lightened(0.25), true).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bar: HullBar = HullBar.new()
+	bar.d = self
+	bar.custom_minimum_size = Vector2(440, 20)
+	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(bar)
+	_field.gap(8, v)
+	var each: int = 3 if figures.size() > 4 else 4
+	for i: int in range(0, figures.size(), each):
+		Side.numbers(v, figures.slice(i, i + each), 40)
+	if foot != "":
+		_field.gap(8, v)
+		_words(v, foot, 22)
 
 
-func _close() -> void:
-	if Motion.closing(self):
-		return
-	closed.emit()
-	Motion.dismiss(self, _card, _scrim)
+# ── In the field ──────────────────────────────────────────────────────────────
+
+func _words_in(box: Control, t: String, px: int, col: Color) -> Label:
+	return Side.word(_field.pad(0, box), t, px, col, false, "read", true)
 
 
-# ── The page's pieces ─────────────────────────────────────────────────────────
-
-func _text(parent: Control, s: String, family: String, weight: int, fs: int, c: Color, wrap: bool = false) -> Label:
-	var l: Label = Label.new()
-	l.text = s
-	l.add_theme_font_override("font", Kit.font(family, weight))
-	l.add_theme_font_size_override("font_size", fs)
-	l.add_theme_color_override("font_color", c)
-	l.add_theme_constant_override("line_spacing", 2)
-	if wrap:
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.custom_minimum_size.x = 120
-	parent.add_child(l)
-	return l
-
-
-## A label in one of the kit's roles (Kit.ROLES), on the dossier's ink.
-func _role(parent: Control, s: String, role: String, c: Color, wrap: bool = false) -> Label:
-	var l: Label = Kit.text(null, s, role, c, wrap)
-	l.add_theme_constant_override("line_spacing", 2)
-	if wrap:
-		l.custom_minimum_size.x = 120
-	parent.add_child(l)
-	return l
-
-
-func _gap(parent: Control, px: float) -> void:
-	var g: Control = Control.new()
-	g.custom_minimum_size = Vector2(0, px)
-	parent.add_child(g)
-
-
-## A section's heading, in sentence case.
-func heading(s: String, aside: String = "") -> void:
-	_gap(_list, 22)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	_list.add_child(row)
-	_role(row, s, "heading", INK)
-	if aside != "":
-		var a: Label = _role(row, aside, "small", FAINT)
-		a.size_flags_vertical = Control.SIZE_SHRINK_END
-	_gap(_list, 8)
-
-
-## An entry: its name (and what kind of thing it is, quietly), then what it
-## does. dot: a small mark of meaning before the name (none: no mark).
-func entry(name: String, kind: String, desc: String, dot: Color = Color(0, 0, 0, 0)) -> void:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	_list.add_child(row)
-	if dot.a > 0.0:
-		var m: Dot = Dot.new()
-		m.col = dot
-		m.custom_minimum_size = Vector2(8, 20)
-		row.add_child(m)
-	_role(row, name, "name_strong", INK)
+## One thing: its picture (or a large figure where there is none), its name
+## with what kind of thing it is, and what it does. more: [words, colour] lines
+## after that. back: it stands back (an order already given).
+func _one(box: VBoxContainer, tex: Texture2D, name: String, kind: String, desc: String, figure: String = "", more: Array = [], back: bool = false) -> void:
+	_field.gap(8, box)
+	var h: HBoxContainer = HBoxContainer.new()
+	h.add_theme_constant_override("separation", 20)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_field.pad(0, box).add_child(h)
+	if figure != "":
+		var f: Label = Side.word(h, figure, 38, Side.ink(true))
+		f.custom_minimum_size = Vector2(92, 0)
+		f.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		f.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	else:
+		var p: TextureRect = Side.picture(h, tex, 84.0, 92.0)
+		p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var t: VBoxContainer = VBoxContainer.new()
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.alignment = BoxContainer.ALIGNMENT_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.add_theme_constant_override("separation", -1)
+	h.add_child(t)
+	var top: HBoxContainer = HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	t.add_child(top)
+	Side.word(top, name, 27, Side.ink(true))
 	if kind != "":
-		var k: Label = _role(row, kind, "small", FAINT)
-		k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		Side.give(Side.word(top, kind, 20, Side.soft(true), false, "read")).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if desc != "":
-		var d: Label = _role(_list, desc, "desc", SOFT, true)
-		if dot.a > 0.0:
-			d.add_theme_constant_override("line_spacing", 2)
-	_gap(_list, 12)
+		Side.word(t, desc, 21, Side.soft(true), false, "read", true)
+	for o: Array in more:
+		Side.word(t, str(o[0]), 21, o[1], false, "read", true)
+	if back:
+		h.modulate.a = 0.5
+	_field.gap(8, box)
 
 
-## A line of short chips (class bonuses, tides): THE chip (Kit.chip).
-func chips(items: Array) -> void:
-	var flow: HFlowContainer = HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 8)
-	flow.add_theme_constant_override("v_separation", 8)
-	_list.add_child(flow)
-	for it: Array in items:
-		Kit.chip(flow, str(it[0]), it[1])
-	_gap(_list, 12)
-
-
-## A timeline of steps (a boss's phases): a hairline down the side, a dot at
-## each step, its title and lines beside it.
-func timeline(steps: Array) -> void:
-	for i: int in steps.size():
-		var st: Dictionary = steps[i]
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 14)
-		_list.add_child(row)
-		var rail: Rail = Rail.new()
-		rail.first = i == 0
-		rail.last = i == steps.size() - 1
-		rail.col = st.get("col", HARM)
-		rail.custom_minimum_size = Vector2(14, 0)
-		rail.size_flags_vertical = Control.SIZE_FILL
-		row.add_child(rail)
-		var v: VBoxContainer = VBoxContainer.new()
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_theme_constant_override("separation", 3)
-		row.add_child(v)
-		var top: HBoxContainer = HBoxContainer.new()
-		top.add_theme_constant_override("separation", 10)
-		v.add_child(top)
-		_role(top, str(st["title"]), "name_strong", INK)
-		if str(st.get("aside", "")) != "":
-			_role(top, str(st["aside"]), "small", FAINT).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		for ln: Array in Js.list(st.get("lines")):
-			_text(v, str(ln[0]), "karla", int(ln[2]) if ln.size() > 2 else 500, 14, ln[1], true)
-		_gap(v, 14)
-
-
-# ── Drawn pieces ──────────────────────────────────────────────────────────────
-
-class ArtPane:
-	extends Control
-	var d: Dossier
-
-	func _draw() -> void:
-		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		var foot: float = r.size.y - 54.0
-		var ar: Rect2 = Rect2()
-		if d.art != null:
-			var box: Vector2 = Vector2(r.size.x - 40.0, foot - 30.0)
-			var sc: float = minf(box.x / float(d.art.get_width()), box.y / float(d.art.get_height()))
-			var ts: Vector2 = d.art.get_size() * sc
-			ar = Rect2(Vector2((r.size.x - ts.x) / 2.0, foot + 6.0 - ts.y), ts)
-		# The disc sits behind the art's middle.
-		var c: Vector2 = ar.get_center() if d.art != null else r.get_center()
-		var rad: float = minf(r.size.x * 0.42, maxf(ar.size.x, ar.size.y) * 0.5)
-		draw_circle(c, rad, Color(d.disc, 0.2))
-		draw_circle(c, rad * 0.7, Color(d.disc, 0.14))
-		if d.art != null:
-			draw_texture_rect(d.art, ar, false)
-		if d.badge != null:
-			var bc: Vector2 = Vector2(62, r.size.y - 62)
-			draw_circle(bc, 40.0, Paper.tone(Dossier.ART_FILL))
-			BattleLook.medallion(self, bc, 36.0, d.badge, Dossier.HELP, "", 1.0, Vector2(0.5, 0.5), 0.5)
-		draw_line(Vector2(r.size.x - 0.5, 0), Vector2(r.size.x - 0.5, r.size.y), Dossier.HAIR, 1.0)
+## A shelf of pictures; the one picked says what it does under them. things:
+## [{ key, tex, name, sub, shine, does, back }, ...]
+func _shelf_of(box: VBoxContainer, things: Array, cols: int = 3) -> void:
+	var g: GridContainer = _shelf(box, cols)
+	for o: Dictionary in things:
+		var key: String = str(o["key"])
+		var r: Side.Row = _thing(g, 142.0, key == _picks.get(_tab), o["tex"], str(o["name"]), str(o.get("sub", "")), str(o.get("shine", "")), func() -> void: _choose(key))
+		if o.get("back", false):
+			(r.get_meta("pic") as Control).modulate.a = 0.4
+	for o: Dictionary in things:
+		if str(o["key"]) == str(_picks.get(_tab)):
+			_field.gap(6, box)
+			_words_in(box, str(o["does"]), 22, Side.ink(true))
 
 
 class HullBar:
@@ -299,60 +196,12 @@ class HullBar:
 	var d: Dossier
 
 	func _draw() -> void:
-		var f: Font = Kit.role_font("small")
-		var px: int = Kit.role_px("small")
-		draw_string(f, Vector2(0, 14), "Hull", HORIZONTAL_ALIGNMENT_LEFT, -1, px, Dossier.SOFT)
-		var v: String = "%d / %d" % [int(d.hull), int(d.hull_max)]
-		if d.shield > 0.0:
-			v += "   +%d shield" % int(d.shield)
-		var vw: float = f.get_string_size(v, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		draw_string(f, Vector2(size.x - vw, 14), v, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Dossier.INK)
-		var r: Rect2 = Rect2(0, 24, size.x, 10)
-		BattleLook.draw_box(self, r, BattleLook.box(Color(0, 0, 0, 0.4), Color(0, 0, 0, 0), 0, 5))
+		var y: float = 7.0
+		var h: float = size.y - y
+		Side.slip(self, PackedVector2Array([Vector2(0, y + 2), Vector2(size.x, y), Vector2(size.x - 2, y + h - 2), Vector2(2, y + h)]), Color(0.02, 0.07, 0.1, 0.72))
 		var fr: float = clampf(d.hull / maxf(1.0, d.hull_max), 0.0, 1.0)
 		if fr > 0.0:
-			BattleLook.draw_box(self, Rect2(r.position, Vector2(maxf(10.0, r.size.x * fr), r.size.y)), BattleLook.box(d.hull_col, Color(0, 0, 0, 0), 0, 5))
+			var w: float = maxf(6.0, size.x * fr)
+			Side.slip(self, PackedVector2Array([Vector2(0, y + 2), Vector2(w, y + 2.0 - 2.0 * fr), Vector2(w - 2, y + h - 2), Vector2(2, y + h)]), d.hull_col)
 		if d.shield > 0.0:
-			BattleLook.draw_box(self, Rect2(r.position + Vector2(0, -5), Vector2(r.size.x * clampf(d.shield / maxf(1.0, d.hull_max), 0.0, 1.0), 3)), BattleLook.box(BattleLook.SHIELD, Color(0, 0, 0, 0), 0, 1.5))
-
-
-## The numbers: figures over small words, hairlines between.
-class Figures:
-	extends Control
-	var items: Array = []
-
-	func _draw() -> void:
-		if items.is_empty():
-			return
-		var n: int = items.size()
-		var cw: float = size.x / float(n)
-		var big: Font = Kit.role_font("figure")
-		var small: Font = Kit.role_font("small")
-		for i: int in n:
-			var x: float = cw * i
-			if i > 0:
-				draw_line(Vector2(x, 6), Vector2(x, size.y - 4), Dossier.HAIR, 1.0)
-			var pad: float = 0.0 if i == 0 else 16.0
-			draw_string(big, Vector2(x + pad, 26), str(items[i][0]), HORIZONTAL_ALIGNMENT_LEFT, cw - pad - 4, Kit.role_px("figure"), Dossier.INK)
-			draw_string(small, Vector2(x + pad, 46), str(items[i][1]), HORIZONTAL_ALIGNMENT_LEFT, cw - pad - 4, Kit.role_px("small"), Dossier.SOFT)
-
-
-class Dot:
-	extends Control
-	var col: Color
-
-	func _draw() -> void:
-		draw_circle(Vector2(4, size.y / 2.0 + 1.0), 3.5, col)
-
-
-class Rail:
-	extends Control
-	var first: bool = false
-	var last: bool = false
-	var col: Color
-
-	func _draw() -> void:
-		var x: float = size.x / 2.0
-		draw_line(Vector2(x, 0.0 if not first else 10.0), Vector2(x, size.y if not last else 10.0), Dossier.HAIR, 1.5)
-		draw_circle(Vector2(x, 10), 5.0, Paper.tone(Dossier.FILL))
-		draw_circle(Vector2(x, 10), 4.0, col)
+			draw_rect(Rect2(0, 0, size.x * clampf(d.shield / maxf(1.0, d.hull_max), 0.0, 1.0), 4), BattleLook.SHIELD)

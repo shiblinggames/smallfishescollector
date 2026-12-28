@@ -1075,6 +1075,26 @@ func _init() -> void:
 							bst._portrait = Skipper.tex(str(bst.b["enemy"].get("portrait", "")).trim_prefix("/"))
 							Battle.apply_status(bst.b["enemy"]["statuses"], "fortify", 0.3, 2.0)
 							bst.b["enemy"]["burn"] = { "turns": 2.0, "dmg": 9.0 }
+						# CARD_FULL=1: everything a captain or an elite can carry.
+						if OS.get_environment("CARD_FULL") != "":
+							var cs: Dictionary = bst.b["seats"][0]
+							cs["statuses"] = { "weaken": { "mag": 0.2, "turns": 2.0 } }
+							cs["afflict"] = { "kind": "decoys", "passes": 2.0 }
+							cs["shield"] = 18.0
+							cs["items"] = ["gunners_sight", "incendiary_cannonball", "corsair_cannon", "navigators_compass", "reinforced_hull"]
+							cs["mega"] = Armory.augment("railgun")
+							cs["used"] = [cs["crew"][0]["id"]]
+							cs["classes"] = load("res://core/battle_seat.gd")._class_cards({ "1": "master_gunner", "2": "master_gunner_ii_a" })
+							cs["tidesTaken"] = [{ "title": "A Drifting Wreck", "label": "Strip the hold", "description": "+10% crit chance all run. Enemies hit you 10% harder all run." }]
+							var fe: Dictionary = bst.b["enemy"]
+							fe["elite"] = true
+							fe["affix"] = { "id": "vampiric", "name": "Vampiric", "description": "50% chance to repair 20% of the damage it deals you." }
+							fe["dr"] = 0.3
+							fe["fog"] = 0.5
+							fe["fogName"] = "Sea Smoke"
+							fe["bite"] = 0.3 if OS.get_environment("CARD_FULL") == "1" else 0.0
+							fe["special"] = { "name": "Chain-Shot", "status": "weaken", "magnitude": 0.2, "turns": 2.0 }
+							Battle.apply_status(fe["statuses"], "marked", 0.15, 2.0)
 						if OS.get_environment("CARD_CAPTAIN") != "":
 							bst._open_captain_card(0)
 						else:

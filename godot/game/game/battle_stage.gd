@@ -1097,7 +1097,6 @@ func _open_enemy_card(j: int = 0) -> void:
 	(_card as EnemyCard).hp = float(_shown_hp.get("e%d" % j, e["hp"]))
 	# Its painting; an enemy with no portrait shows its ship.
 	(_card as EnemyCard).portrait = tex if tex != null else Skipper.tex(str(e.get("image", "")).trim_prefix("/"))
-	(_card as EnemyCard).ground = tex != null
 	(_card as EnemyCard).where = ("%s, depth %d" % [Gauntlet.NAMES.get(gauntlet, ""), int(Js.num(b.get("depth")))]) if gauntlet != "" else "%s, fight %d of %d" % [_raid.get("raidTitle", ""), int(b["fight"]) + 1, int(Battle.fight_at(_raid, int(b["fight"]))["of"])]
 	add_child(_card)
 
@@ -1106,7 +1105,6 @@ func _open_captain_card(i: int) -> void:
 	Sound.plip()
 	var c: CaptainCard = CaptainCard.new()
 	c.s = b["seats"][i]
-	c.face = _face(i)
 	c.mine = i == me
 	_card = c
 	add_child(c)

@@ -270,7 +270,7 @@ Two no-panel menus on the fishing side's cream field (`SideMenu`, `night = false
 - **Stops with no face of their own** have a prop, `port_art/stop_*.png`: a beacon, a wax cipher, a mirror, a powder crate, a barred lock, Kat's slate, the die, the Deep Reel, the harbor gate. The die that tumbles is the same painted die, its number written on the blank face.
 - **The ready screen** keeps the boss where the stop had him. Alone: your ship, hull, Navigation and hands. In a Charter: each captain's bust over their ship, Ready thumping on under them; a crewmate who can be asked stands beside the line. No seats, no boxes, no stamp.
 - The Bilge Eel (`bilge_eel.png`) was the last campaign face in the old smooth paint; redrawn with the later enemies' seriousness.
-- Still in the old boxes: the stat cards in a fight (`game/dossier.gd`) and the puzzle boards.
+- Still in the old boxes: the puzzle boards.
 
 ## The gauntlet's entry screen
 
@@ -282,3 +282,13 @@ Two no-panel menus on the fishing side's cream field (`SideMenu`, `night = false
 - **The Codex**: a synergy found is its picture, large with its two halves; one not found is a question mark and no name. The same page opens by itself from inside a dive.
 - **The Records**: three depths as large numbers; the one picked is told back with the powers it carried as pictures.
 - Props cut from a violet sheet keep violet in their brush line. Turn that line brown-black before saving, or it shows as a purple edge at full size.
+
+## The stat cards in a fight
+
+`game/dossier.gd` with `game/enemy_card.gd` and `game/captain_card.gd` (on `game/side_menu.gd`, night side; 2026-12-28).
+
+- **The fighter stands large on the sea** with the hull and the numbers large under them; a captain's own avatar and name over their ship.
+- **Everything on them is a picture with its words beside it** (`Dossier.PIC`): statuses first, since they change what to do this turn, then what an enemy does. The pictures are the gauntlet's own, so a burning hull looks the same everywhere. A new status, affix, part or special needs a line there; `tests/stat_cards_check.gd` fails without one.
+- **A plain ship has no field.** With nothing on it and nothing up its sleeve it stands in the middle with its name.
+- A captain's crew and gear are shelves of pictures; the one picked says what it does under its shelf. An order already given stands back.
+- Never the turn-by-turn pattern: one fuzzy line about how it fights.

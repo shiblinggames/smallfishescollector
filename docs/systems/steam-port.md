@@ -787,6 +787,7 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   round plays; each order a flat tile with a drawn icon, its cost and its key; the shot rack;
   crew orders as cards with the hand's portrait in their class colour. The aim bar flat.
   Words landing on one spot stack instead of overprinting.
+  (THE STAT CARDS below were redrawn with no panel 2026-12-28: docs/systems/art-style.md.)
   THE STAT CARDS (Kong: the first cut "looks super AI especially with the accent color strips";
   redesigned). Both are a DOSSIER (game/dossier.gd), set like a page, not a dashboard: LEFT, the
   art large on a flat disc of its colour (the enemy's painting with a shadow under it, its ship

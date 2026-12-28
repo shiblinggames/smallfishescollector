@@ -2,15 +2,14 @@ class_name EnemyCard
 extends Dossier
 ## THE ENEMY'S STAT CARD (Godot port of RaidCombat's EnemyStatsPopup; Kong,
 ## 2026-10-03: click an enemy for "their full art image like in the web game
-## and their stats and statuses"; then "a full visual overhaul ... they look
-## super AI especially with the accent color strips"). Laid out as a dossier
-## (game/dossier.gd): its painting large on the left; on the page its rank,
-## its name, its hull, its numbers (damage, volley, initiative, crits), then
-## what it does (an elite's affix and every ability, in the web's words), a
-## boss's phases as a timeline with the move each one telegraphs and what
-## answers it, what is on it right now, and one fuzzy tell about how it fights
-## (never the turn-by-turn pattern: reading that is the player's puzzle). The
-## crate's odds are not here (Kong: they belong to the raid's entry).
+## and their stats and statuses"). On game/dossier.gd: it stands large on
+## the sea with its hull, its numbers (damage, volley, initiative,
+## crits) and one fuzzy tell about how it fights (never the turn-by-turn
+## pattern: reading that is the player's puzzle). On the field, as pictures:
+## what is on it right now, what it does (an elite's affix and every ability,
+## in the web's words), and a boss's phases with the move each one telegraphs
+## and what answers it. The crate's odds are not here (Kong: they belong to the
+## raid's entry).
 
 ## The fight's enemy (core/battle.gd b["enemy"]), its shown hull, and where
 ## it stands in the raid ("The Throne, fight 7 of 7").
@@ -47,7 +46,7 @@ func _ready() -> void:
 	var boss: bool = e.get("boss", false)
 	var elite: bool = e.get("elite", false)
 	art = portrait
-	disc = Color("#e0a63a") if boss else (Color("#8b6cf0") if elite else Color("#4f8ea6"))
+	foot = _behavior()
 	lead = ("Boss" if boss else ("Elite" if elite else "Enemy")) + ("  ·  " + str(e["pack"]).substr(0, 1).to_upper() + str(e["pack"]).substr(1) if str(e.get("pack", "")) != "" else "") + ("  ·  " + where if where != "" else "")
 	title = str(e.get("name", ""))
 	hull = hp
@@ -65,81 +64,94 @@ func _ready() -> void:
 	super._ready()
 
 
-func _content() -> void:
-	# What it does.
+## Nothing on it and nothing up its sleeve: a plain ship.
+func _plain() -> bool:
+	return _now().is_empty() and _does_what().is_empty() and Js.list(e.get("phases")).is_empty()
+
+
+## Everything it can do: [picture, name, what kind of thing, what it does].
+func _does_what() -> Array:
 	var does: Array = []
 	if str(e.get("role", "")) != "":
 		var rd: Dictionary = Js.obj(Battle.roles_cfg().get(str(e["role"])))
-		does.append([str(rd.get("name", "")), "role", str(ROLE_DESC.get(str(e["role"]), ""))])
+		does.append([str(e["role"]), str(rd.get("name", "")), "role", str(ROLE_DESC.get(str(e["role"]), ""))])
 	# A co-op pack's combo, and the other half it needs.
 	var cb: Dictionary = Js.obj(e.get("combo"))
 	if not cb.is_empty():
 		var cd: Dictionary = Gauntlet.combo_def(str(cb["id"]))
-		does.append([str(cd.get("name", "")), "combo", _combo_desc(cd, cb) + " Sink either ship and the combo breaks."])
+		does.append([str(cb["id"]), str(cd.get("name", "")), "combo", _combo_desc(cd, cb) + " Sink either ship and the combo breaks."])
 	var af: Dictionary = Js.obj(e.get("affix"))
 	if not af.is_empty():
-		does.append([str(af.get("name", "")), "elite affix", str(af.get("description", ""))])
+		does.append([str(af.get("id", "")), str(af.get("name", "")), "elite affix", str(af.get("description", ""))])
 	var dr: float = float(e.get("dr", 0.0))
 	if dr > 0.0:
 		var pct: int = int(round(dr * 100.0))
-		does.append(["%s, %d%% off" % [e.get("drName", "Carapace"), pct], "ability", "Soaks %d%% off your fire and graze hits. Volleys punch through it for full damage." % pct])
+		does.append(["dr", "%s, %d%% off" % [e.get("drName", "Carapace"), pct], "ability", "Soaks %d%% off your fire and graze hits. Volleys punch through it for full damage." % pct])
 	if float(e.get("fog", 0.0)) > 0.0 and str(e.get("fogName", "")) != "":
-		does.append([str(e["fogName"]), "ability", "Fog drifts across your aim bar, hiding the gold center. Lock through the mist by rhythm and timing."])
+		does.append(["fog", str(e["fogName"]), "ability", "Fog drifts across your aim bar, hiding the gold center. Lock through the mist by rhythm and timing."])
 	if float(e.get("critDrift", 0.0)) > 0.0:
-		does.append([str(e.get("critDriftName", "")) if str(e.get("critDriftName", "")) != "" else "Rolling Plate", "ability", "Its armor plating rolls as it fights: the gold critical seam wanders the whole target zone, even out into the gray fringe. Hitting the seam always crits, but chasing it into the fringe is a wager: miss it by a hair out there and you only graze."])
+		does.append(["drift", str(e.get("critDriftName", "")) if str(e.get("critDriftName", "")) != "" else "Rolling Plate", "ability", "Its armor plating rolls as it fights: the gold critical seam wanders the whole target zone, even out into the gray fringe. Hitting the seam always crits, but chasing it into the fringe is a wager: miss it by a hair out there and you only graze."])
 	if float(e.get("parry", 0.0)) > 0.0:
-		does.append([str(e.get("parryName", "Riposte")), "counter", "Counters a dodged strike for %d%% of his damage roll, %d%% of the time. Firing into his dodge is never safe." % [int(round(float(e.get("parryPct", 0.0)) * 100.0)), int(round(float(e["parry"]) * 100.0))]])
+		does.append(["parry", str(e.get("parryName", "Riposte")), "counter", "Counters a dodged strike for %d%% of his damage roll, %d%% of the time. Firing into his dodge is never safe." % [int(round(float(e.get("parryPct", 0.0)) * 100.0)), int(round(float(e["parry"]) * 100.0))]])
 	if float(e.get("bite", 0.0)) > 0.0:
-		does.append(["Shark's Bite", "ability", "When a shot lands on you, %d%% of the time it also tears a loaded cannonball off your rack. Dodging, bracing, or soaking it fully on shield spares the shot; a reload puts the cannonball back." % int(round(float(e["bite"]) * 100.0))])
+		does.append(["bite", "Shark's Bite", "ability", "When a shot lands on you, %d%% of the time it also tears a loaded cannonball off your rack. Dodging, bracing, or soaking it fully on shield spares the shot; a reload puts the cannonball back." % int(round(float(e["bite"]) * 100.0))])
 	var sp: Dictionary = Js.obj(e.get("special"))
 	if not sp.is_empty():
-		does.append([str(sp.get("name", "")), "special", _special_desc(sp)])
+		does.append([_special_pic(sp), str(sp.get("name", "")), "special", _special_desc(sp)])
 	var ul: Dictionary = Js.obj(e.get("ultimate"))
 	if not ul.is_empty():
-		does.append([str(ul.get("name", "")), "ultimate", "At a full magazine it spends every cannonball at once for one massive blow, about %sx a normal shot. The pips glow full as the tell. Burn its charges down, brace, or shield before it fires." % str(Js.nz(ul.get("mult"), 2.6))])
+		does.append(["ultimate", str(ul.get("name", "")), "ultimate", "At a full magazine it spends every cannonball at once for one massive blow, about %sx a normal shot. The pips glow full as the tell. Burn its charges down, brace, or shield before it fires." % str(Js.nz(ul.get("mult"), 2.6))])
 	var tier: int = int(e.get("decoy", 0.0))
 	if tier > 0:
-		does.append(["Signal Flares", "ability", "Every few turns a screen of %d false flares goes up. Swat each amber flare before its fuse burns out. Every one you let through chips your hull.%s" % [3 + tier * 2, " Some glow red: those are live shells, so let them fizzle. Swatting a red flare hurts worse than missing an amber one." if tier >= 3 else ""]])
+		does.append(["flares", "Signal Flares", "ability", "Every few turns a screen of %d false flares goes up. Swat each amber flare before its fuse burns out. Every one you let through chips your hull.%s" % [3 + tier * 2, " Some glow red: those are live shells, so let them fizzle. Swatting a red flare hurts worse than missing an amber one." if tier >= 3 else ""]])
+	return does
+
+
+func _content(box: VBoxContainer) -> void:
+	# On it right now: first, since it changes what to do this turn.
+	var now: Array = _now()
+	if not now.is_empty():
+		_head(box, "Right now")
+		for it: Array in now:
+			_one(box, pic(it[3]), it[0], it[1], it[2])
+	var does: Array = _does_what()
 	if not does.is_empty():
-		heading("What it does")
+		_head(box, "What it does")
 		for d: Array in does:
-			entry(d[0], d[1], d[2])
+			_one(box, pic(d[0]) if PIC.has(d[0]) else pic("special"), d[1], d[2], d[3])
 	# A boss's phases.
 	var ph: Array = Js.list(e.get("phases"))
 	if not ph.is_empty():
-		heading("Phases", "it falls, then rises again, meaner each time")
-		var steps: Array = []
+		_head(box, "It rises again")
 		for i: int in ph.size():
 			var p: Dictionary = Js.obj(ph[i])
-			var aside: String = "back at %d%% hull" % int(round(Js.num(p.get("revivePct")) * 100.0))
+			var aside: String = "of its hull back"
 			if Js.num(p.get("damageMult")) > 1.0:
 				aside += ", hits %d%% harder" % int(round((Js.num(p["damageMult"]) - 1.0) * 100.0))
-			var lines: Array = []
+			var telegraph: String = ""
+			var more: Array = []
 			var chk: Dictionary = Js.obj(p.get("check"))
 			if not chk.is_empty():
-				lines.append(["“%s”  %s" % [chk.get("name", ""), chk.get("telegraph", "")], SOFT])
+				telegraph = "“%s”  %s" % [chk.get("name", ""), chk.get("telegraph", "")]
 				var hint: String = str(chk.get("hint", ""))
-				if hint == "":
-					hint = _counter_cue(Js.list(chk.get("responses")))
-				lines.append([hint, WARN, 600])
-			steps.append({ "title": "Phase %d" % (i + 2), "aside": aside, "lines": lines })
-		timeline(steps)
-	# On it right now.
-	var now: Array = _now()
-	if not now.is_empty():
-		heading("Right now")
-		for it: Array in now:
-			entry(it[0], it[1], it[2], it[3])
-	heading("How it fights")
-	_text(_list, _behavior(), "karla", 500, 14, SOFT, true)
+				more.append([hint if hint != "" else _counter_cue(Js.list(chk.get("responses"))), WARN])
+			_one(box, null, "Phase %d" % (i + 2), aside, telegraph, "%d%%" % int(round(Js.num(p.get("revivePct")) * 100.0)), more)
 
 
-## What is on it right now: [name, turns, what it means, its mark].
+## What a special looks like: what it puts on you, or on itself.
+static func _special_pic(sp: Dictionary) -> String:
+	for k: String in ["aimAttack", "status"]:
+		if PIC.has(str(sp.get(k, ""))):
+			return str(sp[k])
+	return "special"
+
+
+## What is on it right now: [name, turns, what it means, its picture].
 func _now() -> Array:
 	var items: Array = []
 	var ag: Dictionary = Js.obj(e.get("aegis"))
 	if not ag.is_empty():
-		items.append([str(ag.get("name", "The Last Wall")), "", "A wall of iron and will stands between your guns and his hull. Single shots glance off it whole. If anything can bring it down in one stroke, it is everything you have, all at once.", WARN])
+		items.append([str(ag.get("name", "The Last Wall")), "", "A wall of iron and will stands between your guns and his hull. Single shots glance off it whole. If anything can bring it down in one stroke, it is everything you have, all at once.", "aegis"])
 	var st: Dictionary = Js.obj(e.get("statuses"))
 	for id: String in st:
 		var d: Array = STATUS.get(id, [id.capitalize(), false, "%s"])
@@ -147,17 +159,17 @@ func _now() -> Array:
 		var amt: String = ("%d%%" % int(round(m * 100.0))) if id not in ["slowed", "regen"] else str(int(m))
 		var t: int = int(Js.num(Js.obj(st[id]).get("turns")))
 		var txt: String = (d[2] as String) % amt if (d[2] as String).contains("%s") else d[2]
-		items.append([d[0], _turns(t), "It " + txt + ".", HARM if d[1] else HELP])
+		items.append([d[0], _turns(t), "It " + txt + ".", id])
 	var bn: Dictionary = Js.obj(e.get("burn"))
 	if not bn.is_empty():
-		items.append(["Ablaze", _turns(int(Js.num(bn.get("turns")))), "Its hull is on fire. It loses %d HP at the end of each of its turns." % int(Js.num(bn.get("dmg"))), HELP])
+		items.append(["Ablaze", _turns(int(Js.num(bn.get("turns")))), "Its hull is on fire. It loses %d HP at the end of each of its turns." % int(Js.num(bn.get("dmg"))), "burn"])
 	if e.get("frozenNow", false) or Js.num(e.get("freeze")) > 0.0:
-		items.append(["Frozen", "", "Iced over. Its next turn is skipped, and it cannot weave aside from your shots while frozen.", HELP])
+		items.append(["Frozen", "", "Iced over. Its next turn is skipped, and it cannot weave aside from your shots while frozen.", "frozen"])
 	var sn: Dictionary = Js.obj(e.get("snare"))
 	if Js.num(sn.get("turns")) > 0.0:
-		items.append(["Snared", _turns(int(Js.num(sn["turns"]))), "A snare fouls its rigging. Each time it tries to dodge, there is a chance the dodge fails and it must act instead.", HELP])
+		items.append(["Snared", _turns(int(Js.num(sn["turns"]))), "A snare fouls its rigging. Each time it tries to dodge, there is a chance the dodge fails and it must act instead.", "snare"])
 	if float(e.get("ward", 0.0)) > 0.0:
-		items.append(["Vengeance ward", "", "The next blow that would sink it does not take: it holds at a fifth of its hull, then hits a quarter harder.", WARN])
+		items.append(["Vengeance ward", "", "The next blow that would sink it does not take: it holds at a fifth of its hull, then hits a quarter harder.", "ward"])
 	return items
 
 
