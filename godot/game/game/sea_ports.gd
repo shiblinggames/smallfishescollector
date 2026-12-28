@@ -28,6 +28,10 @@ static func draw_port(o: Sea, port: Dictionary) -> void:
 	# The Homestead wears the house that stands (core/homestead.gd).
 	if port["id"] == "home":
 		bds = [Homestead.sea_building(o.session.store)]
+	# The Crew Hall's island wears what the captain has built there.
+	elif port["id"] == "crew_hall":
+		bds = []
+		refresh_hall(o)
 	for bd: Dictionary in bds:
 		var b: Sprite2D = Sprite2D.new()
 		b.texture = Lit.tex(String(bd["art"]))
@@ -49,6 +53,43 @@ static func draw_port(o: Sea, port: Dictionary) -> void:
 	berth.z_index = -1
 	o._world.add_child(berth)
 	o._berths[port["id"]] = berth
+
+
+## THE CREW HALL ON ITS ISLAND (port_rules seaHall): the hall, the training yard
+## and the stores the captain owns, redrawn whole after an upgrade. One node, so
+## the stores always stand behind the hall and the yard before it.
+static func refresh_hall(o: Sea) -> void:
+	if o._own_hall != null and is_instance_valid(o._own_hall):
+		o._own_hall.queue_free()
+	var port: Dictionary = Chart.port("crew_hall")
+	var d: float = float(port["r"]) * 2.0
+	var prof: Dictionary = o.session.profile()
+	var rules: Dictionary = Rules.data()["seaHall"]
+	var tier: int = Crew.clamp_hall(prof.get("crew_hall_tier"))
+	var yard: int = Crew.clamp_hall(prof.get("crew_drill_level"))
+	var stores: int = Crew.clamp_hall(prof.get("crew_stores_level"))
+	var row: Dictionary = rules["tiers"][tier - 1]
+	var at: Array = row["hall"]
+	var corner: Vector2 = Vector2(float(port["x"]), float(port["y"])) - Vector2(d, d) / 2.0
+	var foot: Vector2 = corner + Vector2(float(at[1]), float(at[2])) / 100.0 * d
+	o._own_hall = Node2D.new()
+	o._own_hall.position = foot
+	for b: Array in [
+		["/crew/hall-stores-%d.png" % stores, rules["storesSize"][stores - 1], row["stores"]],
+		["/crew/hall_%d.png" % tier, at[0], [at[1], at[2]]],
+		["/crew/hall-drill-%d.png" % yard, rules["yardSize"][yard - 1], row["yard"]],
+	]:
+		var s: Sprite2D = Sprite2D.new()
+		s.texture = Lit.tex(str(b[0]))
+		if s.texture == null:
+			s.free()
+			continue
+		var sc: float = d * float(b[1]) / float(s.texture.get_width())
+		s.scale = Vector2(sc, sc / Chart.GROUND)
+		s.offset = Vector2(0, -s.texture.get_height() / 2.0)
+		s.position = corner + Vector2(float(b[2][0]), float(b[2][1])) / 100.0 * d - foot
+		o._own_hall.add_child(s)
+	o._world.add_child(o._own_hall)
 
 
 ## The house redrawn after a build.
@@ -156,7 +197,9 @@ static func dock(o: Sea, id: String) -> void:
 			o._enter_room("shipyard")
 		"crew_hall":
 			dock_bell()
-			open_room(o, CrewHall.new(), o._hud.refresh)
+			open_room(o, CrewHall.new(), func() -> void:
+				o._hud.refresh()
+				refresh_hall(o))
 		"forge_isle":
 			dock_bell()
 			open_room(o, ForgeBench.new(), o._hud.refresh)

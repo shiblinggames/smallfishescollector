@@ -112,5 +112,8 @@ Kong, 2026-12-28: the old ones do not fit the style. Redone port by port, buildi
   the Tally House is Parlor-sized; the Shipyard, Gunwharf and Charterhouse are larger. The islands keep
   their size (docking depends on it), so paint less bare ground around a small building.
 - New land goes in `port_art/sea`; `tools/setup.mjs` copies it over and makes its light map.
-- Done: the Mainland and its six places, the Tally House, the Shipyard, the Trawl Harbor. A port building is resized or moved in
+- Done: the Mainland and its six places, the Tally House, the Shipyard, the Trawl Harbor, the Crew Hall
+  (its island shows the hall, yard and stores the captain owns: port_rules.json seaHall).
+- **Doors face where you come ashore (Kong, 2026-12-28)**, and small outbuildings stand close to the main
+  one, well in from the edge of the island. A port building is resized or moved in
   `port_rules.json` textEdits.ports (by port index), never in rules.json. Rods, hooks and reels stay as they are (Kong).
