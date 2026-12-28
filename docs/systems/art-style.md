@@ -311,4 +311,15 @@ Two no-panel menus on the fishing side's cream field (`SideMenu`, `night = false
 - **A water is its isle** (`sea/isle-*.webp`), dim until it opens. Whoever is out stands large on the sea in their own light (their skin's, when they wear one), with how far along the run is.
 - **A haul** is the hand, the tale, two numbers and the fish from the nets as pictures. A giant is never shown there.
 - `tests/port_boards_check.gd` presses through both.
-- Still in the old boxes: the Charterhouse's voyage board (`game/voyage_board.gd`), settings and pause.
+- Still in the old boxes: settings and pause.
+
+### The voyage board (2026-12-28)
+
+`game/voyage_board.gd`, a `SideMenu`. The field: the voyage seats by their faces (an empty one is a
+stool, `voy_seat.png`), Power / Navigation / Fortune as three numbers with what each is for, and the
+five routes, each by its landmark (`voy_<route>.png`, in `port_art/`). On the sea: the route's own
+painting (`voyage_<route>.jpg`) runs off the top of the screen and fades into the water, no frame,
+the boat always clear of the fade (`Painting.keel`), over the pay, sea days and odds in large
+numbers. Red only when a hand may be lost, or was. Away, home, the haul and past voyages use the
+same painting. A press on a seat lists the hands, the one looked at large and set beside whoever has
+the seat. Pressed through by `tests/port_boards_check.gd`; photographs: `voyages`, `VOY=`.

@@ -2155,9 +2155,14 @@ func _init() -> void:
 			for k: int in 3:
 				Crew.assign(vdb, sea.session.uid, vids[k], "voyage", float(k))
 			var vstep: String = OS.get_environment("VOY")
-			if vstep == "out" or vstep == "haul":
+			vdb.save["voyages"] = []
+			# VOY: a route by its key, or seat, out, home, haul, lost (one hand gone), past.
+			if vstep in ["out", "home", "haul", "lost", "past"]:
 				var sent: Dictionary = Voyages.send(vdb, sea.session.uid, "deep")
-				if vstep == "haul":
+				if vstep == "lost":
+					sent["voyage"]["crew_lost"] = [vids[2]]
+					sent["voyage"]["events"][0]["baitDrop"] = "golden"
+				if vstep != "out":
 					sent["voyage"]["created_ms"] = Clock.now_ms() - float(sent["voyage"]["duration_ms"]) - 1000.0
 				else:
 					sent["voyage"]["created_ms"] = Clock.now_ms() - float(sent["voyage"]["duration_ms"]) * 0.4
@@ -2168,16 +2173,21 @@ func _init() -> void:
 				await process_frame
 			for n: Node in sea._room_layer.get_children():
 				if n is VoyageBoard:
-					if vstep == "pick":
-						n._chosen = "deep"
-						n._paint()
+					if Voyages.ROUTES.has(vstep):
+						n._choose(vstep)
 					if vstep == "seat":
 						n._seat = 1
+						n._hand = vids[5]
 						n._paint()
-					if vstep == "haul":
-						var hv: Dictionary = Voyages.out(vdb)
-						n._haul = Voyages.reveal(vdb, sea.session.uid, float(hv["id"]))
-						n._paint()
+					if vstep in ["haul", "lost", "past"]:
+						await n._hear(float(Voyages.out(vdb)["id"]))
+						if vstep == "lost":
+							n._haul["notices"] = { Crew.notice_defs().keys()[0]: 1.0 }
+							n._paint()
+						if vstep == "past":
+							n._haul = {}
+							n._tab = "past"
+							n._paint()
 			for f: int in 20:
 				await process_frame
 		"trawls":

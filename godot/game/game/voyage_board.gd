@@ -1,72 +1,71 @@
 class_name VoyageBoard
-extends Control
+extends SideMenu
 ## THE CHARTERHOUSE'S VOYAGE BOARD (Godot port of DailyVoyagePanel; core/
-## voyages.gd), on the night paper. Who sails (the voyage seats, filled from
-## the free hands here), their Power, Navigation and Fortune, and the five
-## routes as tall cards, each with its painting, what it pays, how long it
-## takes in sea days, how the one event tends to go and what it risks; a
-## press chooses one and a confirm sends them. While they are out: how long
-## until they are home. Home: their tale and the haul. Esc steps back, then
-## closes.
+## voyages.gd), with no panel (game/side_menu.gd, 2026-12-28). The field: who
+## sails (the voyage seats, by their faces), the crew's three numbers, and the
+## five routes, each by its landmark. On the sea: the route picked, its own
+## painting running off the top of the screen into the water, what it pays,
+## how long it takes, how it tends to go and what it risks, and Set sail. A
+## press on a seat lists the hands for it. While they are out: how long until
+## they are home. Home: their tale and the haul. Past voyages are a tab. Esc
+## steps back, then closes.
 
-signal closed
+const Pull: GDScript = preload("res://game/crew_pull.gd")
 
-var session: Session
-var _body: VBoxContainer
-## The route chosen and awaiting Set Sail ("" when none).
-var _chosen: String = ""
-## The seat being filled (-1 when none).
+## The seat being filled (-1 when none), and the hand looked at for it.
 var _seat: int = -1
-## The last haul, shown until dismissed.
+var _hand: float = -1.0
+## The last haul, shown until put away.
 var _haul: Dictionary = {}
-var _log: bool = false
 var _tick: float = 0.0
-## Whether the painted view has a countdown in it (a voyage out, not yet
-## home): only then does the 20 s repaint run, so browsing the routes or the
-## crew never loses pad focus or hover to it.
-var _ticking: bool = false
-
-const RED: Color = Paper.NIGHT_RED
-const GREEN: Color = Paper.NIGHT_GREEN
-
-var _parts: Dictionary = {}
+## The countdown on the sea, as [Label, endsMs]: refreshed in place, so
+## browsing never loses pad focus or hover to it.
+var _clock: Array = []
 
 
-func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
-	# THE shell every sheet shares (Paper.open), on the night paper.
-	_parts = Paper.open(self, Paper.SHEET_WIDE, true, close, 26)
-	_body = _parts["body"]
+func _init() -> void:
+	heading = "Voyages"
+	wide = 760.0
+	_tab = "board"
+
+
+func _tabs() -> Array:
+	if _seat >= 0 or not _haul.is_empty() or not Js.list(session.store.save.get("voyages")).any(func(x: Dictionary) -> bool: return x.get("status") == "revealed"):
+		return []
+	return [["board", "The board"], ["past", "Past voyages"]]
+
+
+func _purses() -> Array:
+	return [["doubloons", Js.num(session.profile().get("doubloons")), "%s ⟡"]]
+
+
+func _place() -> String:
+	return "hands" if _seat >= 0 else _tab
+
+
+func _step_back() -> bool:
+	if _seat < 0 and _haul.is_empty() and _tab == "board":
+		return false
+	_seat = -1
+	_haul = {}
+	_tab = "board"
+	_say("")
 	_paint()
-
-
-func close() -> void:
-	if Motion.closing(self):
-		return
-	closed.emit()
-	Paper.close(self, _parts)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("fish_back"):
-		get_viewport().set_input_as_handled()
-		if _chosen != "" or _seat >= 0 or not _haul.is_empty() or _log:
-			_chosen = ""
-			_seat = -1
-			_haul = {}
-			_log = false
-			_paint()
-			return
-		close()
+	return true
 
 
 func _process(delta: float) -> void:
 	_tick += delta
-	if _tick >= 20.0 and _ticking and _chosen == "" and _seat < 0 and _haul.is_empty():
-		_tick = 0.0
+	if _tick < 20.0:
+		return
+	_tick = 0.0
+	if _clock.is_empty() or not is_instance_valid(_clock[0]):
+		return
+	var left: float = float(_clock[1]) - Clock.now_ms()
+	if left <= 0.0:
 		_paint()
+	else:
+		(_clock[0] as Label).text = _back(left)
 
 
 ## Time left, in minutes or hours. Static: the Trawl Harbor uses it too.
@@ -80,273 +79,92 @@ static func _days(ms: float) -> String:
 	return "%s sea day%s" % [Js.text(snappedf(d, 0.1)), "" if is_equal_approx(d, 1.0) else "s"]
 
 
-func _paint() -> void:
-	Paper.night = true
-	for c: Node in _body.get_children():
-		_body.remove_child(c)
-		c.queue_free()
+static func _back(ms: float) -> String:
+	return "Back today, in %s" % _left(ms) if ms <= SeaClock.CYCLE_MS else "Home in about %s" % _days(ms)
+
+
+static func _mark(key: String) -> Texture2D:
+	return Skipper.tex("voy_%s.png" % key)
+
+
+# ── The field ─────────────────────────────────────────────────────────────────
+
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
+	_clock = []
 	var st: Dictionary = RulesApi.run(session.store, session.uid, "voyageState", [])
-	_ticking = false
-	# THE shared header: the Charterhouse over the title; Past voyages and
-	# Close on the right; the rule.
-	var hd: Dictionary = Paper.header(_body, "The voyage board", "The Charterhouse", close)
-	if not (st["history"] as Array).is_empty():
-		var lb: Pane.PaneButton = Paper.button("Past voyages", _log)
-		lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		lb.pressed.connect(func() -> void:
-			_log = not _log
-			_paint())
-		(hd["right"] as HBoxContainer).add_child(lb)
 	if not _haul.is_empty():
-		_paint_haul()
-	elif _log:
-		_paint_log(st["history"])
+		_haul_page(box, v)
+	elif _seat >= 0:
+		_hands(box, v)
+	elif _tab == "past":
+		_past(box, v, st["history"])
 	elif not (st["voyage"] as Dictionary).is_empty():
-		_ticking = not bool(st["home"])
-		_paint_out(st)
+		_out(box, v, st)
 	else:
-		_paint_crew(st)
-		if _seat >= 0:
-			_paint_picker(st)
-		else:
-			_paint_routes(st)
-	Paper.night = false
+		_board(box, v, st)
 
 
-# ── The crew ─────────────────────────────────────────────────────────────────
-
-## A crewmate's face. Static: the Trawl Harbor uses it too.
-## The wide redrawn portraits (2026-12-27) and where their faces are in the
-## thumbnail: under about 100 px only this part is shown, or they are specks.
-const CLOSE: Dictionary = {
-	"Catfish": Rect2(22, 0, 150, 150),
-	"Catfish_ancient": Rect2(24, 0, 150, 150),
-	"Catfish_cursed": Rect2(18, 8, 150, 150),
-	"Catfish_galaxy": Rect2(40, 16, 140, 140),
-	"Catfish_prismatic": Rect2(22, 0, 150, 150),
-	"Coelacanth": Rect2(82, 14, 176, 176),
-	"Doby_Mick_v2": Rect2(32, 20, 160, 160),
-	"Doby_huntersbane": Rect2(76, 54, 136, 136),
-	"Doby_moltenmaw": Rect2(52, 42, 146, 146),
-	"Doby_spectral": Rect2(38, 32, 146, 146),
-	"Doby_warmachine": Rect2(78, 50, 146, 146),
-	"Dole": Rect2(128, 58, 130, 130),
-	"Dole_cursedghost": Rect2(136, 70, 120, 120),
-	"Dole_frostbite": Rect2(134, 66, 122, 122),
-	"Dole_krakenhunter": Rect2(146, 92, 118, 118),
-	"Dole_royaladmiral": Rect2(138, 72, 118, 118),
-	"Giant_Squid_abyssal": Rect2(98, 54, 130, 130),
-	"Giant_Squid_ghoul": Rect2(102, 62, 128, 128),
-	"Giant_Squid_sorcerer": Rect2(92, 54, 134, 134),
-	"Giant_Squid_v2": Rect2(102, 50, 130, 130),
-	"Jellyfish": Rect2(116, 80, 112, 112),
-	"Jellyfish_ancientspirit": Rect2(122, 80, 112, 112),
-	"Jellyfish_arcanist": Rect2(112, 80, 114, 114),
-	"Jellyfish_blizzard": Rect2(118, 76, 114, 114),
-	"Clownfish": Rect2(90, 53, 146, 146),
-	"Bass": Rect2(46, 0, 150, 150),
-	"Krill": Rect2(62, 74, 124, 124),
-	"Piranha": Rect2(108, 44, 146, 146),
-	"Red_Snapper": Rect2(74, 38, 144, 144),
-	"Goldfish_v2": Rect2(112, 62, 138, 138),
-	"Koi_v2": Rect2(52, 0, 160, 160),
-	"Angelfish_v2": Rect2(150, 20, 120, 120),
-	"Angelfish_archangel": Rect2(136, 80, 94, 94),
-	"Angelfish_fallenangel": Rect2(144, 70, 94, 94),
-	"Angelfish_gildedsaint": Rect2(130, 26, 118, 118),
-	"Whale_Shark_v2": Rect2(140, 72, 140, 140),
-	"Whale_Shark_afterlife": Rect2(140, 74, 140, 140),
-	"Whale_Shark_enforcer": Rect2(138, 68, 140, 140),
-	"Orca_v2": Rect2(122, 20, 135, 135),
-	"Orca_detective": Rect2(120, 22, 140, 140),
-	"Orca_stormchaser": Rect2(138, 56, 126, 126),
-	"Orca_royalty": Rect2(112, 10, 142, 142),
-	"Blue_Whale_v2": Rect2(56, 88, 165, 165),
-	"Blue_Whale_bulwark": Rect2(70, 93, 160, 160),
-	"Blue_Whale_songkeeper": Rect2(78, 88, 165, 165),
-	"Blue_Whale_opulent": Rect2(62, 88, 165, 165),
-	"Blue_Marlin_v2": Rect2(62, 14, 130, 130),
-	"Blue_Marlin_aristocrat": Rect2(60, 4, 136, 136),
-	"Blue_Marlin_royalty": Rect2(58, 0, 140, 140),
-	"Sailfish_v2": Rect2(88, 52, 130, 130),
-	"Sailfish_futurespeed": Rect2(86, 70, 130, 130),
-	"Sailfish_opulent": Rect2(92, 56, 130, 130),
-	"Goblin_Shark": Rect2(126, 74, 150, 150),
-	"Goblin_Shark_bloodbaron": Rect2(126, 72, 150, 150),
-	"Goblin_Shark_eldrich": Rect2(126, 74, 150, 150),
-	"Goblin_Shark_ghastly": Rect2(118, 76, 150, 150),
-	"Humpback_Whale_v2": Rect2(92, 44, 168, 168),
-	"Humpback_admiral": Rect2(88, 40, 172, 172),
-	"Humpback_glacial": Rect2(92, 42, 170, 170),
-	"Humpback_goldenhelmsman": Rect2(90, 42, 170, 170),
-	"Great_White_Shark": Rect2(84, 54, 140, 140),
-	"Great_White_blackout": Rect2(74, 58, 140, 140),
-	"Great_White_ghostrelic": Rect2(78, 64, 140, 140),
-	"Great_White_iceborn": Rect2(86, 66, 136, 136),
-	"Swordfish_v2": Rect2(116, 42, 140, 140),
-	"Swordfish_cavalier": Rect2(98, 48, 140, 140),
-	"Swordfish_superspeed": Rect2(118, 24, 150, 150),
-	"Tiger_Shark": Rect2(44, 88, 146, 146),
-	"Tiger_Shark_bloodcrimson": Rect2(44, 88, 146, 146),
-	"Tiger_Shark_embermaw": Rect2(44, 82, 146, 146),
-	"Tiger_Shark_warlord": Rect2(42, 76, 146, 146),
-	"Hammerhead_Shark_v2": Rect2(58, 2, 208, 208),
-	"Hammerhead_bloodtide": Rect2(58, 2, 208, 208),
-	"Hammerhead_kingpin": Rect2(72, 54, 164, 164),
-	"Anglerfish_v2": Rect2(98, 28, 168, 168),
-	"Anglerfish_dealer": Rect2(86, 26, 160, 160),
-	"Anglerfish_sailor": Rect2(88, 24, 160, 160),
-	"Manta_Ray_v2": Rect2(114, 74, 118, 118),
-	"Manta_Ray_mannyjones": Rect2(112, 62, 128, 128),
-	"Manta_Ray_spectral": Rect2(114, 72, 118, 118),
-	"Lionfish_v2": Rect2(62, 12, 142, 142),
-	"Lionfish_crimsoncavalier": Rect2(62, 12, 144, 144),
-	"Lionfish_potionmaster": Rect2(68, 20, 142, 142),
-	"Nurse_Shark_v2": Rect2(48, 0, 164, 164),
-	"Nurse_Shark_plaguedoctor": Rect2(62, 12, 166, 166),
-	"Nurse_Shark_royalnurse": Rect2(48, 0, 164, 164),
-	"Beluga_Whale_v2": Rect2(76, 22, 142, 142),
-	"Beluga_Whale_bard": Rect2(76, 22, 142, 142),
-	"Beluga_Whale_tavernkeeper": Rect2(76, 22, 142, 142),
-	"Oarfish_v2": Rect2(62, 28, 132, 132),
-	"Oarfish_collector": Rect2(74, 36, 130, 130),
-	"Oarfish_frozen": Rect2(62, 28, 132, 132),
-	"Blobfish": Rect2(92, 0, 176, 176),
-	"Blobfish_captain": Rect2(98, 14, 172, 172),
-	"Blobfish_partyblob": Rect2(124, 14, 150, 150),
-	"Eel_v2": Rect2(58, 0, 160, 160),
-	"Flounder_v2": Rect2(100, 0, 140, 140),
-	"Minnow_v2": Rect2(62, 0, 146, 146),
-	"Pufferfish_v2": Rect2(82, 2, 164, 164),
-	"Sardine_v2": Rect2(124, 2, 130, 130),
-	"Salmon": Rect2(66, 24, 158, 158),
-	"Tuna_v2": Rect2(88, 2, 144, 144),
-	"Laz_deadeye": Rect2(66, 26, 176, 176),
-	"Laz_fossil": Rect2(84, 16, 176, 176),
-	"Laz_goldenrelic": Rect2(84, 14, 176, 176),
-	"Laz_undying": Rect2(84, 16, 176, 176),
-	"Mako_Shark": Rect2(108, 56, 140, 140),
-	"Mako_bloodtide": Rect2(88, 16, 146, 146),
-	"Mako_highroller": Rect2(92, 34, 140, 140),
-	"Mako_tempest": Rect2(134, 62, 122, 122),
-	"Mako_wraithfin": Rect2(108, 38, 134, 134),
-	"Mira": Rect2(120, 52, 112, 112),
-	"Mira_corsairqueen": Rect2(122, 58, 112, 112),
-	"Mira_cursedghost": Rect2(118, 66, 116, 116),
-	"Mira_goldencommand": Rect2(118, 60, 110, 110),
-	"Mira_idol": Rect2(118, 52, 122, 122),
-}
-
-
-## A crewmate's picture for a small tile.
-static func small(filename: String) -> Texture2D:
-	if filename == "":
-		return null
-	var base: String = filename.get_basename()
-	var tex: Texture2D = Skipper.tex("card_thumbs/%s.png" % base)
-	if tex == null or not CLOSE.has(base):
-		return tex
-	var at: AtlasTexture = AtlasTexture.new()
-	at.atlas = tex
-	at.region = CLOSE[base]
-	return at
-
-
-static func _face(filename: String, px: float) -> TextureRect:
-	var pic: TextureRect = TextureRect.new()
-	pic.custom_minimum_size = Vector2(px, px)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if filename != "":
-		pic.texture = small(filename) if px < 100.0 else Skipper.tex("card_thumbs/%s.png" % filename.get_basename())
-	return pic
-
-
-func _paint_crew(st: Dictionary) -> void:
+func _board(box: VBoxContainer, v: VBoxContainer, st: Dictionary) -> void:
+	_head(box, "Who sails")
 	var seats: int = Crew.party_slots(session.profile())
-	var t: Dictionary = st["totals"]
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	_body.add_child(row)
-	var lead: VBoxContainer = VBoxContainer.new()
-	lead.add_theme_constant_override("separation", 2)
-	lead.custom_minimum_size = Vector2(230, 0)
-	row.add_child(lead)
-	Paper.text(lead, "WHO SAILS  ·  %d SEAT%s" % [seats, "" if seats == 1 else "S"], "eyebrow", Paper.ink_soft())
-	Paper.text(lead, "Power %d  ·  Navigation %d  ·  Fortune %d" % [int(t["power"]), int(t["dodge"]), int(t["fortune"])], "body_strong", Paper.ink())
-	Paper.text(lead, "Power sets how the voyage goes, Navigation how long it takes, Fortune what comes home and how safe the crew are. The first seat counts in full, the rest at 80%.", "small", Paper.ink_soft(), true)
-	var hands: Array = st["hands"]
-	var seated: Dictionary = {}
-	for c: Dictionary in Crew.live(session.store):
-		if c.get("voyage_slot") != null:
-			seated[int(c["voyage_slot"])] = Voyages.hand(c)
+	var g: GridContainer = _shelf(box, clampi(seats, 3, 5) if seats <= 5 else 3)
 	for k: int in seats:
-		var who: Dictionary = seated.get(k, {})
-		var b: Pane.PaneButton = Paper.button("")
-		# The seat being filled stands out by the others stepping back (no gold fill).
-		b.modulate.a = 0.45 if _seat >= 0 and _seat != k else 1.0
-		b.custom_minimum_size = Vector2(150, 96)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var who: Dictionary = _in_seat(k)
 		var kk: int = k
-		b.pressed.connect(func() -> void:
-			_seat = -1 if _seat == kk else kk
-			_chosen = ""
-			_paint())
-		row.add_child(b)
-		var h: HBoxContainer = HBoxContainer.new()
-		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		h.offset_left = 8
-		h.offset_right = -8
-		h.add_theme_constant_override("separation", 6)
-		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(h)
+		var press: Callable = func() -> void:
+			_seat = kk
+			_hand = -1.0
+			_say("")
+			_paint()
 		if who.is_empty():
-			var e: Label = Paper.text(h, ("Captain's seat" if k == 0 else "Seat %d" % (k + 1)) + "\nempty", "small", Paper.ink_faint())
-			e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			e.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var e: Side.Row = _thing(g, 120.0, false, Skipper.tex("voy_seat.png"), "Empty", "Captain's seat" if k == 0 else "Seat %d" % (k + 1), "", press)
+			(e.get_meta("pic") as Control).modulate = Color(1, 1, 1, 0.45)
 		else:
-			h.add_child(_face(str(who["filename"]), 64))
-			var v: VBoxContainer = VBoxContainer.new()
-			v.add_theme_constant_override("separation", 0)
-			v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			h.add_child(v)
-			Paper.text(v, str(who["name"]), "body_strong", Paper.ink())
-			Paper.text(v, "Lv %d" % int(who["level"]), "small", Paper.ink_soft())
-			Paper.text(v, "P %d  N %d  F %d" % [int(who["power"]), int(who["dodge"]), int(who["fortune"])], "small", Paper.ink_soft())
-		for n: Node in h.get_children():
-			(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if hands.is_empty():
-		Paper.text(_body, "Press a seat to put a hand in it.", "small", Paper.ink_soft())
+			_thing(g, 120.0, false, _thumb(who), str(who["name"]), "Captain" if k == 0 else "Level %d" % int(who["level"]), _light(float(who["id"])), press)
+	_field.gap(4, box)
+	var t: Dictionary = st["totals"]
+	_tally(box, [[int(t["power"]), "Power", "how it goes"], [int(t["dodge"]), "Navigation", "how fast"], [int(t["fortune"]), "Fortune", "how much comes home"]])
+	_head(box, "Where to")
+	var routes: Array = st["routes"]
+	var first: String = str((st["history"] as Array)[0]["route"]) if not (st["history"] as Array).is_empty() else "coastal"
+	var now: String = str(_picked(routes.map(func(r: Dictionary) -> String: return str(r["key"])), first))
+	for r: Dictionary in routes:
+		var key: String = r["key"]
+		var row: Side.Row = _line(box, 76.0, now == key, _mark(key), str(r["name"]), _days(float(r["durationMs"])) if r["open"] else "Opens at Navigation %d" % int(r["minLevel"]), "~%s ⟡" % Js.thousands(float(r["expected"]["doubloons"])) if r["open"] else "", func() -> void: _choose(key))
+		if not r["open"]:
+			(row.get_meta("pic") as Control).self_modulate = Color(0.42, 0.47, 0.52)
+		if key == now:
+			_route(v, r, st)
 
 
-## The hands who can fill the seat being chosen.
-func _paint_picker(st: Dictionary) -> void:
-	Paper.rule(_body)
-	var top: HBoxContainer = HBoxContainer.new()
-	_body.add_child(top)
-	var tl: Label = Paper.text(top, "WHO TAKES %s" % ("THE CAPTAIN'S SEAT" if _seat == 0 else "SEAT %d" % (_seat + 1)), "eyebrow", Paper.ink_soft())
-	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var clear: Pane.PaneButton = Paper.button("Empty this seat")
-	clear.pressed.connect(func() -> void:
-		for c: Dictionary in Crew.live(session.store):
-			if c.get("voyage_slot") != null and int(c["voyage_slot"]) == _seat:
-				await session.act("benchCrew", [float(c["id"])])
-		session.persist()
-		_seat = -1
-		_paint())
-	top.add_child(clear)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_body.add_child(scroll)
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 3
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 6)
-	scroll.add_child(grid)
+## Whoever has seat `k` ({} when it is empty).
+func _in_seat(k: int) -> Dictionary:
+	for c: Dictionary in Crew.live(session.store):
+		if c.get("voyage_slot") != null and int(c["voyage_slot"]) == k:
+			return Voyages.hand(c)
+	return {}
+
+
+## Numbers in the field, with what each is and what it is for.
+func _tally(box: VBoxContainer, each: Array) -> void:
+	var h: HBoxContainer = HBoxContainer.new()
+	h.add_theme_constant_override("separation", 40)
+	_field.pad(0, box).add_child(h)
+	for o: Array in each:
+		var one: VBoxContainer = VBoxContainer.new()
+		one.add_theme_constant_override("separation", -3)
+		h.add_child(one)
+		Side.word(one, str(o[0]), 42, Side.ink(true))
+		Side.word(one, str(o[1]), 23, Side.ink(true), false, "read")
+		Side.word(one, str(o[2]), 20, Side.soft(true), false, "read")
+
+
+# ── Filling a seat ────────────────────────────────────────────────────────────
+
+func _hands(box: VBoxContainer, v: VBoxContainer) -> void:
+	Side.word(_field.pad(0, box), "Who takes the captain's seat?" if _seat == 0 else "Who takes seat %d?" % (_seat + 1), 30, Side.ink(true))
+	_field.gap(4, box)
+	_says(box, "The captain counts in full, the rest of the crew at 80%.")
 	var trawling: Array = Js.list(session.store.save.get("trawls")).map(func(t: Dictionary) -> float: return float(t["crew_id"]))
 	var hands: Array = []
 	for c: Dictionary in Crew.live(session.store):
@@ -357,222 +175,308 @@ func _paint_picker(st: Dictionary) -> void:
 		h["voyage"] = c.get("voyage_slot")
 		hands.append(h)
 	hands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["power"] + a["dodge"] + a["fortune"] > b["power"] + b["dodge"] + b["fortune"])
-	for h: Dictionary in hands:
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(row)
-		row.add_child(_face(str(h["filename"]), 44))
-		var v: VBoxContainer = VBoxContainer.new()
-		v.add_theme_constant_override("separation", 0)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(v)
-		var where: String = "  ·  in your raid party" if h["raid"] else ("  ·  seat %d" % (int(h["voyage"]) + 1) if h["voyage"] != null else "")
-		Paper.text(v, "%s  ·  Lv %d%s" % [h["name"], int(h["level"]), where], "body_strong", Paper.ink())
-		Paper.text(v, "Power %d, Navigation %d, Fortune %d" % [int(h["power"]), int(h["dodge"]), int(h["fortune"])], "small", Paper.ink_soft())
-		var b: Pane.PaneButton = Paper.button("Seat")
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var id: float = float(h["id"])
-		b.pressed.connect(func() -> void:
-			var r: Variant = await session.act("assignToVoyage", [id, float(_seat)])
-			session.persist()
-			if r is Dictionary and (r as Dictionary).has("error"):
-				Sound.slack()
-			else:
-				Sound.plip()
-			_seat = -1
-			_paint())
-		row.add_child(b)
 	if hands.is_empty():
-		Paper.text(grid, "Every hand is busy: out on a trawl, training in the hall, or away.", "small", Paper.ink_soft(), true)
-
-
-# ── The routes ───────────────────────────────────────────────────────────────
-
-func _paint_routes(st: Dictionary) -> void:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.add_child(row)
-	var crew_n: int = (st["hands"] as Array).size()
-	for r: Dictionary in st["routes"]:
-		row.add_child(_route_card(r, crew_n, st))
-	if _chosen != "":
-		var r: Dictionary = {}
-		for x: Dictionary in st["routes"]:
-			if x["key"] == _chosen:
-				r = x
-		var bar: HBoxContainer = HBoxContainer.new()
-		bar.add_theme_constant_override("separation", 10)
-		_body.add_child(bar)
-		var lost: float = float(r["lossChance"])
-		var note: Label = Paper.text(bar, "%s: %s aboard, home in about %s.%s" % [r["name"], "%d hand%s" % [crew_n, "" if crew_n == 1 else "s"], _days(float(r["durationMs"])), (" %d%% chance one hand does not come back." % int(round(lost * 100.0))) if lost > 0.0 else " No crew at risk."], "body_strong", RED if lost > 0.0 else Paper.ink(), true)
-		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var go: Pane.PaneButton = Paper.primary("Set sail", true)
-		go.pressed.connect(func() -> void:
-			var res: Variant = await session.act("sendVoyage", [_chosen])
-			session.persist()
-			if res is Dictionary and (res as Dictionary).has("error"):
-				Sound.slack()
-			else:
-				Sound.horn()
-			_chosen = ""
+		_title(v, "Nobody is free")
+		_words(v, "Every hand is out on a trawl, training in the hall, or away.", 26)
+		return
+	var here: Dictionary = _in_seat(_seat)
+	if not hands.any(func(h: Dictionary) -> bool: return float(h["id"]) == _hand):
+		_hand = float(here["id"]) if not here.is_empty() else float(hands[0]["id"])
+	for h: Dictionary in hands:
+		var id: float = float(h["id"])
+		var right: String = ("This seat" if int(h["voyage"]) == _seat else "Seat %d" % (int(h["voyage"]) + 1)) if h["voyage"] != null else ("Raid party" if h["raid"] else "")
+		_line(box, 84.0, id == _hand, _thumb(h), str(h["name"]), "Power %d, Navigation %d, Fortune %d" % [int(h["power"]), int(h["dodge"]), int(h["fortune"])], right, func() -> void:
+			_hand = id
 			_paint())
-		bar.add_child(go)
-		var no: Pane.PaneButton = Paper.button("Not yet")
-		no.pressed.connect(func() -> void:
-			_chosen = ""
-			_paint())
-		bar.add_child(no)
+		if id == _hand:
+			_hand_side(v, h, here)
 
 
-func _route_card(r: Dictionary, crew_n: int, st: Dictionary) -> Control:
+## The hand looked at, set beside whoever has the seat now.
+func _hand_side(v: VBoxContainer, h: Dictionary, here: Dictionary) -> void:
+	var id: float = float(h["id"])
+	_hand_large(v, id, str(h["filename"]), 0.42)
+	_title(v, str(h["name"]))
+	_words(v, "Level %d" % int(h["level"]), 26)
+	_field.gap(6, v)
+	var mine: bool = not here.is_empty() and float(here["id"]) == id
+	var each: Array = []
+	for o: Array in [["power", "Power"], ["dodge", "Navigation"], ["fortune", "Fortune"]]:
+		var one: Array = [int(h[o[0]]), o[1]]
+		if not here.is_empty() and not mine:
+			var d: int = int(h[o[0]]) - int(here[o[0]])
+			one.append_array(["Same" if d == 0 else "%d %s" % [absi(d), "more" if d > 0 else "less"], Side.ink(true) if d == 0 else (GOOD if d > 0 else BAD)])
+		each.append(one)
+	Side.numbers(v, each)
+	if not here.is_empty() and not mine:
+		_words(v, "Beside %s, who has the seat now." % str(here["name"]), 22)
+	_field.gap(14, v)
+	var row: HBoxContainer = _row(v)
+	if mine:
+		_button(row, "Empty the seat", func() -> void: _bench(id))
+	else:
+		_button(row, "Take the seat", func() -> void: _sit(id))
+	_button(row, "Back", func() -> void: _step_back(), false, true)
+
+
+# ── A route on the sea ────────────────────────────────────────────────────────
+
+## The route's own painting along the top of the open sea, fading into the
+## water under it: no frame, no edge (Kong: nothing boxed).
+func _painting(v: VBoxContainer, key: String, dim: bool = false) -> void:
+	var b: Painting = Painting.new()
+	b.tex = Skipper.tex(str(Voyages.route(key)["image"]).trim_prefix("/"))
+	b.keel = float({ "open": 0.66 }.get(key, 0.58))
+	b.shade = Color(0.4, 0.45, 0.5) if dim else Color.WHITE
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	b.offset_left = -100.0
+	b.offset_bottom = get_viewport_rect().size.y * 0.64
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_right.add_child(b)
+	_right.move_child(b, 0)
+	b.modulate.a = 0.0
+	Motion.ease_fade(b.create_tween(), b, "modulate:a", 1.0, 0.3)
+	v.alignment = BoxContainer.ALIGNMENT_END
+
+
+class Painting:
+	extends Control
+	var tex: Texture2D
+	var shade: Color = Color.WHITE
+	## How far down the painting the boat's keel is: it stays clear of the fade.
+	var keel: float = 0.58
+
+	func _draw() -> void:
+		if tex == null or size.x <= 0.0:
+			return
+		# As wide as the open side; the boat just over halfway down.
+		var tall: float = size.y / size.x * float(tex.get_width()) / float(tex.get_height())
+		var from: float = clampf(keel - tall * 0.6, 0.0, 1.0 - tall)
+		var n: int = 24
+		for i: int in n:
+			var a: float = float(i) / n
+			var b: float = float(i + 1) / n
+			var ca: Color = Color(shade, 1.0 - smoothstep(0.6, 1.0, a))
+			var cb: Color = Color(shade, 1.0 - smoothstep(0.6, 1.0, b))
+			draw_polygon(PackedVector2Array([Vector2(0, a * size.y), Vector2(size.x, a * size.y), Vector2(size.x, b * size.y), Vector2(0, b * size.y)]),
+				PackedColorArray([ca, ca, cb, cb]), PackedVector2Array([Vector2(0, from + a * tall), Vector2(1, from + a * tall), Vector2(1, from + b * tall), Vector2(0, from + b * tall)]), tex)
+
+
+func _route(v: VBoxContainer, r: Dictionary, st: Dictionary) -> void:
 	var key: String = r["key"]
-	var open: bool = r["open"]
-	var enough: bool = crew_n >= int(r["needCrew"])
-	var b: Pane.PaneButton = Paper.button("")
-	b.modulate.a = 0.4 if _chosen != "" and _chosen != key else 1.0
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	b.disabled = not open or not enough
-	b.pressed.connect(func() -> void:
-		_chosen = "" if _chosen == key else key
-		_paint())
-	var v: VBoxContainer = VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 6
-	v.offset_right = -6
-	v.offset_top = 6
-	v.offset_bottom = -8
-	v.add_theme_constant_override("separation", 3)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(v)
-	var art: TextureRect = TextureRect.new()
-	art.texture = Skipper.tex(str(r["image"]).trim_prefix("/"))
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.custom_minimum_size = Vector2(0, 330)
-	art.clip_contents = true
-	art.modulate = Color.WHITE if open else Color(0.5, 0.5, 0.5)
-	v.add_child(art)
-	Paper.text(v, str(r["name"]), "body_strong", Paper.ink() if open else Paper.ink_faint())
-	Paper.text(v, str(r["tagline"]), "small", Paper.ink_soft(), true)
-	if not open:
-		Paper.text(v, "Opens at Navigation %d" % int(r["minLevel"]), "small", Paper.ink_faint())
-		return b
+	_painting(v, key, not r["open"])
+	_title(v, str(r["name"]))
+	_words(v, str(r["tagline"]), 25)
+	if not r["open"]:
+		_field.gap(20, v)
+		_words(v, "Opens at Navigation %d. You are Navigation %d." % [int(r["minLevel"]), int(st["navLevel"])], 28)
+		_field.gap(90, v)
+		return
 	var e: Dictionary = r["expected"]
-	Paper.text(v, "About %s ⟡" % Js.thousands(float(e["doubloons"])), "body_strong", Paper.NIGHT_GOLD)
-	Paper.text(v, "%s Navigation XP  ·  %s crew XP each" % [Js.thousands(float(e["xp"])), Js.thousands(float(e["crewXp"]))], "small", Paper.ink_soft(), true)
-	Paper.text(v, "Home in about %s" % _days(float(r["durationMs"])), "small", Paper.ink_soft())
 	var ch: Dictionary = r["chances"]
-	Paper.text(v, "Goes well %d%%  ·  badly %d%%" % [int(round(float(ch["triumph"]) * 100.0)), int(round(float(ch["setback"]) * 100.0))], "small", Paper.ink_soft())
+	Side.numbers(v, [["~%s ⟡" % Js.thousands(float(e["doubloons"])), "Doubloons"], ["~%s" % Js.thousands(float(e["xp"])), "Navigation XP"], ["~%s" % Js.thousands(float(e["crewXp"])), "XP for each hand"]], 46)
+	Side.numbers(v, [[Js.text(snappedf(float(r["durationMs"]) / SeaClock.CYCLE_MS, 0.1)), "Sea days"], ["%d%%" % int(round(float(ch["triumph"]) * 100.0)), "Goes well"], ["%d%%" % int(round(float(ch["setback"]) * 100.0)), "Goes badly"]], 46)
+	_field.gap(6, v)
 	var lost: float = float(r["lossChance"])
-	var base: float = float(r["baseCrewLossChance"])
-	if base <= 0.0 or st["safe"]:
-		Paper.text(v, "No crew at risk", "small", GREEN)
+	if float(r["baseCrewLossChance"]) <= 0.0 or st["safe"]:
+		_words(v, "No crew at risk", 26, GOOD)
 	elif lost > 0.0:
-		Paper.text(v, "%d%% a hand is lost  ·  Fortune %d makes it safe" % [int(round(lost * 100.0)), int(r["minLevel"])], "small", RED, true)
+		_words(v, "%d%% chance one hand is lost for good. Fortune %d makes it safe." % [int(round(lost * 100.0)), int(r["minLevel"])], 26, BAD)
 	else:
-		Paper.text(v, "Your Fortune keeps the crew safe", "small", GREEN, true)
-	if not enough:
-		Paper.text(v, "Needs %d crew aboard" % int(r["needCrew"]), "small", Paper.ink_faint())
-	for n: Node in v.get_children():
-		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return b
+		_words(v, "Your Fortune keeps the crew safe", 26, GOOD)
+	_field.gap(10, v)
+	var short: bool = (st["hands"] as Array).size() < int(r["needCrew"])
+	_button(v, "Set sail" if not short else ("Seat a hand first" if int(r["needCrew"]) == 1 else "Needs %d hands aboard" % int(r["needCrew"])), func() -> void: _sail(key), short)
 
 
-# ── At sea, home, the haul ───────────────────────────────────────────────────
+# ── At sea, home, the haul ────────────────────────────────────────────────────
 
-func _paint_out(st: Dictionary) -> void:
+func _out(box: VBoxContainer, v: VBoxContainer, st: Dictionary) -> void:
 	var o: Dictionary = st["voyage"]
-	var r: Dictionary = Voyages.route(str(o["route"]))
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 22)
-	_body.add_child(row)
-	var art: TextureRect = TextureRect.new()
-	art.texture = Skipper.tex(str(r["image"]).trim_prefix("/"))
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.custom_minimum_size = Vector2(300, 520)
-	row.add_child(art)
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(v)
+	var key: String = str(o["route"])
 	var home: bool = st["home"]
-	Paper.text(v, ("HOME FROM " if home else "OUT ON ") + str(r["name"]).to_upper(), "eyebrow", Paper.ink_soft())
-	var left: float = float(o["created_ms"]) + float(o["duration_ms"]) - Clock.now_ms()
-	Paper.text(v, "Your crew is home" if home else ("Back today, in %s" % _left(left) if left <= SeaClock.CYCLE_MS else "Home in about %s" % _days(left)), "display", Paper.ink())
-	var faces: HBoxContainer = HBoxContainer.new()
-	faces.add_theme_constant_override("separation", 10)
-	v.add_child(faces)
-	for c: Dictionary in Js.list(session.store.save.get("crew")):
-		if Js.list(o["crew_variant_ids"]).has(float(c["id"])):
-			var f: VBoxContainer = VBoxContainer.new()
-			f.add_theme_constant_override("separation", 0)
-			faces.add_child(f)
-			f.add_child(_face(Voyages.hand(c)["filename"], 72))
-			Paper.text(f, str(Voyages.hand(c)["name"]), "small", Paper.ink_soft())
+	_head(box, "Home again" if home else "Out there now")
+	var g: GridContainer = _shelf(box, 3)
+	for id: Variant in Js.list(o["crew_variant_ids"]):
+		_aboard(g, float(id), "")
+	_field.gap(14, box)
+	_says(box, "They are tied up at the Charterhouse with a tale to tell and a hold to empty." if home else "Their seats are held until they are back. How it went was settled when they sailed; you will hear it when they are home.")
+	_painting(v, key)
+	_title(v, str(Voyages.route(key)["name"]))
 	if home:
-		Paper.text(v, "They are tied up at the Charterhouse with a tale to tell and a hold to empty.", "body", Paper.ink_soft(), true)
-		var b: Pane.PaneButton = Paper.button("Hear their tale", true)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		b.pressed.connect(func() -> void:
-			var res: Variant = await session.act("revealVoyage", [float(o["id"])])
-			session.persist()
-			if res is Dictionary and (res as Dictionary).get("ok") == true:
-				_haul = res
-				Sound.chest(true)
-			else:
-				Sound.slack()
-			_paint())
-		v.add_child(b)
-	else:
-		Paper.text(v, "Nothing to do but wait. What happens out there was settled when they sailed; you will hear it when they are back. Their seats are held until then.", "body", Paper.ink_soft(), true)
+		_words(v, "Your crew is home.", 28)
+		_field.gap(16, v)
+		_button(v, "Hear their tale", func() -> void: _hear(float(o["id"])))
+		_field.gap(110, v)
+		return
+	var ends: float = float(o["created_ms"]) + float(o["duration_ms"])
+	var left: float = ends - Clock.now_ms()
+	var l: Label = Side.word(v, _back(left), 34, Side.ink(true), true)
+	l.mouse_filter = Control.MOUSE_FILTER_STOP
+	l.tooltip_text = "About %s of real time" % _left(left)
+	_clock = [l, ends]
+	_field.gap(8, v)
+	Side.Level.on(v, 1.0 - left / maxf(1.0, float(o["duration_ms"])))
+	_field.gap(150, v)
 
 
-func _paint_haul() -> void:
+## One of those aboard, on a shelf (nothing to press).
+func _aboard(g: GridContainer, id: float, sub: String, lost: bool = false) -> void:
+	for c: Dictionary in Js.list(session.store.save.get("crew")):
+		if float(c["id"]) != id:
+			continue
+		var h: Dictionary = Voyages.hand(c)
+		var r: Side.Row = _thing(g, 210.0, false, _thumb(h), str(h["name"]), sub if sub != "" else "Level %d" % int(h["level"]), "" if lost else _light(id), func() -> void: pass)
+		r.focus_mode = Control.FOCUS_NONE
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if lost:
+			(r.get_meta("pic") as Control).self_modulate = Color(0.35, 0.4, 0.45)
+
+
+func _haul_page(box: VBoxContainer, v: VBoxContainer) -> void:
 	var ev: Dictionary = _haul["event"]
-	var r: Dictionary = Voyages.route(str(_haul["route"]))
-	Paper.text(_body, str(r["name"]).to_upper(), "eyebrow", Paper.ink_soft())
-	if ev.get("booty") == true:
-		Paper.text(_body, "Massive Booty", "heading", Paper.NIGHT_GOLD)
-	Paper.text(_body, str(ev["title"]), "display", Paper.ink())
-	Paper.text(_body, str(ev["narrative"]), "body", Paper.ink(), true)
-	Paper.rule(_body)
-	Paper.stat(_body, "Doubloons", "+%s ⟡" % Js.thousands(float(_haul["earnedDoubloons"])))
-	Paper.stat(_body, "Navigation XP", "+%s" % Js.thousands(float(_haul["xpEarned"])))
-	if int(_haul["newExpeditionLevel"]) > int(_haul["oldExpeditionLevel"]):
-		Paper.text(_body, "Navigation %d." % int(_haul["newExpeditionLevel"]), "body_strong", GREEN)
-	for g: Dictionary in Js.list(_haul.get("crewGrants")):
-		var up: String = "  ·  Lv %d" % int(g["newLevel"]) if int(g["newLevel"]) > int(g["oldLevel"]) else ""
-		Paper.stat(_body, str(g["name"]), "+%s crew XP%s" % [Js.thousands(float(_haul["crewXp"])), up])
-	for b: Dictionary in Js.list(_haul.get("earnedBait")):
-		Paper.text(_body, "They brought back a %s lure." % ("Golden" if b["type"] == "golden" else "Luminous"), "body_strong", Paper.NIGHT_GOLD)
-	for nt: Variant in Js.obj(_haul.get("notices")):
-		Paper.text(_body, "They brought back a %s, for the Crew Hall." % str(Js.obj(Crew.notice_defs().get(nt)).get("name", nt)), "body_strong", Paper.NIGHT_GOLD)
+	var lost: Array = Js.list(_haul.get("crewLost"))
+	_head(box, "Home from %s" % str(Voyages.route(str(_haul["route"]))["name"]))
+	var g: GridContainer = _shelf(box, 3)
+	for gr: Dictionary in Js.list(_haul.get("crewGrants")):
+		_aboard(g, float(gr["id"]), "Now level %d" % int(gr["newLevel"]) if int(gr["newLevel"]) > int(gr["oldLevel"]) else "+%s XP" % Js.thousands(float(_haul["crewXp"])))
+	for id: Variant in lost:
+		_aboard(g, float(id), "Lost", true)
 	for n: Variant in Js.list(_haul.get("crewLostNames")):
-		Paper.text(_body, "%s did not come home. They are remembered in the Crew Hall." % str(n), "body_strong", RED, true)
-	var ok: Pane.PaneButton = Paper.button("Back to the board", true)
-	ok.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	ok.pressed.connect(func() -> void:
-		_haul = {}
-		_paint())
-	_body.add_child(ok)
-
-
-func _paint_log(history: Array) -> void:
-	Paper.text(_body, "PAST VOYAGES", "eyebrow", Paper.ink_soft())
-	for v: Dictionary in history:
-		var ev: Dictionary = (v["events"] as Array)[0]
+		_field.gap(12, box)
+		Side.word(_field.pad(0, box), "%s did not come home. They are remembered in the Crew Hall." % str(n), 24, BAD, false, "read", true)
+	# What else came back, as pictures.
+	var found: Array = []
+	for b: Dictionary in Js.list(_haul.get("earnedBait")):
+		found.append(["Golden lure" if b["type"] == "golden" else "Luminous lure", Side.picture(null, Skipper.tex("goldenlure.png" if b["type"] == "golden" else "luminouslure.png"), 130.0, 130.0)])
+	for nt: Variant in Js.obj(_haul.get("notices")):
+		var fan: Control = Pull.Fan.new(str(nt), true)
+		fan.custom_minimum_size = Vector2(169, 130)
+		found.append([str(Js.obj(Crew.notice_defs().get(nt)).get("name", nt)), fan])
+	if not found.is_empty():
+		_head(box, "They also brought back")
 		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		_body.add_child(row)
-		var c: VBoxContainer = VBoxContainer.new()
-		c.add_theme_constant_override("separation", 0)
-		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(c)
-		Paper.text(c, "%s  ·  %s" % [Voyages.route(str(v["route"]))["name"], ev["title"]], "body_strong", Paper.ink())
-		Paper.text(c, str(ev["narrative"]), "small", Paper.ink_soft(), true)
-		var lost: int = Js.list(v.get("crew_lost")).size()
-		Paper.text(row, "%s ⟡%s" % [Js.thousands(float(v["total_doubloons"])), "  ·  %d lost" % lost if lost > 0 else ""], "small", RED if lost > 0 else Paper.ink_soft())
+		row.add_theme_constant_override("separation", 26)
+		_field.pad(0, box).add_child(row)
+		for o: Array in found:
+			var one: VBoxContainer = VBoxContainer.new()
+			row.add_child(one)
+			one.add_child(o[1])
+			Side.word(one, o[0], 23, Side.ink(true)).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_painting(v, str(_haul["route"]))
+	if ev.get("booty") == true:
+		Side.word(v, "Massive Booty", 34, Paper.NIGHT_GOLD, true)
+	_title(v, str(ev["title"]))
+	_words(v, str(ev["narrative"]), 25)
+	_field.gap(8, v)
+	Side.numbers(v, [["+%s ⟡" % Js.thousands(float(_haul["earnedDoubloons"])), "Doubloons"], ["+%s" % Js.thousands(float(_haul["xpEarned"])), "Navigation XP"]])
+	if int(_haul["newExpeditionLevel"]) > int(_haul["oldExpeditionLevel"]):
+		_words(v, "Navigation %d" % int(_haul["newExpeditionLevel"]), 30, GOOD)
+	_field.gap(12, v)
+	_button(v, "Empty the hold", func() -> void: _step_back())
+	_field.gap(20, v)
+
+
+func _past(box: VBoxContainer, v: VBoxContainer, history: Array) -> void:
+	_field.gap(8, box)
+	var now: float = float(_picked(history.map(func(x: Dictionary) -> float: return float(x["id"])), float(history[0]["id"])))
+	for x: Dictionary in history:
+		var id: float = float(x["id"])
+		var ev: Dictionary = (x["events"] as Array)[0]
+		_line(box, 92.0, id == now, _mark(str(x["route"])), str(ev["title"]), str(Voyages.route(str(x["route"]))["name"]), "%s ⟡" % Js.thousands(float(x["total_doubloons"])), func() -> void: _choose(id))
+		if id != now:
+			continue
+		_painting(v, str(x["route"]))
+		if ev.get("booty") == true:
+			Side.word(v, "Massive Booty", 34, Paper.NIGHT_GOLD, true)
+		_title(v, str(ev["title"]))
+		_words(v, str(ev["narrative"]), 25)
+		_field.gap(8, v)
+		var each: Array = [["%s ⟡" % Js.thousands(float(x["total_doubloons"])), "Doubloons"], [Js.list(x["crew_variant_ids"]).size(), "Sailed"]]
+		var lost: int = Js.list(x.get("crew_lost")).size()
+		if lost > 0:
+			each.append([lost, "Lost"])
+		Side.numbers(v, each)
+		_field.gap(70, v)
+
+
+# ── What is pressed ───────────────────────────────────────────────────────────
+
+func _sit(id: float) -> void:
+	var r: Variant = await session.act("assignToVoyage", [id, float(_seat)])
+	session.persist()
+	if _refused(r):
+		Sound.slack()
+	else:
+		Sound.plip()
+	_seat = -1
+	_paint()
+
+
+func _bench(id: float) -> void:
+	var r: Variant = await session.act("benchCrew", [id])
+	session.persist()
+	if _refused(r):
+		Sound.slack()
+	_seat = -1
+	_paint()
+
+
+func _sail(key: String) -> void:
+	var r: Variant = await session.act("sendVoyage", [key])
+	session.persist()
+	if _refused(r):
+		Sound.slack()
+	else:
+		Sound.horn()
+	_paint()
+
+
+func _hear(id: float) -> void:
+	var r: Variant = await session.act("revealVoyage", [id])
+	session.persist()
+	if not _refused(r) and r is Dictionary and (r as Dictionary).get("ok") == true:
+		_haul = r
+		Sound.chest(true)
+	else:
+		Sound.slack()
+	_paint()
+
+
+# ── A hand's picture ──────────────────────────────────────────────────────────
+
+func _card_of(id: float) -> Dictionary:
+	for c: Dictionary in Js.list(session.store.save.get("crew")):
+		if float(c["id"]) == id:
+			return Crew.card(Js.num(c.get("card_id")))
+	return {}
+
+
+func _skin_of(id: float) -> Dictionary:
+	return Skins.by_id(Skins.equipped(session.profile()).get(str(_card_of(id).get("slug", ""))))
+
+
+## The picture they wear: their skin's, when they have one on.
+func _hand_file(id: float, base: String) -> String:
+	return Skins.filename_for(session.profile(), str(_card_of(id).get("slug", "")), base).get_basename()
+
+
+func _thumb(h: Dictionary) -> Texture2D:
+	return Skipper.tex("card_thumbs/%s.png" % _hand_file(float(h["id"]), str(h["filename"])))
+
+
+## How rare they are, or their skin is: their light.
+func _light(id: float) -> String:
+	var skin: Dictionary = _skin_of(id)
+	return Skins.tier_of(skin) if not skin.is_empty() else CrewHall.rare_name(_card_of(id))
+
+
+## A hand, large, in their own light.
+func _hand_large(v: VBoxContainer, id: float, base: String, tall: float) -> void:
+	var skin: Dictionary = _skin_of(id)
+	var h: float = get_viewport_rect().size.y * tall
+	var p: TextureRect = Side.picture(v, Skipper.tex("card-arts/%s.webp" % _hand_file(id, base)), h, h * 1.25)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	Side.shine(p, _light(id), false, true, Color(str(skin["color"])) if skin.has("color") and skin.get("chase", false) else null)
+	if not skin.is_empty():
+		ChaseFx.over(p, skin, true)

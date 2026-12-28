@@ -1,8 +1,9 @@
 extends SceneTree
-## THE BOUNTY BOARD AND THE TRAWL HARBOR, PRESSED (Godot port): each opened
-## shut, open and done, an order claimed and swapped, a milestone collected, a
-## hand sent and their haul brought in, the way a captain presses them. The
-## rules are tests/bounty_check.gd's and tests/trawl_check.gd's.
+## THE BOUNTY BOARD, THE TRAWL HARBOR AND THE VOYAGE BOARD, PRESSED (Godot
+## port): each opened shut, open and done, an order claimed and swapped, a
+## milestone collected, a hand sent and their haul brought in, a crew seated,
+## sent off and heard out, the way a captain presses them. The rules are
+## tests/bounty_check.gd's, trawl_check.gd's and voyage_check.gd's.
 ##
 ##   godot --headless --path godot/game -s tests/port_boards_check.gd
 
@@ -30,6 +31,11 @@ func _init() -> void:
 	p = s.profile()
 	await _bounties()
 	await _trawls()
+	# The sea stands still from here: water charted under a drifting boat pays
+	# Navigation XP on a timer, and it once landed in the middle of this.
+	sea.process_mode = Node.PROCESS_MODE_DISABLED
+	await _wait(8)
+	await _voyages()
 	print("port boards ok" if bad == 0 else "port boards: %d wrong" % bad)
 	quit(0 if bad == 0 else 1)
 
@@ -108,6 +114,71 @@ func _trawls() -> void:
 	await _wait()
 	check(_tag(h, "Send a hand") != null, "and the water is free again")
 	h.close()
+
+
+func _voyages() -> void:
+	p["ship_tier"] = 4.0
+	p["expedition_xp"] = 0.0
+	s.store.save["trawls"] = []
+	var b: SideMenu = await _open(VoyageBoard.new())
+	for key: String in Voyages.ROUTES:
+		check(VoyageBoard._mark(key) != null, "a picture for %s" % key)
+		b._choose(key)
+		await _wait()
+		check(_says(b, str(Voyages.route(key)["tagline"])), "%s is shown" % key)
+		check(key == "coastal" or _says(b, "You are Navigation 1"), "%s says when it opens" % key)
+		check(key == "coastal" or _tag(b, "Set sail") == null, "%s cannot be sailed yet" % key)
+	b._choose("coastal")
+	await _wait()
+	check(_tag(b, "Seat a hand first") != null and _tag(b, "Seat a hand first").disabled, "nobody aboard, no sailing")
+	# Two hands seated, one taken out again.
+	for k: int in 2:
+		_row(b, "Empty")
+		await _wait()
+		check(b._seat == k and _says(b, "Who takes"), "the hands are listed for seat %d" % k)
+		var free: Array = Crew.live(s.store).filter(func(c: Dictionary) -> bool: return c.get("voyage_slot") == null)
+		b._hand = float(free[0]["id"])
+		b._paint()
+		_press(b, "Take the seat")
+		await _wait(8)
+		check(float(b._in_seat(k).get("id", -1.0)) == float(free[0]["id"]) and b._seat < 0, "they have seat %d" % k)
+	b._seat = 1
+	b._paint()
+	_press(b, "Empty the seat")
+	await _wait(8)
+	check(b._in_seat(1).is_empty(), "the seat is empty again")
+	_press(b, "Set sail")
+	await _wait(8)
+	check(not Voyages.out(s.store).is_empty() and _says(b, "Home in about"), "they are out")
+	var v: Dictionary = Voyages.out(s.store)
+	v["created_ms"] = Clock.now_ms() - float(v["duration_ms"]) + 60000.0
+	b._paint()
+	check(_says(b, "Back today, in 1m"), "the last day is told in minutes")
+	v["created_ms"] = Clock.now_ms() - float(v["duration_ms"])
+	b._clock[1] = Clock.now_ms()
+	b._tick = 30.0
+	await _wait()
+	var had: float = Js.num(p.get("doubloons"))
+	_press(b, "Hear their tale")
+	await _wait(8)
+	check(Js.num(p.get("doubloons")) > had and _says(b, str(v["events"][0]["title"])), "the tale is told and paid")
+	_press(b, "Empty the hold")
+	await _wait()
+	check(b._tabs().size() == 2 and _says(b, "Who sails"), "back at the board, with past voyages")
+	b._tab = "past"
+	b._paint()
+	check(_says(b, str(v["events"][0]["narrative"])), "the last one is kept")
+	check(b._step_back() and b._tab == "board", "a step back returns to the board")
+	b.close()
+
+
+## Press the first thing in the field with this name on it.
+func _row(b: Node, words: String) -> void:
+	for n: Node in b.find_children("", "Button", true, false):
+		if n is Side.Row and _says(n, words):
+			(n as Button).pressed.emit()
+			return
+	check(false, "\"%s\" is there to press" % words)
 
 
 func _open(m: SideMenu) -> SideMenu:
