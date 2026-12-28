@@ -34,18 +34,18 @@ static func make() -> Theme:
 	t.default_font_size = int(Kit.ROLES["body"][2])
 
 	var btn: StyleBoxFlat = StyleBoxFlat.new()
-	btn.bg_color = Kit.PAPER
+	btn.bg_color = Paper.tone(Kit.PAPER)
 	btn.border_color = Color(Kit.PAPER_INK, 0.45)
 	btn.set_border_width_all(1)
 	btn.set_corner_radius_all(Kit.R_LARGE)
 	btn.set_content_margin_all(12)
 	var hover: StyleBoxFlat = btn.duplicate()
-	hover.bg_color = Kit.PAPER.lightened(0.1)
+	hover.bg_color = Paper.tone(Kit.PAPER).lightened(0.1)
 	var pressed: StyleBoxFlat = btn.duplicate()
-	pressed.bg_color = Kit.PAPER.darkened(0.06)
+	pressed.bg_color = Paper.tone(Kit.PAPER).darkened(0.06)
 	var disabled: StyleBoxFlat = btn.duplicate()
 	disabled.border_color = Color(Kit.PAPER_INK, 0.15)
-	disabled.bg_color = Kit.PAPER.darkened(0.04)
+	disabled.bg_color = Paper.tone(Kit.PAPER).darkened(0.04)
 	var focus: StyleBoxFlat = focus_ring(Kit.R_LARGE)
 	for kind: String in ["Button", "OptionButton"]:
 		t.set_stylebox("normal", kind, btn)
@@ -63,7 +63,7 @@ static func make() -> Theme:
 
 	# Text fields: a pressed-in strip of paper with an ink rule under it.
 	var field: StyleBoxFlat = StyleBoxFlat.new()
-	field.bg_color = Kit.PAPER.darkened(0.05)
+	field.bg_color = Paper.tone(Kit.PAPER).darkened(0.05)
 	field.border_color = Color(Kit.PAPER_INK, 0.35)
 	field.border_width_bottom = 2
 	field.border_width_top = 1
@@ -126,7 +126,7 @@ static func make() -> Theme:
 
 	# The list an OptionButton drops (PopupMenu): paper, ink, a soft hover.
 	var pop: StyleBoxFlat = StyleBoxFlat.new()
-	pop.bg_color = Kit.PAPER
+	pop.bg_color = Paper.tone(Kit.PAPER)
 	pop.border_color = Color(Kit.PAPER_INK, 0.35)
 	pop.set_border_width_all(1)
 	pop.set_corner_radius_all(Kit.R_SMALL)

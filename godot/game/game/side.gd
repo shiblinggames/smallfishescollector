@@ -1,0 +1,687 @@
+class_name Side
+## A MENU WITH NO PANEL (Kong, 2026-12-28: the boxed panels, then a cloud and a
+## sail in their place, all "look AI"). The menu is two things: THE FIELD, one
+## flat colour filling the left of the screen from top to bottom, its right
+## edge cut a little uneven, with a plain list on it; and THE SEA on the right,
+## softened and dimmed, with whatever is picked shown large straight on it.
+## No outline, no rounded corner, no box round an item, no small line over a
+## title. What is picked is one solid bar across the field.
+## Day (the fishing side) is cream; night (the expedition side) is dark, both
+## in the water's own tone (Paper.tone).
+##
+##   Side.sea(host)            the softened water, first
+##   Side.Field.new(w, night)  the field; put children in field.col
+##   Side.line                 a line of the list (Side.Row: a bare one)
+##   Side.open_side, show_col  the sea's holder, and the column on it
+##   Side.Row                  a line of the list, or a tile
+##   Side.Tag                  the one button: a flat cut slip
+##   Side.word                 lettering, outlined when it stands on the sea
+
+const LEFT: float = 84.0
+const RIGHT: float = 92.0
+const OUTLINE: Color = Color(0.03, 0.10, 0.14)
+
+
+static func paper(night: bool) -> Color:
+	return Paper.tone(Paper.NIGHT_PAPER_DEEP.darkened(0.08)) if night else Paper.tone(Paper.PAPER).lerp(Paper.PAPER, 0.5)
+
+
+## A flat cut shape with clean edges.
+static func slip(on: CanvasItem, pts: PackedVector2Array, c: Color) -> void:
+	on.draw_colored_polygon(pts, c)
+	if c.a >= 1.0:
+		var ring: PackedVector2Array = pts.duplicate()
+		ring.append(ring[0])
+		on.draw_polyline(ring, c, 1.2, true)
+
+
+static func ink(night: bool) -> Color:
+	return Paper.NIGHT_INK if night else Paper.INK
+
+
+static func soft(night: bool) -> Color:
+	return Color(0.74, 0.79, 0.78) if night else Paper.INK_SOFT
+
+
+## The bar behind what is picked, and the ink on it: the other side's paper.
+static func bar(night: bool) -> Color:
+	return paper(false) if night else Paper.tone(Paper.NIGHT_PAPER)
+
+
+## Lettering: face "title" (Sansita) or "read" (Alegreya Sans).
+static func word(parent: Node, t: String, px: int, col: Color, on_sea: bool = false, face: String = "title", wrap: bool = false) -> Label:
+	var l: Label = Label.new()
+	l.text = t
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_override("font", Kit.font(face, 800 if face == "title" else 700))
+	l.add_theme_font_size_override("font_size", px)
+	l.add_theme_color_override("font_color", col)
+	if px >= 40:
+		l.add_theme_constant_override("line_spacing", -6)
+	if on_sea:
+		l.add_theme_constant_override("outline_size", clampi(int(px * 0.2), 6, 14))
+		l.add_theme_color_override("font_outline_color", OUTLINE)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(120, 0)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if parent != null:
+		parent.add_child(l)
+	return l
+
+
+## A one-line label made small enough for `w`.
+static func fit(l: Label, w: float, px: int, least: int = 22) -> Label:
+	var f: Font = l.get_theme_font("font")
+	while px > least and f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > w:
+		px -= 2
+	l.add_theme_font_size_override("font_size", px)
+	return l
+
+
+## A label that gives way (with an ellipsis) instead of pushing its row wide.
+static func give(l: Label) -> Label:
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return l
+
+
+## The water behind a menu: the sea's own, clear of islands and the HUD, then
+## softened and dimmed. pool: where what is shown stands (0 to 1).
+static func sea(host: Control, dim: float = 0.2, pool: Vector2 = Vector2(0.76, 0.5)) -> Control:
+	var layer: Control = Control.new()
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(layer)
+	var vp: Vector2 = host.get_viewport_rect().size
+	var water: ColorRect = ColorRect.new()
+	water.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	water.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load("res://game/water.gdshader")
+	m.set_shader_parameter("u_res", vp)
+	m.set_shader_parameter("u_zoom", 1.25)
+	m.set_shader_parameter("u_cam", Vector2(40000, 40000))
+	m.set_shader_parameter("u_shore_on", 0.0)
+	m.set_shader_parameter("u_deep", Paper.sea_stops[0])
+	m.set_shader_parameter("u_mid", Paper.sea_stops[1])
+	m.set_shader_parameter("u_shallow", Paper.sea_stops[2])
+	water.material = m
+	layer.add_child(water)
+	# A menu over a menu would otherwise read the first one's water.
+	var copy: BackBufferCopy = BackBufferCopy.new()
+	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	layer.add_child(copy)
+	var over: ColorRect = ColorRect.new()
+	over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s: ShaderMaterial = ShaderMaterial.new()
+	s.shader = load("res://game/fx/side_sea.gdshader")
+	s.set_shader_parameter("dim", dim)
+	s.set_shader_parameter("pool", pool)
+	over.material = s
+	layer.add_child(over)
+	return layer
+
+
+## A picture, whole, in a box of this height.
+static func picture(parent: Node, tex: Texture2D, h: float, w: float = 0.0) -> TextureRect:
+	var p: TextureRect = TextureRect.new()
+	p.texture = tex
+	p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	p.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	p.custom_minimum_size = Vector2(w, h)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if parent != null:
+		parent.add_child(p)
+	return p
+
+
+# ── The open side ─────────────────────────────────────────────────────────────
+
+## The holder of everything on the sea, right of a field `w` wide.
+static func open_side(host: Control, w: float) -> Control:
+	var r: Control = Control.new()
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.offset_left = w + Field.WANDER
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(r)
+	return r
+
+
+## Along its top, from the right: the way out, then whatever is added (put
+## first with move_child).
+static func top_bar(right: Control, on_close: Callable) -> HBoxContainer:
+	var bar: HBoxContainer = HBoxContainer.new()
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_left = 20
+	bar.offset_right = -36
+	bar.offset_top = 34
+	bar.alignment = BoxContainer.ALIGNMENT_END
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_theme_constant_override("separation", 26)
+	right.add_child(bar)
+	var out: Tag = Tag.new("Leave", true, true, true)
+	out.tooltip_text = "Back to the sea (Esc)"
+	out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	out.pressed.connect(on_close)
+	bar.add_child(out)
+	return bar
+
+
+## The column what is picked stands in, in the middle of the open side.
+static func show_col(right: Control) -> VBoxContainer:
+	var v: VBoxContainer = VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_top = 84
+	v.offset_bottom = -36
+	v.offset_left = 26
+	v.offset_right = -44
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.add_child(v)
+	return v
+
+
+## A line of a list: a picture, a name with a few words under it, and a word
+## at the right. Its picture is meta "pic".
+static func line(f: Field, box: Control, h: float, on: bool, tex: Texture2D, name: String, sub: String = "", right: String = "") -> Row:
+	var r: Row = Row.new(f, h, on)
+	box.add_child(r)
+	var hb: HBoxContainer = r.inside()
+	if tex != null:
+		r.set_meta("pic", picture(hb, tex, 0.0, h * 1.02))
+	var px: int = 31 if h >= 90.0 else 26
+	var t: VBoxContainer = VBoxContainer.new()
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.alignment = BoxContainer.ALIGNMENT_CENTER
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.add_theme_constant_override("separation", -3)
+	hb.add_child(t)
+	give(word(t, name, px, r.ink()))
+	if sub != "":
+		give(word(t, sub, 21 if h >= 90.0 else 19, r.soft(), false, "read"))
+	if right != "":
+		word(hb, right, 23, r.ink(), false, "read").size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return r
+
+
+## A tile: a picture with a name and a few words under it, for a handful of
+## things worth seeing side by side. Its picture is meta "pic".
+static func tile(f: Field, box: Control, w: float, h: float, on: bool, tex: Texture2D, name: String, sub: String = "") -> Row:
+	var r: Row = Row.new(f, h, on, false, w)
+	box.add_child(r)
+	var v: VBoxContainer = VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", -2)
+	r.add_child(v)
+	var p: TextureRect = picture(v, tex, 0.0)
+	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	r.set_meta("pic", p)
+	for o: Array in [[name, 23, r.ink(), "title"], [sub, 19, r.soft(), "read"]]:
+		if o[0] != "":
+			give(word(v, o[0], o[1], o[2], false, o[3])).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return r
+
+
+## LARGE NUMBERS IN A ROW, each with what it is under it: whatever would
+## otherwise be a sentence. each: [number, words, a third line, its colour].
+static func numbers(v: Control, each: Array, px: int = 54) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 46)
+	v.add_child(row)
+	for o: Array in each:
+		var one: VBoxContainer = VBoxContainer.new()
+		one.add_theme_constant_override("separation", -6)
+		one.custom_minimum_size = Vector2(96, 0)
+		row.add_child(one)
+		word(one, str(o[0]), px, ink(true), true)
+		word(one, str(o[1]), 23, ink(true), true, "read")
+		if o.size() > 2:
+			word(one, str(o[2]), 21, o[3], true, "read")
+
+
+## A place to write a word or two, flat.
+static func write(max_len: int, hint: String) -> LineEdit:
+	var e: LineEdit = LineEdit.new()
+	e.max_length = max_len
+	e.placeholder_text = hint
+	e.custom_minimum_size = Vector2(250, 0)
+	for st: String in ["normal", "focus"]:
+		var sb: StyleBoxFlat = StyleBoxFlat.new()
+		sb.bg_color = Color(OUTLINE, 0.75 if st == "focus" else 0.55)
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		sb.content_margin_top = 7
+		sb.content_margin_bottom = 7
+		e.add_theme_stylebox_override(st, sb)
+	e.add_theme_font_override("font", Kit.font("read", 700))
+	e.add_theme_font_size_override("font_size", 20)
+	e.add_theme_color_override("font_color", ink(true))
+	e.add_theme_color_override("font_placeholder_color", Color(ink(true), 0.6))
+	return e
+
+
+## HOW RARE, AS LIGHT (Kong, 2026-12-28: "the different rarity types and skins
+## don't seem to have a glow like before"): a soft light in the rarity's colour
+## behind a picture, brighter the rarer, breathing slowly from Epic up. Never
+## an edge, a badge or coloured words. Keys are Kit.RARITY's.
+## big: standing on the sea, where a Legendary or a chase skin also gets
+## Splendor; own: a chase skin's own colour, used for its light.
+const SHINE: Dictionary = { "common": 0.26, "uncommon": 0.4, "rare": 0.55, "epic": 0.75, "legendary": 0.95, "chase": 1.0 }
+
+static func shine(pic: Control, key: String, on_cream: bool = false, big: bool = false, own: Variant = null) -> void:
+	key = key.to_lower()
+	if not SHINE.has(key):
+		return
+	var g: Control = Control.new()
+	g.show_behind_parent = true
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var col: Color = own if own is Color else Kit.rarity(key)
+	var a: float = float(SHINE[key])
+	if not on_cream:
+		var add: CanvasItemMaterial = CanvasItemMaterial.new()
+		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		g.material = add
+		a *= 0.8
+	g.draw.connect(func() -> void:
+		var c: Vector2 = g.size / 2.0
+		var r: float = minf(g.size.x, g.size.y)
+		var wide: Vector2 = Vector2(r * 1.02, r * 0.86)
+		g.draw_texture_rect(FxSheet.glow(), Rect2(c - wide, wide * 2.0), false, Color(col, a * 0.75))
+		g.draw_texture_rect(FxSheet.glow(), Rect2(c - wide * 0.6, wide * 1.2), false, Color(col.lightened(0.2), a * 0.55)))
+	pic.add_child(g)
+	if big and key in ["legendary", "chase"]:
+		pic.add_child(Splendor.new(col, true))
+		pic.add_child(Splendor.new(col, false))
+	if a >= 0.55 and key in ["epic", "legendary", "chase"]:
+		var tw: Tween = g.create_tween().set_loops()
+		var half: float = PI / Motion.PULSE_BREATH
+		tw.tween_property(g, "modulate:a", 0.66, half).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(g, "modulate:a", 1.0, half).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## A LEGENDARY'S LIGHT (Kong, 2026-12-28: "ultra cool lighting and effects"):
+## soft shafts of light leaning down through the water behind them, swaying,
+## and embers of their colour rising past. No disc, ring or wheel of rays (he
+## turned those down on the voucher, 2026-10-05). back: the shafts and the
+## embers behind; else the few that pass in front.
+class Splendor:
+	extends Control
+	var col: Color
+	var back: bool
+	var _t: float = 20.0
+
+	func _init(c: Color, behind: bool) -> void:
+		col = c
+		back = behind
+		show_behind_parent = behind
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var add: CanvasItemMaterial = CanvasItemMaterial.new()
+		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = add
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var h: float = size.y
+		var c: Vector2 = size / 2.0
+		if back:
+			var from: Vector2 = c + Vector2(h * 0.16, -h * 0.95)
+			for i: int in 6:
+				var lean: float = (float(i) - 2.5) * 0.17 + 0.09 + sin(_t * (0.21 + 0.05 * i) + i * 1.9) * 0.05
+				var a: float = 0.2 + 0.16 * sin(_t * (0.55 + 0.13 * i) + i * 2.4)
+				var w: float = h * (0.11 + 0.05 * float(i % 3))
+				draw_set_transform(from, lean, Vector2.ONE)
+				draw_texture_rect(FxSheet.glow(), Rect2(-w, h * 0.05, w * 2.0, h * 1.75), false, Color(col.lightened(0.35), a))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		for i: int in (26 if back else 9):
+			var s: float = fposmod(sin(float(i + (0 if back else 40)) * 12.9898) * 43758.5453, 1.0)
+			var s2: float = fposmod(s * 7.31, 1.0)
+			var u: float = fposmod(_t * (0.13 + 0.12 * s2) + s, 1.0)
+			var p: Vector2 = Vector2(c.x + (s2 - 0.5) * h * 1.35 + sin(_t * 1.3 + i) * 9.0, h * (1.08 - 1.25 * u))
+			var on: float = smoothstep(0.0, 0.15, u) * (1.0 - smoothstep(0.6, 1.0, u)) * (0.7 + 0.3 * sin(_t * 7.0 + i * 3.0))
+			var px: float = h * (0.012 + 0.02 * s)
+			draw_texture_rect(FxSheet.glow(), Rect2(p - Vector2(px, px) * 2.0, Vector2(px, px) * 4.0), false, Color(col, 0.6 * on))
+			draw_texture_rect(FxSheet.glow(), Rect2(p - Vector2(px, px) * 0.8, Vector2(px, px) * 1.6), false, Color(col.lightened(0.6), on))
+
+
+# ── The field ─────────────────────────────────────────────────────────────────
+
+class Field:
+	extends Control
+	## How wide, and how far the uneven cut wanders past it.
+	var w: float
+	var night: bool
+	## Children go here, top to bottom, the full width of the field; words go
+	## in pad(), clear of its edges.
+	var col: VBoxContainer
+	const WANDER: float = 40.0
+
+	func _init(wide: float, night_side: bool) -> void:
+		w = wide
+		night = night_side
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		col = VBoxContainer.new()
+		col.add_theme_constant_override("separation", 0)
+		add_child(col)
+
+	func _ready() -> void:
+		widen(w)
+
+	func widen(wide: float) -> void:
+		w = wide
+		set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+		offset_right = w + WANDER
+		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		col.offset_top = 46.0
+		# A list runs off the foot of the screen; what stands under one brings
+		# its own room (foot).
+		col.offset_bottom = 0.0
+		queue_redraw()
+
+	## Where the cut runs at this height of the screen.
+	func edge(y: float) -> float:
+		var u: float = clampf(y / maxf(1.0, size.y), 0.0, 1.0)
+		return w + 34.0 - 52.0 * u + sin(u * 9.0 + 0.6) * 2.4 + sin(u * 23.0) * 1.3
+
+	func _draw() -> void:
+		var pts: PackedVector2Array = PackedVector2Array([Vector2(-60, 0)])
+		for i: int in 25:
+			var y: float = size.y * i / 24.0
+			pts.append(Vector2(edge(y), y))
+		pts.append(Vector2(-60, size.y))
+		draw_colored_polygon(pts, Side.paper(night))
+		draw_polyline(pts.slice(1, 26), Side.paper(night), 1.5, true)
+
+	## It slides in from the left edge of the screen.
+	func come_in() -> void:
+		position.x = -w * 0.35
+		modulate.a = 0.0
+		var tw: Tween = create_tween().set_parallel()
+		Motion.ease_rise(tw, self, "position:x", 0.0, 0.3)
+		Motion.ease_fade(tw, self, "modulate:a", 1.0, 0.16)
+
+	func pad(gap: int = 4, parent: Node = null) -> VBoxContainer:
+		var m: MarginContainer = MarginContainer.new()
+		m.add_theme_constant_override("margin_left", int(Side.LEFT))
+		m.add_theme_constant_override("margin_right", int(Side.RIGHT))
+		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		(parent if parent != null else col).add_child(m)
+		var v: VBoxContainer = VBoxContainer.new()
+		v.add_theme_constant_override("separation", gap)
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		m.add_child(v)
+		return v
+
+	func gap(h: float, parent: Node = null) -> void:
+		var g: Control = Control.new()
+		g.custom_minimum_size = Vector2(0, h)
+		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		(parent if parent != null else col).add_child(g)
+
+	## A row at the foot of the field, under the list.
+	func foot(sep: int = 14) -> HBoxContainer:
+		gap(16)
+		var h: HBoxContainer = HBoxContainer.new()
+		h.add_theme_constant_override("separation", sep)
+		pad().add_child(h)
+		gap(40)
+		return h
+
+	## A list that scrolls, the full width of the field, with a thin bar kept
+	## inside the cut. Returns { "scroll", "box" }.
+	func list(parent: Node = null) -> Dictionary:
+		var sc: ScrollContainer = ScrollContainer.new()
+		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		sc.follow_focus = true
+		(parent if parent != null else col).add_child(sc)
+		var box: VBoxContainer = VBoxContainer.new()
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_theme_constant_override("separation", 0)
+		var under: MarginContainer = MarginContainer.new()
+		under.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		under.add_theme_constant_override("margin_bottom", 36)
+		sc.add_child(under)
+		under.add_child(box)
+		var own: Slim = Slim.new(self, sc)
+		add_child(own)
+		sc.tree_exiting.connect(own.queue_free)
+		return { "scroll": sc, "box": box }
+
+	## THE TABS: plain words in a line; the open one full, the rest soft.
+	## options: [[key, words, waiting (a dot)], ...].
+	func tabs(parent: Node, options: Array, current: Variant, on_pick: Callable, px: int = 21) -> HFlowContainer:
+		var h: HFlowContainer = HFlowContainer.new()
+		h.add_theme_constant_override("h_separation", 24)
+		h.add_theme_constant_override("v_separation", 2)
+		parent.add_child(h)
+		for o: Array in options:
+			var on: bool = o[0] == current
+			var b: Say = Say.new(str(o[1]), px, Side.ink(night) if on else Color(Side.soft(night), 0.85), Side.ink(night))
+			b.under = on
+			b.dot = o.size() > 2 and o[2] == true
+			b.set_meta("key", o[0])
+			b.pressed.connect(func() -> void: on_pick.call(o[0]))
+			h.add_child(b)
+		return h
+
+
+## The thin bar beside a list, kept inside the cut: it follows the list's own
+## (hidden) bar. Its connections are its own methods, so they go with it.
+class Slim:
+	extends VScrollBar
+	var field: Field
+	var sc: ScrollContainer
+
+	func _init(f: Field, list: ScrollContainer) -> void:
+		field = f
+		sc = list
+		for o: Array in [["scroll", 0.08], ["grabber", 0.4], ["grabber_highlight", 0.6], ["grabber_pressed", 0.7]]:
+			var s: StyleBoxFlat = StyleBoxFlat.new()
+			s.bg_color = Color(Side.ink(f.night), float(o[1]))
+			s.content_margin_left = 3
+			s.content_margin_right = 3
+			add_theme_stylebox_override(str(o[0]), s)
+		sc.get_v_scroll_bar().changed.connect(follow)
+		sc.get_v_scroll_bar().value_changed.connect(_moved)
+		sc.resized.connect(follow, CONNECT_DEFERRED)
+		value_changed.connect(_pulled)
+
+	func _moved(_v: float) -> void:
+		follow()
+
+	func _pulled(v: float) -> void:
+		if is_instance_valid(sc):
+			sc.scroll_vertical = int(v)
+
+	func follow() -> void:
+		if not is_inside_tree() or not is_instance_valid(sc) or not sc.is_inside_tree():
+			return
+		var bar: VScrollBar = sc.get_v_scroll_bar()
+		max_value = bar.max_value
+		page = bar.page
+		set_value_no_signal(bar.value)
+		visible = bar.max_value > bar.page + 1.0
+		var top: float = sc.global_position.y - field.global_position.y
+		position = Vector2(field.w - 34.0, top + 4.0)
+		size = Vector2(6, maxf(20.0, minf(sc.size.y, field.size.y - top - 24.0) - 8.0))
+
+
+# ── What can be pressed ───────────────────────────────────────────────────────
+
+## A plain word that can be pressed.
+class Say:
+	extends Button
+	var under: bool = false
+	var dot: bool = false
+	var line: Color
+
+	func _init(t: String, px: int, col: Color, hot: Color) -> void:
+		text = t
+		line = hot
+		for st: String in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+			var e: StyleBoxEmpty = StyleBoxEmpty.new()
+			e.content_margin_bottom = 7
+			add_theme_stylebox_override(st, e)
+		add_theme_font_override("font", Kit.font("title", 700))
+		add_theme_font_size_override("font_size", px)
+		add_theme_color_override("font_color", col)
+		for st: String in ["font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+			add_theme_color_override(st, hot)
+		add_theme_color_override("font_disabled_color", Color(col, 0.45))
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		focus_mode = Control.FOCUS_ALL
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
+
+	func _draw() -> void:
+		if under or has_focus():
+			var y: float = size.y - 3.0
+			draw_colored_polygon(PackedVector2Array([Vector2(0, y - 1), Vector2(size.x, y - 2.5), Vector2(size.x - 2, y + 1.5), Vector2(1, y + 2)]), line if under else Color(line, 0.5))
+		if dot:
+			draw_circle(Vector2(size.x + 7, 8), 4.0, Paper.CHOSEN)
+
+
+## A LINE OF THE LIST. The bar behind it runs from the screen's edge to the
+## cut (across) or stands behind a tile. Its children are laid by whoever
+## makes it; ink() is what to write on it with.
+class Row:
+	extends Button
+	var on: bool
+	var field: Field
+	var across: bool
+	var _hot: float = 0.0
+	var _tw: Tween
+
+	func _init(f: Field, h: float, chosen: bool, full: bool = true, wide: float = 0.0) -> void:
+		field = f
+		on = chosen
+		across = full
+		flat = true
+		custom_minimum_size = Vector2(wide, h)
+		if full:
+			size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		focus_mode = Control.FOCUS_ALL
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for st: String in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		mouse_entered.connect(_warm)
+		mouse_exited.connect(_warm)
+		focus_entered.connect(_warm)
+		focus_exited.connect(_warm)
+
+	func _warm() -> void:
+		if not is_inside_tree():
+			return
+		if _tw != null:
+			_tw.kill()
+		_tw = create_tween()
+		_tw.tween_method(func(k: float) -> void:
+			_hot = k
+			queue_redraw(), _hot, 1.0 if (is_hovered() or has_focus()) and not disabled else 0.0, 0.1)
+
+	func ink() -> Color:
+		return Side.ink(field.night != on)
+
+	func soft() -> Color:
+		return Side.soft(field.night != on)
+
+	func money() -> Color:
+		return Paper.NIGHT_GOLD if field.night != on else Paper.MONEY
+
+	func _draw() -> void:
+		var c: Color = Side.bar(field.night)
+		if not on:
+			if _hot <= 0.0:
+				return
+			c = Color(Side.ink(field.night), 0.09 * _hot)
+		elif _hot > 0.0:
+			c = c.lerp(Side.ink(not field.night), 0.05 * _hot) if not field.night else c.lightened(0.05 * _hot)
+		var r: float = size.x
+		if across:
+			r = field.edge(global_position.y) + 3.0
+		Side.slip(self, PackedVector2Array([Vector2(-4 if across else 0, 0), Vector2(r, 2), Vector2(r - 4, size.y - 1), Vector2(-4 if across else 3, size.y - 3)]), c)
+
+	## A row of things inside, clear of the field's edges.
+	func inside(gap: int = 18) -> HBoxContainer:
+		var h: HBoxContainer = HBoxContainer.new()
+		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		h.offset_left = Side.LEFT
+		h.offset_right = -(Field.WANDER + Side.RIGHT - 40.0)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_theme_constant_override("separation", gap)
+		add_child(h)
+		return h
+
+
+## THE BUTTON: a flat slip cut a little askew. On the sea it is cream with
+## dark words; quiet, only its words on a thin dark slip.
+class Tag:
+	extends Button
+	var night: bool
+	var quiet: bool
+	var _words: Color
+
+	## night: it stands on something dark (the sea, the night field).
+	func _init(t: String, on_dark: bool = true, small: bool = false, hush: bool = false) -> void:
+		text = t
+		night = on_dark
+		quiet = hush
+		flat = true
+		for st: String in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+			var e: StyleBoxEmpty = StyleBoxEmpty.new()
+			e.content_margin_left = 20 if small else 34
+			e.content_margin_right = 20 if small else 34
+			e.content_margin_top = 7 if small else 13
+			e.content_margin_bottom = 8 if small else 15
+			add_theme_stylebox_override(st, e)
+		add_theme_font_override("font", Kit.font("title", 800))
+		add_theme_font_size_override("font_size", 19 if small else 29)
+		var words: Color = Side.ink(night) if hush else Side.ink(not night)
+		_words = words
+		# The slip is drawn over the button's own words, so it writes them.
+		for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color", "font_disabled_color"]:
+			add_theme_color_override(st, Color(words, 0.0))
+		focus_mode = Control.FOCUS_ALL
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
+		Kit.tap(self)
+
+	func _shape(g: float) -> PackedVector2Array:
+		return PackedVector2Array([Vector2(-g, 3 - g), Vector2(size.x - 6 + g, -g), Vector2(size.x + g, size.y - 4 + g), Vector2(7 - g, size.y + g)])
+
+	func _draw() -> void:
+		var hot: bool = is_hovered() and not disabled
+		var c: Color = Side.paper(false) if night else Paper.tone(Paper.NIGHT_PAPER_DEEP)
+		if quiet:
+			c = Color(Side.ink(night), 0.24 if hot else 0.14)
+		elif disabled:
+			c = Color(Side.ink(night), 0.12)
+		elif hot:
+			c = c.lightened(0.45 if night else 0.1)
+		if has_focus():
+			var ring: PackedVector2Array = _shape(5.0)
+			ring.append(ring[0])
+			draw_polyline(ring, Color(Side.ink(night), 0.75), 2.0, true)
+		Side.slip(self, _shape(0.0), c)
+		var f: Font = get_theme_font("font")
+		var px: int = get_theme_font_size("font_size")
+		var y: float = (size.y - f.get_height(px)) / 2.0 + f.get_ascent(px) - 1.0
+		draw_string(f, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, Color(Side.ink(night), 0.5) if disabled else _words)

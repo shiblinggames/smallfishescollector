@@ -1,335 +1,362 @@
 class_name HallBunks
 extends VBoxContainer
-## THE BUNKS ROOM OF THE CREW HALL. Rules: core/bunks.gd. On the night paper,
-## inside game/crew_hall.gd. Laid out again on 2026-12-28 (Kong: "atrocious and
-## convoluted"): one row of beds, one thing to do on each, two upgrades.
+## THE BUNKS ROOM OF THE CREW HALL. Rules: core/bunks.gd. Lines in the hall's
+## list (game/crew_hall.gd, game/side.gd), and whatever is picked on the sea.
 ##
-##   THE BUNKS  only the beds you have, painted to the hall's tier; the sixth
-##              is the Leviathan's. Press an empty one to choose who trains,
-##              a finished one to collect (game/bunk_tile.gd). Collecting
-##              plays game/wake_moment.gd, then any promotion card.
+##   A BUNK     only the ones you have; the sixth is the Leviathan's. Empty: the
+##              bed, and Choose who trains (the list becomes the crew who can).
+##              Training: their portrait over the bed, faded, and the time
+##              left. Done: Collect, which plays game/wake_moment.gd, then any
+##              promotion card.
 ##   THE DEEP   the Leviathan bunk's new trait, offered beside the one they
 ##              have: keep or take. One offer at a time.
-##   UPGRADES   faster training (drills) and longer training (stores): what
-##              it is now, what the next gives, one button.
+##   UPGRADES   faster training (drills) and longer training (stores).
 
 const LEVIATHAN: Color = Color("#3fd6c4")
 const GOLD: Color = Paper.NIGHT_GOLD
+const BED_FADED: float = 0.35
 
 var hall: CrewHall
-var _tiles: Array = []
-
-
-func _ready() -> void:
-	add_theme_constant_override("separation", 12)
-	build()
+## What the lines say now: they are drawn again when it changes.
+var _said: String = ""
+var _tick: float = 0.0
 
 
 func st() -> Dictionary:
 	return hall._state
 
 
+## Every bunk: { slot, terms ({} when empty), member }.
+func bunks() -> Array:
+	var out: Array = []
+	for i: int in int(Crew.hall_def(int(Js.num(st().get("hallTier"))))["bunks"]):
+		out.append({ "slot": i, "terms": {}, "member": {} })
+	for k: String in Js.obj(st().get("bunkTerms")):
+		var t: Dictionary = st()["bunkTerms"][k]
+		var slot: int = int(Js.num(t.get("slot")))
+		if slot < out.size():
+			out[slot]["terms"] = t
+			for m: Dictionary in Js.list(st().get("roster")):
+				if float(m["id"]) == float(k):
+					out[slot]["member"] = m
+	return out
+
+
+static func done(b: Dictionary) -> bool:
+	return not (b["terms"] as Dictionary).is_empty() and Bunks.stint_done(b["terms"]["since"], Clock.now_ms(), float(b["terms"]["cap"]))
+
+
+static func left(b: Dictionary) -> String:
+	if (b["terms"] as Dictionary).is_empty():
+		return ""
+	if done(b):
+		return "Done"
+	var m: int = int(ceil(Bunks.ms_until_done(b["terms"]["since"], Clock.now_ms(), float(b["terms"]["cap"])) / 60000.0))
+	return "%dh %dm" % [m / 60, m % 60] if m >= 60 else "%dm" % m
+
+
+func _all_said() -> String:
+	return ",".join(PackedStringArray(bunks().map(func(b: Dictionary) -> String: return left(b))))
+
+
+func _process(delta: float) -> void:
+	if _said == "" or hall._busy:
+		return
+	_tick += delta
+	if _tick >= 1.0:
+		_tick = 0.0
+		if _all_said() != _said:
+			hall._draw_room()
+
+
+func _bed(slot: int) -> Texture2D:
+	return Skipper.tex("crew/bunk-leviathan.png" if slot == 5 else "crew/bunk-%d.png" % mini(5, int(Js.num(st().get("hallTier")))))
+
+
 func build() -> void:
-	for c: Node in get_children():
-		c.queue_free()
-	_tiles.clear()
-	var s: Dictionary = st()
-	var tier: int = int(Js.num(s.get("hallTier")))
-	var slots: int = int(Crew.hall_def(tier)["bunks"])
+	var all: Array = bunks()
+	_said = _all_said()
 	# One offer from the deep at a time; the next follows its answer.
-	var waiting: Array = Js.list(s.get("roster")).filter(func(m: Dictionary) -> bool: return m.get("pendingTrait") != null)
+	var waiting: Array = Js.list(st().get("roster")).filter(func(m: Dictionary) -> bool: return m.get("pendingTrait") != null)
+	if hall._pick_kind == "offer":
+		hall._pick = {}
 	if not waiting.is_empty():
-		add_child(_offer_card(waiting[0]))
-		Paper.rule(self)
-	Paper.text(self, "Crew in a bunk earn XP while you do other things.", "note", Paper.ink_soft(), true)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(row)
-	var who: Dictionary = {}
-	for k: String in Js.obj(s.get("bunkTerms")):
-		var t: Dictionary = s["bunkTerms"][k]
-		who[int(Js.num(t.get("slot")))] = { "crewId": k, "terms": t }
-	for i: int in slots:
-		var tile: BunkTile = BunkTile.new()
-		tile.owner_room = self
-		tile.slot = i
-		tile.art = Skipper.tex("crew/bunk-leviathan.png" if i == 5 else "crew/bunk-%d.png" % mini(5, tier))
-		if who.has(i):
-			tile.terms = who[i]["terms"]
-			tile.member = _member(float(who[i]["crewId"]))
-		row.add_child(tile)
-		_tiles.append(tile)
-	if slots < 6:
-		var more: Label = Paper.text(self, "A bigger hall adds another bunk.", "small", Paper.ink_faint())
-		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Paper.rule(self)
-	var lad: HBoxContainer = HBoxContainer.new()
-	lad.add_theme_constant_override("separation", 28)
-	add_child(lad)
-	lad.add_child(_ladder("drill"))
-	lad.add_child(_ladder("stores"))
+		hall._pick_first(["offer", "bunk", "ladder"], "offer", waiting[0])
+		hall._line(76.0, "offer", waiting[0], hall._pick_kind == "offer", hall._thumb(str(waiting[0].get("filename", ""))), "%s has a new trait to choose" % str(waiting[0].get("name", "")), "", "", hall._shine_of(waiting[0]))
+		hall._field.gap(10, hall._list)
+	var first: Dictionary = { "slot": 0 }
+	for b: Dictionary in all:
+		if done(b):
+			first = { "slot": b["slot"] }
+			break
+	hall._pick_first(["offer", "bunk", "ladder"], "bunk", first)
+	# THE BEDS, side by side: whoever is training stands over theirs.
+	var beds: GridContainer = _grid(3)
+	for b: Dictionary in all:
+		var slot: int = b["slot"]
+		var empty: bool = (b["member"] as Dictionary).is_empty()
+		var on: bool = hall._picked("bunk", "slot", slot)
+		var r: Side.Row = Side.tile(hall._field, beds, 188.0, 190.0, on, _bed(slot), ("Leviathan" if slot == 5 else "Empty") if empty else str(b["member"].get("name", "")), left(b))
+		if not empty:
+			var bed: Control = r.get_meta("pic")
+			bed.self_modulate.a = BED_FADED
+			var who: TextureRect = Side.picture(bed, hall._thumb(str(b["member"].get("filename", ""))), 0.0)
+			who.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			Side.shine(who, hall._shine_of(b["member"]), on)
+		_press(r, "bunk", { "slot": slot }, on)
+	hall._field.gap(22, hall._list)
+	var two: GridContainer = _grid(2)
+	for kind: String in ["drill", "stores"]:
+		var lv: int = _level(kind)
+		var on: bool = hall._picked("ladder", "kind", kind)
+		_press(Side.tile(hall._field, two, 288.0, 176.0, on, _ladder_art(kind, lv), "Train faster" if kind == "drill" else "Train longer", "%s %s" % _gives(kind, lv)), "ladder", { "kind": kind }, on)
 
 
-func _member(id: float) -> Dictionary:
-	for m: Dictionary in Js.list(st().get("roster")):
-		if float(m["id"]) == id:
-			return m
-	return {}
+func _grid(cols: int) -> GridContainer:
+	var g: GridContainer = GridContainer.new()
+	g.columns = cols
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 8)
+	hall._field.pad(0, hall._list).add_child(g)
+	return g
+
+
+func _press(r: Side.Row, kind: String, what: Dictionary, on: bool) -> void:
+	var h: CrewHall = hall
+	r.pressed.connect(func() -> void:
+		h._pick = what
+		h._pick_kind = kind
+		h._refocus = true
+		Rumble.tap(8)
+		h._draw_room())
+	if on and h._refocus:
+		r.grab_focus.call_deferred()
+
+
+## What is picked, on the sea.
+func side(v: VBoxContainer) -> void:
+	match hall._pick_kind:
+		"offer":
+			_offer_side(v)
+		"ladder":
+			_ladder_side(v)
+		"train":
+			_train_side(v)
+		"bunk":
+			_bunk_side(v)
+
+
+func _bunk_side(v: VBoxContainer) -> void:
+	var slot: int = int(hall._pick["slot"])
+	var b: Dictionary = {}
+	for x: Dictionary in bunks():
+		if x["slot"] == slot:
+			b = x
+	if b.is_empty():
+		return
+	hall._picture(v, "", 0.44, {}, _bed(slot))
+	if (b["member"] as Dictionary).is_empty():
+		hall._title(v, "Leviathan bunk" if slot == 5 else "Empty bunk")
+		if slot == 5:
+			hall._words(v, "Its sleepers dream up a new trait.", 26)
+		Side.numbers(v, [_gives("drill", _level("drill")), _gives("stores", _level("stores"))])
+		hall._field.gap(14, v)
+		var go: Side.Tag = Side.Tag.new("Choose who trains")
+		go.pressed.connect(func() -> void: pick_for(slot))
+		v.add_child(go)
+		return
+	# Their portrait over the bed, the bed faded behind (Kong, 2026-12-28).
+	var bed: Control = hall._art
+	bed.self_modulate.a = BED_FADED
+	var who: TextureRect = Side.picture(bed, Skipper.tex("card-arts/%s.webp" % str(b["member"].get("filename", "")).get_basename()), 0.0)
+	who.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 24)
+	Side.shine(who, hall._shine_of(b["member"]))
+	hall._title(v, str(b["member"].get("name", "")))
+	if not done(b):
+		Side.numbers(v, [[left(b), "Left to train"]])
+		return
+	hall._field.gap(14, v)
+	var c: Side.Tag = Side.Tag.new("Collect the XP")
+	c.pressed.connect(func() -> void: collect(b))
+	v.add_child(c)
 
 
 # ── The two upgrades ──────────────────────────────────────────────────────────
 
-func _ladder(kind: String) -> Control:
-	var s: Dictionary = st()
-	var drill: bool = kind == "drill"
-	var lv: int = int(Js.num(s.get("drillLevel" if drill else "storesLevel")))
-	var box: HBoxContainer = HBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 14)
-	var art: TextureRect = TextureRect.new()
-	art.texture = Skipper.tex("crew/hall-%s-%d.png" % ["drill" if drill else "stores", lv])
-	art.custom_minimum_size = Vector2(96, 96)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	box.add_child(art)
-	var v: VBoxContainer = VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 2)
-	box.add_child(v)
-	var says: Callable = func(l: int) -> String:
-		if drill:
-			return "%s XP an hour" % Js.thousands(Bunks.rate_per_hour(l))
-		var hrs: int = int(Bunks.cap_hours(l))
-		return "%d hour%s" % [hrs, "" if hrs == 1 else "s"]
-	Paper.text(v, "Training speed" if drill else "Training time", "small", Paper.ink_soft())
-	Paper.text(v, str(says.call(lv)), "title", Paper.ink())
+func _level(kind: String) -> int:
+	return int(Js.num(st().get("drillLevel" if kind == "drill" else "storesLevel")))
+
+
+func _ladder_art(kind: String, lv: int) -> Texture2D:
+	return Skipper.tex("crew/hall-%s-%d.png" % [kind, lv])
+
+
+## What a level gives: the number and its words.
+func _gives(kind: String, lv: int) -> Array:
+	if kind == "drill":
+		return [Js.thousands(Bunks.rate_per_hour(lv)), "XP an hour"]
+	var hrs: int = int(Bunks.cap_hours(lv))
+	return [str(hrs), "hour at a time" if hrs == 1 else "hours at a time"]
+
+
+func _ladder_side(v: VBoxContainer) -> void:
+	var kind: String = str(hall._pick["kind"])
+	var lv: int = _level(kind)
+	hall._picture(v, "", 0.4, {}, _ladder_art(kind, mini(6, lv + 1)))
+	hall._title(v, "Train faster" if kind == "drill" else "Train longer")
 	if lv >= 6:
-		Paper.text(v, "Fully upgraded", "small", Paper.ink_faint())
-		return box
-	var cost: float = float((Bunks.b()["drillCost"] if drill else Bunks.b()["storesCost"])[lv - 1])
-	Paper.text(v, ("Next: %s" if drill else "Next: %s, so you visit less often") % str(says.call(lv + 1)), "small", Paper.ink_soft(), true)
-	var locked: bool = int(Js.num(s.get("hallTier"))) < lv + 1
-	var b: Pane.PaneButton = Paper.button("Needs a bigger hall" if locked else "Upgrade  ·  %s ⟡" % Js.thousands(cost), not locked)
-	b.disabled = locked or Js.num(s.get("doubloons")) < cost
-	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		Side.numbers(v, [_gives(kind, lv)])
+		hall._words(v, "Fully upgraded.", 26)
+		return
+	hall._words(v, "XP an hour" if kind == "drill" else "Hours at a time", 26)
+	Side.numbers(v, [[_gives(kind, lv)[0], "Now"], [_gives(kind, lv + 1)[0], "Next"]])
+	hall._field.gap(14, v)
+	var cost: float = float((Bunks.b()["drillCost"] if kind == "drill" else Bunks.b()["storesCost"])[lv - 1])
+	var locked: bool = int(Js.num(st().get("hallTier"))) < lv + 1
+	var b: Side.Tag = Side.Tag.new("Needs a bigger hall" if locked else "Upgrade for %s ⟡" % Js.thousands(cost))
+	b.disabled = locked or Js.num(st().get("doubloons")) < cost
 	b.pressed.connect(func() -> void:
-		var r: Dictionary = await hall._act("buyHallUpgrade", [kind])
+		var h: CrewHall = hall
+		var r: Dictionary = await h._act("buyHallUpgrade", [kind])
 		if r.has("state"):
 			Sound.chest(true)
 			Rumble.buzz([0, 30, 30, 50])
-			hall._draw_room()
-			_flourish(hall))
+			h._draw_room())
 	v.add_child(b)
-	return box
-
-
-## A bought tier: the redrawn bunks room warms gold for a beat and settles.
-## Static, and every callback and tween is owned by the hall: the redraw has
-## already pulled this HallBunks out of the tree and queued it free, so
-## nothing after it may run on self.
-static func _flourish(h: CrewHall) -> void:
-	pass_on_next(h, func() -> void:
-		for n: Node in h.find_children("", "HallBunks", true, false):
-			var tw: Tween = h.create_tween()
-			tw.tween_property(n, "modulate", Color(1.15, 1.1, 0.95), 0.15)
-			tw.tween_property(n, "modulate", Color.WHITE, 0.4))
-
-
-## Runs `f` on the next frame through the hall's tree (this sheet may already
-## be out of it, see _flourish).
-static func pass_on_next(h: CrewHall, f: Callable) -> void:
-	h.get_tree().process_frame.connect(f, CONNECT_ONE_SHOT)
 
 
 # ── The deep's offer ──────────────────────────────────────────────────────────
 
-func _offer_card(m: Dictionary) -> Control:
-	var h: HBoxContainer = HBoxContainer.new()
-	h.add_theme_constant_override("separation", 20)
-	var pic: TextureRect = TextureRect.new()
-	pic.texture = hall._thumb(str(m.get("filename", "")))
-	pic.custom_minimum_size = Vector2(110, 90)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	h.add_child(pic)
-	var says: Label = Paper.text(h, "The deep offers %s a new trait." % str(m.get("name", "")), "body_strong", Paper.ink(), true)
-	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(_trait_choice("Keep", Bunks.net_trait(Js.list(m.get("effects"))), func() -> void: _answer(m, false, h)))
-	h.add_child(_trait_choice("Take", Bunks.net_trait([m["pendingTrait"]]), func() -> void: _answer(m, true, h)))
-	return h
+func _offer_side(v: VBoxContainer) -> void:
+	var m: Dictionary = hall._pick
+	hall._picture(v, str(m.get("filename", "")), 0.4, hall._worn(m), null, hall._shine_of(m))
+	hall._title(v, str(m.get("name", "")))
+	hall._words(v, "Slept in the Leviathan bunk, and woke up different.", 26)
+	hall._field.gap(14, v)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 36)
+	v.add_child(row)
+	for o: Array in [["Keep", Bunks.net_trait(Js.list(m.get("effects"))), false], ["Take", Bunks.net_trait([m["pendingTrait"]]), true]]:
+		var t: Array = o[1]
+		var lab: String = str(Js.obj(Crew.t().get("traitLabels")).get("%d,%d,%d" % [int(t[0]), int(t[1]), int(t[2])], ""))
+		var bits: Array = []
+		for k: int in 3:
+			if int(t[k]) != 0:
+				bits.append("%s %+d" % [["Power", "Dodge", "Fortune"][k], int(t[k])])
+		var one: VBoxContainer = VBoxContainer.new()
+		one.add_theme_constant_override("separation", 6)
+		row.add_child(one)
+		var b: Side.Tag = Side.Tag.new("%s %s" % [o[0], lab if lab != "" else "no trait"])
+		b.pressed.connect(func() -> void: _answer(m, o[2]))
+		one.add_child(b)
+		Side.word(one, ", ".join(PackedStringArray(bits)) if not bits.is_empty() else "No effect", 23, Side.ink(true), true, "read")
 
 
-## One of the two traits: its name, what it does, and the button that picks it.
-func _trait_choice(verb: String, t: Array, pick: Callable) -> Control:
-	var v: VBoxContainer = VBoxContainer.new()
-	v.custom_minimum_size = Vector2(230, 0)
-	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	v.add_theme_constant_override("separation", 4)
-	var lab: String = str(Js.obj(Crew.t().get("traitLabels")).get("%d,%d,%d" % [int(t[0]), int(t[1]), int(t[2])], ""))
-	var bits: Array = []
-	for k: int in 3:
-		if int(t[k]) != 0:
-			bits.append("%s %+d" % [["Power", "Dodge", "Fortune"][k], int(t[k])])
-	var b: Pane.PaneButton = Paper.button("%s %s" % [verb, lab if lab != "" else "no trait"])
-	b.pressed.connect(pick)
-	v.add_child(b)
-	var l: Label = Paper.text(v, "  ".join(PackedStringArray(bits)) if not bits.is_empty() else "No effect", "small", Paper.ink_soft())
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return v
-
-
-func _answer(m: Dictionary, take: bool, card: Control) -> void:
-	var r: Dictionary = await hall._act("resolveTraitOffer", [m["id"], take])
+func _answer(m: Dictionary, take: bool) -> void:
+	var h: CrewHall = hall
+	var r: Dictionary = await h._act("resolveTraitOffer", [m["id"], take])
 	if not r.has("state"):
 		return
 	if take:
 		Sound.seal(true)
 	else:
 		Sound.slack()
-	var tw: Tween = Motion.leave(card, false)
-	if tw != null:
-		await tw.finished
-	hall._draw_room()
+	h._pick = {}
+	h._draw_room()
 
 
 # ── Putting a hand in, and taking them out ────────────────────────────────────
 
-## An empty bunk pressed: the crew who can take it, and only them, on a
-## sheet of its own over the hall (Picker: Escape or B closes only it).
-func pick_for(tile: BunkTile) -> void:
-	var pk: Picker = Picker.new()
-	hall.add_child(pk)
-	var v: VBoxContainer = pk.body
-	Paper.night = true
-	var lev: bool = Bunks.is_leviathan(float(tile.slot))
-	Paper.header(v, "Who trains in the Leviathan bunk?" if lev else "Who trains?", "", pk.close)
-	var cap: int = int(Js.num(st().get("capHours")))
-	var hours: Array = [cap]
-	if lev:
-		Paper.text(v, "They earn XP and come out with the offer of a new trait. You can keep the old one.", "note", Paper.ink_soft(), true)
-		var hr: HBoxContainer = HBoxContainer.new()
-		hr.add_theme_constant_override("separation", 6)
-		v.add_child(hr)
-		var lab: Label = Paper.text(hr, "For how long?", "body_strong", Paper.ink())
-		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		# The stint lengths as tabs: the one chosen is inked and underlined.
-		var opts: Array = []
-		for h: int in range(1, cap + 1):
-			opts.append([h, "%dh" % h])
-		var holder: HBoxContainer = HBoxContainer.new()
-		hr.add_child(holder)
-		var paint: Array = [Callable()]
-		paint[0] = func() -> void:
-			for c: Node in holder.get_children():
-				holder.remove_child(c)
-				c.queue_free()
-			Paper.tabs(holder, opts, hours[0], func(h: Variant) -> void:
-				hours[0] = int(h)
-				Sound.plip()
-				(paint[0] as Callable).call(), true)
-		(paint[0] as Callable).call()
-		# The paint calls itself, so it holds itself: let go with the sheet.
-		holder.tree_exiting.connect(func() -> void: paint[0] = Callable())
-	else:
-		Paper.text(v, "%s XP, in %d hour%s. They stay in the bunk until it is done." % [Js.thousands(floor(Bunks.rate_per_hour(st().get("drillLevel")) * cap)), cap, "" if cap == 1 else "s"], "note", Paper.ink_soft(), true)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	UiTheme.night_scroll(scroll)
-	v.add_child(scroll)
-	var cards: HFlowContainer = HFlowContainer.new()
-	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cards.add_theme_constant_override("h_separation", 8)
-	cards.add_theme_constant_override("v_separation", 8)
-	scroll.add_child(cards)
+## An empty bunk: the list becomes the crew who can take it, and only them.
+func pick_for(slot: int) -> void:
+	hall._ask = { "kind": "train", "slot": slot, "hours": int(Js.num(st().get("capHours"))) }
+	hall._pick = {}
+	hall._pick_kind = ""
+	hall._draw_room()
+
+
+func train_list() -> void:
+	var slot: int = int(hall._ask["slot"])
+	hall._says("Who trains in the Leviathan bunk?" if slot == 5 else "Who trains?")
 	var bunked: Array = Js.list(st().get("bunkedCrewIds")).map(func(x: Variant) -> float: return float(x))
 	var out: int = 0
+	var any: bool = false
 	for mem: Dictionary in Js.list(st().get("roster")):
-		if bunked.has(float(mem["id"])) or mem.get("pendingTrait") != null or mem.get("raidSlot") != null or mem.get("voyageSlot") != null or not Bunks.can_bunk(Js.num(mem.get("xp")), float(tile.slot)):
+		if bunked.has(float(mem["id"])) or mem.get("pendingTrait") != null or mem.get("raidSlot") != null or mem.get("voyageSlot") != null or not Bunks.can_bunk(Js.num(mem.get("xp")), float(slot)):
 			out += 1
 			continue
-		var cb: Button = Button.new()
-		cb.flat = true
-		cb.custom_minimum_size = Vector2(112, 160)
-		var cv: VBoxContainer = VBoxContainer.new()
-		cv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cv.add_theme_constant_override("separation", 0)
-		cb.add_child(cv)
-		var pic: TextureRect = TextureRect.new()
-		pic.texture = hall._thumb(str(mem.get("filename", "")))
-		pic.custom_minimum_size = Vector2(0, 110)
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cv.add_child(pic)
-		var nl: Label = Paper.text(cv, str(mem.get("name", "")), "small", Paper.ink())
-		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nl.clip_text = true
-		var sl: Label = Paper.text(cv, "Level %d" % Crew.level(Js.num(mem.get("xp"))), "small", Paper.ink_soft())
-		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		CrewHall.art_hover(cb, pic)
-		var mid: float = float(mem["id"])
-		cb.pressed.connect(func() -> void:
-			pk.close()
-			_put_in(tile, mid, hours[0]))
-		cards.add_child(cb)
+		any = true
+		hall._pick_first(["train"], "train", mem)
+		hall._hand_line(mem, "train")
 	if out > 0:
-		Paper.text(v, "%s busy or fully trained." % ("Everyone is" if cards.get_child_count() == 0 else "1 other is" if out == 1 else "%d others are" % out), "small", Paper.ink_faint())
-	Paper.night = false
+		hall._field.gap(12, hall._list)
+		hall._says("%s busy or fully trained." % ("Everyone is" if not any else "1 other is" if out == 1 else "%d others are" % out))
+	hall._ask_foot("Back to the bunks")
 
 
-func _put_in(tile: BunkTile, crew_id: float, hours: int) -> void:
-	var r: Dictionary = await hall._act("bunkCrew", [crew_id, float(tile.slot), float(hours)])
+func _train_side(v: VBoxContainer) -> void:
+	var m: Dictionary = hall._pick
+	var slot: int = int(hall._ask["slot"])
+	var hours: int = int(hall._ask["hours"])
+	hall._picture(v, str(m.get("filename", "")), 0.42, hall._worn(m), null, hall._shine_of(m))
+	hall._title(v, str(m.get("name", "")))
+	hall._words(v, "%s, level %d" % [hall._kind_words(m), Crew.level(Js.num(m.get("xp")))], 26)
+	Side.numbers(v, [["+%s" % Js.thousands(floor(Bunks.rate_per_hour(st().get("drillLevel")) * hours)), "XP"], [hours, "Hour" if hours == 1 else "Hours"]])
+	if slot == 5:
+		var row: HBoxContainer = HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 8)
+		v.add_child(row)
+		for h: int in range(1, int(Js.num(st().get("capHours"))) + 1):
+			var b: Side.Tag = Side.Tag.new("%dh" % h, true, true, h != hours)
+			b.pressed.connect(func() -> void:
+				hall._ask["hours"] = h
+				Sound.plip()
+				hall._draw_room())
+			row.add_child(b)
+	hall._field.gap(14, v)
+	var go: Side.Tag = Side.Tag.new("Train %s" % str(m.get("name", "")))
+	go.pressed.connect(func() -> void: _put_in(slot, float(m["id"]), hours))
+	v.add_child(go)
+
+
+func _put_in(slot: int, crew_id: float, hours: int) -> void:
+	var h: CrewHall = hall
+	var r: Dictionary = await h._act("bunkCrew", [crew_id, float(slot), float(hours)])
 	if not r.has("state"):
-		hall._draw_room()
 		return
 	Sound.seal(false)
 	Rumble.tap(14)
-	var h: CrewHall = hall
-	var slot: int = tile.slot
-	h._draw_room()
-	_tuck_next(h, slot)
+	h._end_ask()
 
 
-## The new tile tucks its hand in (a drop and a settle). Static so the frame
-## callback is not bound to this HallBunks, which the redraw just freed.
-static func _tuck_next(h: CrewHall, slot: int) -> void:
-	pass_on_next(h, func() -> void:
-		for t: BunkTile in h.find_children("", "BunkTile", true, false):
-			if t.slot == slot:
-				t.tuck_in())
-
-
-## A finished stint pressed: the hand rises, the XP counts in, the levels
+## A finished stint collected: the hand rises, the XP counts in, the levels
 ## tick up, then any draw from the deep and any promotion.
-func collect(tile: BunkTile) -> void:
-	var cid: float = float(tile.member.get("id", -1))
-	var before: Dictionary = tile.member.duplicate()
-	if hall._busy:
+func collect(b: Dictionary) -> void:
+	var before: Dictionary = (b["member"] as Dictionary).duplicate()
+	var h: CrewHall = hall
+	if h._busy:
 		return
-	hall._busy = true
-	var r: Variant = await hall.session.act("collectBunk", [cid])
-	var promos: Variant = await hall.session.act("checkPromotions")
-	hall.session.persist()
-	hall._busy = false
+	h._busy = true
+	var r: Variant = await h.session.act("collectBunk", [float(before.get("id", -1))])
+	var promos: Variant = await h.session.act("checkPromotions")
+	h.session.persist()
+	h._busy = false
 	if not (r is Dictionary) or (r as Dictionary).has("error"):
-		hall._note(str((r as Dictionary).get("error", "Could not collect.")) if r is Dictionary else "Could not collect.")
+		h._note(str((r as Dictionary).get("error", "Could not collect.")) if r is Dictionary else "Could not collect.")
 		return
 	var res: Dictionary = r
-	var grant: Dictionary = Js.list(res.get("grants"))[0] if not Js.list(res.get("grants")).is_empty() else {}
 	var wake: WakeMoment = WakeMoment.new()
 	wake.member = before
-	wake.grant = grant
-	wake.leviathan = Bunks.is_leviathan(float(tile.slot))
-	wake.from_rect = tile.get_global_rect()
-	wake.hall = hall
-	hall.add_child(wake)
+	wake.grant = Js.list(res.get("grants"))[0] if not Js.list(res.get("grants")).is_empty() else {}
+	wake.leviathan = Bunks.is_leviathan(float(b["slot"]))
+	wake.from_rect = h._art.get_global_rect() if h._art != null and is_instance_valid(h._art) else h.get_global_rect()
+	wake.hall = h
+	h.add_child(wake)
 	await wake.done
-	var h: CrewHall = hall
+	if not is_instance_valid(h) or not h.is_inside_tree():
+		return
 	h._state = res["state"]
 	h._draw_room()
 	_promote(h, Js.list(promos))
@@ -346,30 +373,3 @@ static func _promote(h: CrewHall, promos: Array) -> void:
 		pc.promo = p
 		h.add_child(pc)
 		await pc.done
-
-
-## THE BUNK PICKER'S SHEET: its own scrim and night paper over the hall
-## (Paper.open). Escape, the pad's B, the scrim or Close shut only this sheet,
-## never the hall behind it.
-class Picker:
-	extends Control
-	var body: VBoxContainer
-	var _parts: Dictionary = {}
-
-	func _init() -> void:
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		mouse_filter = Control.MOUSE_FILTER_STOP
-
-	func _ready() -> void:
-		_parts = Paper.open(self, Vector2(900, 560), true, close, 22)
-		body = _parts["body"]
-
-	func close() -> void:
-		if Motion.closing(self):
-			return
-		Paper.close(self, _parts)
-
-	func _unhandled_input(event: InputEvent) -> void:
-		if event.is_action_pressed("fish_back"):
-			get_viewport().set_input_as_handled()
-			close()

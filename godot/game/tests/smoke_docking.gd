@@ -75,17 +75,15 @@ func _init() -> void:
 	for x: Dictionary in market._entries():
 		if x["id"] == 2.0:
 			e = x
-	market._trade(e)
-	await process_frame
-	var sheet: Sheet = _find(market, Sheet)
-	check(sheet != null, "the trade sheet opens")
-	sheet.close()
-	await market._sell(2.0, 2.0)
-	await process_frame
-	check(float(s.store.hold_qty(s.uid, 2.0)) == 2.0, "part of a stack sells")
-	market._confirm_all = true
+	market._pick = float(e["id"])
+	market.rebuild()
+	market._qty = 2.0
 	market.rebuild()
 	await process_frame
+	check(market._pick == 2.0 and market._qty == 2.0, "part of a stack can be picked")
+	await market._sell_picked(e, 2.0)
+	await process_frame
+	check(float(s.store.hold_qty(s.uid, 2.0)) == 2.0, "part of a stack sells")
 	await market._sell_all()
 	await process_frame
 	check(s.store.hold_count(s.uid) == 0.0, "Sell all empties the hold")
@@ -272,6 +270,8 @@ func _init() -> void:
 	# home, and refused the second time.
 	p["doubloons"] = 60000.0
 	s.save["discoveries"] = ["shallows-0", "open_waters-0"]
+	# Open Waters needs Chapter I behind you (Finn.water_lock).
+	p["finn_quests_done"] = Finn.chapter_quests(str(Finn.chapters()[0]["id"])).map(func(q: Dictionary) -> Variant: return q["id"])
 	sea._boat.position = Vector2(float(Portal.AT["x"]), float(Portal.AT["y"]))
 	sea._recall_t = 99.0
 	for f: int in 3:

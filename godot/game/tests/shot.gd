@@ -218,7 +218,11 @@ func _init() -> void:
 		"ashore":
 			sea._go_ashore()
 		"market":
-			Prefs.set_value("market_advanced", true)
+			Prefs.set_value("market_advanced", OS.get_environment("MARKET_ADV") != "")
+			if OS.get_environment("MARKET_ADV") != "":
+				sea.session.profile()["fishing_xp"] = 9000000.0
+			if OS.get_environment("MARKET_EMPTY") != "":
+				RulesApi.run(sea.session.store, sea.session.uid, "sellEntireHold", [])
 			sea._enter_room("market")
 			# MARKET_SELL: "tile" sells the first stack, "all" the lot (the
 			# counter's animations), shot mid-way.
@@ -227,11 +231,11 @@ func _init() -> void:
 				for f: int in 20:
 					await process_frame
 				var mr: MarketRoom = sea._room_layer.get_child(0)
-				var tiles: Array = mr.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Button and (n as Control).custom_minimum_size == MarketRoom.TILE)
+				var stacks: Array = mr._entries().filter(func(e: Dictionary) -> bool: return e["qty"] > 0)
 				if how == "tile":
-					mr._sell_tile(tiles[0], mr._entries().filter(func(e: Dictionary) -> bool: return e["qty"] > 0)[0])
+					mr._sell_picked(stacks[0], float(stacks[0]["qty"]))
 				else:
-					mr._sell_lot(tiles[0].get_parent())
+					mr._sell_lot(stacks)
 				for f: int in int(OS.get_environment("SELL_F")) if OS.get_environment("SELL_F") != "" else 14:
 					await process_frame
 		"tackle", "rods", "shelf":
@@ -1650,15 +1654,17 @@ func _init() -> void:
 			var show: String = OS.get_environment("BUNK_SHOW")
 			if show == "wake":
 				var hb: HallBunks = ch.find_children("", "HallBunks", true, false)[0]
-				for t: BunkTile in ch.find_children("", "BunkTile", true, false):
-					if t.ready_now():
+				for t: Dictionary in hb.bunks():
+					if HallBunks.done(t):
 						hb.collect(t)
 						break
 			elif show == "pick":
-				var hb2: HallBunks = ch.find_children("", "HallBunks", true, false)[0]
-				for t: BunkTile in ch.find_children("", "BunkTile", true, false):
-					if t.slot == (int(OS.get_environment("BUNK_SLOT")) if OS.get_environment("BUNK_SLOT") != "" else 5):
-						hb2.pick_for(t)
+				(ch.find_children("", "HallBunks", true, false)[0] as HallBunks).pick_for(int(OS.get_environment("BUNK_SLOT")) if OS.get_environment("BUNK_SLOT") != "" else 5)
+			elif show != "" and show != "promo":
+				# "bunk:0", "ladder:drill": that one on the sea.
+				ch._pick_kind = show.get_slice(":", 0)
+				ch._pick = { "slot": int(show.get_slice(":", 1)) } if ch._pick_kind == "bunk" else { "kind": show.get_slice(":", 1) }
+				ch._draw_room()
 			elif show == "promo":
 				var pc: PromotionCard = PromotionCard.new()
 				var m0: Dictionary = (ch._state["roster"] as Array)[0]
@@ -1694,14 +1700,19 @@ func _init() -> void:
 			for f: int in 20:
 				await process_frame
 			if what == "crewtrunk":
-				ch._pick = opened.get("skin", {})
+				ch._pick = Skins.by_id(OS.get_environment("SKIN_ID")) if OS.get_environment("SKIN_ID") != "" else opened.get("skin", {})
+				if OS.get_environment("SKIN_ID") != "":
+					(ch._skins["owned"] as Array).append(OS.get_environment("SKIN_ID"))
 				ch._pick_kind = "skin"
 				ch._draw_room()
 				for f: int in 30:
 					await process_frame
 			else:
 				var kind: String = OS.get_environment("SKIN_KIND") if OS.get_environment("SKIN_KIND") != "" else "captain"
-				ch._open_voucher(kind)
+				if OS.get_environment("SKIN_ID") != "":
+					SkinReveal.play(ch, { "skin": Skins.by_id(OS.get_environment("SKIN_ID")), "tier": Skins.tier_of(Skins.by_id(OS.get_environment("SKIN_ID"))), "kind": kind })
+				else:
+					ch._open_voucher(kind)
 				var frames: int = int(OS.get_environment("SHOT_F")) if OS.get_environment("SHOT_F") != "" else 200
 				for f: int in frames:
 					await process_frame
@@ -1763,7 +1774,6 @@ func _init() -> void:
 					ch._pick = Js.list(ch._state.get("board"))[0]
 					ch._pick_kind = "board"
 					ch._draw_room()
-					ch._stage.cards[0].grab_focus()
 				else:
 					ch._sign(Js.list(ch._state.get("board"))[0])
 				for f: int in 30:
@@ -1788,7 +1798,6 @@ func _init() -> void:
 					ch._pick = Js.list(ch._state.get("board"))[hn]
 					ch._pick_kind = "board"
 					ch._draw_room()
-				ch._stage.cards[hn].grab_focus()
 				for f: int in 20:
 					await process_frame
 			# CREW_PULL=<notice id>: post it as a press would and shoot CREW_F
@@ -1811,6 +1820,7 @@ func _init() -> void:
 					for f: int in 40:
 						await process_frame
 					ch._stage.skip()
+					ch._settle()
 					for f: int in 30:
 						await process_frame
 					# Room on the roster for one more.
@@ -1819,6 +1829,9 @@ func _init() -> void:
 					# The hall reads the trimmed roster (else it asks who to let go).
 					await ch._load()
 					var bd: Array = Js.list(ch._state.get("board"))
+					ch._pick = bd[1]
+					ch._pick_kind = "board"
+					ch._draw_room()
 					ch._sign(bd[1])
 				for f: int in cf:
 					await process_frame
@@ -1830,6 +1843,11 @@ func _init() -> void:
 			if not list.is_empty() and what != "crewhalltier":
 				ch._pick = list[0]
 				ch._pick_kind = "board" if what == "crewhall" else "roster"
+				ch._draw_room()
+			# CREW_NOTICE=<id>: that notice on the sea.
+			if OS.get_environment("CREW_NOTICE") != "":
+				ch._pick = { "id": OS.get_environment("CREW_NOTICE") }
+				ch._pick_kind = "notice"
 				ch._draw_room()
 			if OS.get_environment("CREW_ROOM") == "book" and OS.get_environment("CREW_PICK") != "":
 				var bc: Array = CrewHall.book_cards()

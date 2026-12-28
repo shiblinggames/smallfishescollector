@@ -50,10 +50,11 @@ func _ready() -> void:
 	_scrim = Kit.scrim(self, Kit.SCRIM_SHEET)
 	var vp: Vector2 = get_viewport_rect().size
 	_card = Panel.new()
-	_card.add_theme_stylebox_override("panel", BattleLook.box(Dossier.FILL, Dossier.HAIR, 1, 18, 40.0, Color(0, 0, 0, 0.55)))
+	_card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_card.size = Vector2(minf(W, vp.x - 40.0), minf(H, vp.y - 40.0))
 	_card.position = (vp - _card.size) / 2.0
 	_card.clip_contents = true
+	Paper.sheet(_card, 7.0, Paper.NIGHT_PAPER, 9.0)
 	add_child(_card)
 	var sp: Dictionary = Js.obj(st.get("spoils"))
 	var w: float = _card.size.x

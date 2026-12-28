@@ -134,6 +134,42 @@ static func rarity(r: Variant, n: Node = null) -> Color:
 
 # ── The sheet ─────────────────────────────────────────────────────────────────
 
+## THE WATER IN THE MENUS (Kong, 2026-12-28): the water the boat lies in, that
+## every panel takes its hue from (fx/menu_sea.gdshaderinc for the painted
+## ones; tone() for what is drawn in flat boxes). Kept lightness: dark menus
+## stay dark, the fishing side's stay light.
+static var sea: Color = Color(0.12, 0.33, 0.4)
+
+
+static var _flat: Color = sea
+## Its three depths (deep, mid, shallow), for a menu that shows water
+## (game/side.gd).
+static var sea_stops: Array[Color] = [Color(0.06, 0.2, 0.27), Color(0.12, 0.33, 0.4), Color(0.2, 0.46, 0.5)]
+
+static func set_sea(c: Color) -> void:
+	if absf(c.r - sea.r) + absf(c.g - sea.g) + absf(c.b - sea.b) < 0.004:
+		return
+	sea = Color(c, 1.0)
+	# The flat boxes follow in small steps: each new colour is a new box kept.
+	_flat = Color(snappedf(c.r, 0.02), snappedf(c.g, 0.02), snappedf(c.b, 0.02))
+	RenderingServer.global_shader_parameter_set("menu_sea", sea)
+
+
+## A paper's colour on this water: sea_tone of fx/menu_sea.gdshaderinc.
+static func tone(c: Color) -> Color:
+	var l: float = c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+	var sl: float = maxf(0.02, _flat.r * 0.299 + _flat.g * 0.587 + _flat.b * 0.114)
+	var dev: Vector3 = Vector3(_flat.r, _flat.g, _flat.b) / sl - Vector3.ONE
+	dev *= minf(1.0, 0.58 / maxf(0.01, maxf(absf(dev.x), maxf(absf(dev.y), absf(dev.z)))))
+	var hue: Color = Color(1.0 + dev.x, 1.0 + dev.y, 1.0 + dev.z)
+	var w: Color = Color.WHITE
+	var dk: Color = w.lerp(hue, 0.74) * (l * lerpf(0.74, 1.06, smoothstep(0.03, 0.22, sl)))
+	var pl: Color = w.lerp(hue, 0.13) * l
+	pl = c.lerp(Color(minf(1.0, pl.r), minf(1.0, pl.g), minf(1.0, pl.b)), 0.46)
+	var o: Color = c.lerp(dk, 1.0 - smoothstep(0.24, 0.36, l)).lerp(pl, smoothstep(0.58, 0.72, l))
+	return Color(o.r, o.g, o.b, c.a)
+
+
 static func _shader() -> Shader:
 	if _mat_cache == null:
 		_mat_cache = load("res://game/fx/paper.gdshader")
@@ -310,7 +346,7 @@ static func night_field(max_len: int) -> LineEdit:
 	field.max_length = max_len
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var fsb: StyleBoxFlat = StyleBoxFlat.new()
-	fsb.bg_color = Color(0.13, 0.105, 0.09)
+	fsb.bg_color = tone(Color(0.13, 0.105, 0.09))
 	fsb.border_color = Color(NIGHT_INK, 0.35)
 	fsb.set_border_width_all(1)
 	fsb.set_corner_radius_all(6)

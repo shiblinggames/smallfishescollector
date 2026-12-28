@@ -67,9 +67,34 @@ drawn edges, no smoke and no glowing layers.
 Kong, 2026-12-28: the lettering, and then "the paper UI look", did not match the art. Titles, names,
 buttons and numbers are Sansita; everything read is Alegreya Sans (both open licensed, in
 `port_art/fonts`; roles in `game/kit.gd`). Buttons, tabs and tags are in ordinary upper and lower
-case; only the small line above a title is in capitals. A panel is flat cream (dark brown on the
-expedition side) in a brushed ink outline: no grain, stains or torn edges. The sea's bottom buttons
-sit on one board.
+case; only the small line above a title is in capitals. A panel is flat, light on the
+fishing side and dark on the expedition side, in a brushed ink outline: no grain, stains or torn
+edges. The sea's bottom buttons sit on one board.
+
+**The panels take their color from the water** (Kong, 2026-12-28: "the solid brown ui feels so
+stale", and the fishing side's cream with it). The sea tells `Paper.set_sea` its color each frame.
+Dark panels become a deep, muted shade of it (teal at home, green in the Don's, purple and crimson
+in the deep); light panels stay warm with only a hint of it. Broad strokes slide slowly across both.
+Never see-through: the words must stay easy to read. The recipe is in two places that must match:
+`game/fx/menu_sea.gdshaderinc` for `Paper.sheet` and `Pane`, and `Paper.tone(c)` for anything drawn
+as a flat box. A new panel uses one of those, never a bare brown. Gold, red and rarity fills keep
+their own color.
+
+**No panels** (Kong, 2026-12-28: the water-colored panels "still look a bit like ai slop"). The
+Market and the Crew Hall are built this way first (`game/side.gd`); the other menus follow when he
+asks. What reads as slop: rounded boxes, outlines, boxes in boxes, small capitals over titles, and
+**rows of plain text or whole sentences where a picture or a number would do**.
+
+- A flat field down the left, edge to edge, its cut slanted and uneven. Light on the fishing side,
+  dark on the expedition side. A big title, words for tabs, rows; the picked row is one solid bar.
+- The picked thing stands very large on the open sea, which is softened and dimmed behind it, with
+  its name, its numbers large in a row (`Side.numbers`) and one flat button.
+- A handful of things worth seeing together are pictures side by side (`Side.tile`: the bunks).
+- Quick moments (a notice posted, a skin opened) have no panel at all.
+- How rare something is shows as soft light behind its picture (`Side.shine`), brighter the rarer.
+  Never an edge. Standing large, a Legendary or a chase skin also gets shafts of light and rising
+  embers (`Side.Splendor`), and a chase skin its own effect in its own color (`ChaseFx`). No disc,
+  ring or wheel of rays behind it.
 
 ## Leave alone
 

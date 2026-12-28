@@ -69,10 +69,11 @@ func _ready() -> void:
 	_scrim = Kit.scrim(self, Kit.SCRIM_SHEET)
 	var vp: Vector2 = get_viewport_rect().size
 	_card = Panel.new()
-	_card.add_theme_stylebox_override("panel", BattleLook.box(Dossier.FILL, Dossier.HAIR, 1, 18, 40.0, Color(0, 0, 0, 0.55)))
+	_card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_card.size = Vector2(minf(W, vp.x - 40.0), minf(H, vp.y - 40.0))
 	_card.position = (vp - _card.size) / 2.0
 	_card.clip_contents = true
+	Paper.sheet(_card, 7.0, Paper.NIGHT_PAPER, 9.0)
 	add_child(_card)
 	if table != null:
 		table.changed.connect(_on_table)
@@ -556,7 +557,7 @@ class TierTab:
 	func _draw() -> void:
 		var r: Rect2 = Rect2(Vector2.ZERO, size)
 		var hov: bool = is_hovered() and can and shut == "" and not chosen
-		var bg: Color = BattleLook.LACQUER_HI.lightened(0.08 if hov else 0.0)
+		var bg: Color = Paper.tone(BattleLook.LACQUER_HI).lightened(0.08 if hov else 0.0)
 		# The chosen tier lifts (a lighter face and a cream hairline), never a
 		# gold rim (Kong, 2026-10-10: coloured borders "look cheap").
 		if chosen:
@@ -633,7 +634,7 @@ class SeatCard:
 		var c: Dictionary = Js.obj(member.get("card"))
 		var ready: bool = member.get("ready", false) or leader
 		# A plain hairline either way: the READY stamp says it (no coloured rim).
-		BattleLook.draw_box(self, r, BattleLook.box(BattleLook.LACQUER_HI, Color(1, 1, 1, 0.1 if ready else 0.07), 1, 14))
+		BattleLook.draw_box(self, r, BattleLook.box(Paper.tone(BattleLook.LACQUER_HI), Color(1, 1, 1, 0.1 if ready else 0.07), 1, 14))
 		var cx: float = r.size.x / 2.0
 		BattleLook.medallion(self, Vector2(cx, 60), 42.0, face, Color(Dossier.INK, 0.55) if ready else Color(1, 1, 1, 0.3), str(member.get("name", "?")).substr(0, 1), 1.0, Vector2(0.5, 0.5), 0.5)
 		var nm: String = str(member.get("name", ""))
@@ -698,11 +699,6 @@ class BossPane:
 
 	func _draw() -> void:
 		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.bg_color = Dossier.ART_FILL
-		sb.corner_radius_top_right = 18
-		sb.anti_aliasing = true
-		sb.draw(get_canvas_item(), r)
 		draw_line(Vector2(0.5, 0), Vector2(0.5, r.size.y), Dossier.HAIR, 1.0)
 		var c: Vector2 = Vector2(r.size.x / 2.0, 120)
 		draw_circle(c, 92.0, Color("#e0a63a", 0.16))

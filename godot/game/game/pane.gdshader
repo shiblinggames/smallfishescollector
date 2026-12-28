@@ -13,6 +13,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 
+#include "res://game/fx/menu_sea.gdshaderinc"
+
 uniform vec2 rect_size = vec2(100.0, 100.0);
 uniform float radius = 14.0;
 
@@ -119,10 +121,13 @@ void fragment() {
 			fill = over(fill, vec4(glow.rgb, glow.a * (1.0 - smoothstep(0.0, 1.0, length(g)))));
 		}
 		if (paper > 0.9) {
+			fill.rgb = sea_panel(fill.rgb, local, rect_size.y, radius);
 			if (shadow.a > 0.0 && border > 0.0) {
 				fill.rgb *= mix(vec3(1.0), vec3(0.87, 0.83, 0.76), smoothstep(rect_size.y - border - 4.6, rect_size.y - border - 3.6, local.y));
 			}
-		} else if (paper > 0.5) {
+		} else if (paper < 0.5) {
+			fill.rgb = sea_brown(fill.rgb);
+		} else {
 			// Wood: long grain along the plank.
 			float g = pnoise(vec2(local.x * 0.02, local.y * 0.5)) * 0.6 + pnoise(vec2(local.x * 0.06, local.y * 1.4)) * 0.4;
 			fill.rgb *= 0.88 + g * 0.2;

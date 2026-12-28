@@ -67,10 +67,11 @@ func _ready() -> void:
 	var vp: Vector2 = get_viewport_rect().size
 	var h: float = minf(vp.y - 80.0, 620.0)
 	_card = Panel.new()
-	_card.add_theme_stylebox_override("panel", BattleLook.box(FILL, HAIR, 1, 18, 40.0, Color(0, 0, 0, 0.55)))
+	_card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_card.size = Vector2(W, h)
 	_card.position = (vp - _card.size) / 2.0
 	_card.clip_contents = true
+	Paper.sheet(_card, 7.0, Paper.NIGHT_PAPER, 9.0)
 	add_child(_card)
 	var pane: ArtPane = ArtPane.new()
 	pane.d = self
@@ -272,12 +273,6 @@ class ArtPane:
 
 	func _draw() -> void:
 		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.bg_color = Dossier.ART_FILL
-		sb.corner_radius_top_left = 18
-		sb.corner_radius_bottom_left = 18
-		sb.anti_aliasing = true
-		sb.draw(get_canvas_item(), r)
 		var foot: float = r.size.y - 54.0
 		var ar: Rect2 = Rect2()
 		if d.art != null:
@@ -294,7 +289,7 @@ class ArtPane:
 			draw_texture_rect(d.art, ar, false)
 		if d.badge != null:
 			var bc: Vector2 = Vector2(62, r.size.y - 62)
-			draw_circle(bc, 40.0, Dossier.ART_FILL)
+			draw_circle(bc, 40.0, Paper.tone(Dossier.ART_FILL))
 			BattleLook.medallion(self, bc, 36.0, d.badge, Dossier.HELP, "", 1.0, Vector2(0.5, 0.5), 0.5)
 		draw_line(Vector2(r.size.x - 0.5, 0), Vector2(r.size.x - 0.5, r.size.y), Dossier.HAIR, 1.0)
 
@@ -359,5 +354,5 @@ class Rail:
 	func _draw() -> void:
 		var x: float = size.x / 2.0
 		draw_line(Vector2(x, 0.0 if not first else 10.0), Vector2(x, size.y if not last else 10.0), Dossier.HAIR, 1.5)
-		draw_circle(Vector2(x, 10), 5.0, Dossier.FILL)
+		draw_circle(Vector2(x, 10), 5.0, Paper.tone(Dossier.FILL))
 		draw_circle(Vector2(x, 10), 4.0, col)

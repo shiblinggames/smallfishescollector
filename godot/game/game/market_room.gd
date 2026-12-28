@@ -1,33 +1,49 @@
 class_name MarketRoom
 extends Room
-## THE MARKET (Godot port of the Hold side of app/(app)/tavern/market/
-## MarketClient.tsx, docking): where the hold sells for full price.
+## THE MARKET (docking): where the hold sells for full price. A menu with no
+## panel (game/side.gd; Kong, 2026-12-28): the hold down the left, a line for
+## each fish aboard (its picture, how many, what the stack fetches), and the
+## one picked shown large on the sea with the button that sells it.
 ##
-## Simple by default: what is aboard and what it is worth, Sell all (asked
-## twice), and each stack with its own Sell. Advanced (remembered) adds the
-## board: the market's mood, the Sea Index, the next tick's countdown, the
-## ticker's colour mode, the hold's value against normal and a sparkline,
-## the day's movers and every species you have logged. A stack's row opens the
-## trade sheet to sell part of it. Every sale is Selling.*, the ported rules.
-## The Exchange side waits for its own slice.
+## Simple by default: pick a fish, sell it; or Sell everything, which asks once
+## more on the button itself. After a sale the next fish is picked, so the
+## button can be pressed again and again. Advanced (remembered; it comes at a
+## Fishing level) adds, in the same two places: the market's mood, the Sea
+## Index, the next prices' countdown and the day's movers over the list, every
+## fish you have logged under it, and on the sea the picked fish's price
+## history and how many of the stack to sell. Every sale is Selling.*, the
+## ported rules.
 
-const UP: Color = Kit.UP
-const DOWN: Color = Kit.DOWN
+const UP: Color = Color(0.62, 0.92, 0.66)
+const DOWN: Color = Color(1.0, 0.64, 0.54)
 const HABITAT: Dictionary = {
 	"shallows": ["Shallows", "#38bdf8"], "open_waters": ["Open Waters", "#34d399"],
 	"deep": ["Deep", "#818cf8"], "abyss": ["Abyss", "#f87171"],
 }
+const FIELD_W: float = 820.0
+## How many of the known fish are listed before "Show all".
+const FEW: int = 12
 
 var _advanced: bool = false
 ## 'normal' compares to the base price, 'movement' to the last tick.
 var _mode: String = "normal"
-var _confirm_all: bool = false
 var _busy: bool = false
 var _sort: String = "value"
 var _zone: String = ""
 var _show_all: bool = false
 var _countdown: Label = null
 var _next_at: float = 0.0
+## The fish picked (its id, -1 none), and how many of it to sell (0: all).
+var _pick: float = -1.0
+var _qty: float = 0.0
+var _field: Side.Field = null
+var _right: Control = null
+var _rows: Dictionary = {}
+var _keep_scroll: int = 0
+var _list_scroll: ScrollContainer = null
+var _purse_l: Label = null
+var _purse_from: float = -1.0
+var _all_armed: float = 0.0
 
 
 func _init() -> void:
@@ -38,46 +54,39 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
+	_field.come_in()
 	if session.remote != null:
 		await session.act("marketRefresh")
 		if is_inside_tree():
 			rebuild()
 
 
+## The sea, the open side's holder and the field; the Room's own column is
+## not used here.
 func _backdrop() -> void:
-	var g: Gradient = Gradient.new()
-	g.set_color(0, Color("#0c0e13"))
-	g.set_color(1, Color("#090a0e"))
-	var gt: GradientTexture2D = GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	var tr: TextureRect = TextureRect.new()
-	tr.texture = gt
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(tr)
-	var ledger: Ledger = Ledger.new()
-	ledger.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ledger.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(ledger)
+	Side.sea(self)
+	_right = Side.open_side(self, FIELD_W)
+	_field = Side.Field.new(FIELD_W, false)
+	add_child(_field)
 
 
-## The page's ledger lines and the warm light from above.
-class Ledger:
-	extends Control
+func rebuild() -> void:
+	_scroll.visible = false
+	if _list_scroll != null and is_instance_valid(_list_scroll):
+		_keep_scroll = _list_scroll.scroll_vertical
+	for holder: Control in [_field.col, _right]:
+		for c: Node in holder.get_children():
+			holder.remove_child(c)
+			c.queue_free()
+	_rows.clear()
+	_list_scroll = null
+	_countdown = null
+	_build()
+	if _list_scroll != null:
+		_list_scroll.set_deferred("scroll_vertical", _keep_scroll)
 
-	func _draw() -> void:
-		var y: float = 0.0
-		while y < size.y:
-			draw_line(Vector2(0, y), Vector2(size.x, y), Color(1, 1, 1, 0.015), 1.0)
-			y += 30.0
-		var glow: Texture2D = Glow.radial(256, Color(0.77, 0.66, 0.42))
-		draw_texture_rect(glow, Rect2(size.x * -0.1, -size.y * 0.35, size.x * 1.2, size.y * 0.7), false, Color(1, 1, 1, 0.11))
 
-
-# ── The board ──────────────────────────────────────────────────────────────────
+# ── The prices ─────────────────────────────────────────────────────────────────
 
 ## MarketFishEntry for every species, sorted by price today: its base value,
 ## the multiplier now and at the last tick, its history, and how many are
@@ -133,59 +142,219 @@ static func pct_text(pct: float) -> String:
 func _build() -> void:
 	var all: Array = _entries()
 	var held: Array = all.filter(func(e: Dictionary) -> bool: return e["qty"] > 0)
+	held.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return each(a) * float(a["qty"]) > each(b) * float(b["qty"]))
 	var logged: Array = all.filter(func(e: Dictionary) -> bool: return e["logged"])
 	var total: float = 0.0
 	var count: float = 0.0
 	for e: Dictionary in held:
 		total += each(e) * float(e["qty"])
 		count += float(e["qty"])
-
-	# The Advanced switch.
-	var top: HBoxContainer = HBoxContainer.new()
-	top.alignment = BoxContainer.ALIGNMENT_END
-	col.add_child(top)
 	# The Advanced board comes at a Fishing level (port rules).
 	var adv_block: String = Rules.gate_block("feature", "market_advanced", Js.num(session.profile().get("fishing_xp")))
 	if adv_block != "":
 		_advanced = false
-	var adv: Button = Kit.button(("Advanced: %s" % ("On" if _advanced else "Off")) if adv_block == "" else "Advanced" + Kit.SEP + adv_block, "accent" if _advanced else "secondary", "small", GOLD)
-	adv.disabled = adv_block != ""
-	adv.tooltip_text = "The board: the market's mood, the Sea Index, the day's movers, price history and every species you have logged."
-	adv.pressed.connect(func() -> void:
-		_advanced = not _advanced
-		Prefs.set_value("market_advanced", _advanced)
-		rebuild())
-	top.add_child(adv)
+	# What is picked: still there, or the best stack aboard.
+	var can: Array = held + (logged if _advanced else [])
+	var e: Dictionary = {}
+	for x: Dictionary in can:
+		if x["id"] == _pick:
+			e = x
+			break
+	if e.is_empty() and not can.is_empty():
+		e = can[0]
+	if float(e.get("id", -1.0)) != _pick:
+		_pick = float(e.get("id", -1.0))
+		_qty = 0.0
 
-	if not _advanced:
-		_counter(held, total, count)
-		return
-	_ticker(logged)
+	var top: VBoxContainer = _field.pad(0)
+	Side.word(top, title, 66, Side.ink(false))
+	if adv_block == "":
+		_field.gap(4, top)
+		_field.tabs(top, [[false, "Your hold"], [true, "Every price"]], _advanced, func(k: Variant) -> void:
+			_advanced = k == true
+			Prefs.set_value("market_advanced", _advanced)
+			_keep_scroll = 0
+			rebuild())
+	if _advanced:
+		_mood(top, logged)
+	_field.gap(18)
+	if held.is_empty() and not _advanced:
+		var none: VBoxContainer = _field.pad(18)
+		Side.word(none, "Your hold is empty. Sail out and catch something worth selling.", 25, Side.soft(false), false, "read", true)
+		var go: Side.Tag = Side.Tag.new("Go fishing", false)
+		go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		go.pressed.connect(close)
+		none.add_child(go)
+	else:
+		var l: Dictionary = _field.list()
+		_list_scroll = l["scroll"]
+		for x: Dictionary in held:
+			_line(l["box"], x)
+		if _advanced:
+			_known(l["box"], logged.filter(func(x: Dictionary) -> bool: return x["qty"] <= 0))
 	if not held.is_empty():
-		_hero(held, total, count)
-	_holdings(held)
-	_movers(logged)
-	_browse(logged.filter(func(e: Dictionary) -> bool: return e["qty"] <= 0))
-	var w: HBoxContainer = HBoxContainer.new()
-	col.add_child(w)
-	var wl: Label = Kit.text(w, "Wallet", "eyebrow", Color(SUB, Kit.EYEBROW_ALPHA))
-	wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	Kit.text(w, "%s ⟡" % Js.thousands(Js.num(session.profile().get("doubloons"))), "heading", GOLD)
+		_everything(held, total, count)
+	_open_side(e)
 
 
-## The mood, the Sea Index, the next tick, and the colour mode.
-func _ticker(logged: Array) -> void:
+## One line of the list: the picture, the name, how many, and the stack's
+## worth (a fish not aboard: its price each, and how it moves).
+func _line(box: VBoxContainer, e: Dictionary) -> void:
+	var aboard: bool = float(e["qty"]) > 0.0
+	var on: bool = e["id"] == _pick
+	var r: Side.Row = Side.Row.new(_field, 88.0 if aboard else 62.0, on)
+	box.add_child(r)
+	_rows[e["id"]] = r
+	var h: HBoxContainer = r.inside()
+	Side.picture(h, Skipper.fish_thumb(str(e["name"])), 0.0, 104.0 if aboard else 72.0)
+	var n: Label = Side.give(Side.word(h, str(e["name"]), 31 if aboard else 24, r.ink()))
+	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if _advanced:
+		var sg: Array = _signal(e)
+		var p: Label = Side.word(h, pct_text(sg[1]), 19, r.soft(), false, "read")
+		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if aboard:
+		var q: Label = Side.word(h, "×%d" % int(e["qty"]), 25, r.ink(), false, "read")
+		q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var v: Label = Side.word(h, "%s ⟡" % Js.thousands(each(e) * maxf(1.0, float(e["qty"]))), 31 if aboard else 24, r.money())
+	v.custom_minimum_size = Vector2(130, 0)
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.pressed.connect(func() -> void:
+		_pick = float(e["id"])
+		_qty = 0.0
+		_all_armed = 0.0
+		Rumble.tap(8)
+		rebuild()
+		if _rows.has(e["id"]):
+			(_rows[e["id"]] as Control).grab_focus())
+
+
+## The foot of the field: the lot, asked twice on the button itself.
+func _everything(held: Array, total: float, count: float) -> void:
+	var armed: bool = _all_armed > 0.0
+	var foot: HBoxContainer = _field.foot(20)
+	var all: Side.Tag = Side.Tag.new("Press again to sell all %d" % int(count) if armed else "Sell everything", false)
+	all.pressed.connect(func() -> void:
+		if _all_armed > 0.0:
+			_all_armed = 0.0
+			_sell_lot(held)
+		else:
+			_all_armed = 3.0
+			rebuild())
+	foot.add_child(all)
+	if armed:
+		all.grab_focus.call_deferred()
+	var sum: VBoxContainer = VBoxContainer.new()
+	sum.add_theme_constant_override("separation", -2)
+	sum.alignment = BoxContainer.ALIGNMENT_CENTER
+	sum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(sum)
+	Side.word(sum, "%s ⟡" % Js.thousands(total), 35, Paper.MONEY).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if _advanced:
+		var base: float = 0.0
+		for e: Dictionary in held:
+			base += Market.price_each(float(e["value"]), 1.0 if _mode == "normal" else float(e["prev"])) * float(e["qty"])
+		var d: float = total - base
+		Side.word(sum, "%s%s ⟡ against %s" % ["+" if d >= 0.0 else "-", Js.thousands(absf(d)), _against()], 18, Paper.GREEN if d >= 0.0 else Paper.RED, false, "read").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+
+## What a change is measured against, in words.
+func _against() -> String:
+	return "normal" if _mode == "normal" else ("yesterday" if Market.daily() else "the last prices")
+
+
+# ── The open side ──────────────────────────────────────────────────────────────
+
+func _open_side(e: Dictionary) -> void:
+	# The purse, beside the way out.
+	var bar: HBoxContainer = Side.top_bar(_right, close)
+	var now_purse: float = Js.num(session.profile().get("doubloons"))
+	_purse_l = Side.word(bar, "%s ⟡" % Js.thousands(now_purse if _purse_from < 0.0 else _purse_from), 34, Paper.NIGHT_GOLD, true)
+	if _purse_from >= 0.0 and _purse_from != now_purse:
+		var from: float = _purse_from
+		# The count-up waits for the coins to land (Motion.count, CUBIC out).
+		var pl: Label = _purse_l
+		var wait: Tween = pl.create_tween()
+		wait.tween_interval(0.35)
+		wait.tween_callback(func() -> void:
+			Motion.count(pl, from, now_purse, func(x: float) -> void:
+				pl.text = "%s ⟡" % Js.thousands(round(x))))
+	_purse_from = -1.0
+	bar.move_child(_purse_l, 0)
+	if e.is_empty():
+		return
+	var v: VBoxContainer = Side.show_col(_right)
+	var wide: float = maxf(300.0, get_viewport_rect().size.x - FIELD_W - Side.Field.WANDER - 80.0)
+	var tex: Texture2D = Skipper.tex(ResultCard.fish_art_path(str(e["name"])))
+	var pic: TextureRect = Side.picture(v, tex if tex != null else Skipper.fish_thumb(str(e["name"])), 290.0 if _advanced else 400.0)
+	pic.custom_minimum_size.x = pic.custom_minimum_size.y * 1.3
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	Side.shine(pic, str(e.get("rarity", "")))
+	Side.fit(Side.word(v, str(e["name"]), 70, Paper.NIGHT_INK, true), wide, 70, 40)
+	var have: int = int(e["qty"])
+	Side.word(v, ("%d aboard, %s ⟡ each" % [have, Js.thousands(each(e))]) if have > 0 else "None aboard, %s ⟡ each" % Js.thousands(each(e)), 27, Paper.NIGHT_INK, true, "read")
+	if _advanced:
+		_history(v, e)
+	_field.gap(14, v)
+	if have <= 0:
+		return
+	var n: int = have if _qty <= 0.0 else clampi(int(_qty), 1, have)
+	if _advanced and have > 1:
+		_how_many(v, n, have)
+	var go: Side.Tag = Side.Tag.new("Sell %s for %s ⟡" % ["it" if have == 1 else ("all %d" % have if n == have else str(n)), Js.thousands(each(e) * n)])
+	go.disabled = _busy
+	go.pressed.connect(func() -> void: _sell_picked(e, float(n)))
+	v.add_child(go)
+
+
+## Advanced: the picked fish's prices as a line, and what they are against
+## the normal ones.
+func _history(v: VBoxContainer, e: Dictionary) -> void:
+	var sg: Array = _signal(e)
+	var c: Color = UP if sg[0] else DOWN
+	Side.word(v, "%s against %s" % [pct_text(sg[1]), _against()], 23, c, true, "read")
+	var hi: float = float(e["m"])
+	var lo: float = float(e["m"])
+	for m: Variant in e["history"]:
+		hi = maxf(hi, float(m))
+		lo = minf(lo, float(m))
+	var sp: Spark = Spark.new()
+	var pts: Array = (e["history"] as Array).duplicate()
+	pts.append(e["m"])
+	sp.points = pts
+	sp.color = c
+	sp.custom_minimum_size = Vector2(420, 64)
+	sp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(sp)
+	Side.word(v, "Normally %s ⟡. Lately from %s to %s ⟡. Found in %s." % [Js.thousands(float(e["value"])), Js.thousands(Market.price_each(float(e["value"]), lo)), Js.thousands(Market.price_each(float(e["value"]), hi)), _hab(e)[0]], 20, Paper.NIGHT_INK, true, "read")
+
+
+## Advanced: how many of the stack to sell.
+func _how_many(v: VBoxContainer, n: int, have: int) -> void:
+	var h: HBoxContainer = HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 12)
+	v.add_child(h)
+	for o: Array in [["Fewer", n - 1], ["Half", maxi(1, have / 2)], ["All", have], ["More", n + 1]]:
+		var b: Side.Tag = Side.Tag.new(str(o[0]), true, true, true)
+		b.disabled = int(o[1]) < 1 or int(o[1]) > have or int(o[1]) == n
+		b.pressed.connect(func() -> void:
+			_qty = float(o[1])
+			rebuild())
+		h.add_child(b)
+	_field.gap(8, v)
+
+
+# ── Every price (Advanced) ─────────────────────────────────────────────────────
+
+## The market's mood, the Sea Index, the next prices, and the day's movers.
+func _mood(v: VBoxContainer, logged: Array) -> void:
 	var state: Dictionary = session.save["market"]
 	var moods: Dictionary = Rules.data()["marketMoods"]
 	var mood: Dictionary = moods.get(state["mood"], moods["calm"])
-	var p: PanelContainer = Room.panel(col, Room.box(Color(0.06, 0.07, 0.09, 0.95), Color(1, 1, 1, 0.08), 14, 14))
-	var v: VBoxContainer = VBoxContainer.new()
-	p.add_child(v)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	v.add_child(row)
-	var mc: Color = Color(mood["color"])
-	Kit.chip(row, mood["label"], mc)
+	_field.gap(8, v)
+	Side.word(v, "%s. %s" % [mood["label"], mood["desc"]], 21, Side.ink(false), false, "read", true)
 	var idx: float = 0.0
 	var idx_prev: float = 0.0
 	for e: Dictionary in logged:
@@ -195,28 +364,67 @@ func _ticker(logged: Array) -> void:
 	idx = idx / n if not logged.is_empty() else 1.0
 	idx_prev = idx_prev / n if not logged.is_empty() else 1.0
 	var ipct: float = (idx - idx_prev) / maxf(0.0001, idx_prev) * 100.0 if _mode == "movement" else (idx - 1.0) * 100.0
-	var ib: HBoxContainer = HBoxContainer.new()
-	row.add_child(ib)
-	Kit.text(ib, "Sea Index", "eyebrow", Color(SUB, Kit.EYEBROW_ALPHA))
-	Kit.text(ib, "%.2f×" % idx, "name", INK)
-	Kit.text(ib, "%s %s" % ["▲" if ipct >= 0.0 else "▼", pct_text(ipct)], "small", UP if ipct >= 0.0 else DOWN)
-	var sp: Control = Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(sp)
-	Kit.text(row, "New prices at sunrise, in" if Market.daily() else "Next update", "eyebrow", Color(SUB, Kit.EYEBROW_ALPHA))
-	_countdown = Kit.text(row, "", "name", INK)
+	var row: HBoxContainer = HBoxContainer.new()
+	v.add_child(row)
+	Side.give(Side.word(row, "Sea Index %.2f× (%s)" % [idx, pct_text(ipct)], 21, Side.soft(false), false, "read"))
+	Side.word(row, "New prices at sunrise, in " if Market.daily() else "New prices in ", 21, Side.soft(false), false, "read")
+	_countdown = Side.word(row, "", 21, Side.ink(false), false, "read")
 	_tick_countdown()
-	Kit.text(v, mood["desc"], "small", SUB, true)
-	var modes: HBoxContainer = HBoxContainer.new()
-	modes.add_theme_constant_override("separation", 6)
-	v.add_child(modes)
-	var ml: Label = Kit.text(modes, ("TICKER COLORS" + Kit.SEP + "%s") % ("above normal price" if _mode == "normal" else ("up since yesterday" if Market.daily() else "up since last tick")), "small", Color(SUB, Kit.EYEBROW_ALPHA))
-	ml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# THE room tabs (Kit.tabs).
-	Kit.tabs(modes, [["normal", "vs Normal"], ["movement", "Recent"]], _mode, accent, func(k: Variant) -> void:
+	var up: Dictionary = {}
+	var down: Dictionary = {}
+	for e: Dictionary in logged:
+		var pct: float = _signal(e)[1]
+		if pct > 0.05 and (up.is_empty() or pct > _signal(up)[1]):
+			up = e
+		if pct < -0.05 and (down.is_empty() or pct < _signal(down)[1]):
+			down = e
+	var said: Array = []
+	if not up.is_empty():
+		said.append("Up most: %s, %s." % [up["name"], pct_text(_signal(up)[1])])
+	if not down.is_empty():
+		said.append("Down most: %s, %s." % [down["name"], pct_text(_signal(down)[1])])
+	if not said.is_empty():
+		Side.word(v, "  ".join(PackedStringArray(said)), 21, Side.soft(false), false, "read", true)
+
+
+## Every fish logged and not aboard, by worth, change or name, and by water.
+func _known(box: VBoxContainer, rows: Array) -> void:
+	_field.gap(22, box)
+	var v: VBoxContainer = _field.pad(2, box)
+	Side.word(v, "Not aboard", 32, Side.ink(false))
+	_field.tabs(v, [["value", "By price"], ["change", "By change"], ["name", "By name"]], _sort, func(k: Variant) -> void:
+		_sort = String(k)
+		rebuild(), 18)
+	_field.tabs(v, [["normal", "Against normal"], ["movement", "Against yesterday" if Market.daily() else "Against the last prices"]], _mode, func(k: Variant) -> void:
 		_mode = String(k)
 		Prefs.set_value("market_color_mode", _mode)
-		rebuild())
+		rebuild(), 18)
+	var waters: Array = [["", "All waters"]]
+	for k: String in HABITAT:
+		waters.append([k, HABITAT[k][0]])
+	_field.tabs(v, waters, _zone, func(k: Variant) -> void:
+		_zone = String(k)
+		rebuild(), 18)
+	_field.gap(8, box)
+	var list: Array = rows.filter(func(e: Dictionary) -> bool: return _zone == "" or e["habitat"] == _zone)
+	match _sort:
+		"change":
+			list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _signal(a)[1] > _signal(b)[1])
+		"name":
+			list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["name"]) < String(b["name"]))
+	if list.is_empty():
+		Side.word(_field.pad(0, box), "Nothing else you know lives there.", 21, Side.soft(false), false, "read")
+		return
+	for e: Dictionary in (list if _show_all else list.slice(0, FEW)):
+		_line(box, e)
+	if list.size() > FEW:
+		_field.gap(10, box)
+		var more: Side.Say = Side.Say.new("Show fewer" if _show_all else "Show all %d" % list.size(), 21, Side.ink(false), Side.ink(false))
+		more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		more.pressed.connect(func() -> void:
+			_show_all = not _show_all
+			rebuild())
+		_field.pad(0, box).add_child(more)
 
 
 func _tick_countdown() -> void:
@@ -227,7 +435,7 @@ func _tick_countdown() -> void:
 
 
 func _process(delta: float) -> void:
-	if _all_armed > 0.0:
+	if _all_armed > 0.0 and not _busy:
 		_all_armed -= delta
 		if _all_armed <= 0.0:
 			rebuild()
@@ -238,66 +446,7 @@ func _process(delta: float) -> void:
 			rebuild.call_deferred()
 
 
-## The hold's value, and Sell all (asked twice).
-func _hero(held: Array, total: float, count: float) -> void:
-	var p: PanelContainer = Room.panel(col, Room.box(Color(0.08, 0.075, 0.06, 0.96), Color(0.77, 0.66, 0.42, 0.3), 18, 20))
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	p.add_child(v)
-	Kit.text(v, "Hold value", "eyebrow", Color(Kit.SAND, Kit.EYEBROW_ALPHA))
-	Kit.text(v, "%s ⟡" % Js.thousands(total), "display", GOLD)
-	var base: float = 0.0
-	for e: Dictionary in held:
-		var ref: float = 1.0 if _mode == "normal" else float(e["prev"])
-		base += Market.price_each(float(e["value"]), ref) * float(e["qty"])
-	var d: float = total - base
-	var dp: float = d / maxf(1.0, base) * 100.0
-	Kit.text(v, "%s%s ⟡ (%s)  %s" % ["+" if d >= 0 else "-", Js.thousands(absf(d)), pct_text(dp), "vs normal value" if _mode == "normal" else ("vs yesterday" if Market.daily() else "vs last tick")], "small", UP if d >= 0 else DOWN)
-	var line: Array = []
-	var n: int = 0
-	for e: Dictionary in held:
-		n = maxi(n, (e["history"] as Array).size())
-	for i: int in n:
-		var sum: float = 0.0
-		for e: Dictionary in held:
-			var h: Array = e["history"]
-			var k: int = i - (n - h.size())
-			var m: float = float(h[k]) if k >= 0 else 1.0
-			sum += Market.price_each(float(e["value"]), m) * float(e["qty"])
-		line.append(sum)
-	line.append(total)
-	var s: Spark = Spark.new()
-	s.points = line
-	s.color = UP if d >= 0 else DOWN
-	s.custom_minimum_size = Vector2(0, 56)
-	v.add_child(s)
-	Kit.text(v, "%d fish  ·  %d species" % [int(count), held.size()], "small", SUB)
-	if not _confirm_all:
-		var b: Button = Kit.button("Sell all %d fish   ·   %s ⟡" % [int(count), Js.thousands(total)], "primary")
-		b.custom_minimum_size = Vector2(0, 54)
-		b.add_theme_font_size_override("font_size", 18)
-		b.pressed.connect(func() -> void:
-			_confirm_all = true
-			rebuild())
-		v.add_child(b)
-		Kit.text(v, "Full market price, paid straight away.", "small", SUB)
-	else:
-		Kit.text(v, "Sell all %d fish for %s ⟡? This cannot be undone." % [int(count), Js.thousands(total)], "body", INK, true)
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		v.add_child(row)
-		var keep: Button = Kit.button("Keep fishing", "secondary")
-		keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		keep.pressed.connect(func() -> void:
-			_confirm_all = false
-			rebuild())
-		row.add_child(keep)
-		var go: Button = Kit.button("Selling…" if _busy else "Sell  ·  %s ⟡" % Js.thousands(total), "primary")
-		go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		go.pressed.connect(_sell_all)
-		row.add_child(go)
-		go.grab_focus.call_deferred()
-
+# ── Selling ────────────────────────────────────────────────────────────────────
 
 func _sell_all() -> void:
 	if _busy:
@@ -305,8 +454,7 @@ func _sell_all() -> void:
 	_busy = true
 	var r: Dictionary = await session.act("sellEntireHold")
 	_busy = false
-	_confirm_all = false
-	_after_sale(r, "The sale did not go through.")
+	_after_sale(r)
 
 
 func _sell(id: float, qty: float) -> void:
@@ -315,422 +463,62 @@ func _sell(id: float, qty: float) -> void:
 	_busy = true
 	var r: Dictionary = await session.act("marketSellFish", [id, qty])
 	_busy = false
-	_after_sale(r, "The sale did not go through.")
+	_after_sale(r)
 
 
-func _after_sale(r: Dictionary, fallback: String) -> void:
+func _after_sale(r: Dictionary) -> void:
+	if not is_inside_tree():
+		return
 	if r.has("error"):
-		toast(str(Js.nz(r.get("error"), fallback)), DOWN)
+		_purse_from = -1.0
+		toast(str(Js.nz(r.get("error"), "The sale did not go through.")), Kit.DOWN)
 		rebuild()
 		return
 	session.persist()
 	Rumble.buzz([0, 30, 40, 60])
-	if _advanced:
-		toast("+%s ⟡" % Js.thousands(float(r["earned"])))
-	else:
-		await get_tree().create_timer(0.25).timeout
-	rebuild()
+	await get_tree().create_timer(0.25).timeout
+	if is_inside_tree() and not Motion.closing(self):
+		_qty = 0.0
+		rebuild()
 
 
-## THE one "Go fishing" (both boards): back to the water, in the fishing
-## action's colour.
-func _go_fishing() -> Button:
-	var go: Button = Kit.button("Go fishing", "accent", "large", Kit.CAST)
-	go.pressed.connect(close)
-	return go
-
-
-## What is aboard: a row per species, its worth, and a Sell for the stack.
-func _holdings(held: Array) -> void:
-	Room.heading(col, "Holdings")
-	if held.is_empty():
-		var p: PanelContainer = Room.panel(col, Room.box(Color(0.06, 0.07, 0.09, 0.9), Color(1, 1, 1, 0.07), 14, 22))
-		var v: VBoxContainer = VBoxContainer.new()
-		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		p.add_child(v)
-		var a: Label = Kit.text(v, "No fish in hold", "heading", INK)
-		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var b: Label = Kit.text(v, "Sail out and catch something worth selling.", "desc", SUB)
-		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var go: Button = _go_fishing()
-		go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(go)
-		return
-	var g: GridContainer = Room.grid(col, 2 if col.custom_minimum_size.x >= 800.0 else 1, 8)
-	for e: Dictionary in held:
-		g.add_child(_holding_row(e))
-
-
-func _holding_row(e: Dictionary) -> Control:
-	var price: float = each(e)
-	var stack: float = price * float(e["qty"])
-	var rs: Dictionary = Kit.row(0)
-	var rh: Dictionary = rs.duplicate()
-	rh["border"] = [1, Color(GOLD, 0.35)]
-	var row: Pane.PaneButton = Pane.PaneButton.new(rs, rh)
-	row.custom_minimum_size = Vector2(0, 64)
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.pressed.connect(func() -> void: _trade(e))
-	var h: HBoxContainer = HBoxContainer.new()
-	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	h.offset_left = 14
-	h.offset_right = -10
-	h.add_theme_constant_override("separation", 10)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(h)
-	var dot: Label = Kit.text(h, "●", "small", Kit.rarity(int(e["rarity"])))
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var names: VBoxContainer = VBoxContainer.new()
-	names.alignment = BoxContainer.ALIGNMENT_CENTER
-	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	names.add_theme_constant_override("separation", 0)
-	h.add_child(names)
-	Kit.text(names, e["name"], "name", INK).clip_text = true
-	Kit.text(names, ("×%d" + Kit.SEP + "%s ⟡") % [int(e["qty"]), Js.thousands(stack)], "small", SUB)
-	# Only the advanced view lists holdings (_build), so no simple-mode branch.
-	var sg: Array = _signal(e)
-	var sp: Spark = Spark.new()
-	var pts: Array = (e["history"] as Array).duplicate()
-	pts.append(e["m"])
-	sp.points = pts
-	sp.color = UP if sg[0] else DOWN
-	sp.custom_minimum_size = Vector2(50, 26)
-	sp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(sp)
-	var right: VBoxContainer = VBoxContainer.new()
-	right.alignment = BoxContainer.ALIGNMENT_CENTER
-	right.add_theme_constant_override("separation", 0)
-	h.add_child(right)
-	var a: Label = Kit.text(right, "%s ⟡" % Js.thousands(price), "name", INK)
-	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var b: Label = Kit.text(right, "%s %s" % ["▲" if sg[0] else "▼", pct_text(sg[1])], "small", UP if sg[0] else DOWN)
-	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var sell: Button = Kit.button("Sell", "primary", "small")
-	sell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sell.mouse_filter = Control.MOUSE_FILTER_STOP
-	sell.pressed.connect(func() -> void: _sell(float(e["id"]), float(e["qty"])))
-	h.add_child(sell)
-	return row
-
-
-## The trade sheet: part of a stack, at today's price.
-func _trade(e: Dictionary) -> void:
-	var sh: Sheet = Sheet.new()
-	sh.title = e["name"]
-	var hab: Array = _hab(e)
-	sh.blurb = "%s  ·  holding ×%d" % [hab[0], int(e["qty"])]
-	sh.ready.connect(func() -> void:
-		var sg: Array = _signal(e)
-		var pr: HBoxContainer = HBoxContainer.new()
-		sh.body.add_child(pr)
-		Kit.text(pr, "%s ⟡" % Js.thousands(each(e)), "display_sm", INK)
-		Kit.text(pr, "  %s %s  %s" % ["▲" if sg[0] else "▼", pct_text(sg[1]), "vs normal" if _mode == "normal" else ("vs yesterday" if Market.daily() else "vs last tick")], "desc", UP if sg[0] else DOWN).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var sp: Spark = Spark.new()
-		var pts: Array = (e["history"] as Array).duplicate()
-		pts.append(e["m"])
-		sp.points = pts
-		sp.color = UP if sg[0] else DOWN
-		sp.custom_minimum_size = Vector2(0, 70)
-		sh.body.add_child(sp)
-		var hi: float = float(e["m"])
-		var lo: float = float(e["m"])
-		for m: Variant in e["history"]:
-			hi = maxf(hi, float(m))
-			lo = minf(lo, float(m))
-		sh.stat("Base", "%s ⟡" % Js.thousands(float(e["value"])))
-		sh.stat("24h High", "%s ⟡" % Js.thousands(Market.price_each(float(e["value"]), hi)))
-		sh.stat("24h Low", "%s ⟡" % Js.thousands(Market.price_each(float(e["value"]), lo)))
-		sh.stat("Mult", "%.2f×" % float(e["m"]))
-		sh.section("Sell quantity")
-		var qrow: HBoxContainer = HBoxContainer.new()
-		qrow.add_theme_constant_override("separation", 8)
-		sh.body.add_child(qrow)
-		var q: SpinBox = SpinBox.new()
-		q.min_value = 1
-		q.max_value = float(e["qty"])
-		q.step = 1
-		q.value = float(e["qty"])
-		q.custom_minimum_size = Vector2(120, 0)
-		qrow.add_child(q)
-		var go: Button = Kit.button("Sell", "primary")
-		go.custom_minimum_size = Vector2(0, 50)
-		var label: Callable = func() -> void:
-			go.text = "Sell %d  ·  %s ⟡" % [int(q.value), Js.thousands(each(e) * q.value)]
-		for c: Array in [["25%", 0.25], ["50%", 0.5], ["All", 1.0]]:
-			var chip: Button = Kit.button(c[0], "secondary", "small")
-			chip.pressed.connect(func() -> void: q.value = maxf(1.0, floor(float(e["qty"]) * float(c[1]))))
-			qrow.add_child(chip)
-		q.value_changed.connect(func(_v: float) -> void: label.call())
-		label.call()
-		go.pressed.connect(func() -> void:
-			sh.close()
-			_sell(float(e["id"]), q.value))
-		sh.body.add_child(go)
-		sh.note("No fee  ·  instant payout"))
-	add_child(sh)
-
-
-## Today's biggest riser and faller, when anything has moved.
-func _movers(logged: Array) -> void:
-	if logged.is_empty():
-		return
-	var up: Dictionary = {}
-	var down: Dictionary = {}
-	for e: Dictionary in logged:
-		var pct: float = _signal(e)[1]
-		if pct > 0.05 and (up.is_empty() or pct > _signal(up)[1]):
-			up = e
-		if pct < -0.05 and (down.is_empty() or pct < _signal(down)[1]):
-			down = e
-	if up.is_empty() and down.is_empty():
-		return
-	Room.heading(col, "Today's Movers")
-	var g: GridContainer = Room.grid(col, 2, 8)
-	for m: Array in [["Top Riser", up, UP], ["Top Faller", down, DOWN]]:
-		var e: Dictionary = m[1]
-		if e.is_empty():
-			continue
-		var p: PanelContainer = Room.panel(null, Room.box(Color(0.07, 0.08, 0.1, 0.95), Color(m[2], 0.3), 12, 14))
-		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		g.add_child(p)
-		var v: VBoxContainer = VBoxContainer.new()
-		p.add_child(v)
-		Kit.text(v, String(m[0]), "eyebrow", Color(m[2], 0.8))
-		Kit.text(v, e["name"], "heading", INK)
-		Kit.text(v, "%s ⟡   %s" % [Js.thousands(each(e)), pct_text(_signal(e)[1])], "small", m[2])
-
-
-## Every species logged and not aboard, sortable and by water.
-func _browse(rows: Array) -> void:
-	Room.heading(col, "Market Prices")
-	var bar: HBoxContainer = HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 6)
-	col.add_child(bar)
-	Kit.tabs(bar, [["value", "Value"], ["change", "Change"], ["name", "A–Z"]], _sort, accent, func(k: Variant) -> void:
-		_sort = String(k)
-		rebuild())
-	var sp: Control = Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(sp)
-	var zone: OptionButton = OptionButton.new()
-	zone.add_theme_font_size_override("font_size", 13)
-	zone.add_item("All zones")
-	var keys: Array = HABITAT.keys()
-	for k: String in keys:
-		zone.add_item(HABITAT[k][0])
-	zone.selected = 0 if _zone == "" else keys.find(_zone) + 1
-	zone.item_selected.connect(func(i: int) -> void:
-		_zone = "" if i == 0 else keys[i - 1]
-		rebuild())
-	bar.add_child(zone)
-	var list: Array = rows.filter(func(e: Dictionary) -> bool: return _zone == "" or e["habitat"] == _zone)
-	match _sort:
-		"change":
-			list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _signal(a)[1] > _signal(b)[1])
-		"name":
-			list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["name"]) < String(b["name"]))
-	if list.is_empty():
-		Kit.text(col, "No species match.", "desc", SUB)
-		return
-	var shown: Array = list if _show_all else list.slice(0, 10)
-	for e: Dictionary in shown:
-		var r: PanelContainer = Room.panel(col, Room.box(Color(0.07, 0.08, 0.1, 0.9), Color(1, 1, 1, 0.05), 10, 10))
-		var h: HBoxContainer = HBoxContainer.new()
-		h.add_theme_constant_override("separation", 10)
-		r.add_child(h)
-		Kit.text(h, "●", "small", Kit.rarity(int(e["rarity"])))
-		var n: Label = Kit.text(h, e["name"], "name", INK)
-		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var hab: Array = _hab(e)
-		Kit.text(h, hab[0], "small", SUB)
-		Kit.text(h, "%s ⟡" % Js.thousands(floor(float(e["value"]) * float(e["m"]))), "name", INK)
-		var sg: Array = _signal(e)
-		Kit.text(h, "%s %s" % ["▲" if sg[0] else "▼", pct_text(sg[1])], "small", UP if sg[0] else DOWN)
-	if list.size() > 10:
-		var more: Button = Kit.button("Show less" if _show_all else "Show all %d species" % list.size(), "secondary", "small")
-		more.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		more.pressed.connect(func() -> void:
-			_show_all = not _show_all
-			rebuild())
-		col.add_child(more)
-
-
-## A sparkline: the points as a line with a soft fill beneath.
-class Spark:
-	extends Control
-	var points: Array = []
-	var color: Color = Color.WHITE
-
-	func _draw() -> void:
-		if points.size() < 2:
-			draw_line(Vector2(0, size.y / 2.0), Vector2(size.x, size.y / 2.0), Color(color, 0.5), 1.5)
-			return
-		var lo: float = INF
-		var hi: float = -INF
-		for p: Variant in points:
-			lo = minf(lo, float(p))
-			hi = maxf(hi, float(p))
-		var span: float = maxf(0.0001, hi - lo)
-		var line: PackedVector2Array = PackedVector2Array()
-		for i: int in points.size():
-			var x: float = size.x * i / float(points.size() - 1)
-			var y: float = size.y - 2.0 - (float(points[i]) - lo) / span * (size.y - 4.0)
-			line.append(Vector2(x, y))
-		var fill: PackedVector2Array = line.duplicate()
-		fill.append(Vector2(size.x, size.y))
-		fill.append(Vector2(0, size.y))
-		draw_colored_polygon(fill, Color(color, 0.12))
-		draw_polyline(line, color, 1.6, true)
-
-
-# ── The counter (Simple) ───────────────────────────────────────────────────────
-#
-# THE FISHMONGER'S COUNTER (Kong, 2026-10-03: "simplify how the market looks;
-# selling should be ultra straightforward; show the image of the fish"). One
-# sheet of paper: your purse at the top, a tile for each fish aboard (its
-# picture, how many, what the stack fetches), and one button for the lot.
-# Press a tile and that stack is sold: the tile pops, the coins fly to your
-# purse and it counts up. "Sell everything" asks once more on the button
-# itself, nowhere else.
-
-const TILE: Vector2 = Vector2(212, 196)
-var _purse_l: Label = null
-var _purse_from: float = -1.0
-var _all_armed: float = 0.0
-
-
-func _counter(held: Array, total: float, count: float) -> void:
-	var pane: Pane = Kit.pane(col, { "radius": 10, "fill": [Kit.PAPER], "border": [1, Color(Kit.PAPER_INK, 0.3)], "shadow": [Color(0, 0, 0, 0.45), 20, Vector2(0, 6)], "pad": [28, 22, 28, 24], "paper": true })
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 16)
-	pane.add_child(v)
-	# The purse.
-	var top: HBoxContainer = HBoxContainer.new()
-	v.add_child(top)
-	var what: Label = Paper.text(top, "Your hold" if not held.is_empty() else "Your hold is empty", "heading", Paper.INK)
-	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	Paper.text(top, "Purse", "label", Paper.INK_SOFT).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var now_purse: float = Js.num(session.profile().get("doubloons"))
-	_purse_l = Paper.text(top, "%s ⟡" % Js.thousands(now_purse if _purse_from < 0.0 else _purse_from), "display_sm", Paper.MONEY)
-	if _purse_from >= 0.0 and _purse_from != now_purse:
-		var from: float = _purse_from
-		_purse_from = -1.0
-		# The count-up waits for the coins to land (Motion.count, CUBIC out).
-		var pl: Label = _purse_l
-		get_tree().create_timer(0.35).timeout.connect(func() -> void:
-			if is_instance_valid(pl):
-				Motion.count(pl, from, now_purse, func(x: float) -> void:
-					if is_instance_valid(pl):
-						pl.text = "%s ⟡" % Js.thousands(round(x))))
-	if held.is_empty():
-		Paper.text(v, "Sail out and catch something worth selling.", "body", Paper.INK_SOFT)
-		var go: Button = _go_fishing()
-		go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		v.add_child(go)
-		return
-	Paper.text(v, "Press a fish to sell that stack at today's price.", "note", Paper.INK_SOFT)
-	var g: GridContainer = GridContainer.new()
-	g.columns = maxi(1, int((col.custom_minimum_size.x - 56.0) / (TILE.x + 12.0))) if col.custom_minimum_size.x > 0.0 else 4
-	g.add_theme_constant_override("h_separation", 12)
-	g.add_theme_constant_override("v_separation", 12)
-	v.add_child(g)
-	for e: Dictionary in held:
-		g.add_child(_tile(e))
-	# The lot.
-	var armed: bool = _all_armed > 0.0
-	var all: Button = Kit.button(("Press again to sell all %d fish for %s ⟡" if armed else "Sell everything   ·   %s ⟡") % ([int(count), Js.thousands(total)] if armed else [Js.thousands(total)]), "primary")
-	all.custom_minimum_size = Vector2(0, 58)
-	all.add_theme_font_size_override("font_size", 19)
-	all.pressed.connect(func() -> void:
-		if _all_armed > 0.0:
-			_all_armed = 0.0
-			_sell_lot(g)
-		else:
-			_all_armed = 3.0
-			rebuild())
-	v.add_child(all)
-
-
-## One fish aboard: its picture, how many, and what the stack fetches.
-func _tile(e: Dictionary) -> Control:
-	var price: float = each(e)
-	var stack: float = price * float(e["qty"])
-	var rar: Color = Paper.rarity(float(e["rarity"]))
-	var n: Dictionary = { "radius": Kit.R_LARGE, "fill": [Color(1, 1, 1, 0.28)], "border": [1, Color(Kit.PAPER_INK, 0.22)], "pad": 0 }
-	var h: Dictionary = n.duplicate()
-	h["fill"] = [Color(1, 1, 1, 0.45)]
-	h["border"] = [2, Color(rar, 0.8)]
-	var b: Pane.PaneButton = Pane.PaneButton.new(n, h)
-	b.custom_minimum_size = TILE
-	b.tooltip_text = "Sell %d %s for %s ⟡ (%s each)" % [int(e["qty"]), e["name"], Js.thousands(stack), Js.thousands(price)]
-	var v: VBoxContainer = VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 12
-	v.offset_right = -12
-	v.offset_top = 10
-	v.offset_bottom = -10
-	v.add_theme_constant_override("separation", 2)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(v)
-	var pic: TextureRect = TextureRect.new()
-	pic.texture = Skipper.fish_thumb(str(e["name"]))
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.custom_minimum_size = Vector2(0, 104)
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pic.name = "Pic"
-	v.add_child(pic)
-	var nr: HBoxContainer = HBoxContainer.new()
-	nr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(nr)
-	var nm: Label = Paper.text(nr, str(e["name"]), "label", Paper.INK)
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nm.clip_text = true
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	Paper.text(nr, "×%d" % int(e["qty"]), "label", Paper.INK_SOFT)
-	Paper.text(v, "%s ⟡" % Js.thousands(stack), "title", Paper.MONEY)
-	b.pressed.connect(func() -> void: _sell_tile(b, e))
-	return b
-
-
-## A stack sold: the tile pops and goes, the coins fly to the purse.
-func _sell_tile(tile: Control, e: Dictionary) -> void:
+## The picked fish sold: its line goes if the whole stack did, and the coins
+## fly to the purse.
+func _sell_picked(e: Dictionary, n: float) -> void:
 	if _busy:
 		return
 	_purse_from = Js.num(session.profile().get("doubloons"))
-	_coins(tile.get_global_rect().get_center(), clampi(int(float(e["qty"])) + 3, 4, 14))
-	_sold(tile, 0.0)
+	var from: Vector2 = _right.get_global_rect().get_center()
+	_coins(from, clampi(int(n) + 3, 4, 14))
+	if n >= float(e["qty"]) and _rows.has(e["id"]):
+		_sold(_rows[e["id"]])
 	Sound.seal(false)
-	await _sell(float(e["id"]), float(e["qty"]))
+	await _sell(float(e["id"]), n)
 
 
-## A sold tile going: a small swell (CUBIC out), then it fades and shrinks
-## away (CUBIC in; the law keeps BACK off exits).
-func _sold(tile: Control, delay: float) -> void:
-	tile.pivot_offset = tile.size / 2.0
-	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tw: Tween = tile.create_tween()
-	tw.tween_interval(delay)
-	tw.tween_property(tile, "scale", Vector2(1.05, 1.05), 0.08).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.set_parallel(true)
-	tw.chain().tween_property(tile, "scale", Vector2(0.6, 0.6), Motion.LEAVE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.tween_property(tile, "modulate:a", 0.0, Motion.LEAVE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+## A sold line going: it slides off the way it came (CUBIC in).
+func _sold(row: Control) -> void:
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tw: Tween = row.create_tween().set_parallel()
+	Motion.ease_exit(tw, row, "position:x", -140.0, 0.22)
+	Motion.ease_exit(tw, row, "modulate:a", 0.0, 0.22)
 
 
-## The lot: every tile goes, one after another, and the coins with them.
-func _sell_lot(g: GridContainer) -> void:
+## The lot: every line goes, one after another, and the coins with them.
+func _sell_lot(held: Array) -> void:
 	if _busy:
 		return
 	_purse_from = Js.num(session.profile().get("doubloons"))
 	var k: int = 0
-	for t: Node in g.get_children():
-		var tile: Control = t
-		var d: float = 0.05 * k
-		get_tree().create_timer(d).timeout.connect(func() -> void:
-			if not is_instance_valid(tile):
-				return
-			_coins(tile.get_global_rect().get_center(), 5)
-			_sold(tile, 0.0))
+	for e: Dictionary in held:
+		var row: Control = _rows.get(e["id"])
+		if row == null or k >= 14:
+			continue
+		var go: Tween = row.create_tween()
+		go.tween_interval(0.05 * k + 0.01)
+		go.tween_callback(func() -> void:
+			_coins(row.get_global_rect().get_center(), 5)
+			_sold(row))
 		k += 1
 	Sound.chest(true)
 	await get_tree().create_timer(0.05 * k + 0.2).timeout
@@ -762,3 +550,31 @@ func _coins(from: Vector2, n: int) -> void:
 		tw.tween_callback(func() -> void:
 			Sound.xp_tick()
 			c.queue_free())
+
+
+## A sparkline: the points as a line with a soft fill beneath.
+class Spark:
+	extends Control
+	var points: Array = []
+	var color: Color = Color.WHITE
+
+	func _draw() -> void:
+		if points.size() < 2:
+			draw_line(Vector2(0, size.y / 2.0), Vector2(size.x, size.y / 2.0), Color(color, 0.5), 1.5)
+			return
+		var lo: float = INF
+		var hi: float = -INF
+		for p: Variant in points:
+			lo = minf(lo, float(p))
+			hi = maxf(hi, float(p))
+		var span: float = maxf(0.0001, hi - lo)
+		var line: PackedVector2Array = PackedVector2Array()
+		for i: int in points.size():
+			var x: float = size.x * i / float(points.size() - 1)
+			var y: float = size.y - 2.0 - (float(points[i]) - lo) / span * (size.y - 4.0)
+			line.append(Vector2(x, y))
+		var fill: PackedVector2Array = line.duplicate()
+		fill.append(Vector2(size.x, size.y))
+		fill.append(Vector2(0, size.y))
+		draw_colored_polygon(fill, Color(color, 0.12))
+		draw_polyline(line, color, 1.6, true)

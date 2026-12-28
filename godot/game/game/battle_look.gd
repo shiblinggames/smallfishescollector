@@ -68,7 +68,7 @@ static func draw_box(ci: CanvasItem, r: Rect2, s: StyleBoxFlat) -> void:
 ## its hairline turns gold.
 static func panel(ci: CanvasItem, r: Rect2, radius: float = 12.0, alpha: float = 1.0, glow: float = 0.0, glow_col: Color = GOLD) -> void:
 	var rim: Color = Color(glow_col, 0.55 + 0.4 * glow) if glow > 0.0 else Color(HAIR, HAIR.a * alpha)
-	draw_box(ci, r, box(Color(LACQUER, 0.93 * alpha), rim, 2 if glow > 0.0 else 1, radius, 10.0, Color(0, 0, 0, 0.35 * alpha)))
+	draw_box(ci, r, box(Color(Paper.tone(LACQUER), 0.93 * alpha), rim, 2 if glow > 0.0 else 1, radius, 10.0, Color(0, 0, 0, 0.35 * alpha)))
 
 
 ## A health bar: a flat trough, the pale trail where hull was just lost (it
@@ -223,7 +223,7 @@ const FACE_AT: Dictionary = {
 ## (uv_c, uv_r across), on a disc of its colour, with a thin ring of it. No
 ## texture: the first letter of the name.
 static func medallion(ci: CanvasItem, c: Vector2, rad: float, tex: Texture2D, col: Color, letter: String, alpha: float = 1.0, uv_c: Vector2 = Vector2(0.5, 0.34), uv_r: float = 0.3) -> void:
-	ci.draw_circle(c, rad, Color(LACQUER_LO, alpha))
+	ci.draw_circle(c, rad, Color(Paper.tone(LACQUER_LO), alpha))
 	if tex != null:
 		var at: Variant = FACE_AT.get(tex.resource_path.get_file().get_basename())
 		if at is Vector3:
@@ -320,7 +320,7 @@ static func night_button(text: String, wide: float = 0.0) -> Button:
 	b.add_theme_font_override("font", Kit.font("karla", 800))
 	b.add_theme_font_size_override("font_size", 14)
 	for st: Array in [["normal", 0.0], ["hover", 0.1], ["pressed", -0.05], ["disabled", 0.0], ["focus", 0.0]]:
-		var sb: StyleBoxFlat = box(LACQUER_HI.lightened(float(st[1])) if float(st[1]) >= 0.0 else LACQUER_HI.darkened(-float(st[1])), Color(GOLD, 0.7), 1, 10)
+		var sb: StyleBoxFlat = box(Paper.tone(LACQUER_HI).lightened(float(st[1])) if float(st[1]) >= 0.0 else Paper.tone(LACQUER_HI).darkened(-float(st[1])), Color(GOLD, 0.7), 1, 10)
 		sb.content_margin_left = 16
 		sb.content_margin_right = 16
 		sb.content_margin_top = 6
@@ -370,7 +370,7 @@ static func keycap(ci: CanvasItem, c: Vector2, key: String, a: float = 1.0) -> f
 	var w: float = maxf(19.0, f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10.0)
 	var r: Rect2 = Rect2(c - Vector2(w * 0.5, 10.0), Vector2(w, 19.0))
 	draw_box(ci, Rect2(r.position + Vector2(0, 2), r.size), box(Color(0, 0, 0, 0.45 * a), Color(0, 0, 0, 0), 0, 5))
-	draw_box(ci, r, box(Color(LACQUER_LO, 0.85 * a), Color(CREAM, 0.55 * a), 1, 5))
+	draw_box(ci, r, box(Color(Paper.tone(LACQUER_LO), 0.85 * a), Color(CREAM, 0.55 * a), 1, 5))
 	say(ci, f, c.x, r.end.y - 5.0, key, 11, Color(CREAM, a))
 	return w
 
@@ -410,7 +410,7 @@ class ActionKey:
 			return
 		var a: float = 0.38 if disabled else 1.0
 		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		var bg: Color = BattleLook.LACQUER_HI.lerp(BattleLook.LACQUER_HI.lightened(0.12), _hover)
+		var bg: Color = Paper.tone(BattleLook.LACQUER_HI).lerp(Paper.tone(BattleLook.LACQUER_HI).lightened(0.12), _hover)
 		var rim: Color = Color(1, 1, 1, 0.08 + 0.1 * _hover)
 		if primary and not disabled:
 			bg = bg.lerp(accent.darkened(0.45), 0.4)
@@ -609,17 +609,18 @@ class CrewCard:
 
 ## THE DAB a painted picture sits on in the dives' dark menus (Kong,
 ## 2026-12-28): one flat, slightly uneven patch of warm grey paint, so a black
-## cannon or a dark curse reads on dark paper. `gold` for a legendary.
+## cannon or a dark curse reads on dark paper. `cut`: how much of it shows,
+## from the top (a bust standing on a line). `gold` for a legendary.
 const DAB: Color = Color(0.70, 0.65, 0.555)
 const DAB_GOLD: Color = Color(0.86, 0.69, 0.36)
 static var _dab: Texture2D
 
 
-static func dab(ci: CanvasItem, r: Rect2, alpha: float = 1.0, gold: bool = false, lit: float = 0.0) -> void:
+static func dab(ci: CanvasItem, r: Rect2, alpha: float = 1.0, gold: bool = false, lit: float = 0.0, cut: float = 1.0) -> void:
 	if _dab == null:
 		_dab = load("res://art/gauntlet/extras/ground.png")
 	if _dab != null:
-		ci.draw_texture_rect(_dab, r, false, Color((DAB_GOLD if gold else DAB).lightened(0.16 * lit), alpha))
+		ci.draw_texture_rect_region(_dab, Rect2(r.position, r.size * Vector2(1.0, cut)), Rect2(Vector2.ZERO, _dab.get_size() * Vector2(1.0, cut)), Color((DAB_GOLD if gold else DAB).lightened(0.16 * lit), alpha))
 
 
 ## A picture on its dab, whole and unstretched, inside r.

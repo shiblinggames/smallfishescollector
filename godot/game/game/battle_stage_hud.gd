@@ -39,7 +39,7 @@ static func _draw(bs: BattleStage) -> void:
 				who.append(st.get("key"))
 		var cw: float = f.get_string_size(cd, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var cr: Rect2 = Rect2(vp.x / 2.0 - cw / 2.0 - 22.0, hb * 0.5 - 15.0, cw + 44.0, 30.0)
-		BattleLook.draw_box(bs, cr, BattleLook.box(Color(BattleLook.LACQUER_HI, 0.95), Color(0, 0, 0, 0), 0, 15))
+		BattleLook.draw_box(bs, cr, BattleLook.box(Color(Paper.tone(BattleLook.LACQUER_HI), 0.95), Color(0, 0, 0, 0), 0, 15))
 		BattleLook.say(bs, f, vp.x / 2.0, cr.get_center().y + 5.0, cd, 15, Kit.GOLD_HI)
 		# How long the table waits before it takes the default: a thin
 		# draining line under the pill and the seconds (gold in the last 10).
@@ -231,7 +231,7 @@ static func _plate(bs: BattleStage, at: Vector2, name: String, hp: float, mx: fl
 		var tf: Font = BattleLook.tag_font()
 		var tw: float = BattleLook.pill_w(tag)
 		var tr2: Rect2 = Rect2(Vector2(r.position.x + 36.0, r.position.y - 10.0), Vector2(tw, 17))
-		BattleLook.draw_box(bs, tr2, BattleLook.box(Color(BattleLook.LACQUER_LO, a), Color(tone, a), 1, 8))
+		BattleLook.draw_box(bs, tr2, BattleLook.box(Color(Paper.tone(BattleLook.LACQUER_LO), a), Color(tone, a), 1, 8))
 		bs.draw_string(tf, tr2.position + Vector2(6, 12.5), tag.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.role_px("tag"), Color(tone.lightened(0.3), a))
 	var x0: float = r.position.x + 36.0
 	var hf: Font = Kit.font("karla", 800)
@@ -366,7 +366,7 @@ static func _order_chip(bs: BattleStage, at: Vector2, s: Dictionary, beside: boo
 	var f: Font = Kit.font("karla", 800)
 	var w: float = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + (40.0 if kind != "" else 24.0)
 	var r: Rect2 = Rect2(at - Vector2(w / 2.0 - 8.0, 0), Vector2(w, 24)) if not beside else Rect2(at, Vector2(w, 24))
-	BattleLook.draw_box(bs, r, BattleLook.box(Color(BattleLook.LACQUER, 0.94), Color(BattleLook.GOLD, 0.95) if crit else Color(0, 0, 0, 0), 1 if crit else 0, 12))
+	BattleLook.draw_box(bs, r, BattleLook.box(Color(Paper.tone(BattleLook.LACQUER), 0.94), Color(BattleLook.GOLD, 0.95) if crit else Color(0, 0, 0, 0), 1 if crit else 0, 12))
 	var tx: float = r.position.x + 12.0
 	if kind != "":
 		BattleLook.icon(bs, kind, Vector2(r.position.x + 16.0, r.get_center().y), 7.0, BattleLook.GOLD if crit else BattleLook.CREAM)

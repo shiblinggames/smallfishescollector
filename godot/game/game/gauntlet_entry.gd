@@ -432,7 +432,7 @@ class DiveSeat:
 		var c: Dictionary = Js.obj(member.get("card"))
 		var cx: float = size.x / 2.0
 		# Over the raid seals: this descent's record instead.
-		draw_rect(Rect2(8, 286, size.x - 16, 30), BattleLook.LACQUER_HI)
+		draw_rect(Rect2(8, 286, size.x - 16, 30), Paper.tone(BattleLook.LACQUER_HI))
 		var t: String = "Solo %d  ·  Co-op %d" % [int(Js.num(c.get("soloDeepest"))), int(Js.num(c.get("coopDeepest")))]
 		BattleLook.say(self, Kit.font("cinzel", 700), cx, 306, t, 15, Dossier.INK)
 		BattleLook.say(self, Kit.font("karla", 600), cx, 326, "%d Fathoms  ·  %d perks on" % [int(Js.num(c.get("fathoms"))), int(Js.num(c.get("perks")))], 13, Dossier.SOFT)
@@ -459,8 +459,7 @@ class HostPane:
 		if portrait != null:
 			var sc: float = minf((w - 60.0) / float(portrait.get_width()), 296.0 / float(portrait.get_height()))
 			var ts: Vector2 = portrait.get_size() * sc
-			BattleLook.dab(self, Rect2(w / 2.0 - 190.0, 34.0, 380.0, 330.0))
-			draw_rect(Rect2(pad, foot, w - pad * 2.0, 60.0), Paper.NIGHT_PAPER)
+			BattleLook.dab(self, Rect2(w / 2.0 - 190.0, 34.0, 380.0, 330.0), 1.0, false, 0.0, (foot - 34.0) / 330.0)
 			draw_texture_rect(portrait, Rect2(Vector2((w - ts.x) / 2.0, foot - ts.y), ts), false)
 		draw_rect(Rect2(pad, foot, w - pad * 2.0, 1.0), Color(1, 1, 1, 0.16))
 		var name_f: Font = Kit.font("cinzel", 700)

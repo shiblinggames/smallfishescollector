@@ -468,6 +468,8 @@ func _process(delta: float) -> void:
 	var stops: Array[Color] = Chart.sea_at(cam_world, dark)
 	SeaAtmos.chapter(self, delta, cam_world)
 	SeaAtmos.theme(self, delta, stops)
+	Paper.set_sea(stops[1])
+	Paper.sea_stops = stops
 	var vp: Vector2 = get_viewport_rect().size
 	_water.set_shader_parameter("u_cam", cam_world)
 	SeaCamera.zoom_step(self, delta)

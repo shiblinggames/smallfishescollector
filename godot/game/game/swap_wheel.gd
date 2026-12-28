@@ -62,7 +62,7 @@ func _draw() -> void:
 		var hot: bool = i == _hot
 		var d: float = DISC * (1.18 if hot else 1.0)
 		draw_circle(p + Vector2(0, 3), d, Color(0, 0, 0, 0.25 * a))
-		draw_circle(p, d, Color(Paper.PAPER, a))
+		draw_circle(p, d, Color(Paper.tone(Paper.PAPER), a))
 		draw_circle(p, d * 0.78, Color(it[4], 0.35 * a))
 		var tex: Texture2D = it[3]
 		if tex != null:

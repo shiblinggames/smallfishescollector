@@ -16,7 +16,7 @@ const TIER_COLORS: Dictionary = {
 	"rare": Kit.RARITY["rare"], "epic": Kit.RARITY["epic"], "legendary": Kit.RARITY["legendary"], "chase": Kit.RARITY["chase"],
 }
 const TIER_NAMES: Dictionary = { "rare": "Rare", "epic": "Epic", "legendary": "Legendary", "chase": "Chase" }
-const CARD: Vector2 = Vector2(340, 390)
+const CARD: Vector2 = Vector2(340, 400)
 
 var result: Dictionary = {}
 var _t: float = 0.0
@@ -46,9 +46,8 @@ func _ready() -> void:
 	z_index = 50
 	var tier: String = str(result.get("tier", "rare"))
 	_col = TIER_COLORS.get(tier, Color.WHITE)
-	# A reveal's dim, fading in; clicks pass to the reveal ("press anywhere").
-	var shade: ColorRect = Kit.scrim(self, Kit.SCRIM_HERO)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The open sea, dimmed (game/side.gd); clicks pass to the reveal.
+	Motion.scrim_in(Side.sea(self, 0.38, Vector2(0.5, 0.42)))
 	_fx = Control.new()
 	_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -58,8 +57,8 @@ func _ready() -> void:
 	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_card.offset_left = -CARD.x / 2.0
 	_card.offset_right = CARD.x / 2.0
-	_card.offset_top = -CARD.y / 2.0 - 40.0
-	_card.offset_bottom = CARD.y / 2.0 - 40.0
+	_card.offset_top = -CARD.y / 2.0 - 80.0
+	_card.offset_bottom = CARD.y / 2.0 - 80.0
 	_card.pivot_offset = CARD / 2.0
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_card)
@@ -72,10 +71,11 @@ func _ready() -> void:
 	_card.add_child(_back)
 	_face = TextureRect.new()
 	_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "top"]:
-		_face.set("offset_" + side, 16.0)
-	for side: String in ["right", "bottom"]:
-		_face.set("offset_" + side, -16.0)
+	# Turned, there is no card: the painting stands on the sea, larger.
+	_face.offset_left = -80.0
+	_face.offset_right = 80.0
+	_face.offset_top = -20.0
+	_face.offset_bottom = 20.0
 	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,13 +84,15 @@ func _ready() -> void:
 	_face.visible = false
 	_card.add_child(_face)
 	# A chase skin plays its own signature, bold (game/chase_fx.gd).
+	var chase: bool = skin.get("chase", false)
+	Side.shine(_face, "chase" if chase else tier, false, true, Color(str(skin["color"])) if chase and skin.has("color") else null)
 	ChaseFx.over(_face, skin, true)
 	_words = VBoxContainer.new()
 	_words.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_words.offset_left = -360
-	_words.offset_right = 360
-	_words.offset_top = -190
-	_words.offset_bottom = -40
+	_words.offset_left = -480
+	_words.offset_right = 480
+	_words.offset_top = -270
+	_words.offset_bottom = -30
 	_words.alignment = BoxContainer.ALIGNMENT_CENTER
 	_words.add_theme_constant_override("separation", 2)
 	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -143,26 +145,17 @@ func _land(big: bool) -> void:
 	var skin: Dictionary = Js.obj(result.get("skin"))
 	var tier: String = str(result.get("tier", "rare"))
 	var crew_name: String = Crew.display_name(str(skin.get("slug", "")), str(skin.get("slug", "")).capitalize())
-	var e: Label = Kit.text(_words, "%s SKIN" % str(TIER_NAMES.get(tier, "")).to_upper(), "eyebrow", _col.lightened(0.2))
-	e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var n: Label = Kit.text(_words, "%s %s" % [skin.get("name", ""), crew_name], "display", Color(0.98, 0.95, 0.88))
-	n.add_theme_font_size_override("font_size", 40)
-	n.add_theme_color_override("font_shadow_color", Color(_col.darkened(0.55), 0.9))
-	n.add_theme_constant_override("shadow_outline_size", 12)
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var b: Label = Kit.text(_words, str(skin.get("blurb", "")), "note", Color(0.9, 0.86, 0.78), true)
-	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Side.fit(Side.word(_words, "%s %s" % [skin.get("name", ""), crew_name], 72, Paper.NIGHT_INK, true), 900.0, 72, 40)
+	Side.word(_words, "%s skin" % str(TIER_NAMES.get(tier, "")), 28, Paper.NIGHT_INK, true, "read")
+	Side.word(_words, str(skin.get("blurb", "")), 24, Paper.NIGHT_INK, true, "read")
 	var where: String
 	if result.get("worn", false):
 		where = "Your %s wears it now." % crew_name
 	elif result.get("crewHas", false):
 		where = "In your Trunk. Put it on your %s in the Crew Hall." % crew_name
 	else:
-		where = "In your Trunk. It waits for the day you sign a %s." % crew_name
-	var w: Label = Kit.text(_words, where, "small", Color(0.85, 0.8, 0.7), true)
-	w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var p: Label = Kit.text(_words, "Press anywhere", "small", Color(0.85, 0.8, 0.7, 0.55))
-	p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		where = "In your Trunk, for the day you hire %s." % crew_name
+	Side.word(_words, where, 22, Paper.NIGHT_INK, true, "read")
 	Motion.ease_fade(create_tween(), _words, "modulate:a", 1.0, 0.4).set_delay(0.2)
 
 
@@ -191,25 +184,16 @@ func _close() -> void:
 		queue_free())
 
 
-## The sealed card: a night-paper board with a plain hairline (no brass
-## frame), the voucher's painting in the middle, and behind it the glow of
+## The sealed card: one flat slip, the voucher's painting in the middle, and behind it the glow of
 ## the tier it is climbing through.
 func _draw_back() -> void:
-	var g: Color = _col if _flipped and _face.visible else _glow_now()
-	var r: Rect2 = Rect2(Vector2.ZERO, CARD)
-	var pulse: float = 0.5 + 0.5 * sin(_t * 9.0)
-	# The tier is a soft glow behind the card, as on the recruit cards; the
-	# edge a plain hairline (Kong, 2026-10-10: coloured borders "look cheap";
-	# a tight tier-coloured shadow read as a thick gold rim).
-	_back.draw_texture_rect(FxSheet.glow(), r.grow_individual(130, 120, 130, 120), false, Color(g, 0.55 + 0.15 * pulse))
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Paper.NIGHT_PAPER_DEEP
-	sb.border_color = Color(Paper.NIGHT_INK, 0.22)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(Kit.R_LARGE)
-	_back.draw_style_box(sb, r)
 	if _face.visible:
 		return
+	var r: Rect2 = Rect2(Vector2.ZERO, CARD)
+	var pulse: float = 0.5 + 0.5 * sin(_t * 9.0)
+	# The tier is a soft glow behind the card, never its edge.
+	_back.draw_texture_rect(FxSheet.glow(), r.grow_individual(130, 120, 130, 120), false, Color(_glow_now(), 0.55 + 0.15 * pulse))
+	Side.slip(_back, PackedVector2Array([Vector2(3, 4), Vector2(CARD.x - 1, 0), Vector2(CARD.x - 5, CARD.y - 2), Vector2(0, CARD.y - 6)]), Paper.tone(Paper.NIGHT_PAPER_DEEP))
 	var c: Vector2 = CARD / 2.0
 	# The voucher itself, painted (no pool of glow behind it).
 	if _seal != null:

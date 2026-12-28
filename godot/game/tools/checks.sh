@@ -13,8 +13,9 @@ one() {
   for f in "$@"; do
     out=$(timeout 600 "$G" --headless --path "$P" -s "$f" 2>&1)
     n=$(echo "$out" | grep -c "SCRIPT ERROR")
-    last=$(echo "$out" | grep -E "ok|FAILED" | tail -1)
-    if [ "$n" != "0" ] || echo "$last" | grep -q FAILED || [ -z "$last" ]; then echo "PROBLEM $(basename $f .gd) | $last | script_errors=$n"; echo "$out" | grep -E "FAILED|SCRIPT ERROR" | head -5 | sed "s/^/    /"; fi
+    # ok as a word: the "ok" in "smoke" once passed a failing smoke.
+    last=$(echo "$out" | grep -wE "ok|FAILED" | tail -1)
+    if [ "$n" != "0" ] || echo "$out" | grep -q FAILED || [ -z "$last" ]; then echo "PROBLEM $(basename $f .gd) | $last | script_errors=$n"; echo "$out" | grep -E "FAILED|SCRIPT ERROR" | head -5 | sed "s/^/    /"; fi
   done
 }
 B=$(mktemp); R=$(mktemp)

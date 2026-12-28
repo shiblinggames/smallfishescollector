@@ -35,7 +35,8 @@ static func over(holder: Control, skin: Dictionary, big: bool = false) -> ChaseF
 	fx.summon = big
 	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fx.clip_contents = true
+	# Standing free (big), nothing cuts it: a box would show on the open sea.
+	fx.clip_contents = not big
 	holder.add_child(fx)
 	return fx
 
@@ -47,6 +48,11 @@ func _process(delta: float) -> void:
 
 func _at(lx: float, ty: float) -> Vector2:
 	return Vector2(size.x * lx / 100.0, size.y * ty / 100.0)
+
+
+## Standing large, its sparks and bubbles are larger with it.
+func _fat() -> float:
+	return maxf(1.0, minf(size.x, size.y) / 210.0) if summon else 1.0
 
 
 ## A looping keyframe's progress: 0..1 through a `dur` cycle after `delay`.
@@ -76,6 +82,7 @@ func _rise(lx: float, dur: float, delay: float, r: float, c: Color, ring: bool, 
 	var u: float = _phase(dur, delay)
 	if u < 0.0:
 		return
+	r *= _fat()
 	var op: float = (smoothstep(0.0, 0.12, u) * lerpf(0.9, 0.45, clampf((u - 0.12) / 0.76, 0.0, 1.0))) * (1.0 - smoothstep(0.88, 1.0, u)) * base_op
 	var p: Vector2 = Vector2(size.x * lx / 100.0, size.y * 1.08 - size.y * 1.2 * u)
 	draw_circle(p, r * 2.4, Color(c, 0.18 * op))
@@ -139,7 +146,7 @@ func _tempest() -> void:
 		var px: float = maxf(size.x, size.y) * 1.3
 		draw_texture_rect(Glow.radial(128, color), Rect2(_at(50, 44) - Vector2(px, px) / 2.0, Vector2(px, px)), false, Color(1, 1, 1, op * 0.6))
 		draw_texture_rect(Glow.radial(128, Color.WHITE), Rect2(_at(50, 44) - Vector2(px, px) * 0.2, Vector2(px, px) * 0.4), false, Color(1, 1, 1, op * 0.8))
-	var sz: float = 3.0 if summon else 2.0
+	var sz: float = (3.0 if summon else 2.0) * _fat()
 	for i: int in SPARKS.size():
 		var su: float = _phase((3.0 if summon else 4.6) + float(i % 5) * 0.7, float(i) * 0.9)
 		if su < 0.0 or su > 0.14:
@@ -166,7 +173,7 @@ func _galaxy() -> void:
 		if u < 0.0:
 			continue
 		var w: float = 0.5 - 0.5 * cos(u * TAU)
-		var sz: float = (5.0 if summon else 3.2) * float(STARS[i][2]) * lerpf(0.2, 1.0, w)
+		var sz: float = (5.0 if summon else 3.2) * _fat() * float(STARS[i][2]) * lerpf(0.2, 1.0, w)
 		var p: Vector2 = _at(STARS[i][0], STARS[i][1])
 		draw_circle(p, sz * 2.4, Color(color, 0.25 * w))
 		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -sz), p + Vector2(sz, 0), p + Vector2(0, sz), p + Vector2(-sz, 0)]), Color(1, 1, 1, w))

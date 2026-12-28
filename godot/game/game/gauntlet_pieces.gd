@@ -116,7 +116,7 @@ class GCard:
 	## colour coding).
 	func _role_mark(c: Vector2, a: float) -> void:
 		var col: Color = Color(Dossier.SOFT, a)
-		draw_circle(c, 17.0, Color(Paper.NIGHT_PAPER_DEEP, a))
+		draw_circle(c, 17.0, Color(Paper.tone(Paper.NIGHT_PAPER_DEEP), a))
 		match role:
 			"tank":
 				draw_colored_polygon(PackedVector2Array([c + Vector2(-8, -9), c + Vector2(8, -9), c + Vector2(8, 1), c + Vector2(0, 10), c + Vector2(-8, 1)]), col)

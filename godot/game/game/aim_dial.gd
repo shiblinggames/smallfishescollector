@@ -112,11 +112,11 @@ func _draw() -> void:
 	var lit: int = _lit() if blind <= 0.0 else 0
 	# THE FACE: flat lacquer, a hairline edge, a soft shadow under it.
 	draw_circle(c + Vector2(0, 5), R + 10.0, Color(0, 0, 0, 0.32))
-	draw_circle(c, R + 8.0, Color(PANEL, 0.97))
+	draw_circle(c, R + 8.0, Color(Paper.tone(PANEL), 0.97))
 	draw_arc(c, R + 8.0, 0.0, TAU, 128, Color(1, 1, 1, 0.12), 1.2, true)
 	# The inner face, a shade lighter, with a hairline ring (the fishing dial's
 	# face, in lacquer).
-	draw_circle(c, BAND_R - BAND_W / 2.0 - 4.0, PANEL.lightened(0.045))
+	draw_circle(c, BAND_R - BAND_W / 2.0 - 4.0, Paper.tone(PANEL).lightened(0.045))
 	draw_arc(c, 62.0, 0.0, TAU, 96, Color(1, 1, 1, 0.06), 1.0, true)
 	# The track ring and its ticks (the fishing dial's rim).
 	draw_arc(c, BAND_R, 0.0, TAU, 160, TRACK, BAND_W, true)
@@ -172,7 +172,7 @@ func _draw() -> void:
 		var b0: Vector2 = tip + side * sx * 9.0
 		draw_polyline(PackedVector2Array([b0 - nu * 6.0, b0, b0 - side * sx * 5.0 + nu * 0.0]), ncol, 2.0, true)
 	# The hub.
-	draw_circle(c, 18.0, PANEL.lightened(0.08))
+	draw_circle(c, 18.0, Paper.tone(PANEL).lightened(0.08))
 	draw_arc(c, 18.0, 0.0, TAU, 48, Color(ncol, 0.8), 2.0, true)
 	draw_circle(c, 6.0, ncol)
 	# A lock's shockwave out from the tip.
