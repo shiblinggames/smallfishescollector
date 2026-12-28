@@ -8,8 +8,6 @@ extends PuzzleBoard
 ## Grid notation per row: '#' wall, ' ' floor, '@' sailor, '$' crate, '.'
 ## mark, '*' crate on a mark, '+' sailor on a mark. A cell is r * 100 + c.
 
-const RED: Color = Color(0.94, 0.54, 0.54)
-
 var _rooms: Array = []
 var _room_i: int = 0
 var _room: Dictionary = {}
@@ -32,7 +30,13 @@ var _seat_at: Dictionary = {}
 var _press: Vector2 = Vector2(-1, -1)
 ## Set the pieces straight down (no slide) on the next frame.
 var _snap: bool = true
-var _undo_b: Pane.PaneButton
+var _undo_b: Side.Tag
+## You, stood in the hold.
+var _me: Control
+var _crate: Texture2D = art("crate")
+var _crate_on: Texture2D = art("crate_on")
+var _wall: Texture2D = art("wall")
+var _mark: Texture2D = art("mark")
 
 
 # ── The rules ─────────────────────────────────────────────────────────────────
@@ -109,7 +113,7 @@ func how_to() -> String:
 
 
 func board_size() -> Vector2:
-	return Vector2(620, 620)
+	return Vector2(760, 760)
 
 
 func build() -> void:
@@ -121,9 +125,21 @@ func _load_room(i: int) -> void:
 	_room_i = i
 	_room = _rooms[mini(i, _rooms.size() - 1)]
 	_p = parse(_room["grid"])
-	_cell = floor(minf(minf(620.0 / float(_p["cols"]), 620.0 / float(_p["rows"])), 74.0))
+	_cell = floor(minf(minf(760.0 / float(_p["cols"]), 760.0 / float(_p["rows"])), 104.0))
+	_stand()
 	_solved_room = false
 	_start()
+
+
+## The captain, head and shoulders, as wide as a square.
+func _stand() -> void:
+	if canvas == null:
+		return
+	if _me != null:
+		_me.queue_free()
+	var p: Dictionary = session.profile() if session != null else {}
+	_me = Avatar.bust({ "characterColor": str(Js.nz(p.get("character_color"), "default")), "hat": p.get("equipped_hat") }, _cell * 1.12)
+	canvas.add_child(_me)
 
 
 func _start() -> void:
@@ -140,25 +156,19 @@ func _budget() -> int:
 
 
 func extra(box: VBoxContainer) -> void:
-	_undo_b = Paper.button("Undo  Z")
-	_undo_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_undo_b.pressed.connect(_undo)
-	box.add_child(_undo_b)
+	_undo_b = quiet(box, "Undo", _undo)
+	_undo_b.tooltip_text = "Z"
 
 
 func words() -> void:
 	var left: int = _budget() - _moves
-	count_l.text = "Hold %d of %d  ·  %d move%s left" % [_room_i + 1, _rooms.size(), left, "" if left == 1 else "s"]
-	count_l.add_theme_color_override("font_color", RED if left <= int(ceil(_budget() * 0.2)) and not won else Paper.NIGHT_INK)
+	tally([["%d of %d" % [_seated(), _crates.size()], "on their marks"], [left, "move left" if left == 1 else "moves left", left <= int(ceil(_budget() * 0.2)) and not won], ["%d of %d" % [_room_i + 1, _rooms.size()], "hold"]])
 	if won:
-		note_l.text = "The hold sits trim."
-		note_l.add_theme_color_override("font_color", Paper.BRASS)
+		note("The hold sits trim.", GOLD)
 	elif _stuck:
-		note_l.text = "A crate is jammed in a corner. Undo or Reset to free it."
-		note_l.add_theme_color_override("font_color", RED)
+		note("A crate is jammed in a corner. Undo or Reset to free it.", RED)
 	else:
-		note_l.text = "%d of %d crates on their marks." % [_seated(), _crates.size()]
-		note_l.add_theme_color_override("font_color", Paper.NIGHT_INK_SOFT)
+		note("Shove every crate onto a red mark.")
 	if _undo_b != null:
 		_undo_b.disabled = _history.is_empty() or won
 
@@ -337,65 +347,34 @@ func tick(delta: float) -> void:
 
 func draw_board() -> void:
 	var o: Vector2 = _origin()
-	var cols: int = int(_p["cols"])
-	var rows: int = int(_p["rows"])
 	var cs: Vector2 = Vector2(_cell, _cell)
 	var walls: Dictionary = _p["walls"]
 	var plates: Dictionary = _p["plates"]
 	var grid: Array = _room["grid"]
-	box(Rect2(o - Vector2(6, 6), cs * Vector2(cols, rows) + Vector2(12, 12)), Color(0.08, 0.05, 0.02), 10.0, Color(0.77, 0.66, 0.42, 0.4), 1.0)
-	for r: int in rows:
-		var row: String = str(grid[r])
-		for c: int in row.length():
+	for r: int in int(_p["rows"]):
+		for c: int in str(grid[r]).length():
 			var k: int = key(r, c)
 			var p: Vector2 = o + Vector2(c, r) * _cell
 			if walls.has(k):
-				# Near-black raised timber, so the room's shape reads at once.
-				canvas.draw_rect(Rect2(p, cs), Color(0.1, 0.065, 0.03))
-				canvas.draw_line(p + Vector2(1, 1.5), p + Vector2(_cell - 1, 1.5), Color(1, 1, 1, 0.05), 2.0)
-				canvas.draw_line(p + Vector2(1, _cell - 1.5), p + Vector2(_cell - 1, _cell - 1.5), Color(0, 0, 0, 0.6), 2.0)
 				continue
-			# Warm deck planks, checkered so distances read.
-			var light: bool = (r + c) % 2 == 0
-			canvas.draw_rect(Rect2(p, cs), Color(0.41, 0.3, 0.18) if light else Color(0.36, 0.26, 0.15))
-			canvas.draw_line(p + Vector2(0, _cell * 0.5), p + Vector2(_cell, _cell * 0.5), Color(0, 0, 0, 0.12), 1.0)
-			canvas.draw_rect(Rect2(p, cs), Color(0, 0, 0, 0.22), false, 1.0)
+			# Plain deck, two tones so distances read.
+			canvas.draw_rect(Rect2(p, cs), Color(0.62, 0.47, 0.3) if (r + c) % 2 == 0 else Color(0.57, 0.43, 0.27))
 			if plates.has(k):
-				var c0: Vector2 = p + cs / 2.0
-				var pulse: float = 0.6 + 0.4 * sin(t * 2.4 + c + r)
-				box(Rect2(c0 - cs * 0.31, cs * 0.62), Color(0.94, 0.75, 0.25, 0.1), 4.0, Color(0.94, 0.75, 0.25, 0.65 + 0.25 * pulse), 2.0)
-				var dm: PackedVector2Array = PackedVector2Array([c0 + Vector2(0, -7), c0 + Vector2(7, 0), c0 + Vector2(0, 7), c0 + Vector2(-7, 0)])
-				canvas.draw_colored_polygon(dm, Color(0.94, 0.75, 0.25, 0.75))
-	# The crates: a wooden box, a frame, two plank lines; gold when seated.
+				piece(_mark, p + cs / 2.0, _cell)
+	for k: int in walls:
+		piece(_wall, o + (Vector2(k % 100, k / 100) + Vector2(0.5, 0.5)) * _cell, _cell * 1.03)
+	# The crates: banded in brass once they are on a mark.
 	for i: int in _crates.size():
-		var at: Vector2 = _cd[i] if i < _cd.size() else _at(int(_crates[i]))
+		var at: Vector2 = (_cd[i] if i < _cd.size() else _at(int(_crates[i]))) + cs / 2.0
 		var seated: bool = plates.has(int(_crates[i]))
 		var pop: float = 0.0
 		if _seat_at.has(i):
-			pop = sin(clampf((t - float(_seat_at[i])) / 0.3, 0.0, 1.0) * PI) * 0.08
-		var inset: float = _cell * (0.08 - pop)
-		var rect: Rect2 = Rect2(at + Vector2(inset, inset), cs - Vector2(inset, inset) * 2.0)
+			pop = sin(clampf((t - float(_seat_at[i])) / 0.3, 0.0, 1.0) * PI) * 0.12
 		if seated:
-			glow(rect.get_center(), _cell * 0.7, GOLD, 0.45)
-		canvas.draw_rect(Rect2(rect.position + Vector2(0, 4), rect.size), Color(0, 0, 0, 0.35))
-		box(rect, Color(0.88, 0.72, 0.38) if seated else Color(0.6, 0.44, 0.24), 3.0, Color(0.54, 0.41, 0.13) if seated else Color(0.24, 0.16, 0.07), 2.0)
-		var slat: Color = Color(0.47, 0.34, 0.04, 0.45) if seated else Color(0, 0, 0, 0.28)
-		for f: float in [0.33, 0.66]:
-			canvas.draw_line(rect.position + Vector2(3, rect.size.y * f), rect.position + Vector2(rect.size.x - 3, rect.size.y * f), slat, 1.5)
-		canvas.draw_line(rect.position + Vector2(3, 3), rect.end - Vector2(3, 3), Color(slat, slat.a * 0.6), 1.5)
-	# The sailor: a brass-ringed token with a ship's wheel on it.
+			glow(at, _cell * 0.95, GOLD, 0.6)
+		piece(_crate_on if seated else _crate, at, _cell * (0.9 + pop))
+	if _me == null:
+		_stand()
 	var bk: float = clampf((t - _bump_at) / 0.16, 0.0, 1.0)
 	var jab: Vector2 = _bump * sin(bk * PI) * 6.0 if bk < 1.0 else Vector2.ZERO
-	var pc: Vector2 = _pd + cs / 2.0 + jab
-	var pr: float = _cell * 0.37
-	canvas.draw_circle(pc + Vector2(0, 3), pr, Color(0, 0, 0, 0.5))
-	glow(pc, pr * 1.5, Color(0.77, 0.66, 0.42), 0.3)
-	canvas.draw_circle(pc, pr, Color(0.14, 0.22, 0.33))
-	canvas.draw_circle(pc + Vector2(-pr * 0.25, -pr * 0.3), pr * 0.55, Color(0.22, 0.33, 0.46, 0.6))
-	canvas.draw_arc(pc, pr, 0, TAU, 40, Color(0.77, 0.66, 0.42), 2.5, true)
-	var wc: Color = Color(0.94, 0.9, 0.78)
-	for s: int in 4:
-		var d: Vector2 = Vector2.from_angle(PI * s / 4.0) * pr * 0.66
-		canvas.draw_line(pc - d, pc + d, wc, 1.8, true)
-	canvas.draw_arc(pc, pr * 0.42, 0, TAU, 28, wc, 2.0, true)
-	canvas.draw_circle(pc, pr * 0.15, wc)
+	_me.position = _pd + jab + Vector2((_cell - _me.size.x) / 2.0 + shaken(), _cell * 0.92 - _me.size.y)

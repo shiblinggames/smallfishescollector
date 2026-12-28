@@ -1691,6 +1691,7 @@ func _init() -> void:
 			# SHOT_F frames after.
 			var pid: String = OS.get_environment("PUZZLE_NODE") if OS.get_environment("PUZZLE_NODE") != "" else "smugglers_chart"
 			var board: PuzzleBoard = PuzzleBoard.make(Campaign.node(pid)["puzzle"])
+			board.session = sea.session
 			sea._hud.hold_for(board)
 			sea._hud_layer.add_child(board)
 			if OS.get_environment("PUZZLE_WIN") != "":
@@ -1700,6 +1701,11 @@ func _init() -> void:
 			if OS.get_environment("PUZZLE_FIRE") != "":
 				for f: int in 5:
 					await process_frame
+				# PUZZLE_FIRE=sol: the mirrors turned to the known solve first.
+				if OS.get_environment("PUZZLE_FIRE") == "sol":
+					for mk: Array in [["3,0", "\\"], ["1,5", "/"], ["1,7", "\\"], ["6,5", "/"], ["6,1", "\\"]]:
+						board.get("_orient")[mk[0]] = mk[1]
+					board.call("_retrace")
 				board.call("_fire")
 			for f: int in int(OS.get_environment("SHOT_F")) if OS.get_environment("SHOT_F") != "" else 40:
 				await process_frame

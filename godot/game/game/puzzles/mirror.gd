@@ -18,11 +18,10 @@ const PERP: Dictionary = {
 }
 ## Cells a second the beam's front runs (the web's 0.42 px/ms at its ~35 px cell).
 const SPEED: float = 12.0
-const RED: Color = Color(0.89, 0.4, 0.29)
 
 var _lvl: Dictionary = {}
 var _cell: float = 60.0
-var _init: Dictionary = {}
+var _dealt: Dictionary = {}
 var _orient: Dictionary = {}
 ## The shown tilt of each mirror (eases toward its orientation).
 var _tilt: Dictionary = {}
@@ -40,7 +39,8 @@ var _front: float = 0.0
 var _total: float = 0.0
 var _fade_at: float = -10.0
 var _fade_trace: Dictionary = {}
-var _fire_b: Pane.PaneButton
+var _fire_b: Side.Tag
+var _pics: Dictionary = {}
 
 
 # ── The rules ─────────────────────────────────────────────────────────────────
@@ -180,9 +180,11 @@ func build() -> void:
 	_lvl = puzzle.get("mirror", {})
 	var cols: int = int(Js.num(_lvl["cols"]))
 	var rows: int = int(Js.num(_lvl["rows"]))
-	_cell = minf(66.0, floor(620.0 / float(maxi(cols, rows))))
-	_init = start_orient(_lvl)
-	_orient = _init.duplicate()
+	_cell = floor(minf(84.0, 750.0 / float(maxi(cols, rows))))
+	for k: String in ["rock", "lantern", "lens", "lens_lit", "prism", "mirror"]:
+		_pics[k] = art(k)
+	_dealt = start_orient(_lvl)
+	_orient = _dealt.duplicate()
 	for k: String in _orient:
 		_tilt[k] = _angle_of(str(_orient[k]))
 	for w: Dictionary in _lvl.get("walls", []):
@@ -216,34 +218,32 @@ func _angle_of(o: String) -> float:
 
 
 func extra(box: VBoxContainer) -> void:
-	_fire_b = Paper.button("Fire the lantern", true)
+	_fire_b = _button(box, "Fire the lantern", _fire)
 	_fire_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_fire_b.pressed.connect(_fire)
-	box.add_child(_fire_b)
-	Paper.text(box, "Space or Enter fires too.", "note", Paper.ink_faint())
+	_fire_b.tooltip_text = "Space or Enter fires too"
 
 
 func words() -> void:
 	var b: int = _budget()
 	var lens: int = _targets.size()
 	var solved_now: bool = _revealed and bool(_trace["hit"])
+	var lit: int = (_trace["crossed"] as Dictionary).size() if _revealed else 0
+	var each: Array = [["%d of %d" % [lit, lens], "lenses lit"]]
 	if b >= 0:
-		count_l.text = "%d of %d fires left  ·  %d lenses" % [maxi(0, b - _fires_used), b, lens]
-	else:
-		count_l.text = "%d lenses" % lens
-	var col: Color = Paper.NIGHT_INK_SOFT
+		each.append([maxi(0, b - _fires_used), "shot left" if b - _fires_used == 1 else "shots left", b - _fires_used <= 1 and not solved_now])
+	tally(each)
+	var col: Color = Side.ink(true)
+	var says: String = "Plan the path, then fire."
 	if solved_now:
-		note_l.text = "The beam strikes true."
-		col = Paper.BRASS
+		says = "The beam strikes true."
+		col = GOLD
 	elif _failed:
-		note_l.text = "Out of fires. The mirrors reset. Plan it through."
+		says = "Out of fires. The mirrors reset. Plan it through."
 		col = RED
 	elif _revealed:
-		note_l.text = "Lit %d of %d lenses. Turn the mirrors and fire again." % [(_trace["crossed"] as Dictionary).size(), lens]
+		says = "Lit %d of %d lenses. Turn the mirrors and fire again." % [(_trace["crossed"] as Dictionary).size(), lens]
 		col = RED
-	else:
-		note_l.text = "Plan the path, then fire."
-	note_l.add_theme_color_override("font_color", col)
+	note(says, col)
 	if _fire_b != null:
 		_fire_b.disabled = solved_now or _firing or _failed
 		_fire_b.text = ("Lens lit" if solved_now else "Resetting" if _failed else "Firing" if _firing else "Fire again" if _revealed else "Fire the lantern")
@@ -253,7 +253,7 @@ func on_reset() -> void:
 	# The mirrors back to their start; fires spent stay spent.
 	if _firing or _failed:
 		return
-	_orient = _init.duplicate()
+	_orient = _dealt.duplicate()
 	_revealed = false
 	_retrace()
 
@@ -295,7 +295,7 @@ func _finish() -> void:
 
 
 func _after_bust() -> void:
-	_orient = _init.duplicate()
+	_orient = _dealt.duplicate()
 	_fires_used = 0
 	_revealed = false
 	_failed = false
@@ -373,74 +373,45 @@ func draw_board() -> void:
 	var cols: int = int(Js.num(_lvl["cols"]))
 	var rows: int = int(Js.num(_lvl["rows"]))
 	var cs: Vector2 = Vector2(_cell, _cell)
-	box(Rect2(Vector2.ZERO, canvas.size), Color(0.04, 0.075, 0.125), 12.0, Color(0.12, 0.18, 0.26), 1.0)
-	for x: int in range(1, cols):
-		canvas.draw_line(Vector2(x * _cell, 0), Vector2(x * _cell, canvas.size.y), Color(1, 1, 1, 0.04), 1.0)
-	for y: int in range(1, rows):
-		canvas.draw_line(Vector2(0, y * _cell), Vector2(canvas.size.x, y * _cell), Color(1, 1, 1, 0.04), 1.0)
-	var solved_now: bool = won
+	for y: int in rows:
+		for x: int in cols:
+			var hot: bool = _hover == key(x, y) and not (won or _firing)
+			square(Rect2(Vector2(x, y) * _cell + Vector2(1.5, 1.5), cs - Vector2(3, 3)), 1.0 if hot else 0.0)
 	var crossed: Dictionary = _trace["crossed"]
-	# Walls: weathered stone.
 	for k: String in _walls:
-		var c: Vector2 = _centre(k)
-		canvas.draw_rect(Rect2(c - cs / 2.0, cs), Color(0.47, 0.51, 0.59, 0.16))
-		box(Rect2(c - cs * 0.33, cs * 0.66), Color(0.59, 0.63, 0.7, 0.32), 5.0, Color(0.7, 0.75, 0.82, 0.25), 1.0)
-	# The lantern.
-	var src: Dictionary = _lvl["source"]
-	var sc: Vector2 = (Vector2(int(src["x"]), int(src["y"])) + Vector2(0.5, 0.5)) * _cell
-	glow(sc, _cell * 0.55, GOLD, 0.8 + 0.15 * sin(t * 4.0))
-	canvas.draw_circle(sc, _cell * 0.18, GOLD)
-	canvas.draw_circle(sc, _cell * 0.09, HOT)
-	var sd: Vector2i = STEP[str(src["dir"])]
-	canvas.draw_line(sc + Vector2(sd) * _cell * 0.22, sc + Vector2(sd) * _cell * 0.4, Color(GOLD, 0.8), 3.0, true)
-	# Prisms: a cut crystal, turned on its point.
-	for k: String in _prisms:
-		var c: Vector2 = _centre(k)
-		var r: float = _cell * 0.3
-		glow(c, _cell * 0.45, Color(0.49, 0.83, 0.99), 0.5)
-		var dia: PackedVector2Array = PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
-		canvas.draw_colored_polygon(dia, Color(0.4, 0.78, 0.96, 0.75))
-		canvas.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c]), Color(0.75, 0.92, 1.0, 0.6))
-		dia.append(dia[0])
-		canvas.draw_polyline(dia, Color(0.73, 0.9, 0.99), 1.5, true)
-	# The beam: travelling while it fires, gold on a hit, fading on a miss.
+		piece(_pics["rock"], _centre(k), _cell * 0.94)
+	# The beam goes under the glass and the mirrors it meets.
 	if _firing:
 		_beam(_trace, _front, HOT, 1.0, true)
-	elif solved_now:
-		var pulse: float = 0.85 + 0.15 * sin(t * 5.0)
-		_beam(_trace, _total + 1.0, GOLD, pulse, false)
+	elif won:
+		_beam(_trace, _total + 1.0, GOLD, 0.85 + 0.15 * sin(t * 5.0), false)
 	elif t - _fade_at < 0.35 and not _fade_trace.is_empty():
 		_beam(_fade_trace, 9999.0, HOT, 1.0 - (t - _fade_at) / 0.35, false)
-	# Lenses: a ring, lit when the last shot crossed it.
+	# The lantern, and which way it shines.
+	var src: Dictionary = _lvl["source"]
+	var sc: Vector2 = (Vector2(int(src["x"]), int(src["y"])) + Vector2(0.5, 0.5)) * _cell
+	var sd: Vector2 = Vector2(STEP[str(src["dir"])])
+	glow(sc, _cell * 0.9, GOLD, 0.5 + 0.08 * sin(t * 4.0))
+	if not _firing and not won:
+		var tip: Vector2 = sc + sd * _cell * 0.74
+		var side_way: Vector2 = Vector2(-sd.y, sd.x) * _cell * 0.12
+		canvas.draw_colored_polygon(PackedVector2Array([tip, tip - sd * _cell * 0.17 + side_way, tip - sd * _cell * 0.17 - side_way]), GOLD)
+	piece(_pics["lantern"], sc, _cell * 0.94)
+	for k: String in _prisms:
+		piece(_pics["prism"], _centre(k), _cell * 0.92)
+	# Lenses: lit when the last shot crossed them.
 	for k: String in _targets:
 		var c: Vector2 = _centre(k)
 		var lit: bool = _revealed and crossed.has(k)
-		var r: float = _cell * 0.29
-		if lit:
-			glow(c, _cell * 0.6, GOLD, 0.9)
 		var bounce: float = 0.0
-		if solved_now:
-			var since: float = t - won_at
-			bounce = sin(clampf(since / 0.46, 0.0, 1.0) * PI) * 0.2
-			var ring: float = clampf(since / 0.52, 0.0, 1.0)
-			if ring < 1.0:
-				canvas.draw_arc(c, _cell * (0.3 + 0.55 * ring), 0, TAU, 40, Color(GOLD, 1.0 - ring), 2.0, true)
-		canvas.draw_circle(c, r * (1.0 + bounce), Color(GOLD, 0.55) if lit else Color(0.35, 0.48, 0.6, 0.18))
-		canvas.draw_arc(c, r * (1.0 + bounce), 0, TAU, 40, GOLD if lit else Color(0.35, 0.48, 0.6), 2.5, true)
-		canvas.draw_circle(c, r * 0.3, Color(HOT, 0.9) if lit else Color(0.35, 0.48, 0.6, 0.5))
-	# Mirrors: a silvered line on a pivot; fixed ones are dull iron.
+		if won:
+			bounce = sin(clampf((t - won_at) / 0.46, 0.0, 1.0) * PI) * 0.2
+		if lit:
+			glow(c, _cell * (0.95 + bounce), GOLD, 0.75)
+		piece(_pics["lens_lit" if lit else "lens"], c, _cell * 0.8 * (1.0 + bounce))
+	# Mirrors: stood on their pivots; one that will not turn is dull.
 	for k: String in _orient:
-		var c: Vector2 = _centre(k)
-		var fixed: bool = _fixed.has(k)
-		if not fixed:
-			canvas.draw_circle(c, _cell * 0.36, Color(0.8, 0.84, 0.89, 0.07))
-			canvas.draw_arc(c, _cell * 0.36, 0, TAU, 32, Color(Paper.BRASS, 0.8) if k == _hover else Color(0.8, 0.84, 0.89, 0.16), 2.0 if k == _hover else 1.0, true)
-		var d: Vector2 = Vector2.from_angle(float(_tilt[k]) - PI / 2.0) * _cell * 0.36
-		var mc: Color = Color(0.34, 0.38, 0.45) if fixed else (GOLD if solved_now else Color(0.86, 0.89, 0.93))
-		if not fixed:
-			canvas.draw_line(c - d, c + d, Color(mc, 0.25), 9.0, true)
-		canvas.draw_line(c - d, c + d, mc, 4.0 if fixed else 3.2, true)
-		canvas.draw_circle(c, 3.0, Color(0.2, 0.22, 0.26))
+		piece(_pics["mirror"], _centre(k), _cell * 1.16, float(_tilt[k]), Color(0.55, 0.58, 0.62) if _fixed.has(k) else Color.WHITE)
 
 
 func _centre(k: String) -> Vector2:

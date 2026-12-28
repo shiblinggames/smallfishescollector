@@ -5,9 +5,11 @@ extends PuzzleBoard
 ## whole chain at once. The board is scrambled from the all-lit chain by
 ## random presses, so it is always solvable.
 
-const CELL: float = 124.0
-const GAP: float = 12.0
+const CELL: float = 164.0
+const BETWEEN: float = 10.0
 
+var _fire: Texture2D = art("beacon_lit")
+var _cold: Texture2D = art("beacon")
 var _cols: int = 4
 var _rows: int = 4
 var _start: Array = []
@@ -85,7 +87,7 @@ func how_to() -> String:
 
 
 func board_size() -> Vector2:
-	return Vector2(_cols * CELL + (_cols - 1) * GAP, _rows * CELL + (_rows - 1) * GAP)
+	return Vector2(_cols * CELL + (_cols - 1) * BETWEEN, _rows * CELL + (_rows - 1) * BETWEEN)
 
 
 func build() -> void:
@@ -101,12 +103,8 @@ func build() -> void:
 
 func words() -> void:
 	var lit: int = _lit.size() - dark_count(_lit)
-	count_l.text = "%d of %d lit  ·  %d press%s" % [lit, _lit.size(), _taps, "" if _taps == 1 else "es"]
-	if won:
-		note_l.text = "The chain blazes as one."
-		note_l.add_theme_color_override("font_color", Paper.BRASS)
-	else:
-		note_l.text = "Light every beacon at once."
+	tally([["%d of %d" % [lit, _lit.size()], "lit"], [_taps, "press" if _taps == 1 else "presses"]])
+	note("The chain blazes as one." if won else "Light every beacon at once.", GOLD if won else Side.ink(true))
 
 
 func on_reset() -> void:
@@ -117,11 +115,11 @@ func on_reset() -> void:
 
 
 func _cell_at(p: Vector2) -> int:
-	var c: int = int(floor(p.x / (CELL + GAP)))
-	var r: int = int(floor(p.y / (CELL + GAP)))
+	var c: int = int(floor(p.x / (CELL + BETWEEN)))
+	var r: int = int(floor(p.y / (CELL + BETWEEN)))
 	if c < 0 or r < 0 or c >= _cols or r >= _rows:
 		return -1
-	if p.x - c * (CELL + GAP) > CELL or p.y - r * (CELL + GAP) > CELL:
+	if p.x - c * (CELL + BETWEEN) > CELL or p.y - r * (CELL + BETWEEN) > CELL:
 		return -1
 	return r * _cols + c
 
@@ -181,38 +179,21 @@ func draw_board() -> void:
 	for i: int in _lit.size():
 		var c: Vector2 = _centre(i)
 		var g: float = float(_glow[i])
-		var rect: Rect2 = Rect2(c - Vector2(CELL, CELL) / 2.0, Vector2(CELL, CELL))
 		# The solve: a wave of light out from the last beacon pressed.
 		var wave: float = 0.0
 		if won:
 			var d: float = t - won_at - lc.distance_to(c) / 900.0
 			wave = clampf(1.0 - absf(d - 0.15) / 0.25, 0.0, 1.0)
-		box(rect, Color(0.07, 0.09, 0.13).lerp(Color(0.2, 0.15, 0.07), g), 14.0, Color(GOLD, 0.15 + 0.35 * g) if g > 0.05 else Color(0.52, 0.63, 0.74, 0.16), 1.0)
-		if cross.has(i):
-			box(rect.grow(-3), Color(0, 0, 0, 0), 12.0, Color(Paper.BRASS, 0.75 if i == _hover else 0.4), 2.0)
+		square(Rect2(c - Vector2(CELL, CELL) / 2.0, Vector2(CELL, CELL)), (1.0 if i == _hover else 0.5) if cross.has(i) else 0.0)
 		var pop: float = clampf(1.0 - (t - float(_flip_at[i])) / 0.3, 0.0, 1.0)
-		var s: float = 1.0 + 0.16 * sin(pop * PI)
+		var w: float = CELL * 0.86 * (1.0 + 0.1 * sin(pop * PI) + 0.08 * wave)
 		var flick: float = 0.9 + 0.1 * sin(t * 9.0 + i * 1.7) * sin(t * 5.3 + i)
-		glow(c, CELL * (0.5 + 0.12 * wave), GOLD, g * 0.55 * flick + wave * 0.5)
-		# The lantern: an iron cap and base, the glass between.
-		var iron: Color = Color(0.2, 0.22, 0.26).lerp(Color(0.5, 0.36, 0.16), g)
-		canvas.draw_rect(Rect2(c + Vector2(-16, -34) * s, Vector2(32, 7) * s), iron)
-		canvas.draw_rect(Rect2(c + Vector2(-19, 26) * s, Vector2(38, 8) * s), iron)
-		canvas.draw_line(c + Vector2(0, -34) * s, c + Vector2(0, -42) * s, iron, 3.0)
-		canvas.draw_arc(c + Vector2(0, -45) * s, 5.0 * s, 0, TAU, 16, iron, 2.0, true)
-		var glass: Color = Color(0.17, 0.2, 0.25).lerp(Color(0.98, 0.8, 0.42), g * flick)
-		canvas.draw_circle(c, 22.0 * s, glass)
-		canvas.draw_arc(c, 22.0 * s, 0, TAU, 32, iron.lerp(HOT, g * 0.5), 3.0, true)
-		if g > 0.05:
-			canvas.draw_circle(c + Vector2(0, 3) * s, 10.0 * s * g, Color(HOT, g))
-			canvas.draw_circle(c + Vector2(-6, -7) * s, 5.0 * s, Color(1, 0.97, 0.9, 0.85 * g))
-		else:
-			canvas.draw_circle(c, 7.0, Color(0.24, 0.27, 0.33))
-		for bar: float in [-11.0, 11.0]:
-			canvas.draw_line(c + Vector2(bar, -20) * s, c + Vector2(bar, 20) * s, Color(iron, 0.7), 2.0)
+		glow(c + Vector2(0, -CELL * 0.16), CELL * (0.66 + 0.16 * wave), GOLD, g * 0.5 * flick + wave * 0.4)
+		piece(_cold, c, w)
+		piece(_fire, c, w, 0.0, Color(1, 1, 1, g))
 
 
 func _centre(i: int) -> Vector2:
 	var c: int = i % _cols
 	var r: int = i / _cols
-	return Vector2(c * (CELL + GAP) + CELL / 2.0, r * (CELL + GAP) + CELL / 2.0)
+	return Vector2(c * (CELL + BETWEEN) + CELL / 2.0, r * (CELL + BETWEEN) + CELL / 2.0)

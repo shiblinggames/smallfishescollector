@@ -8,10 +8,11 @@ extends PuzzleBoard
 ## Grid notation per row: '.' empty, letters are bars (a straight run across
 ## or down), 'Z' is the bolt (across).
 
-const CELL: float = 100.0
-const EXIT: float = 46.0
-const RED: Color = Color(0.94, 0.54, 0.54)
+const CELL: float = 118.0
+const EXIT: float = 60.0
 
+var _iron: Texture2D = art("bar")
+var _gold: Texture2D = art("bolt")
 var _stages: Array = []
 var _stage_i: int = 0
 var _stage: Dictionary = {}
@@ -183,13 +184,8 @@ func _budget() -> int:
 
 func words() -> void:
 	var left: int = _budget() - _moves
-	count_l.text = "Tumbler %d of %d  ·  %d slide%s left" % [_stage_i + 1, _stages.size(), left, "" if left == 1 else "s"]
-	count_l.add_theme_color_override("font_color", RED if left <= int(ceil(_budget() * 0.2)) and not won else Paper.NIGHT_INK)
-	if won:
-		note_l.text = "The bolt runs free."
-		note_l.add_theme_color_override("font_color", Paper.BRASS)
-	else:
-		note_l.text = "Slide the bars clear of the bolt's row."
+	tally([[left, "slide left" if left == 1 else "slides left", left <= int(ceil(_budget() * 0.2)) and not won], ["%d of %d" % [_stage_i + 1, _stages.size()], "tumbler"]])
+	note("The bolt runs free." if won else "Slide the bars clear of the bolt's row.", GOLD if won else Side.ink(true))
 
 
 func on_reset() -> void:
@@ -299,53 +295,51 @@ func tick(delta: float) -> void:
 
 func draw_board() -> void:
 	var w: float = _cols * CELL
-	var h: float = _rows * CELL
-	box(Rect2(0, 0, w, h), Color(0.09, 0.08, 0.05), 12.0, Color(0.77, 0.66, 0.42, 0.35), 1.0)
-	for x: int in range(1, _cols):
-		canvas.draw_line(Vector2(x * CELL, 4), Vector2(x * CELL, h - 4), Color(1, 1, 1, 0.035), 1.0)
-	for y: int in range(1, _rows):
-		canvas.draw_line(Vector2(4, y * CELL), Vector2(w - 4, y * CELL), Color(1, 1, 1, 0.035), 1.0)
-	# The exit on the bolt's row: a lit notch in the frame and a channel out.
+	for y: int in _rows:
+		for x: int in _cols:
+			square(Rect2(Vector2(x, y) * CELL + Vector2(1.5, 1.5), Vector2(CELL - 3.0, CELL - 3.0)))
+	# The way out, at the end of the bolt's row.
 	var bolt_r: int = 0
 	for b: Dictionary in _bars:
 		if b["id"] == "Z":
 			bolt_r = int(b["r"])
-	var ey: float = bolt_r * CELL
+	var ey: float = (bolt_r + 0.5) * CELL
 	var open: float = clampf((t - _bolt_out_at) / 0.4, 0.0, 1.0) if _bolt_out else 0.0
-	canvas.draw_rect(Rect2(w, ey + CELL * 0.18, EXIT, CELL * 0.64), Color(0.09, 0.08, 0.05, 0.85))
-	glow(Vector2(w + 3, ey + CELL * 0.5), CELL * (0.45 + 0.3 * open), GOLD, 0.55 + 0.2 * sin(t * 3.0) + open)
-	canvas.draw_rect(Rect2(w - 3, ey + CELL * 0.22, 6, CELL * 0.56), GOLD)
-	# The bars: iron, riveted; the bolt in gold.
+	glow(Vector2(w + 24, ey), CELL * (0.6 + 0.4 * open), GOLD, 0.45 + 0.1 * sin(t * 3.0) + 0.4 * open)
+	canvas.draw_colored_polygon(PackedVector2Array([Vector2(w + 12, ey - 26), Vector2(w + 48, ey), Vector2(w + 13, ey + 26)]), GOLD)
 	for i: int in _bars.size():
 		var b: Dictionary = _bars[i]
 		var bolt: bool = b["id"] == "Z"
-		var at: Vector2 = _shown[i]
-		var sz: Vector2 = Vector2(int(b["len"]), 1) if b["axis"] == "h" else Vector2(1, int(b["len"]))
-		var rect: Rect2 = Rect2(at * CELL, sz * CELL).grow(-6.0)
-		var lift: float = 3.0 if i == _drag else 0.0
-		rect.position.y -= lift
+		var across: bool = b["axis"] == "h"
+		var n: float = float(int(b["len"]))
+		var mid: Vector2 = ((_shown[i] as Vector2) + (Vector2(n, 1) if across else Vector2(1, n)) / 2.0) * CELL
 		var alpha: float = 1.0
 		if bolt and _bolt_out:
-			alpha = clampf(1.0 - (at.x - float(_cols) + 0.5) / 1.2, 0.0, 1.0)
-		canvas.draw_rect(Rect2(rect.position + Vector2(0, 5 + lift), rect.size), Color(0, 0, 0, 0.4 * alpha))
+			alpha = clampf(1.0 - ((_shown[i] as Vector2).x - float(_cols) + 0.5) / 1.2, 0.0, 1.0)
 		if bolt:
-			glow(rect.get_center(), maxf(rect.size.x, rect.size.y) * 0.6, GOLD, 0.35 * alpha)
-		var fill: Color = Color(0.89, 0.72, 0.32) if bolt else Color(0.3, 0.33, 0.38)
-		if (i == _hover or i == _drag) and not bolt:
-			fill = fill.lightened(0.12)
-		box(rect, Color(fill, alpha), 10.0, Color(1.0, 0.91, 0.68, alpha) if bolt else Color(1, 1, 1, (0.4 if i == _drag or i == _hover else 0.16) * alpha), 2.0)
-		canvas.draw_line(rect.position + Vector2(8, 4), Vector2(rect.end.x - 8, rect.position.y + 4), Color(1, 1, 1, 0.22 * alpha), 2.0)
-		# Rivets, one per cell; a groove arrow on iron to show its axis.
-		for k: int in int(b["len"]):
-			var cc: Vector2 = (at + (Vector2(k, 0) if b["axis"] == "h" else Vector2(0, k)) + Vector2(0.5, 0.5)) * CELL
-			cc.y -= lift
-			canvas.draw_circle(cc, 5.0, Color(0.47, 0.34, 0.04, 0.75 * alpha) if bolt else Color(0, 0, 0, 0.4))
-			canvas.draw_circle(cc + Vector2(-1, -1), 2.0, Color(1, 1, 1, 0.25 * alpha))
-		if not bolt:
-			var cen: Vector2 = rect.get_center()
-			var ax: Vector2 = Vector2(1, 0) if b["axis"] == "h" else Vector2(0, 1)
-			var reach: float = (rect.size.x if b["axis"] == "h" else rect.size.y) * 0.5 - 12.0
-			for sgn: float in [-1.0, 1.0]:
-				var tip: Vector2 = cen + ax * sgn * reach
-				var nrm: Vector2 = Vector2(-ax.y, ax.x)
-				canvas.draw_colored_polygon(PackedVector2Array([tip, tip - ax * sgn * 8.0 + nrm * 5.0, tip - ax * sgn * 8.0 - nrm * 5.0]), Color(1, 1, 1, 0.22 if i == _hover or i == _drag else 0.1))
+			glow(mid, CELL * n * 0.62, GOLD, 0.4 * alpha)
+		var tint: Color = Color(1, 1, 1, alpha)
+		if not bolt and (i == _hover or i == _drag):
+			tint = Color(1.28, 1.28, 1.28)
+		_bar(_gold if bolt else _iron, mid, n * CELL - 10.0, 0.0 if across else PI / 2.0, tint)
+
+
+## A bar as long as it needs to be: its two painted ends whole, only the plain
+## middle of the picture stretched between them.
+func _bar(tex: Texture2D, mid: Vector2, long: float, rot: float, tint: Color) -> void:
+	var tw: float = float(tex.get_width())
+	var th: float = float(tex.get_height())
+	var h: float = CELL * 0.8
+	canvas.draw_set_transform(mid + Vector2(shaken(), 0), rot)
+	if tex == _gold:
+		# The bolt has its knob in the middle: whole, never stretched apart.
+		canvas.draw_texture_rect(tex, Rect2(-long / 2.0, -h * 0.36, long, h * 0.72), false, tint)
+		canvas.draw_set_transform(Vector2(shaken(), 0))
+		return
+	var end: float = th * 0.82
+	var e: float = end * h / th
+	var x: float = -long / 2.0
+	canvas.draw_texture_rect_region(tex, Rect2(x + e - 1.0, -h / 2.0, long - e * 2.0 + 2.0, h), Rect2(end, 0, tw - end * 2.0, th), tint)
+	canvas.draw_texture_rect_region(tex, Rect2(x, -h / 2.0, e, h), Rect2(0, 0, end, th), tint)
+	canvas.draw_texture_rect_region(tex, Rect2(x + long - e, -h / 2.0, e, h), Rect2(tw - end, 0, end, th), tint)
+	canvas.draw_set_transform(Vector2(shaken(), 0))

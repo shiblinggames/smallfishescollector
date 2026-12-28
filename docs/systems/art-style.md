@@ -270,7 +270,6 @@ Two no-panel menus on the fishing side's cream field (`SideMenu`, `night = false
 - **Stops with no face of their own** have a prop, `port_art/stop_*.png`: a beacon, a wax cipher, a mirror, a powder crate, a barred lock, Kat's slate, the die, the Deep Reel, the harbor gate. The die that tumbles is the same painted die, its number written on the blank face.
 - **The ready screen** keeps the boss where the stop had him. Alone: your ship, hull, Navigation and hands. In a Charter: each captain's bust over their ship, Ready thumping on under them; a crewmate who can be asked stands beside the line. No seats, no boxes, no stamp.
 - The Bilge Eel (`bilge_eel.png`) was the last campaign face in the old smooth paint; redrawn with the later enemies' seriousness.
-- Still in the old boxes: the puzzle boards.
 
 ## The gauntlet's entry screen
 
@@ -292,3 +291,13 @@ Two no-panel menus on the fishing side's cream field (`SideMenu`, `night = false
 - **A plain ship has no field.** With nothing on it and nothing up its sleeve it stands in the middle with its name.
 - A captain's crew and gear are shelves of pictures; the one picked says what it does under its shelf. An order already given stands back.
 - Never the turn-by-turn pattern: one fuzzy line about how it fights.
+
+## The campaign's puzzle boards
+
+`game/puzzle_board.gd` and its five boards in `game/puzzles/` (on `game/side_menu.gd`, night side; 2026-12-28).
+
+- **The field** says the name, how it is played and the counters as large numbers (`tally`), a number running out in red; then the buttons. Solved, it tells the reveal there, with the solved board still lit beside it.
+- **The board lies straight on the sea**, as large as the sea's room allows, on faint pale squares (`square`), with no frame behind it.
+- **Every piece is painted** (`port_art/pz_*.png`): braziers lit and cold, wax dials and their hand, the lantern, mirrors, lenses and prism, crates that wear brass once they are home, the iron bars and the gold bolt. A bar is one picture with only its plain middle stretched (`tumbler.gd _bar`).
+- **You are the one in the hold**: the cargo's sailor is your own avatar, not a token.
+- `tests/puzzle_check.gd` holds the rules; `tests/puzzle_boards_check.gd` plays every board to its end.

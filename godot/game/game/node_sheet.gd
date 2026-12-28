@@ -743,6 +743,7 @@ func _puzzle(v: VBoxContainer) -> void:
 			_paint()
 			return
 		_aside(true)
+		board.session = session
 		add_child(board)
 		var solved: bool = await board.finished
 		if not solved:

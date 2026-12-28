@@ -1,41 +1,44 @@
 class_name PuzzleBoard
-extends Control
+extends SideMenu
 ## A CAMPAIGN PUZZLE'S BOARD (the five boards of app/(app)/expeditions:
 ## the beacon chain, the cipher dials, the mirror run, the cargo shuffle and
 ## the tumbler lock). Each is its own script; make() picks it by the node's
 ## puzzle kind (no kind is the beacon chain, as on the web). finished(solved)
 ## when it is cracked or put down.
 ##
-## This holds what the five share: the night paper over the sea, the board
-## on the left (drawn by the board's own script), the name, the how-to, the
-## counters and the buttons on the right; the shake of a busted budget, the
-## flash between stages, and the solve (a moment, then the reveal on the
-## paper and "Log it"). Each board keeps its rules as static funcs, so the
-## rules can be checked headless (tests/puzzle_check.gd).
+## This holds what the five share, with no panel (game/side_menu.gd,
+## 2026-12-28): the name, the how-to, the counters as large numbers and the
+## buttons on the dark field; the board straight on the softened sea, its
+## pieces painted (port_art/pz_*.png); the shake of a busted budget, the words
+## between stages, and the solve (a moment, then the reveal on the field and
+## "Log it", with the solved board still lit beside it). Each board keeps its
+## rules as static funcs, so the rules can be checked headless
+## (tests/puzzle_check.gd).
 
 signal finished(solved: bool)
 
 const GOLD: Color = Color(0.98, 0.76, 0.33)
 const HOT: Color = Color(1.0, 0.92, 0.7)
-## Sized to sit clear of the sea's HUD (the top bar, the pills, the dock).
-const SHEET: Vector2 = Vector2(1160, 690)
+## What is running out, and what went wrong.
+const RED: Color = SideMenu.BAD
+## The sea's room for a board.
+const ROOM: Vector2 = Vector2(840, 760)
 
 var puzzle: Dictionary = {}
 ## The board, drawn by draw_board() and pressed through board_input().
 var canvas: Control
-var side: VBoxContainer
-var count_l: Label
-var note_l: Label
-var reset_b: Pane.PaneButton
 var t: float = 0.0
 var won: bool = false
 var won_at: float = -10.0
+var _revealed_now: bool = false
+var _count: HBoxContainer
+var _note_l: Label
+var _reset_b: Side.Tag
 var _shake_at: float = -10.0
 var _flash_text: String = ""
 var _flash_at: float = -10.0
 var _flash_len: float = 0.9
 var _done: bool = false
-var _sheet: Control
 
 
 static func make(pz: Dictionary) -> PuzzleBoard:
@@ -46,6 +49,11 @@ static func make(pz: Dictionary) -> PuzzleBoard:
 	var b: PuzzleBoard = (load(path) as GDScript).new()
 	b.puzzle = pz
 	return b
+
+
+func _init() -> void:
+	night = true
+	wide = 640.0
 
 
 # ── What each board gives ─────────────────────────────────────────────────────
@@ -62,17 +70,17 @@ func board_size() -> Vector2:
 	return Vector2(400, 400)
 
 
-## Read the puzzle and set up the board (before the paper is built).
+## Read the puzzle and set up the board (before anything is drawn).
 func build() -> void:
 	pass
 
 
-## Extra buttons under the counters (night paper is on while this runs).
+## Extra buttons under the counters.
 func extra(_box: VBoxContainer) -> void:
 	pass
 
 
-## The counters (count_l) and the line under them (note_l).
+## The counters (tally) and the line under them (note).
 func words() -> void:
 	pass
 
@@ -98,76 +106,88 @@ func tick(_delta: float) -> void:
 	pass
 
 
-# ── The paper ─────────────────────────────────────────────────────────────────
+# ── The field and the sea ─────────────────────────────────────────────────────
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
+	heading = board_name()
 	build()
-	var shade: ColorRect = ColorRect.new()
-	shade.color = Color(0.02, 0.04, 0.06, 0.62)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(shade)
-	_sheet = Control.new()
-	_sheet.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_sheet.offset_left = -SHEET.x / 2.0
-	_sheet.offset_right = SHEET.x / 2.0
-	_sheet.offset_top = -SHEET.y / 2.0 + 18.0
-	_sheet.offset_bottom = SHEET.y / 2.0 + 18.0
-	add_child(_sheet)
-	Paper.night = true
-	Paper.sheet(_sheet, 8.0)
-	var m: MarginContainer = MarginContainer.new()
-	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for s: String in ["left", "right", "top", "bottom"]:
-		m.add_theme_constant_override("margin_" + s, 30)
-	_sheet.add_child(m)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 30)
-	m.add_child(row)
-	var holder: CenterContainer = CenterContainer.new()
-	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(holder)
 	canvas = Control.new()
-	canvas.custom_minimum_size = board_size()
+	canvas.size = board_size()
 	canvas.mouse_filter = Control.MOUSE_FILTER_STOP
-	canvas.draw.connect(_paint)
+	canvas.draw.connect(_paint_board)
 	canvas.gui_input.connect(board_input)
-	holder.add_child(canvas)
-	side = VBoxContainer.new()
-	side.custom_minimum_size = Vector2(380, 0)
-	side.add_theme_constant_override("separation", 10)
-	row.add_child(side)
-	Paper.text(side, "A PUZZLE ON THE WAY", "eyebrow", Paper.red())
-	Paper.text(side, board_name(), "title", Paper.ink(), true)
-	Paper.rule(side)
-	Paper.text(side, how_to(), "note", Paper.ink_soft(), true)
-	Paper.rule(side)
-	count_l = Paper.text(side, "", "body_strong", Paper.ink(), true)
-	note_l = Paper.text(side, "", "small", Paper.ink_soft(), true)
-	extra(side)
-	var gap: Control = Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	side.add_child(gap)
-	var btns: HBoxContainer = HBoxContainer.new()
-	btns.add_theme_constant_override("separation", 8)
-	btns.alignment = BoxContainer.ALIGNMENT_END
-	side.add_child(btns)
-	reset_b = Paper.button("Reset")
-	reset_b.pressed.connect(func() -> void:
+	super._ready()
+	add_child(canvas)
+	_place_board()
+	resized.connect(_place_board)
+	words()
+	canvas.modulate.a = 0.0
+	Motion.ease_fade(create_tween(), canvas, "modulate:a", 1.0, 0.25)
+
+
+## In the middle of the open sea, right of the field.
+func _place_board() -> void:
+	var from: float = wide + Side.Field.WANDER
+	canvas.position = (Vector2(from + (size.x - from) / 2.0, size.y / 2.0 + 18.0) - canvas.size / 2.0).floor()
+
+
+func _fill(box: VBoxContainer, _v: VBoxContainer) -> void:
+	_field.gap(4, box)
+	if _revealed_now:
+		_reveal_in(box)
+		return
+	_says(box, how_to())
+	_field.gap(10, box)
+	_count = HBoxContainer.new()
+	_count.add_theme_constant_override("separation", 34)
+	_field.pad(0, box).add_child(_count)
+	_field.gap(16, box)
+	_note_l = Side.word(_field.pad(0, box), "", 23, Side.ink(true), false, "read", true)
+	_note_l.custom_minimum_size.y = 58.0
+	_field.gap(14, box)
+	var v: VBoxContainer = _field.pad(12, box)
+	extra(v)
+	_reset_b = quiet(v, "Reset", func() -> void:
 		if won:
 			return
 		Rumble.tap(10)
 		on_reset()
 		words())
-	btns.add_child(reset_b)
-	var down: Pane.PaneButton = Paper.button("Put it down  Esc")
-	down.pressed.connect(put_down)
-	btns.add_child(down)
-	Paper.night = false
-	words()
-	Kit.modal_in(_sheet)
+
+
+## A quiet button on the field.
+func quiet(v: Control, says: String, press: Callable) -> Side.Tag:
+	var b: Side.Tag = Side.Tag.new(says, true, true, true)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.pressed.connect(press)
+	v.add_child(b)
+	return b
+
+
+## The counters: [[number, what it counts, running out], ...], large.
+func tally(each: Array) -> void:
+	if _count == null or not is_instance_valid(_count):
+		return
+	for c: Node in _count.get_children():
+		_count.remove_child(c)
+		c.queue_free()
+	for o: Array in each:
+		var one: VBoxContainer = VBoxContainer.new()
+		one.add_theme_constant_override("separation", -6)
+		_count.add_child(one)
+		Side.word(one, str(o[0]), 50, RED if o.size() > 2 and o[2] else Side.ink(true))
+		Side.word(one, str(o[1]), 21, Side.soft(true), false, "read")
+
+
+func note(says: String, col: Color = Side.ink(true)) -> void:
+	if _note_l != null and is_instance_valid(_note_l):
+		_note_l.text = says
+		_note_l.add_theme_color_override("font_color", col)
+
+
+## Leave, Escape and the pad's B all put it down.
+func close() -> void:
+	put_down()
 
 
 func put_down() -> void:
@@ -197,7 +217,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		put_down()
 		return
 	if won:
-		if e.is_action_pressed("fish_act") and side.has_meta("revealed"):
+		if e.is_action_pressed("fish_act") and _revealed_now:
 			get_viewport().set_input_as_handled()
 			log_it()
 	elif on_key(e):
@@ -214,20 +234,22 @@ func _process(delta: float) -> void:
 	canvas.queue_redraw()
 
 
-func _paint() -> void:
+## How far the board is shaken aside just now.
+func shaken() -> float:
 	var k: float = t - _shake_at
-	var off: float = 0.0
-	if k < 0.4:
-		off = sin(k * 52.0) * 8.0 * (1.0 - k / 0.4)
-	canvas.draw_set_transform(Vector2(off, 0))
+	return sin(k * 52.0) * 8.0 * (1.0 - k / 0.4) if k < 0.4 else 0.0
+
+
+func _paint_board() -> void:
+	canvas.draw_set_transform(Vector2(shaken(), 0))
 	draw_board()
+	canvas.draw_set_transform(Vector2.ZERO)
 	var f: float = t - _flash_at
 	if f < _flash_len:
 		var a: float = clampf(minf(f / 0.15, (_flash_len - f) / 0.2), 0.0, 1.0)
-		canvas.draw_rect(Rect2(Vector2.ZERO, canvas.size), Color(0.08, 0.05, 0.02, 0.74 * a))
 		var c: Vector2 = canvas.size / 2.0
-		glow(c, 150.0, GOLD, 0.18 * a)
-		ink(_flash_text, c, 34, Color(GOLD, a))
+		glow(c, canvas.size.x * 0.7, Side.OUTLINE, 0.9 * a)
+		ink(_flash_text, c, 58, Color(GOLD, a))
 
 
 # ── What the boards call ──────────────────────────────────────────────────────
@@ -246,13 +268,14 @@ func flash(text: String, length: float = 0.9) -> void:
 	_flash_len = length
 
 
-## Solved. The moment, then the reveal on the paper.
+## Solved. The moment, then the reveal on the field.
 func win() -> void:
 	if won:
 		return
 	won = true
 	won_at = t
-	reset_b.disabled = true
+	if _reset_b != null:
+		_reset_b.disabled = true
 	Sound.perfect()
 	Rumble.buzz([0, 20, 30, 40])
 	words()
@@ -262,57 +285,52 @@ func win() -> void:
 func _reveal() -> void:
 	if _done:
 		return
-	for c: Node in side.get_children():
-		side.remove_child(c)
-		c.queue_free()
-	side.set_meta("revealed", true)
-	Paper.night = true
-	Paper.text(side, "CRACKED", "eyebrow", Paper.BRASS)
-	Paper.text(side, board_name(), "title", Paper.ink(), true)
-	Paper.rule(side)
-	var rv: Variant = puzzle.get("reveal")
-	var body: String = str(rv) if rv != null and str(rv) != "" else "Cracked. Log it in your book and sail on."
-	var l: Label = Paper.text(side, body, "body", Paper.ink(), true)
-	l.modulate.a = 0.0
-	l.create_tween().tween_property(l, "modulate:a", 1.0, 0.5)
-	var gap: Control = Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	side.add_child(gap)
-	var b: Pane.PaneButton = Paper.button("Log it", true)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_END
-	b.pressed.connect(log_it)
-	side.add_child(b)
-	Paper.night = false
+	_revealed_now = true
+	_paint()
 	Sound.seal(true)
 
 
-## Text centered on a point of the board.
-func ink(s: String, at: Vector2, px: int, col: Color, family: String = "cinzel", weight: int = 800) -> void:
-	var f: Font = Kit.font(family, weight)
-	var sz: Vector2 = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
-	canvas.draw_string(f, Vector2(at.x - sz.x / 2.0, at.y + f.get_ascent(px) - sz.y / 2.0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+func _reveal_in(box: VBoxContainer) -> void:
+	Side.word(_field.pad(0, box), "Cracked", 34, GOLD)
+	_field.gap(10, box)
+	var rv: Variant = puzzle.get("reveal")
+	var l: Label = Side.word(_field.pad(0, box), str(rv) if rv != null and str(rv) != "" else "Cracked. Log it in your book and sail on.", 24, Side.ink(true), false, "read", true)
+	l.modulate.a = 0.0
+	l.create_tween().tween_property(l, "modulate:a", 1.0, 0.5)
+	_field.gap(26, box)
+	_button(_field.pad(0, box), "Log it", log_it).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
 
-## A soft round glow (rings of thinning light).
-func glow(c: Vector2, r: float, col: Color, strength: float) -> void:
-	if strength <= 0.0:
+## A painted piece, its middle on `at`, `w` along its longer side, turned `rot`.
+func piece(tex: Texture2D, at: Vector2, w: float, rot: float = 0.0, tint: Color = Color.WHITE) -> void:
+	if tex == null or tint.a <= 0.0:
 		return
-	for i: int in 7:
-		var k: float = 1.0 - float(i) / 7.0
-		canvas.draw_circle(c, r * k, Color(col, strength * 0.22))
+	var sz: Vector2 = tex.get_size() * (w / maxf(tex.get_width(), tex.get_height()))
+	canvas.draw_set_transform(at + Vector2(shaken(), 0), rot)
+	canvas.draw_texture_rect(tex, Rect2(-sz / 2.0, sz), false, tint)
+	canvas.draw_set_transform(Vector2(shaken(), 0))
 
 
-## A rounded box (fill, and an edge when edge_w > 0).
-## One box reused for every call: the boards redraw every frame, and
-## draw_style_box records the box's values as it is called, so mutating it is
-## safe and saves dozens of allocations a frame.
-var _sb: StyleBoxFlat = StyleBoxFlat.new()
+static func art(name: String) -> Texture2D:
+	return Skipper.tex("pz_%s.png" % name)
 
 
-func box(r: Rect2, fill: Color, radius: float, edge: Color = Color(0, 0, 0, 0), edge_w: float = 0.0) -> void:
-	_sb.bg_color = fill
-	_sb.set_corner_radius_all(int(radius))
-	_sb.anti_aliasing = true
-	_sb.set_border_width_all(int(edge_w) if edge_w > 0.0 else 0)
-	_sb.border_color = edge
-	canvas.draw_style_box(_sb, r)
+## A square of the board on the sea: a faint pale wash, brighter under the
+## pointer.
+func square(r: Rect2, hot: float = 0.0) -> void:
+	Side.slip(canvas, PackedVector2Array([r.position + Vector2(1, 2), Vector2(r.end.x, r.position.y), r.end - Vector2(1, 1), Vector2(r.position.x, r.end.y)]), Color(0.86, 0.93, 0.92, 0.1 + 0.16 * hot))
+
+
+## Text centered on a point of the board, edged for the sea.
+func ink(s: String, at: Vector2, px: int, col: Color) -> void:
+	var f: Font = Kit.font("title", 800)
+	var sz: Vector2 = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
+	var p: Vector2 = Vector2(at.x - sz.x / 2.0, at.y + f.get_ascent(px) - sz.y / 2.0)
+	canvas.draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 14, Color(Side.OUTLINE, col.a))
+	canvas.draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+
+
+## A soft round light.
+func glow(c: Vector2, r: float, col: Color, strength: float) -> void:
+	if strength > 0.0:
+		canvas.draw_texture_rect(FxSheet.glow(), Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(col, clampf(strength, 0.0, 1.0)))
