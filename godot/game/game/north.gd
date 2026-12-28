@@ -10,8 +10,8 @@ extends RefCounted
 ## fishing grounds, and under the sign in the passage the boat changes under
 ## you to your expedition ship (crossing back, the fishing boat again).
 ##
-## THE ANCHORAGE is the harbour beyond it: a disc 3,600 across from
-## EXP_ORIGIN, walled in the same rock wherever it is north of the reef, with
+## THE ANCHORAGE is the harbour beyond it: the top half of the circle home is
+## (Explore.HOME_EDGE round EXP_ORIGIN, on the reef itself), walled in rock, with
 ## the islands expeditions are run from (the Crew Hall with the Posting House
 ## and the Forge either side, the Gunwharf and the Charterhouse flanking the
 ## way out). THE SEA GATE is that way out, due north, dead opposite the arch;
@@ -20,9 +20,9 @@ extends RefCounted
 const GATE_X: float = -900.0
 const GATE_HALF: float = 430.0
 const GATE_SIGN_Y: float = Explore.NORTH_WALL - 210.0
-const EXP_ORIGIN: Vector2 = Vector2(0.0, Explore.NORTH_WALL - 1500.0)
-const EXP_EDGE: float = 3600.0
-const SEA_GATE: Vector2 = Vector2(0.0, Explore.NORTH_WALL - 1500.0 - 3600.0)
+const EXP_ORIGIN: Vector2 = Explore.HOME_ORIGIN
+const EXP_EDGE: float = Explore.HOME_EDGE
+const SEA_GATE: Vector2 = Vector2(0.0, Explore.NORTH_WALL - Explore.HOME_EDGE)
 const SEA_GATE_HALF: float = 620.0
 const REEF_STEP: float = 700.0
 const PEBBLE_STEP: float = 175.0
@@ -151,8 +151,9 @@ static func rocks() -> Array:
 ## Whether the Sea Gate lets her out: only with somebody seated to fight
 ## (the Sea sets it from the raid party).
 static var gate_open: bool = true
-## How far out the campaign's water runs, from the anchorage's centre.
-const RAID_EDGE: float = 21000.0
+## How far out the campaign's water runs, from RAID_ORIGIN.
+const RAID_ORIGIN: Vector2 = Explore.RAID_ORIGIN
+const RAID_EDGE: float = Explore.RAID_EDGE
 
 
 ## Where a hull moving from `from` to `to` may go: the reef stops it except in
@@ -184,9 +185,9 @@ static func hold(from: Vector2, to: Vector2) -> Dictionary:
 			if d.length() < lim2 and not mouth:
 				why = "wall"
 				out = EXP_ORIGIN + d.normalized() * lim2
-			elif d.length() > RAID_EDGE:
+			elif out.distance_to(RAID_ORIGIN) > RAID_EDGE:
 				why = "edge"
-				out = EXP_ORIGIN + d.normalized() * RAID_EDGE
+				out = RAID_ORIGIN + (out - RAID_ORIGIN).normalized() * RAID_EDGE
 	return { "at": out, "hit": why != "", "why": why }
 
 

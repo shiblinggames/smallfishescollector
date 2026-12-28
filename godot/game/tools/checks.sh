@@ -18,8 +18,13 @@ one() {
   done
 }
 B=$(mktemp); R=$(mktemp)
-# Parity keeps to itself, so it runs beside the test files.
-( cd "$P/.." && node game/tools/parity.mjs 2>&1 | grep -E "parity ok|FAIL" | tail -5 > "$R" ) &
+# Parity first rewrites content/rules.json and imports the project; a test
+# file that started in that moment read them half written (2026-12-28). So the
+# others wait for that, then run beside the rest of it.
+W=$(mktemp)
+( cd "$P/.." && PARITY_READY="$(cygpath -m "$W" 2>/dev/null || echo "$W")" node game/tools/parity.mjs 2>&1 | grep -E "parity ok|FAIL" | tail -5 > "$R" ) &
+PP=$!
+while [ ! -s "$W" ] && kill -0 $PP 2>/dev/null; do sleep 1; done
 one tests/smoke_fishing.gd tests/smoke_docking.gd >> "$B" &
 for f in tests/*_check.gd; do
   # import_check needs IMPORT_DIR (a folder of converted web captains).

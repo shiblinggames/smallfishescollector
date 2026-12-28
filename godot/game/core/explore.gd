@@ -26,6 +26,14 @@ const BOTTLE_REACH: float = 300.0
 const FOG_CELL: float = 700.0
 const FOG_REVEAL: int = 1
 const NORTH_WALL: float = -1500.0
+## HOME IS ONE CIRCLE (Kong, 2026-12-28), centred on the reef that cuts it in
+## two: the anchorage its top half (game/north.gd's wall), the Mainland's home
+## water its bottom half. The campaign's water runs out to RAID_EDGE, measured
+## from RAID_ORIGIN as it always was.
+const HOME_ORIGIN: Vector2 = Vector2(0.0, NORTH_WALL)
+const HOME_EDGE: float = 5100.0
+const RAID_ORIGIN: Vector2 = Vector2(0.0, NORTH_WALL - 1500.0)
+const RAID_EDGE: float = 21000.0
 
 
 # ── JavaScript's arithmetic ────────────────────────────────────────────────────
@@ -288,8 +296,7 @@ static func xfog_free(i: int) -> bool:
 		_xfree.resize(xfog_cells())
 		for k: int in xfog_cells():
 			var c: Vector2 = xfog_centre(k)
-			var d: float = c.distance_to(Vector2(0.0, NORTH_WALL - 1500.0))
-			_xfree[k] = 1 if d <= 3600.0 + XFOG_CELL * 0.5 or c.y > NORTH_WALL or d > 21000.0 else 0
+			_xfree[k] = 1 if c.distance_to(HOME_ORIGIN) <= HOME_EDGE + XFOG_CELL * 0.5 or c.y > NORTH_WALL or c.distance_to(RAID_ORIGIN) > RAID_EDGE else 0
 	return i >= 0 and _xfree[i] == 1
 
 

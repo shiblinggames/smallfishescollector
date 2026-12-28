@@ -38,7 +38,7 @@ func _init() -> void:
 	h = North.hold(out, inside)
 	check(not h["hit"], "home through the gate")
 	# The edge of the campaign's water.
-	var edge: Vector2 = North.EXP_ORIGIN + Vector2(0, -North.RAID_EDGE + 20)
+	var edge: Vector2 = North.RAID_ORIGIN + Vector2(0, -North.RAID_EDGE + 20)
 	h = North.hold(edge, edge + Vector2(0, -200))
 	check(h["hit"] and h["why"] == "edge", "the campaign's water ends")
 	# The bays: with nothing cleared, every bay but the first is shut.

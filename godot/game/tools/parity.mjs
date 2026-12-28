@@ -38,6 +38,8 @@ try {
   run('npx', ['tsx', 'scripts/parity-export.mts'], WEB)
   const gd = godot()
   execFileSync(gd, ['--headless', '--path', HERE, '--import'], { stdio: 'ignore', timeout: 300000 })
+  // The tables and the import are written: whoever waits on them may start.
+  if (process.env.PARITY_READY) fs.writeFileSync(process.env.PARITY_READY, 'ready')
   run(gd, ['--headless', '--path', HERE, '-s', 'tests/parity.gd'], HERE)
 } catch (e) {
   process.exit(typeof e.status === 'number' && e.status ? e.status : 1)

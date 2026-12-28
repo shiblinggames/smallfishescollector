@@ -1381,7 +1381,7 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   in from wide spacing with an ink rule run out under it. Every rock stands in the water as the boats do (fx/waterline with a calm
   lap_amp 0.4, plus a collar; the arch has no collar and a sloped waterline, its far foot
   higher). The reef runs the chart's width at NORTH_WALL with one gap, the arch (GATE_X -900,
-  half 430); the anchorage is the disc of 3,600 from (0, -3000), walled wherever north of the
+  half 430); the anchorage (since 2026-12-28) is the top half of HOME, one circle of 5,100 round (0, -1500) on the reef (`Explore.HOME_EDGE`); it was the disc of 3,600 from (0, -3000), walled wherever north of the
   reef, with the Sea Gate due north (half 620). North.hold keeps a hull to the arch and inside
   the wall; the Sea Gate holds you too (the campaign is not ported) with a line saying so.
   Past the sign in the arch (GATE_SIGN_Y) the boat becomes your ship, and back again south of

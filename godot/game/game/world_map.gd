@@ -2,14 +2,14 @@ class_name WorldMap
 extends Control
 ## THE WORLD CHART (Godot, 2026-10-01; the web's Minimap.tsx rebuilt and
 ## widened at Kong's word: "a lot more feature rich", "take advantage of
-## Godot", and GPS routing). Full screen, a sea chart in watercolour on paper:
+## Godot", and GPS routing). Full screen, a sea chart in flat paint on paper:
 ##
-##   THE SHEET    fx/chart_paper.gdshader: the waters as washes, pooled at
-##                their edges, inked contours, a graticule, lamplight at night.
+##   THE SHEET    fx/chart_paper.gdshader: each water one flat tone with a
+##                brushed edge, thin waves, an inked outline, lamplight at night.
 ##   THE LAND     every port and isle drawn from its own painted plate.
 ##   THE FOG      fx/chart_fog.gdshader over it, from the captain's real fog
-##                grid: unsailed water lies under cloud that dissolves at its
-##                edge like wet paint.
+##                grid: unsailed water lies under the sea's own heaped cloud,
+##                which opens puff by puff.
 ##   LIVE         her (heading and wake), crewmates, the regulars where they
 ##                are now, the buyers, strangers she can see, today's hotspots
 ##                with their time left, the weather fronts on the move,
@@ -23,6 +23,9 @@ extends Control
 ## Zoom with the wheel (about the pointer), drag to pan, M or Escape to close.
 
 signal closed
+
+## The ink the chart's lines are drawn in (fx/chart_paper.gdshader's INK).
+const CHART_INK: Color = Color(0.16, 0.21, 0.24)
 
 var sea: Sea
 var _center: Vector2 = Vector2(0, 9500)
@@ -136,52 +139,48 @@ func _fit_scale() -> float:
 # ── Chrome: title, progress, layers, card, buttons ─────────────────────────────
 
 func _build_chrome() -> void:
-	# A sheet of the same paper behind the title and the tally, so they read
-	# over fog and land alike.
-	var sheet: Panel = Panel.new()
+	# ONE SMALL CARD (Kong, 2026-12-28: the old corner was "so busy and
+	# unintuitive"): where she is, how much of the sea is charted, the weather
+	# now. Every water's own tally and the forecast wait behind its button.
+	var sheet: PanelContainer = PanelContainer.new()
 	var sb: StyleBoxFlat = chart_sheet()
+	sb.set_content_margin_all(16.0)
 	sheet.add_theme_stylebox_override("panel", sb)
 	sheet.position = Vector2(14, 12)
-	sheet.size = Vector2(318, 228)
 	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(sheet)
 	var top: VBoxContainer = VBoxContainer.new()
-	top.position = Vector2(28, 22)
-	top.add_theme_constant_override("separation", 2)
+	top.custom_minimum_size = Vector2(CARD_W, 0)
+	top.add_theme_constant_override("separation", 4)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(top)
-	Kit.text(top, "The Chart", "display", Paper.INK)
+	sheet.add_child(top)
+	Kit.text(top, "The Chart", "title", Paper.INK)
 	var water: Dictionary = Chart.water_at(sea._boat.position)
 	Kit.text(top, "You are in %s" % water.get("name", "the harbour approach"), "small", Paper.INK_SOFT)
-	# The weather, on its own sheet under the title.
-	var wsheet: Panel = Panel.new()
-	wsheet.add_theme_stylebox_override("panel", sb)
-	wsheet.position = Vector2(14, 248)
-	wsheet.size = Vector2(318, 128)
-	wsheet.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(wsheet)
-	var wcol: VBoxContainer = VBoxContainer.new()
-	wcol.position = Vector2(14, 10)
-	wcol.custom_minimum_size = Vector2(290, 0)
-	wcol.add_theme_constant_override("separation", 3)
-	wsheet.add_child(wcol)
-	Kit.text(wcol, "Weather", "eyebrow", Paper.EYEBROW)
-	for line: String in _weather_lines(Clock.now_ms()):
-		Kit.text(wcol, line, "small", Paper.INK_SOFT, true).custom_minimum_size = Vector2(290, 0)
-	wcol.resized.connect(func() -> void: wsheet.size.y = wcol.size.y + 20.0)
+	Kit.text(top, str(_weather_lines(Clock.now_ms())[0]), "small", Paper.INK_SOFT, true)
+	_gap(top, 6.0)
+	var whole: float = Explore.fog_progress(sea._fog)
+	_tally(top, "Sea charted", "", "%d%%" % int(round(whole * 100.0)), "body_strong", Paper.INK)
+	Kit.bar(top, whole, Color(0.3, 0.5, 0.62), true)
+	_gap(top, 6.0)
 	_progress = VBoxContainer.new()
-	_progress.add_theme_constant_override("separation", 3)
-	_progress.position = Vector2(28, 104)
-	_progress.custom_minimum_size = Vector2(250, 0)
-	add_child(_progress)
-	# The sheet as wide as its rows, too: a bay's "+220 Nav XP when whole"
-	# ran past a fixed 318 (2026-10-12), and the weather's sheet matches it.
-	_progress.resized.connect(func() -> void:
-		sheet.size.y = _progress.position.y + _progress.size.y + 14.0 - sheet.position.y
-		sheet.size.x = maxf(318.0, _progress.position.x + _progress.size.x + 14.0 - sheet.position.x)
-		wsheet.size.x = sheet.size.x
-		wsheet.position.y = sheet.position.y + sheet.size.y + 10.0)
-	_draw_progress()
+	_progress.add_theme_constant_override("separation", 4)
+	var more: Button = ink_button("")
+	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var show_it: Callable = func() -> void:
+		more.text = "Hide details" if _details else "Show details"
+		_progress.visible = _details
+		if _details and _progress.get_child_count() == 0:
+			_draw_progress()
+	more.pressed.connect(func() -> void:
+		_details = not _details
+		show_it.call())
+	top.add_child(_progress)
+	top.add_child(more)
+	# The card is always just as tall as what is on it (its wrapped lines find
+	# their height a frame late).
+	top.minimum_size_changed.connect(func() -> void: sheet.reset_size.call_deferred())
+	show_it.call()
 	# The layers, as ink stamps along the bottom left.
 	var layers: HBoxContainer = HBoxContainer.new()
 	layers.add_theme_constant_override("separation", 6)
@@ -227,16 +226,21 @@ func _build_chrome() -> void:
 	add_child(xh)
 	xh.add_child(x)
 	var gps_block: String = Rules.skill_block(_xp(), "set_course")
-	var hint: Label = Kit.text(self, ("Click the water to set a course" if gps_block == "" else gps_block) + "  ·  click a mark for more  ·  wheel to zoom, drag to move  ·  M to close", "small", Paper.INK_SOFT)
-	hint.anchor_left = 0.5
-	hint.anchor_right = 0.5
-	hint.offset_left = -400
-	hint.offset_right = 400
-	hint.offset_top = 26
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Over the chart's white land it was lost: a rim of the paper keeps it.
-	hint.add_theme_color_override("font_outline_color", Color(Paper.PAPER, 0.9))
-	hint.add_theme_constant_override("outline_size", 6)
+	# How to use it, on a slip of the same paper so it reads over any water.
+	var slip: PanelContainer = PanelContainer.new()
+	var ssb: StyleBoxFlat = chart_sheet(Kit.R_SMALL)
+	ssb.content_margin_left = 12.0
+	ssb.content_margin_right = 12.0
+	ssb.content_margin_top = 4.0
+	ssb.content_margin_bottom = 4.0
+	slip.add_theme_stylebox_override("panel", ssb)
+	slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slip.anchor_left = 0.5
+	slip.anchor_right = 0.5
+	slip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	slip.offset_top = 14
+	add_child(slip)
+	Kit.text(slip, ("Click the water to set a course" if gps_block == "" else gps_block) + "  ·  Click a mark for more", "small", Paper.INK_SOFT)
 
 
 func _rebuild_layers(row: HBoxContainer) -> void:
@@ -352,15 +356,19 @@ func _weather_lines(now: float) -> Array:
 	return out
 
 
-## Each water: how much of it she has sailed, isles landed, sites dug.
+## THE DETAILS: the forecast, then each water and each open bay on one line of
+## its own: its name, its isles landed (or what a whole bay pays), its share.
 func _draw_progress() -> void:
-	for c: Node in _progress.get_children():
-		c.queue_free()
 	var bits: PackedByteArray = sea._fog
 	var landed: Array = sea.session.save.get("discoveries", [])
 	var dug: Array = Explore.get_dig_state(sea.session.store, sea.session.uid)["dug"]
-	var ink: Color = Paper.INK
-	Kit.text(_progress, "Charted  %d%%" % int(round(Explore.fog_progress(bits) * 100.0)), "label", ink)
+	var soft: Color = Paper.INK_SOFT
+	var ahead: Array = _weather_lines(Clock.now_ms()).slice(1)
+	if not ahead.is_empty():
+		Kit.text(_progress, "Weather ahead", "eyebrow", Paper.EYEBROW)
+		for line: String in ahead:
+			Kit.text(_progress, line, "small", soft, true)
+		_gap(_progress, 6.0)
 	# Every water's cells counted in one pass (the water each cell lies in is
 	# worked out once a session: it was 15,000 steps on every opening).
 	if _cell_water.is_empty():
@@ -379,44 +387,59 @@ func _draw_progress() -> void:
 		total_of[cw.y] += 1
 		if Explore.fog_has(bits, cw.x):
 			seen_of[cw.y] += 1
+	_tally(_progress, "Fishing sea", "Isles" if Clues.on() else "Isles, digs", "Charted", "eyebrow", Paper.EYEBROW)
 	for wi3: int in Chart.WATERS.size():
 		var w: Dictionary = Chart.WATERS[wi3]
-		var seen: int = seen_of[wi3]
-		var total: int = total_of[wi3]
 		var isles: Array = (Rules.data()["isles"] as Array).filter(func(i: Dictionary) -> bool: return i["band"] == w["id"])
 		var got: int = isles.filter(func(i: Dictionary) -> bool: return Js.includes(landed, i["id"])).size()
-		var sites: Array = (Rules.data()["digSites"] as Array).filter(func(d: Dictionary) -> bool: return d["band"] == w["id"])
-		var gd: int = sites.filter(func(d: Dictionary) -> bool: return dug.has(d["id"])).size()
-		var row: VBoxContainer = VBoxContainer.new()
-		row.add_theme_constant_override("separation", 1)
-		_progress.add_child(row)
-		if Clues.on():
-			Kit.text(row, "%s  ·  %d%%  ·  isles %d/%d" % [w["name"], int(round(100.0 * seen / maxf(1.0, total))), got, isles.size()], "small", ink)
-		else:
-			Kit.text(row, "%s  ·  %d%%  ·  isles %d/%d  ·  dug %d/%d" % [w["name"], int(round(100.0 * seen / maxf(1.0, total))), got, isles.size(), gd, sites.size()], "small", ink)
-		var bar: Kit.Bar = Kit.bar(row, float(seen) / maxf(1.0, total), Color(0.3, 0.5, 0.62), true)
-		bar.custom_minimum_size.x = 240
+		var mid: String = "%d/%d" % [got, isles.size()]
+		if not Clues.on():
+			var sites: Array = (Rules.data()["digSites"] as Array).filter(func(d: Dictionary) -> bool: return d["band"] == w["id"])
+			mid += ", %d/%d" % [sites.filter(func(d: Dictionary) -> bool: return dug.has(d["id"])).size(), sites.size()]
+		_tally(_progress, str(w["name"]), mid, "%d%%" % int(round(100.0 * seen_of[wi3] / maxf(1.0, total_of[wi3]))), "small", Paper.INK)
 	if sea._xfog != null:
-		var xr: VBoxContainer = VBoxContainer.new()
-		xr.add_theme_constant_override("separation", 1)
-		_progress.add_child(xr)
-		var xp: float = Explore.xfog_progress(sea._xfog.bits)
-		Kit.text(xr, "The campaign's water  ·  %d%% sailed" % int(round(xp * 100.0)), "small", ink)
-		var xbar: Kit.Bar = Kit.bar(xr, xp, Color(0.62, 0.45, 0.25), true)
-		xbar.custom_minimum_size.x = 240
-		# Each open bay: how much of it is charted (charting pays Navigation
-		# XP, and a bay charted whole a bonus).
+		_gap(_progress, 6.0)
+		_tally(_progress, "Campaign water", "Bonus", "Charted", "eyebrow", Paper.EYEBROW)
+		# Each open bay (charting pays Navigation XP, and a bay charted whole a
+		# bonus), then the whole of it.
+		var any: bool = false
 		for b: Dictionary in Campaign.water()["bays"]:
 			if CampaignWater.shut.has(b) or not Charting.BONUS.has(str(b["id"])):
 				continue
+			any = true
 			var sh: float = Charting.share(str(b["id"]), sea._xfog.bits)
-			var br: VBoxContainer = VBoxContainer.new()
-			br.add_theme_constant_override("separation", 1)
-			_progress.add_child(br)
-			var whole: bool = sh >= Charting.DONE_AT
-			Kit.text(br, "%s  ·  %s" % [b["name"], "charted whole" if whole else "%d%% charted  ·  +%s Nav XP when whole" % [int(floor(sh * 100.0)), Js.thousands(float(Charting.BONUS[str(b["id"])]))]], "small", ink)
-			var bb: Kit.Bar = Kit.bar(br, minf(1.0, sh / Charting.DONE_AT), Color(b["sea"][2]).darkened(0.2), true)
-			bb.custom_minimum_size.x = 240
+			var done: bool = sh >= Charting.DONE_AT
+			_tally(_progress, str(b["name"]), "" if done else "+%s XP" % Js.thousands(float(Charting.BONUS[str(b["id"])])), "Whole" if done else "%d%%" % int(floor(sh * 100.0)), "small", Paper.INK)
+		_tally(_progress, "All of it", "", "%d%%" % int(round(Explore.xfog_progress(sea._xfog.bits) * 100.0)), "small", Paper.INK)
+		if any:
+			Kit.text(_progress, "The bonus is Navigation XP, paid when the bay is charted whole.", "small", soft, true)
+	_gap(_progress, 6.0)
+
+
+## The corner card's width inside its margins, and whether its details are
+## open (kept while the game runs).
+const CARD_W: float = 270.0
+static var _details: bool = false
+
+
+## One line of the card: a name, a middle figure and a share, in columns.
+static func _tally(parent: Control, name_s: String, mid: String, share: String, style: String, col: Color) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	Kit.text(row, name_s, style, col).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for e: Array in [[mid, 70.0], [share, 62.0]]:
+		if e[0] == "":
+			continue
+		var l: Label = Kit.text(row, str(e[0]), style, col)
+		l.custom_minimum_size.x = e[1]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+
+static func _gap(parent: Control, h: float) -> void:
+	var g: Control = Control.new()
+	g.custom_minimum_size.y = h
+	parent.add_child(g)
 
 
 ## Each sea cell and the water it lies in (Chart.WATERS index), worked out once.
@@ -468,6 +491,7 @@ func _process(delta: float) -> void:
 	var fm2: ShaderMaterial = _fog.material
 	fm2.set_shader_parameter("u_outer", Chart.LAST_OUTER)
 	fm2.set_shader_parameter("u_wall", Explore.NORTH_WALL)
+	fm2.set_shader_parameter("u_home", Vector3(North.EXP_ORIGIN.x, North.EXP_ORIGIN.y, North.EXP_EDGE))
 	pm2.set_shader_parameter("u_wall", Explore.NORTH_WALL)
 	pm2.set_shader_parameter("u_gate", Vector2(North.GATE_X, North.GATE_HALF))
 	pm2.set_shader_parameter("u_anchor", Vector3(North.EXP_ORIGIN.x, North.EXP_ORIGIN.y, North.EXP_EDGE))
@@ -521,15 +545,22 @@ func _draw_bays() -> void:
 		var c: Vector2 = to_screen(Vector2(float(b["centre"]["x"]), float(b["centre"]["y"])))
 		var r: float = float(b["r"]) * _scale
 		var sea_c: Array = b["sea"]
-		for k: int in 6:
-			var f: float = 1.0 - k / 6.0
-			_bays.draw_circle(c, r * (0.45 + 0.55 * f), Color(Color(sea_c[mini(2, k / 2)]), 0.12))
-		_bays.draw_arc(c, r, 0.0, TAU, 96, Color(Color(sea_c[1]).darkened(0.4), 0.55), 2.0, true)
+		# Flat steps of the bay's own water, deepest in the middle, each edge
+		# drawn by hand.
+		for k: int in 3:
+			_bays.draw_colored_polygon(_round(c, r * [1.0, 0.76, 0.48][k], float(b["r"]) + k), Color(sea_c[2 - k]).lerp(Color(0.24, 0.38, 0.43), 0.4))
+		var ring: PackedVector2Array = _round(c, r, float(b["r"]))
+		ring.append(ring[0])
+		_bays.draw_polyline(ring, Color(CHART_INK, 0.6), 1.6, true)
 		var shut: bool = CampaignWater.shut.has(b)
 		if shut:
 			for k: int in range(-12, 13):
+				# Hatched only as far as its own rim.
 				var off: float = k * r / 6.0
-				_bays.draw_line(c + Vector2(off - r, -r), c + Vector2(off + r, r), Color(Paper.INK, 0.12), 1.5, true)
+				var half: float = sqrt(maxf(0.0, r * r * 0.96 - off * off / 2.0)) / sqrt(2.0)
+				if half > 1.0:
+					var mid: Vector2 = c + Vector2(off, -off) / 2.0
+					_bays.draw_line(mid - Vector2(half, half), mid + Vector2(half, half), Color(CHART_INK, 0.3), 1.5, true)
 		var nm: String = str(b["name"])
 		var fs: int = clampi(int(r * 0.14), 12, 30)
 		var tw: float = big.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -544,6 +575,15 @@ func _draw_bays() -> void:
 			var line: String = str(b["shutLine"])
 			var lw: float = small.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 			_bays.draw_string(small, c + Vector2(-lw / 2.0, -r * 0.62 + 20), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Paper.RED, 0.8))
+
+
+## A circle by hand: its rim wanders a little, the same way every time.
+static func _round(c: Vector2, r: float, seed_v: float) -> PackedVector2Array:
+	var pts: PackedVector2Array = []
+	for i: int in 72:
+		var a: float = TAU * i / 72.0
+		pts.append(c + Vector2.from_angle(a) * r * (1.0 + 0.022 * sin(a * 3.0 + seed_v) + 0.014 * sin(a * 7.0 + seed_v * 1.7)))
+	return pts
 
 
 ## The campaign's fog mask, stamped soft at four times its grid like the

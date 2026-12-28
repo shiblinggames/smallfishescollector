@@ -36,10 +36,10 @@ static var _live: Array[Vector2i] = []
 
 
 static func _bounds() -> void:
-	var half: float = maxf(Chart.LAST_OUTER, North.RAID_EDGE + absf(North.EXP_ORIGIN.x)) + CELL
+	var half: float = maxf(Chart.LAST_OUTER, North.RAID_EDGE + absf(North.RAID_ORIGIN.x)) + CELL
 	_x0 = -half
 	_x1 = half
-	_y0 = North.EXP_ORIGIN.y - North.RAID_EDGE - CELL
+	_y0 = North.RAID_ORIGIN.y - North.RAID_EDGE - CELL
 	_y1 = Chart.LAST_OUTER + CELL
 
 
@@ -76,7 +76,7 @@ static func _sea(p: Vector2) -> bool:
 		return p.length() < Chart.LAST_OUTER - 100.0
 	if _on_wall(p) and not _mouth(p):
 		return false
-	return p.distance_to(North.EXP_ORIGIN) < North.RAID_EDGE - m
+	return p.distance_to(North.RAID_ORIGIN) < North.RAID_EDGE - m
 
 
 ## Open sea: on the water (_sea), through the Sea Gate only while it is open,

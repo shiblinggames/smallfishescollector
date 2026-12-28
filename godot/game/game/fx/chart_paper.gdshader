@@ -1,10 +1,11 @@
 shader_type canvas_item;
 render_mode unshaded;
-// THE WORLD CHART'S PAPER AND SEA (game/world_map.gd): a sea chart painted
-// in watercolour on paper. Plan view, in world px: the waters as washes that
-// deepen from pale shallows to indigo, pooling darker where one water meets
-// the next, inked contour lines at each water's edge, a faint graticule, and
-// paper grain under everything. At night the paper sits in lamplight.
+// THE WORLD CHART'S SHEET AND SEA (game/world_map.gd), PAINTED FLAT (Kong,
+// 2026-12-28: the chart to match the rest of the new art; the old one was a
+// grainy watercolour). Clean cream paper; each water one flat tone of the sea's
+// own colour, a step deeper the further out, its edge brushed; a few long thin
+// brush strokes for waves; an inked outline round it all with a second, lighter
+// line outside it, as a mapmaker draws a coast. No grain, no blur, no vignette.
 
 uniform vec2 u_center = vec2(0.0, 9000.0);
 uniform float u_scale = 0.03;
@@ -17,9 +18,12 @@ uniform vec4 u_bands_a = vec4(1400.0, 3800.0, 6900.0, 10900.0);
 uniform vec2 u_bands_b = vec2(16000.0, 22600.0);
 uniform float u_wall = -1500.0;
 uniform vec2 u_gate = vec2(-900.0, 430.0);
-uniform vec3 u_anchor = vec3(0.0, -3000.0, 3600.0);
-const vec3 PAPER = vec3(0.83, 0.77, 0.65);
-const vec3 INK = vec3(0.22, 0.18, 0.16);
+// HOME, one circle on the reef (x, y, radius): the anchorage its top half, the
+// Mainland's home water its bottom half.
+uniform vec3 u_anchor = vec3(0.0, -1500.0, 5100.0);
+const vec3 PAPER = vec3(0.91, 0.855, 0.73);
+const vec3 INK = vec3(0.16, 0.21, 0.24);
+const vec3 ROCK = vec3(0.60, 0.56, 0.50);
 
 float hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -34,101 +38,105 @@ float vnoise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
-float fbm(vec2 p) {
-	return vnoise(p) * 0.5 + vnoise(p * 2.03 + 3.1) * 0.27 + vnoise(p * 4.1 + 7.7) * 0.15 + vnoise(p * 8.3 + 1.3) * 0.08;
+float wash3(vec2 p) {
+	return vnoise(p) * 0.55 + vnoise(p * 2.1 + 3.0) * 0.29 + vnoise(p * 4.3 + 7.0) * 0.16;
 }
 
-// The wash for a radius: pale aqua in the shallows to deep indigo at the rim.
 float band(int i) {
 	if (i < 4) return u_bands_a[i];
 	return u_bands_b[i - 4];
 }
 
-vec3 sea_wash(float r) {
-	float t = clamp((r - u_bands_a.x) / (u_outer - u_bands_a.x), 0.0, 1.0);
-	vec3 a = vec3(0.56, 0.78, 0.76);
-	vec3 b = vec3(0.30, 0.55, 0.66);
-	vec3 c = vec3(0.18, 0.33, 0.50);
-	vec3 d = vec3(0.13, 0.18, 0.33);
-	if (t < 0.33) return mix(a, b, t / 0.33);
-	if (t < 0.66) return mix(b, c, (t - 0.33) / 0.33);
-	return mix(c, d, (t - 0.66) / 0.34);
+// One flat tone for each water, harbour to the Ancient Deep.
+vec3 tone(int i) {
+	if (i <= 0) return vec3(0.52, 0.74, 0.70);
+	if (i == 1) return vec3(0.40, 0.65, 0.66);
+	if (i == 2) return vec3(0.29, 0.54, 0.59);
+	if (i == 3) return vec3(0.21, 0.43, 0.51);
+	if (i == 4) return vec3(0.16, 0.33, 0.43);
+	return vec3(0.13, 0.25, 0.35);
+}
+
+// Thin waves, the brush dragged nearly level; kept about one size on the
+// screen, two sets crossing over as the chart is zoomed.
+float strokes(vec2 w, float k) {
+	vec2 p = w * k;
+	p = vec2(p.x * 0.978 + p.y * 0.208, p.y * 0.978 - p.x * 0.208);
+	float here = smoothstep(0.55, 0.70, vnoise(p * vec2(0.006, 0.010) + 11.0));
+	float line = vnoise(p * vec2(0.022, 0.21));
+	return smoothstep(0.76, 0.81, line) * here;
 }
 
 void fragment() {
 	vec2 px = (UV - 0.5) * u_res;
 	vec2 w = u_center + px / u_scale;
-	// Paper grain in screen space (it is the paper, not the sea, that is
-	// grained), and a slow mottle in world space (the wash dried unevenly).
-	float grain = hash(floor(FRAGCOORD.xy * 0.75)) * 0.5 + fbm(FRAGCOORD.xy * 0.02) * 0.5;
-	float mottle = fbm(w * 0.00035);
-	vec3 paper = PAPER * (0.92 + grain * 0.1);
-	vec3 col = paper;
-
+	float aa = 1.0 / u_scale;
 	float r = length(w);
 	float north = length(w - u_anchor.xy);
-	// The edge of the known sea wobbles like a brushed line.
-	float edge_wob = (fbm(w * 0.0006) - 0.5) * 260.0;
-	// The fishing sea stops at the reef; north of it, only the anchorage.
-	float south = smoothstep(u_wall - 60.0, u_wall + 60.0, w.y);
-	float fish_in = (1.0 - smoothstep(u_outer - 120.0, u_outer + 120.0, r + edge_wob)) * south;
-	float anch_in = (1.0 - smoothstep(u_anchor.z - 100.0, u_anchor.z + 100.0, north + edge_wob)) * (1.0 - south);
-	// ONE CIRCLE (Kong, 2026-10-02): cut through its middle by the reef at
-	// the crossing. The fishing sea is the south half; the north half, as
-	// wide, is the expedition side: the anchorage at its heart, and round it
-	// the campaign's water, a slate wash hatched over until it opens.
+	// The hand's wobble: slow for the shape, quick for the bristles.
+	float wob = (wash3(w * 0.0006) - 0.5) * 340.0;
+	float fray = (vnoise(px * vec2(0.05, 0.35)) - 0.5) * 3.0 * aa;
+
+	vec3 col = PAPER * (0.985 + 0.03 * smoothstep(0.47, 0.53, wash3(w * vec2(0.00010, 0.00042) + 4.0)));
+
+	// ONE CIRCLE (Kong, 2026-10-02), cut through by the reef: the fishing sea
+	// south of it, the anchorage and the campaign's water north.
+	bool south = w.y > u_wall;
 	float cut_r = sqrt(max(u_outer * u_outer - u_wall * u_wall, 0.0));
 	float north_r = length(w - vec2(0.0, u_wall));
-	float exp_in = (1.0 - smoothstep(cut_r - 120.0, cut_r + 120.0, north_r + edge_wob)) * (1.0 - south);
-	float sea_in = max(max(fish_in, anch_in), exp_in);
-	if (sea_in > 0.001) {
-		vec3 wash = sea_wash(r);
-		if (anch_in > fish_in) {
-			wash = vec3(0.52, 0.66, 0.62);
-		} else if (exp_in > fish_in) {
-			vec3 deep = sea_wash(north_r);
-			wash = mix(deep, vec3(dot(deep, vec3(0.33))) * vec3(0.92, 0.96, 1.04), 0.45) * 0.9;
+	float rim = (south ? r - u_outer : north_r - cut_r) + wob * 0.5;
+	float sea_in = 1.0 - smoothstep(-0.7 * aa, 0.7 * aa, rim);
+	if (sea_in > 0.0) {
+		vec3 sea = tone(0);
+		if (south) {
+			// Home takes in the Shallows; the bands begin past it.
+			sea = tone(2);
+			for (int i = 2; i < 5; i++) {
+				sea = mix(sea, tone(i + 1), smoothstep(-0.7 * aa, 0.7 * aa, r + wob + fray - band(i)));
+			}
+			sea = mix(sea, tone(0), 1.0 - smoothstep(-0.7 * aa, 0.7 * aa, north - u_anchor.z));
+		} else {
+			// Colder and greyer beyond the reef, the anchorage lighter.
+			sea = mix(vec3(0.24, 0.38, 0.43), vec3(0.19, 0.31, 0.37), smoothstep(-0.7 * aa, 0.7 * aa, north_r + wob * 1.6 + fray - cut_r * 0.62));
+			sea = mix(sea, tone(0), 1.0 - smoothstep(-0.7 * aa, 0.7 * aa, north - u_anchor.z));
 		}
-		// Pigment pools darker at each water's edge.
-		float pool = 0.0;
-		for (int i = 0; i < 6; i++) {
-			float d = abs(r + edge_wob * 0.4 - band(i)) + (1.0 - fish_in) * 9999.0;
-			pool = max(pool, 1.0 - smoothstep(0.0, 260.0, d));
-		}
-		wash *= 0.86 + mottle * 0.22;
-		wash = mix(wash, wash * 0.72, pool * 0.6);
-		// Granulation.
-		wash *= 0.93 + grain * 0.1;
-		// Paper shows through a watercolour wash.
-		col = mix(paper, wash, 0.78 * sea_in);
-		// Inked contour lines at each water's edge.
-		for (int i = 0; i < 6; i++) {
-			float d = (abs(r + edge_wob * 0.25 - band(i)) + (1.0 - fish_in) * 9999.0) * u_scale;
-			col = mix(col, INK, (1.0 - smoothstep(0.4, 1.3, d)) * 0.35);
-		}
-		// The campaign's water is not open yet: hatched over.
-		float closed = exp_in * (1.0 - smoothstep(0.3, 0.7, anch_in));
-		float hatch = abs(fract((w.x + w.y) / 900.0) - 0.5);
-		col = mix(col, INK, (1.0 - smoothstep(0.02, 0.05, hatch)) * 0.16 * closed);
-		// The graticule: faint inked lines every 2,000 px.
-		vec2 g = abs(fract(w / 2000.0 + 0.5) - 0.5) * 2000.0 * u_scale;
-		float grid = 1.0 - smoothstep(0.3, 0.9, min(g.x, g.y));
-		col = mix(col, INK, grid * 0.10 * sea_in);
+		// A broad wash, one shade either way, and the waves.
+		sea *= 0.975 + 0.05 * smoothstep(0.47, 0.53, wash3(w * vec2(0.00016, 0.0006) + 9.0));
+		float lod = log2(u_scale / 0.02);
+		float k0 = 0.02 * exp2(floor(lod));
+		float st = mix(strokes(w, k0), strokes(w, k0 * 2.0), smoothstep(0.25, 0.75, fract(lod)));
+		sea = mix(sea, mix(sea, vec3(0.80, 0.90, 0.86), 0.34), st);
+		col = mix(col, sea, sea_in);
 	}
-	// The reef: a heavy inked line of rock across the chart, broken at the arch.
-	float reef = abs(w.y - u_wall + (fbm(vec2(w.x * 0.002, 0.0)) - 0.5) * 120.0) * u_scale;
-	float in_arch = 1.0 - smoothstep(u_gate.y - 40.0, u_gate.y + 40.0, abs(w.x - u_gate.x));
-	float reef_span = 1.0 - smoothstep(u_outer, u_outer + 400.0, abs(w.x));
-	col = mix(col, INK * 0.8, (1.0 - smoothstep(1.2, 3.2, reef)) * 0.75 * (1.0 - in_arch) * reef_span);
-	// The anchorage's wall, the same, broken at the Sea Gate (due north).
-	float rim = abs(north - u_anchor.z) * u_scale;
-	float at_gate = 1.0 - smoothstep(620.0, 700.0, length(w - (u_anchor.xy - vec2(0.0, u_anchor.z))));
-	col = mix(col, INK * 0.8, (1.0 - smoothstep(1.2, 3.2, rim)) * 0.75 * (1.0 - south) * (1.0 - at_gate));
-	// A darker margin round the sheet, like an old chart's edge.
-	vec2 q = UV - 0.5;
-	col *= 1.0 - smoothstep(0.35, 0.75, length(q * vec2(1.0, 1.3))) * 0.28;
-	// At night: the chart under a lamp.
-	vec3 lamp = col * vec3(0.55, 0.5, 0.48) + vec3(0.06, 0.04, 0.02) * (1.0 - length(q) * 1.5);
-	col = mix(col, lamp, u_dark * 0.55);
+	// The outline, and its echo on the paper.
+	float edge = abs(rim) * u_scale;
+	float press = 0.75 + 0.7 * vnoise(w * 0.0011);
+	col = mix(col, INK, (1.0 - smoothstep(press, press + 1.0, edge)) * 0.8);
+	float echo = abs(rim * u_scale - 7.0);
+	col = mix(col, INK, (1.0 - smoothstep(0.3, 1.2, echo)) * 0.26 * step(0.35, vnoise(w * 0.0009 + 3.0)));
+
+	// Home's lower rim, inked: open water, no wall.
+	if (south) {
+		float low = abs(north - u_anchor.z) * u_scale;
+		col = mix(col, INK, (1.0 - smoothstep(press * 0.7, press * 0.7 + 1.0, low)) * 0.55);
+	}
+
+	// THE REEF: a wall of pale rock, lit above and dark at its foot, broken at
+	// the arch. The anchorage's own wall the same, broken at the Sea Gate.
+	float thick = clamp(70.0 * u_scale, 2.2, 9.0);
+	float jag = (vnoise(w * 0.0045) - 0.5) * thick * 1.3;
+	float reef = (w.y - u_wall) * u_scale + jag * 0.5;
+	float open_arch = 1.0 - smoothstep(u_gate.y - 0.5 * aa, u_gate.y + 0.5 * aa, abs(w.x - u_gate.x));
+	float span = 1.0 - smoothstep(cut_r - aa, cut_r + aa, abs(w.x));
+	float ring = (north - u_anchor.z) * u_scale + jag * 0.5;
+	float open_gate = 1.0 - smoothstep(620.0, 660.0, length(w - (u_anchor.xy - vec2(0.0, u_anchor.z))));
+	float a_reef = (1.0 - smoothstep(thick * 0.5, thick * 0.5 + 1.0, abs(reef))) * (1.0 - open_arch) * span * sea_in;
+	float a_ring = (1.0 - smoothstep(thick * 0.4, thick * 0.4 + 1.0, abs(ring))) * (1.0 - open_gate) * (south ? 0.0 : 1.0);
+	float a_rock = max(a_reef, a_ring);
+	float shade = a_reef >= a_ring ? step(0.0, reef) : step(0.0, -ring);
+	col = mix(col, mix(ROCK, ROCK * 0.62, shade), a_rock);
+
+	// At night, by lamplight.
+	col = mix(col, col * vec3(0.60, 0.56, 0.56), u_dark * 0.55);
 	COLOR = vec4(col, 1.0);
 }

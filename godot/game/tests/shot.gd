@@ -760,6 +760,8 @@ func _init() -> void:
 			for f: int in 90:
 				await process_frame
 		"worldchart":
+			# CHART_DETAILS=1: the corner card with its details open.
+			WorldMap._details = OS.get_environment("CHART_DETAILS") == "1"
 			sea._open_chart()
 			await process_frame
 			sea._chart._scale_to = sea._chart._fit_scale()
