@@ -64,7 +64,7 @@ less cool: the drama comes from the pose, the low viewpoint, the silhouette and 
 - Done, with their skins: Laz, Mako, Dole, Doby Mick, Kat, Mira
   (all six legendaries), Jellyfish, Giant Squid, Angelfish, Whale Shark,
   Orca, Blue Whale, Blue Marlin, Sailfish,
-  Goblin Shark, Humpback Whale. Done, no skins: Bass, Krill, Piranha,
+  Goblin Shark, Humpback Whale, Great White, Swordfish. Done, no skins: Bass, Krill, Piranha,
   Red Snapper, Clownfish, Goldfish, Koi (one plain joke each, taken from their crew lines). The rest wait.
 - Kat keeps her original angle: the fish tipped up, her head and paws out over the rim, its eye
   behind the rim, belly fins below. The mark on her eye patch (an X-eyed fish head over crossed

@@ -25,7 +25,7 @@ extends Control
 ## bet. All flat and drawn in code: no painted art, no wood, no gloss.
 
 const SYMS: Dictionary = {
-	"common": "card-arts/Sardine_v2.webp", "rare": "card-arts/Blue_Marlin.webp", "shark": "card-arts/Great_White_Shark.webp",
+	"common": "card-arts/Sardine_v2.webp", "rare": "card-arts/Blue_Marlin_v2.webp", "shark": "card-arts/Great_White_Shark.webp",
 	"legendary": "card-arts/Blue_Whale_v2.webp", "catfish": "card-arts/Catfish.webp", "anchor": "den/hook.png", "wild": "card-arts/Jellyfish.webp",
 }
 ## THE REEL ORDER: what is printed on a strip, top to bottom. The rules roll
