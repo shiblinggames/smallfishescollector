@@ -103,7 +103,7 @@ func _paint() -> void:
 			c.queue_free()
 	_drawn = _place()
 	var top: VBoxContainer = _field.pad(0)
-	Side.word(top, heading, 66, Side.ink(night))
+	Side.fit(Side.word(top, heading, 66, Side.ink(night)), _inner(), 66, 36)
 	var t: Array = _tabs()
 	if not t.is_empty():
 		_field.gap(4, top)

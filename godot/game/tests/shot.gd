@@ -1649,6 +1649,14 @@ func _init() -> void:
 				if OS.get_environment("CAMP_NOINTRO") != "":
 					NodeSheet._intro_seen[OS.get_environment("CAMP_OPEN")] = true
 				sea.open_node(OS.get_environment("CAMP_OPEN"))
+				# CAMP_PRESS: the sheet's button that begins with these words.
+				if OS.get_environment("CAMP_PRESS") != "":
+					for f: int in 40:
+						await process_frame
+					for b: Node in sea._hud_layer.find_children("", "Button", true, false):
+						if (b as Button).text.begins_with(OS.get_environment("CAMP_PRESS")):
+							(b as Button).pressed.emit()
+							break
 			for f: int in int(OS.get_environment("SHOT_F")) if OS.get_environment("SHOT_F") != "" else 30:
 				await process_frame
 		"puzzle":

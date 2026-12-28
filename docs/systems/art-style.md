@@ -260,3 +260,14 @@ Two no-panel menus on the fishing side's cream field (`SideMenu`, `night = false
 - **A crate** comes up beside the boat and its prize rises out of it as a picture and large words, with no tag behind it. A rare find stands large in a legendary's light (`Side.shine`), with no card and no wheel of rays. The five chests (`*crateclosed.png`, `*crateopen.png` in `port_art/`) are redrawn as siblings of the gauntlets' two, each its own shape and stuff (roped planks, blue iron, gold with red straps, cut ice, stone with a shell); a pair shares one size and stands on one line. Kong: the old ones did not match. Anything put on the water while `sea.stage` is set needs the meta "fight", or it fades out with the rest of the sea.
 - **The Almanac** (`almanac.gd`): the shelf at the left in nine orders, the fish picked large at the right with caught, best, worth and goldens as large numbers and its best on a line from smallest to largest. A fish not landed is a flat gray shape (`Side.shape`); one of the six giants is a question mark. Prestige and giving a giant back ask in place, never in a box.
 - `tests/locker_and_almanac_check.gd` presses through both.
+
+## The campaign's stops and the raid's ready screen
+
+`game/node_sheet.gd` and `game/ready_screen.gd` (both on `game/side_menu.gd`, night side; 2026-12-28).
+
+- **A stop** says its chapter and its words on the field and shows what it is about large on the sea, with the one button. A boss stands there himself; the ones who come before him and what his crate may hold are pictures on the field, each rarity as light.
+- **Figures are large numbers**: fights, times beaten, your best, the odds of a throw, what it pays won or missed, what breaks the gate. What cannot be taken back (a cache, a call, a class, a spoil) asks once, in place.
+- **Stops with no face of their own** have a prop, `port_art/stop_*.png`: a beacon, a wax cipher, a mirror, a powder crate, a barred lock, Kat's slate, the die, the Deep Reel, the harbor gate. The die that tumbles is the same painted die, its number written on the blank face.
+- **The ready screen** keeps the boss where the stop had him. Alone: your ship, hull, Navigation and hands. In a Charter: each captain's bust over their ship, Ready thumping on under them; a crewmate who can be asked stands beside the line. No seats, no boxes, no stamp.
+- The Bilge Eel (`bilge_eel.png`) was the last campaign face in the old smooth paint; redrawn with the later enemies' seriousness.
+- Still in the old boxes: the dive's entry (`game/gauntlet_entry.gd`), the stat cards in a fight (`game/dossier.gd`) and the puzzle boards.

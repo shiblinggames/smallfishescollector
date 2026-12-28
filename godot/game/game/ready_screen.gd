@@ -1,38 +1,33 @@
 class_name ReadyScreen
-extends Control
+extends SideMenu
 ## THE RAID'S ENTRY SCREEN (Kong, 2026-10-03: "should function like an actual
 ## ready screen like going into a group dungeon in like Warcraft"). Opens
 ## when a raid is called at its hull: solo, or in a Charter for everyone who
-## joins (the state comes from the founder's game, game/raid_table.gd).
+## joins (the state comes from the founder's game, game/raid_table.gd). With no
+## panel (game/side_menu.gd), as the stop it was opened from is:
 ##
-##   THE RAID   its name and what lies ahead (how many fights, the boss).
-##   THE TIER   Normal, Co-op, Co-op Challenge, side by side; a shut one says
-##              why. The caller picks; a new pick asks everyone again.
-##   THE LINE   four seats: each captain who has joined as a card (their
-##              avatar, ship, Navigation and hull, the hands seated for raids,
-##              the tiers they have beaten) with Ready or Not ready; an empty seat waits
-##              for a crewmate at the raid to join.
-##   THE BOSS   its portrait and what the crate can pay: each item and the
-##              chance it is in this captain's crate on this tier, the coin.
-##   THE FOOT   who is still to say ready, the tier's terms, and the buttons:
-##              Ready / Not ready and Leave for a crewmate; Sail (when all are
-##              ready) and Disband for the caller; Sail and Back alone.
-## Flat and clean on the night side's browns, as the stat cards are.
+##   THE FIELD  the raid's name; Normal, Co-op, Co-op Challenge (a shut one
+##              says why; the caller picks, a new pick asks everyone again);
+##              and the crate: its coin, each thing it can hold as a picture
+##              and the chance it is in this captain's on this tier.
+##   THE SEA    the boss, large; under it the line: each captain who has
+##              joined (their avatar, ship, Navigation, hull and the hands
+##              seated for raids), ready or not, and the crewmates who can be
+##              asked. Alone, your own ship and what she sails with.
+##   THE FOOT   who is still to say ready, and the button: Ready for a
+##              crewmate, Sail for the caller when all are ready.
 ##
-## STARTING TOGETHER (Kong, 2026-10-11): each seat stamps READY as its captain
-## readies (in turn, a small thump each); the caller's Sail (or everyone's,
-## when all are ready, as the caller presses it) starts a 3, 2, 1 in the foot
-## on every screen, read off the table's `count`, with Leave still open; then
-## the fight opens for all. Sail disabled says why under it; a ready crewmate
-## reads "Waiting on Anna to sail".
+## STARTING TOGETHER (Kong, 2026-10-11): each captain's Ready thumps on as they
+## ready; the caller's Sail starts a 3, 2, 1 in the foot on every screen, read
+## off the table's `count`, with Leave still open; then the fight opens for
+## all. Sail disabled says why under it; a ready crewmate reads "Waiting on
+## Anna to sail".
 
 const Start = preload("res://game/charter_start.gd")
 
 signal sail(tier: String)
-signal closed
 
-const W: float = 1180.0
-const H: float = 680.0
+const TIERS: Array = [["normal", "Normal", "One enemy at a time"], ["coop", "Co-op", "Enemies come one to four at a time"], ["coopc", "Co-op Challenge", "More ships, tougher, with elites"]]
 
 var sea: Sea
 ## Solo (no table): the raid and node, and this captain's own card.
@@ -43,46 +38,33 @@ var table: RaidTable = null
 var my_key: String = ""
 
 var _st: Dictionary = {}
-var _card: Panel
-var _faces: Dictionary = {}
-var _body: Control
 var _solo_tier: String = "normal"
-var _scrim: ColorRect
-## The foot's status line (refreshed with the invitees' distances).
+## The foot's status line, and the words under each crewmate who can be asked
+## ([label, their row]): refreshed with how far off they are.
 var _status_l: Label = null
-## When the tier last changed under this captain (its tab pulses).
-var _pulse_ms: int = -100000
+var _asked: Array = []
 var _tick_t: float = 0.0
-## When each captain's READY was stamped on this screen (key -> msec; one
-## already ready when the screen opened is simply there), each count's start
-## here (Start.count_start), and the last count stopped that was said.
+## When each captain's Ready came on this screen (key -> msec; one already
+## ready when the screen opened is simply there), each count's start here
+## (Start.count_start), and the last count stopped that was said.
 var _ready_ms: Dictionary = {}
 var _count_seen: Dictionary = {}
 var _off_seen: float = -1.0
 
 
+func _init() -> void:
+	night = true
+	wide = 740.0
+
+
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
-	# The sea dims behind it (fading in, never in one frame).
-	_scrim = Kit.scrim(self, Kit.SCRIM_SHEET)
-	var vp: Vector2 = get_viewport_rect().size
-	_card = Panel.new()
-	_card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	_card.size = Vector2(minf(W, vp.x - 40.0), minf(H, vp.y - 40.0))
-	_card.position = (vp - _card.size) / 2.0
-	_card.clip_contents = true
-	Paper.sheet(_card, 7.0, Paper.NIGHT_PAPER, 9.0)
-	add_child(_card)
+	session = sea.session
+	if table == null:
+		_st = _solo_state()
+	super._ready()
 	if table != null:
 		table.changed.connect(_on_table)
 		_on_table(table.state)
-	else:
-		_st = _solo_state()
-		_paint()
-	if not Motion.closing(self):
-		Motion.panel_in(_card)
 
 
 func _solo_state() -> Dictionary:
@@ -99,9 +81,8 @@ func _on_table(st: Dictionary) -> void:
 				_close()
 				return
 			# A new tier clears every Ready: said, not silent (the walkthrough,
-			# 2026-10-11), and its tab pulses.
+			# 2026-10-11).
 			if not was.is_empty() and str(was.get("tier", "")) != str(st.get("tier", "")) and st.get("by") != my_key:
-				_pulse_ms = Time.get_ticks_msec()
 				sea._hud.toast("%s chose %s  ·  ready again" % [ReadyScreen.name_in(st, str(st.get("by", ""))), { "normal": "Normal", "coop": "Co-op", "coopc": "Co-op Challenge" }.get(str(st.get("tier", "")), "a tier")])
 			ReadyScreen.invite_news(sea, was, st)
 			ReadyScreen.ready_news(was, st, _ready_ms)
@@ -117,13 +98,18 @@ func _on_table(st: Dictionary) -> void:
 
 
 func _close() -> void:
-	if Motion.closing(self):
-		return
 	if table != null and table.changed.is_connected(_on_table):
 		table.changed.disconnect(_on_table)
-	closed.emit()
-	# The card and the dim fade out before it goes.
-	Motion.dismiss(self, _card, _scrim)
+	super.close()
+
+
+## The way out: alone, back to the sea; in a line, out of it (the caller's
+## leaving ends it for everyone, and the table's word closes the screen).
+func close() -> void:
+	if table != null and not Motion.closing(self):
+		_act(["leave"])
+	else:
+		_close()
 
 
 func _mine() -> String:
@@ -139,153 +125,202 @@ func _act(args: Array) -> void:
 # ── The screen ────────────────────────────────────────────────────────────────
 
 func _paint() -> void:
-	if _body != null:
-		_body.queue_free()
-	_body = Control.new()
-	_body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_card.add_child(_body)
+	if _st.is_empty():
+		return
+	heading = str(Battle.raid_def(str(_st["raidId"])).get("raidTitle", ""))
+	_status_l = null
+	_asked = []
+	super._paint()
+
+
+func _top_bar() -> void:
+	super._top_bar()
+	if table != null and _st.get("by") == _mine():
+		var bar: Node = _right.get_child(0)
+		(bar.get_child(bar.get_child_count() - 1) as Side.Tag).text = "Disband"
+
+
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	var raid: Dictionary = Battle.raid_def(str(_st["raidId"]))
-	var boss: Dictionary = Js.obj(Js.obj(raid.get("enemies")).get(raid.get("bossId")))
-	var w: float = _card.size.x
-	var h: float = _card.size.y
-	var pad: float = 34.0
-	var right_w: float = 340.0
-	# THE RAID.
 	var of: int = int(Battle.fight_at(raid, 0)["of"])
-	_label(_body, Vector2(pad, 30), "Raid  ·  One fight, a boss" if int(of) == 1 else "Raid  ·  %d fights, the last a boss" % of, "karla", 600, 14, Dossier.SOFT)
-	_label(_body, Vector2(pad, 50), str(raid.get("raidTitle", "")), "cinzel", 700, 34, Dossier.INK)
-	# THE TIER.
-	var tiers: HBoxContainer = HBoxContainer.new()
-	tiers.position = Vector2(pad, 112)
-	tiers.size = Vector2(w - right_w - pad * 2.0 - 24.0, 74)
-	tiers.add_theme_constant_override("separation", 10)
-	_body.add_child(tiers)
-	var caller: bool = _st.get("by") == _mine()
-	for t: Array in [["normal", "Normal", "One enemy at a time"], ["coop", "Co-op", "Enemies 1 to 4 at once"], ["coopc", "Co-op Challenge", "More, tougher, elite escorts"]]:
-		var tab: TierTab = TierTab.new()
-		tab.id = t[0]
-		tab.title = t[1]
-		tab.note = t[2]
-		tab.shut = str(Js.obj(_st.get("tiers")).get(t[0], ""))
-		tab.chosen = _st.get("tier", "normal") == t[0]
-		for m4: Dictionary in Js.list(_st.get("members")):
-			if m4["key"] == _mine():
-				tab.cleared = Js.obj(Js.obj(m4.get("card")).get("clears")).get(t[0], false) == true
-		tab.can = caller
-		tab.pulse_ms = _pulse_ms if tab.chosen else -100000
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab.custom_minimum_size = Vector2(0, 74)
-		tab.tooltip_text = ("Every captain in the line must clear this raid on Co-op first." if tab.shut.begins_with("Each") else tab.shut) if tab.shut != "" else ""
-		var tid: String = t[0]
-		tab.pressed.connect(func() -> void:
-			if tab.shut != "" or not caller or tid == _st.get("tier"):
-				return
-			Sound.plip()
-			if table != null:
-				_act(["tier", tid])
-			else:
-				_solo_tier = tid
-				_st = _solo_state()
-				_paint())
-		tiers.add_child(tab)
-	# THE LINE.
+	var tier: String = str(_st.get("tier", "normal"))
+	var tc: Dictionary = Js.obj(Js.obj(Battle.cfg().get("tiers")).get(tier))
 	var members: Array = Js.list(_st.get("members"))
-	var seats: HBoxContainer = HBoxContainer.new()
-	seats.position = Vector2(pad, 206)
-	seats.size = Vector2(w - right_w - pad * 2.0 - 24.0, h - 206 - 104)
-	seats.add_theme_constant_override("separation", 10)
-	_body.add_child(seats)
-	# The crewmates aboard but not in the line, each in an open seat.
-	var crew: Array = Js.list(_st.get("crew")) if table != null else []
+	var mine: Dictionary = {}
+	for m: Dictionary in members:
+		if m["key"] == _mine():
+			mine = Js.obj(m.get("card"))
+	Side.word(_field.pad(0, box), "One fight, and it is the boss." if of == 1 else "%d fights back to back, the last a boss." % of, 26, Side.ink(night), false, "read", true)
+	_field.gap(20, box)
+	var caller: bool = _st.get("by") == _mine()
+	for t: Array in TIERS:
+		var shut: String = str(Js.obj(_st.get("tiers")).get(t[0], ""))
+		var on: bool = tier == t[0]
+		var r: Side.Row = _line(box, 92.0, on, null, t[1], shut if shut != "" else t[2], "Beaten" if Js.obj(mine.get("clears")).get(t[0], false) == true else "", func() -> void: _tier(t[0]))
+		if not on and (shut != "" or not caller):
+			r.disabled = true
+			r.mouse_default_cursor_shape = Control.CURSOR_ARROW
+			r.modulate.a = 0.55
+		if shut.begins_with("Each"):
+			r.tooltip_text = "Every captain in the line must clear this raid on Co-op first."
+	_crate(box, RaidRun.crate_odds(raid, Js.num(mine.get("fortune")), tc, Js.list(mine.get("ownedSkins")), 2.0 if Gauntlet.owns(sea.session.profile(), "dg_kingpin_cut") else 1.0), tier, tc)
+	# On the sea.
+	var boss: Dictionary = Js.obj(Js.obj(raid.get("enemies")).get(raid.get("bossId")))
+	var p: TextureRect = Side.picture(v, NodeSheet._portrait(boss), get_viewport_rect().size.y * (0.36 if table == null else 0.29), get_viewport_rect().size.x - wide - 130.0)
+	Side.shine(p, "rare", false, false, LAMP)
+	_title(v, str(boss.get("name", "")))
+	_field.gap(6, v)
+	if table == null:
+		_alone(v, mine)
+	else:
+		_line_up(v, members)
+	_foot(v, members, caller)
+
+
+func _tier(id: String) -> void:
+	if id == _st.get("tier") or _st.get("by") != _mine() or str(Js.obj(_st.get("tiers")).get(id, "")) != "":
+		return
+	Sound.plip()
+	if table != null:
+		_act(["tier", id])
+		return
+	_solo_tier = id
+	_st = _solo_state()
+	_paint()
+
+
+func _crate(box: VBoxContainer, odds: Dictionary, tier: String, tc: Dictionary) -> void:
+	_field.gap(12, box)
+	_head(box, "In the crate")
+	var pay: VBoxContainer = _field.pad(0, box)
+	Side.word(pay, "%s to %s ⟡" % [Js.thousands(Js.num(odds.get("coinMin"))), Js.thousands(Js.num(odds.get("coinMax")))], 34, Paper.NIGHT_GOLD)
+	if tier != "normal":
+		var more: int = int(Js.num(tc.get("extraRolls")))
+		Side.word(pay, "%s times the coin and XP, and %d more %s at the crate." % [str(Js.num(tc.get("coin"))).trim_suffix(".0"), more, "try" if more == 1 else "tries"], 21, Side.soft(night), false, "read", true)
+	_field.gap(10, box)
+	var items: Array = Js.list(odds.get("items"))
+	items.sort_custom(func(x: Dictionary, z: Dictionary) -> bool: return float(x["chance"]) > float(z["chance"]))
+	var g: GridContainer = _shelf(box, 4)
+	for it: Dictionary in items:
+		var l: Array = NodeSheet.loot(str(it["id"]))
+		NodeSheet.small(g, l[0], 134.0, 92.0, str(it.get("label", "")), "%.1f%%" % (float(it["chance"]) * 100.0), l[1])
+
+
+# ── The line ──────────────────────────────────────────────────────────────────
+
+static func _ship(card: Dictionary) -> Texture2D:
+	return Skipper.tex(str(North.ship_art(card.get("shipTier"), card.get("shipSkin"))["art"]).trim_prefix("/"))
+
+
+## The hands seated for raids, as small faces.
+static func _hands(parent: Control, card: Dictionary, px: float) -> void:
+	var h: HBoxContainer = HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.custom_minimum_size = Vector2(0, px)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 4)
+	parent.add_child(h)
+	for c: Variant in Js.list(card.get("crew")).slice(0, 6):
+		var tex: Texture2D = Skipper.tex("card_thumbs/%s.png" % str(Js.obj(c).get("filename", "")).get_basename())
+		if tex != null:
+			Side.picture(h, tex, px, px)
+
+
+## Alone: your ship, and what she sails with.
+func _alone(v: VBoxContainer, card: Dictionary) -> void:
+	var h: HBoxContainer = _row(v, 30)
+	Side.picture(h, _ship(card), 128.0, 190.0)
+	var t: VBoxContainer = VBoxContainer.new()
+	t.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(t)
+	var hands: int = Js.list(card.get("crew")).size()
+	Side.numbers(t, [[Js.thousands(Js.num(card.get("hull"))), "your hull"], [str(int(Js.num(card.get("nav")))), "Navigation"]], 40)
+	if hands > 0:
+		_hands(t, card, 46.0)
+	else:
+		_words(t, "Nobody is seated for raids.", 21)
+
+
+## In a Charter: everyone in the line side by side, then whoever can be asked.
+func _line_up(v: VBoxContainer, members: Array) -> void:
+	var h: HBoxContainer = _row(v, 10)
+	for m: Dictionary in members:
+		var card: Dictionary = Js.obj(m.get("card"))
+		var lead: bool = m["key"] == _st.get("by")
+		var c: VBoxContainer = _col(h, str(m.get("name", "")))
+		var bust: Control = Avatar.bust(Js.obj(card.get("face")), 128.0)
+		bust.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		c.add_child(bust)
+		c.move_child(bust, 0)
+		_under(c, "Your line" if lead and m["key"] == _mine() else ("Leads" if lead else ("You" if m["key"] == _mine() else "")))
+		Side.picture(c, _ship(card), 66.0, 150.0)
+		_under(c, "Hull %s, Nav %d" % [Js.thousands(Js.num(card.get("hull"))), int(Js.num(card.get("nav")))])
+		_hands(c, card, 24.0)
+		var on: On = On.new()
+		on.ok = m.get("ready", false) == true or lead
+		on.since = int(_ready_ms.get(m["key"], -100000))
+		c.add_child(on)
 	var dock: Vector2 = RaidTable.dock_of(str(_st.get("nodeId", "")))
-	for i: int in RaidTable.MAX_SEATS:
-		var sc: SeatCard = SeatCard.new()
-		sc.solo = table == null
-		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if i >= members.size() and i - members.size() < crew.size():
-			invite_seat(sc, crew[i - members.size()], sea, dock, _act, RaidTable.NEAR)
-		if i < members.size():
-			var m: Dictionary = members[i]
-			fill_seat(sc, m, _face_tex(Js.obj(Js.obj(m.get("card")).get("face"))), m["key"] == _mine(), m["key"] == _st.get("by"))
-			sc.stamp_ms = int(_ready_ms.get(m["key"], -100000))
-		seats.add_child(sc)
-	# THE BOSS.
-	var bp: BossPane = BossPane.new()
-	bp.position = Vector2(w - right_w, 0)
-	bp.size = Vector2(right_w, h - 88)
-	bp.boss = boss
-	bp.portrait = Skipper.tex(str(boss.get("portrait", boss.get("image", ""))).trim_prefix("/"))
-	var my_card: Dictionary = {}
-	for m2: Dictionary in members:
-		if m2["key"] == _mine():
-			my_card = Js.obj(m2.get("card"))
-	var tc: Dictionary = Js.obj(Js.obj(Battle.cfg().get("tiers")).get(_st.get("tier", "normal")))
-	bp.odds = RaidRun.crate_odds(raid, Js.num(my_card.get("fortune")), tc, Js.list(my_card.get("ownedSkins")), 2.0 if Gauntlet.owns(sea.session.profile(), "dg_kingpin_cut") else 1.0)
-	_body.add_child(bp)
-	# THE FOOT.
-	var foot_y: float = h - 88.0
-	var rule: ColorRect = ColorRect.new()
-	rule.color = Dossier.HAIR
-	rule.position = Vector2(0, foot_y)
-	rule.size = Vector2(w, 1)
-	_body.add_child(rule)
-	var waiting: Array = []
-	for m3: Dictionary in members:
-		if m3["key"] != _st.get("by") and not m3.get("ready", false):
-			waiting.append("you" if m3["key"] == _mine() else str(m3["name"]))
-	_status_l = _label(_body, Vector2(pad, foot_y + 18), status_line(_st, _mine(), table == null, sea, dock, RaidTable.NEAR, "at the raid"), "karla", 800, 15, Dossier.INK)
-	_status_l.size = Vector2(w - 520 - pad * 3.0, 0)
-	_status_l.clip_text = true
-	var terms: Label = _label(_body, Vector2(pad, foot_y + 44), _terms(str(_st.get("tier", "normal")), tc), "karla", 500, 13, Dossier.SOFT)
-	terms.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	# Its width now, then again deferred: a label given its words before it
-	# wrapped keeps the whole line's width otherwise (it ran under the
-	# buttons), and one sized only deferred kept the height it measured at
-	# no width at all (833px, down past the panel).
-	terms.size = Vector2(w - 520 - pad * 3.0, 0)
-	terms.set_deferred("size", Vector2(w - 520 - pad * 3.0, 0))
-	# THE COUNT: 3, 2, 1 where the status stood, on every screen alike.
+	for w: Dictionary in Js.list(_st.get("crew")).slice(0, RaidTable.MAX_SEATS - members.size()):
+		var c2: VBoxContainer = _col(h, str(w.get("name", "")))
+		c2.alignment = BoxContainer.ALIGNMENT_CENTER
+		_asked.append([_under(c2, invite_line(w, sea, dock, RaidTable.NEAR)), w])
+		var state: String = str(w.get("state", ""))
+		if str(w.get("can", "")) != "" or state in ["coming", "asked"]:
+			continue
+		var b: Side.Tag = _button(c2, "Ask again" if state == "no" else "Invite", func() -> void:
+			Sound.plip()
+			_act(["invite", w["key"]]), false, true)
+		b.pressed.connect(func() -> void: b.disabled = true)
+
+
+func _col(h: HBoxContainer, name: String) -> VBoxContainer:
+	var c: VBoxContainer = VBoxContainer.new()
+	c.custom_minimum_size = Vector2(176, 0)
+	c.add_theme_constant_override("separation", 0)
+	h.add_child(c)
+	Side.fit(Side.give(Side.word(c, name, 25, Side.ink(true), true)), 164.0, 25, 16)
+	return c
+
+
+func _under(c: VBoxContainer, t: String) -> Label:
+	var l: Label = Side.word(c, t, 19, Side.ink(true), true, "read", true)
+	l.custom_minimum_size.x = 176
+	return l
+
+
+func _foot(v: VBoxContainer, members: Array, caller: bool) -> void:
+	_field.gap(12, v)
 	var counting: bool = not Js.obj(_st.get("count")).is_empty()
 	if counting:
-		_status_l.visible = false
-		terms.visible = false
+		# THE COUNT: 3, 2, 1, on every screen alike.
 		var dial: Start.CountDial = Start.CountDial.new()
-		dial.position = Vector2(pad, foot_y + 14)
-		dial.size = Vector2(w - 520 - pad * 2.0, 60)
+		dial.custom_minimum_size = Vector2(250, 60)
+		dial.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		dial.secs = Js.num(Js.obj(_st["count"]).get("secs"))
 		dial.start_ms = Start.count_start(_st, _count_seen)
 		dial.words = "The line sails in"
-		_body.add_child(dial)
-	var btns: HBoxContainer = HBoxContainer.new()
-	btns.add_theme_constant_override("separation", 10)
-	btns.alignment = BoxContainer.ALIGNMENT_END
-	btns.position = Vector2(w - 520 - pad, foot_y + 20)
-	btns.size = Vector2(520, 48)
-	_body.add_child(btns)
-	var my_ready: bool = members.any(func(m: Dictionary) -> bool: return m["key"] == _mine() and m.get("ready", false))
+		v.add_child(dial)
+		return
 	if table == null:
-		_button(btns, "Back", "secondary", func() -> void: _close())
-		_button(btns, "Sail", "primary", func() -> void:
+		_button(v, "Sail", func() -> void:
 			sail.emit(_solo_tier)
 			_close())
-	elif caller:
-		_button(btns, "Disband", "secondary", func() -> void: _act(["leave"]))
-		var go: Button = _button(btns, "Sailing" if counting else "Sail", "primary", func() -> void:
-			Sound.horn()
-			_act(["go"]))
+		return
+	_status_l = Side.word(v, status_line(_st, _mine(), false, sea, RaidTable.dock_of(str(_st.get("nodeId", ""))), RaidTable.NEAR, "at the raid"), 24, Side.ink(true), true, "read", true)
+	_field.gap(4, v)
+	if caller:
+		# Why it cannot go is said over it: a shut tier, or who is still to ready.
 		var shut: String = str(Js.obj(_st.get("tiers")).get(_st.get("tier"), ""))
-		go.disabled = counting or not waiting.is_empty() or shut != ""
-		# Why it cannot go, under it (it only looked dead).
-		var why: String = shut if shut != "" else ("" if waiting.is_empty() else "Waiting on %s to ready" % BattleLook.join_names(waiting))
-		go.tooltip_text = why
-		if why != "" and not counting:
-			go_reason(_body, why, Vector2(w - 520 - pad, foot_y + 68), 520.0)
-	else:
-		_button(btns, "Leave", "secondary", func() -> void: _act(["leave"]))
-		var rb: Button = _button(btns, "Not ready" if my_ready else "Ready", "secondary" if my_ready else "primary", func() -> void: _act(["ready", not my_ready]))
-		# Standing down during the count stops it (Leave is the way out).
-		rb.disabled = counting
-	Pane.set_night(_body, true)
+		var waiting: bool = members.any(func(m: Dictionary) -> bool: return m["key"] != _st.get("by") and not m.get("ready", false))
+		_button(v, "Sail", func() -> void:
+			Sound.horn()
+			_act(["go"]), waiting or shut != "")
+		if shut != "":
+			_words(v, shut, 21)
+		return
+	var ready: bool = members.any(func(m: Dictionary) -> bool: return m["key"] == _mine() and m.get("ready", false))
+	_button(v, "Not ready" if ready else "Ready", func() -> void: _act(["ready", not ready]), false, ready)
 
 
 ## Every half second: the invitees' "13s away" counts down as they sail in
@@ -298,6 +333,9 @@ func _process(delta: float) -> void:
 	var dock: Vector2 = RaidTable.dock_of(str(_st.get("nodeId", "")))
 	if _status_l != null and is_instance_valid(_status_l):
 		_status_l.text = status_line(_st, _mine(), false, sea, dock, RaidTable.NEAR, "at the raid")
+	for o: Array in _asked:
+		if is_instance_valid(o[0]):
+			(o[0] as Label).text = invite_line(o[1], sea, dock, RaidTable.NEAR)
 
 
 ## The foot's status for a line (the raid's and the dive's): who is still to
@@ -482,54 +520,36 @@ static func invite_line(c: Dictionary, sea: Sea, to: Vector2, near: float) -> St
 	return away
 
 
-static func _terms(tier: String, tc: Dictionary) -> String:
-	match tier:
-		"coop":
-			return "Co-op: enemies come one to four at a time and hit harder. x%s coin and XP, %d extra crate roll." % [str(tc.get("coin", 1.5)), int(Js.num(tc.get("extraRolls")))]
-		"coopc":
-			return "Co-op Challenge: more ships, tougher, elite escorts. x%s coin and XP, %d extra crate rolls, rarer finds." % [str(tc.get("coin", 2.0)), int(Js.num(tc.get("extraRolls")))]
-	return "Normal: one enemy at a time, as the raid was charted."
-
-
-func _label(parent: Control, at: Vector2, s: String, family: String, weight: int, fs: int, c: Color) -> Label:
-	var l: Label = Label.new()
-	l.text = s
-	l.position = at
-	l.add_theme_font_override("font", Kit.font(family, weight))
-	l.add_theme_font_size_override("font_size", fs)
-	l.add_theme_color_override("font_color", c)
-	parent.add_child(l)
-	return l
-
-
-func _button(parent: Control, t: String, kind: String, f: Callable) -> Button:
-	var b: Button = Kit.button(t, kind)
-	b.custom_minimum_size = Vector2(150, 48)
-	b.pressed.connect(f)
-	parent.add_child(b)
-	return b
-
-
-## A captain's avatar as a texture (game/avatar.gd), rendered once.
-func _face_tex(face: Dictionary) -> Texture2D:
-	var k: String = JSON.stringify(face)
-	if _faces.has(k):
-		return _faces[k]
-	_faces[k] = Avatar.texture_of(face, self)
-	return _faces[k]
-
-
-func _unhandled_input(ev: InputEvent) -> void:
-	if ev is InputEventKey and (ev as InputEventKey).pressed:
-		get_viewport().set_input_as_handled()
-		if (ev as InputEventKey).keycode == KEY_ESCAPE:
-			if table != null:
-				_act(["leave"])
-			else:
-				_close()
-
-
 # ── Its pieces ────────────────────────────────────────────────────────────────
+
+## Ready, or not yet: the word, thumping on as it comes.
+class On:
+	extends Control
+	var ok: bool = false
+	var since: int = -100000
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 40)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(_d: float) -> void:
+		if Time.get_ticks_msec() - since < 500:
+			queue_redraw()
+
+	func _draw() -> void:
+		var k: float = clampf(float(Time.get_ticks_msec() - since) / 220.0, 0.0, 1.0) if ok else 1.0
+		var s: float = lerpf(1.7, 1.0, 1.0 - pow(1.0 - k, 3.0))
+		var f: Font = Kit.font("title", 800)
+		var t: String = "Ready" if ok else "Not ready"
+		var px: int = 27 if ok else 22
+		var at: Vector2 = Vector2(-f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x / 2.0, 9.0)
+		draw_set_transform(size / 2.0, 0.0, Vector2(s, s))
+		draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Color(Side.OUTLINE, k))
+		draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(SideMenu.GOOD, k) if ok else Side.soft(true))
+		draw_set_transform(Vector2.ZERO)
+
+
+# The dive's entry (game/gauntlet_entry.gd) still seats its line in these two.
 
 ## A tier, side by side with the others: its name and what it means; the
 ## chosen one lifted with a cream hairline; a shut one faint, with why.
@@ -688,50 +708,6 @@ class SeatCard:
 			while t < L - 12.0:
 				draw_line(a + d * t, a + d * minf(t + 7.0, L - 12.0), Color(1, 1, 1, 0.14), 1.0)
 				t += 13.0
-
-
-## The boss and the crate.
-class BossPane:
-	extends Control
-	var boss: Dictionary = {}
-	var portrait: Texture2D
-	var odds: Dictionary = {}
-
-	func _draw() -> void:
-		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		draw_line(Vector2(0.5, 0), Vector2(0.5, r.size.y), Dossier.HAIR, 1.0)
-		var c: Vector2 = Vector2(r.size.x / 2.0, 120)
-		draw_circle(c, 92.0, Color("#e0a63a", 0.16))
-		draw_circle(c, 64.0, Color("#e0a63a", 0.12))
-		if portrait != null:
-			var box: Vector2 = Vector2(r.size.x - 70.0, 200.0)
-			var sc: float = minf(box.x / float(portrait.get_width()), box.y / float(portrait.get_height()))
-			var ts: Vector2 = portrait.get_size() * sc
-			draw_texture_rect(portrait, Rect2(Vector2(c.x - ts.x / 2.0, 222.0 - ts.y), ts), false)
-		draw_string(Kit.font("karla", 600), Vector2(28, 252), "The boss", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Dossier.SOFT)
-		# A long name comes down a size or two rather than being cut off.
-		var nm: String = str(boss.get("name", ""))
-		var npx: int = 22
-		while npx > 14 and Kit.font("cinzel", 700).get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, npx).x > r.size.x - 56:
-			npx -= 1
-		draw_string(Kit.font("cinzel", 700), Vector2(28, 278), nm, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 56, npx, Dossier.INK)
-		draw_string(Kit.font("cinzel", 700), Vector2(28, 318), "In the crate", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Dossier.INK)
-		draw_string(Kit.font("karla", 600), Vector2(28, 338), "%s–%s ⟡  ·  your odds on this tier" % [Js.thousands(Js.num(odds.get("coinMin"))), Js.thousands(Js.num(odds.get("coinMax")))], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 56, 12, Dossier.SOFT)
-		var y: float = 366.0
-		var items: Array = Js.list(odds.get("items"))
-		items.sort_custom(func(x: Dictionary, z: Dictionary) -> bool: return float(x["chance"]) > float(z["chance"]))
-		for it: Dictionary in items:
-			if y > r.size.y - 16.0:
-				break
-			var rk: String = Kit.rarity_key(str(it.get("rarity", "")))
-			var rc: Color = Kit.rarity(rk) if rk != "" else (Kit.TEAL if str(it.get("rarity", "")) == "cosmetic" else Dossier.SOFT)
-			draw_circle(Vector2(32, y - 4), 3.0, rc)
-			draw_string(Kit.font("karla", 700), Vector2(42, y), str(it.get("label", "")), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 130, 13, Dossier.INK)
-			var pct: String = "%.1f%%" % (float(it["chance"]) * 100.0)
-			var pw: float = Kit.font("karla", 800).get_string_size(pct, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			draw_string(Kit.font("karla", 800), Vector2(r.size.x - 28 - pw, y), pct, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Dossier.SOFT)
-			y += 24.0
-
 
 
 ## A gold seal with a check: a tier beaten. Hollow and faint when not yet.
