@@ -4,15 +4,10 @@ extends Room
 ## the aesthetic of our game; use Godot for better animations"). Rules:
 ## core/parlor.gd; the parts it draws with: game/parlor_parts.gd.
 ##
-## THE PARLOR AS A PLACE (Kong, 2026-10-10: the Chart Room, Parlor and Den
-## "were based on being a web app so ... animations and visuals and
-## everything were all a bit lacking"; the Den was the pilot and he approved
-## it). The room keeps the header every room has, with the three games as its
-## tabs; under it the whole screen is the game: your rank, points and purse as
-## words and a slim bar along the top, then ONE flat slate board filling the
-## rest (a deep charcoal green, rounded, a thin darker rim; no texture,
-## gradient or shadow, as he wants it clean), the questions written on it in
-## chalk. Every change of state moves:
+## THE PARLOR AS A PLACE (Kong, 2026-12-28: no panels anywhere): the fishing
+## side's cream field at the left (game/side.gd) with the three games as
+## pictures and your points under them; everything played stands straight on the
+## softened sea, the questions lettered on it. Every change of state moves:
 ##   - THE CAPTAIN'S BOARD: your hand is dealt onto the slate face down; a card
 ##     turned over narrows to its edge, the board is wiped, the question is
 ##     written in and four cream answer cards are dealt under it, a fuse
@@ -36,20 +31,25 @@ const PP = preload("res://game/parlor_parts.gd")
 const CORAL: Color = Color("#dd8f79")
 const RIGHT: Color = Paper.GREEN
 const WRONG: Color = Paper.RED
-## The height of the rank and purse line over the slate.
-const TOP_H: float = 60.0
+const FIELD_W: float = 500.0
+## Each topic's picture on its cards.
+const TOPIC_ART: Dictionary = { "FISH": "fish_thumbs/atlantic-herring.png", "DEEP": "quartermastersanchor.png", "LORE": "sea/isle-chest.png", "CATCH": "den/hook.png" }
 ## The slate's inner margin.
-const PAD: float = 40.0
+const PAD: float = 20.0
 
 var tab: String = "board"
 var _st: Dictionary = {}
-var _tabs: HBoxContainer
+var _field: Side.Field
+var _right: Control
+var _games: VBoxContainer
+## The line on the open side's top edge (toast).
+var _said: Label
+var _said_tw: Tween
 var _place: Control
-var _top: HBoxContainer
 var _rank_l: Label
 var _note_l: Label
 var _pts_bar: Kit.Bar
-var _streak_l: Label
+var _points_l: Label
 var _purse_l: Label
 var _purse_shown: float = 0.0
 var _slate: PP.Slate
@@ -92,101 +92,104 @@ func _init() -> void:
 	accent = CORAL
 
 
-## Behind the slate: the room's plain dark (no picture, no glow; Kong wants
-## it clean).
+## The softened sea, and the field over its left.
 func _backdrop() -> void:
-	var bg: ColorRect = ColorRect.new()
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.05, 0.06, 0.06)
-	add_child(bg)
+	Side.sea(self, 0.34)
+	_right = Side.open_side(self, FIELD_W)
+	_field = Side.Field.new(FIELD_W, false)
+	add_child(_field)
+	_field.come_in()
 
 
-## The games are the header's tabs, beside the back pill.
-func _badge() -> Control:
-	_tabs = HBoxContainer.new()
-	_tabs.add_theme_constant_override("separation", 2)
-	_tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return _tabs
+func rebuild() -> void:
+	# The Room's own column is not used: the field and the open side are.
+	_scroll.visible = false
+	for holder: Control in [_field.col, _right]:
+		for c: Node in holder.get_children():
+			holder.remove_child(c)
+			c.queue_free()
+	_build()
+
+
+## The three games, each a picture and its name; one still closed says when.
+func _game_lines(games: Array, now: String, press: Callable) -> void:
+	for c: Node in _games.get_children():
+		_games.remove_child(c)
+		c.queue_free()
+	for t: Array in games:
+		var on: bool = t[0] == now
+		var r: Side.Row = Side.line(_field, _games, 92.0, on, Skipper.tex(t[3]), t[1], t[2])
+		r.disabled = t[2] != ""
+		if t[2] != "":
+			r.mouse_default_cursor_shape = Control.CURSOR_ARROW
+			(r.get_child(0) as Control).modulate.a = 0.5
+		r.pressed.connect(func() -> void: press.call(String(t[0])))
+
+
+## A word to the player, on the open side's top edge; it goes on its own.
+func toast(t: String, fg: Color = GOLD) -> void:
+	if t == "" or _said == null or not is_instance_valid(_said):
+		return
+	_said.text = t
+	_said.add_theme_color_override("font_color", fg)
+	if _said_tw != null:
+		_said_tw.kill()
+	_said.modulate.a = 1.0
+	_said_tw = _said.create_tween()
+	_said_tw.tween_interval(Motion.NOTE_IN + Motion.NOTE_HOLD)
+	_said_tw.tween_property(_said, "modulate:a", 0.0, 0.3)
 
 
 func _build() -> void:
 	_st = Parlor.state(session.store, session.uid)
-	var m: MarginContainer = col.get_parent() as MarginContainer
-	if m != null:
-		m.add_theme_constant_override("margin_bottom", 16)
-	_place = Control.new()
-	_place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_place)
-	# Where you stand, along the top: the rank and its bar, the streak, the purse.
-	_top = HBoxContainer.new()
-	_top.add_theme_constant_override("separation", 22)
-	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place.add_child(_top)
-	var left: VBoxContainer = VBoxContainer.new()
-	left.add_theme_constant_override("separation", 6)
-	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_top.add_child(left)
-	var line: HBoxContainer = HBoxContainer.new()
-	line.add_theme_constant_override("separation", 14)
-	left.add_child(line)
-	_rank_l = _words(line, "", "title", PP.CHALK)
-	_note_l = _words(line, "", "small", PP.CHALK_SOFT)
-	_note_l.size_flags_vertical = Control.SIZE_SHRINK_END
-	_pts_bar = Kit.bar(left, 0.0, PP.GOLD)
-	_pts_bar.custom_minimum_size = Vector2(420, 6)
-	_pts_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var gap: Control = Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_top.add_child(gap)
-	_streak_l = _words(_top, "", "heading", Paper.NIGHT_RED)
-	_streak_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var purse: VBoxContainer = VBoxContainer.new()
-	purse.add_theme_constant_override("separation", 0)
-	purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_top.add_child(purse)
-	_words(purse, "Your purse", "label", PP.CHALK_SOFT).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_purse_l = _words(purse, "", "display_sm", Kit.SEA_GOLD)
-	_purse_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Side.word(_field.pad(0), title, 66, Side.ink(false))
+	_field.gap(12)
+	_games = VBoxContainer.new()
+	_games.add_theme_constant_override("separation", 0)
+	_field.col.add_child(_games)
+	var room: Control = Control.new()
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_field.col.add_child(room)
+	# Where you stand: the points, large, the rank they make, the next one.
+	var v: VBoxContainer = _field.pad(0)
+	_rank_l = Side.word(v, "", 40, Side.ink(false))
+	_points_l = Side.word(v, "", 72, Side.ink(false))
+	Side.word(v, "Parlor points", 23, Side.soft(false), false, "read")
+	_field.gap(10, v)
+	_pts_bar = Kit.bar(v, 0.0, Paper.MONEY)
+	_pts_bar.custom_minimum_size = Vector2(0, 8)
+	_field.gap(8, v)
+	_note_l = Side.word(v, "", 21, Side.soft(false), false, "read", true)
+	_field.gap(38)
+	var bar: HBoxContainer = Side.top_bar(_right, close)
+	_said = Side.word(bar, "", 23, GOLD, true, "read", true)
+	bar.move_child(_said, 0)
 	_purse_shown = Js.num(session.profile().get("doubloons"))
-	_purse_l.text = "%s ⟡" % Js.thousands(_purse_shown)
+	_purse_l = Side.word(bar, "%s ⟡" % Js.thousands(_purse_shown), 34, Paper.NIGHT_GOLD, true)
+	bar.move_child(_purse_l, 1)
+	_place = Control.new()
+	_place.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_place.offset_left = 10
+	_place.offset_top = 88
+	_place.offset_right = -30
+	_place.offset_bottom = -20
+	_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_right.add_child(_place)
 	_slate = PP.Slate.new()
 	_place.add_child(_slate)
 	_place.resized.connect(_layout)
-	_fit()
-	if not get_viewport().size_changed.is_connected(_fit):
-		get_viewport().size_changed.connect(_fit)
 	_paint_strip(false)
 	_open(tab)
 
 
-## The place to the screen: the column as wide as the window allows, down to
-## the foot (from the window, never a fixed 1600 x 900).
-func _fit() -> void:
-	if _place == null or not is_instance_valid(_place):
-		return
-	var vp: Vector2 = get_viewport_rect().size
-	col.custom_minimum_size = Vector2(maxf(640.0, vp.x - 40.0), 0)
-	var above: float = 0.0
-	var sep: float = float(col.get_theme_constant("separation"))
-	for c: Node in col.get_children():
-		if c == _place:
-			break
-		if c is Control:
-			above += (c as Control).get_combined_minimum_size().y + sep
-	_place.custom_minimum_size = Vector2(0, maxf(560.0, vp.y - 22.0 - 16.0 - above))
-
-
-## The line along the top, the slate, and what stands beside it.
+## The page, and what stands beside it.
 func _layout() -> void:
 	var w: float = _place.size.x
 	var h: float = _place.size.y
 	if w < 10.0 or h < 10.0:
 		return
-	_top.position = Vector2(4, 0)
-	_top.size = Vector2(w - 8.0, TOP_H)
-	var y0: float = TOP_H + 8.0
+	var y0: float = 0.0
 	var mh: float = h - y0
 	var sx: float = 0.0
 	if _side != null and is_instance_valid(_side):
@@ -208,47 +211,20 @@ func _layout() -> void:
 static func _words(parent: Node, t: String, role: String, c: Color = PP.CHALK, wrap: bool = false) -> Label:
 	var l: Label = Kit.text(parent, t, role, c, wrap)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# On the sea every word carries its outline.
+	l.add_theme_constant_override("outline_size", clampi(int(l.get_theme_font_size("font_size") * 0.2), 6, 14))
+	l.add_theme_color_override("font_outline_color", Side.OUTLINE)
 	return l
 
 
-## THE ONE THING TO DO on the slate (Climb, Spin, Back to your hand): a flat
-## cream button inked in the slate's dark. Not the wooden plank.
-static func _primary(label: String) -> Pane.PaneButton:
-	var n: Dictionary = { "radius": Kit.R_LARGE, "fill": [PP.CARD], "border": [1, Color(PP.SLATE_RIM, 0.6)], "pad": [26, 10, 26, 11], "keep": true }
-	var h: Dictionary = n.duplicate()
-	h["fill"] = [PP.CARD_HOT]
-	var b: Pane.PaneButton = Pane.PaneButton.new(n, h)
-	b.text = label
-	var r: Array = Kit.ROLES["button"]
-	b.add_theme_font_override("font", Kit.tracked(r[0], r[1], r[2], r[3]))
-	b.add_theme_font_size_override("font_size", 18)
-	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(st, PP.SLATE_RIM)
-	b.add_theme_color_override("font_disabled_color", Color(PP.SLATE_RIM, 0.4))
-	b.custom_minimum_size = Vector2(0, 50)
-	b.focus_mode = Control.FOCUS_ALL
-	Kit.tap(b)
-	return b
+## THE ONE THING TO DO (Climb, Spin, Back to your hand).
+static func _primary(label: String) -> Side.Tag:
+	return Side.Tag.new(label)
 
 
-## A second choice on the slate: chalk words in a chalk hairline.
-static func _chalk_button(label: String) -> Pane.PaneButton:
-	var n: Dictionary = { "radius": Kit.R_SMALL, "fill": [Color(0, 0, 0, 0)], "border": [1, Color(PP.CHALK, 0.45)], "pad": [18, 8, 18, 9], "keep": true }
-	var h: Dictionary = n.duplicate()
-	h["fill"] = [Color(PP.CHALK, 0.08)]
-	h["border"] = [1, Color(PP.CHALK, 0.85)]
-	var b: Pane.PaneButton = Pane.PaneButton.new(n, h)
-	b.text = label
-	var r: Array = Kit.ROLES["button_quiet"]
-	b.add_theme_font_override("font", Kit.font(r[0], r[1]))
-	b.add_theme_font_size_override("font_size", 16)
-	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(st, PP.CHALK)
-	b.add_theme_color_override("font_disabled_color", Color(PP.CHALK, 0.3))
-	b.custom_minimum_size = Vector2(0, 46)
-	b.focus_mode = Control.FOCUS_ALL
-	Kit.tap(b)
-	return b
+## A second choice: words on a faint slip.
+static func _chalk_button(label: String) -> Side.Tag:
+	return Side.Tag.new(label, true, true, true)
 
 
 # ── The line along the top ─────────────────────────────────────────────────────
@@ -256,19 +232,23 @@ static func _chalk_button(label: String) -> Pane.PaneButton:
 func _paint_strip(animate: bool = true) -> void:
 	var rk: Dictionary = _st["rank"]
 	_rank_l.text = str(rk["title"])
-	_rank_l.add_theme_color_override("font_color", Kit.night_ink(Color(str(rk["color"]))))
+	_points_l.text = Js.thousands(float(_st["points"]))
 	var nxt: Variant = _st.get("nextRank")
-	_note_l.add_theme_color_override("font_color", PP.CHALK_SOFT)
-	_note_l.text = "%d Parlor points%s%s%d of %d questions met" % [int(_st["points"]), (Kit.SEP + "%d to %s" % [int(float(nxt["at"]) - float(_st["points"])), nxt["title"]]) if nxt != null else "", Kit.SEP, int(_st["seen"]), int(_st["bankSize"])]
+	_note_l.add_theme_color_override("font_color", Side.soft(false))
+	var says: Array[String] = []
+	if nxt != null:
+		says.append("%d more to %s." % [int(float(nxt["at"]) - float(_st["points"])), nxt["title"]])
 	# The capstone (core/skins.gd): Parlor Legend brings a Captain's Voucher.
 	var cap: String = str(Skins.cfg().get("parlorCapstone", ""))
 	if nxt != null and str(nxt["title"]) == cap:
-		_note_l.text += "%s%s brings a %s" % [Kit.SEP, cap, Skins.kind_def("captain").get("name", "Captain's Voucher")]
-	_streak_l.text = "Streak %d" % int(_st["streak"]) if float(_st["streak"]) > 0.0 else ""
+		says.append("It brings a %s." % Skins.kind_def("captain").get("name", "Captain's Voucher"))
+	if float(_st["streak"]) > 0.0:
+		says.append("%d right in a row." % int(_st["streak"]))
+	says.append("%d of %d questions met." % [int(_st["seen"]), int(_st["bankSize"])])
+	_note_l.text = " ".join(says)
 	var f: float = 1.0
 	if nxt != null:
 		f = clampf((float(_st["points"]) - float(rk["at"])) / maxf(1.0, float(nxt["at"]) - float(rk["at"])), 0.0, 1.0)
-	_pts_bar.color = Kit.night_ink(Color(str(rk["color"])))
 	_pts_bar.set_value(f, animate)
 
 
@@ -299,7 +279,7 @@ func _ranked_up(r: Dictionary) -> void:
 		return
 	var now: String = str(Parlor.rank_of(float(r["newPoints"]))["rank"]["title"])
 	_note_l.text = ("A new rank: %s. A %s waits in your Trunk." % [now, Skins.kind_def("captain").get("name", "")]) if now == str(Skins.cfg().get("parlorCapstone", "")) else "A new rank: %s" % now
-	_note_l.add_theme_color_override("font_color", PP.GOLD)
+	_note_l.add_theme_color_override("font_color", Paper.MONEY)
 	Motion.rise_word(_rank_l)
 	Sound.bell()
 
@@ -351,19 +331,9 @@ func _fly(t: String, from: Vector2, to: Vector2, c: Color = PP.GOLD, landed: Cal
 # ── Tabs and pages ─────────────────────────────────────────────────────────────
 
 func _paint_tabs() -> void:
-	for c: Node in _tabs.get_children():
-		_tabs.remove_child(c)
-		c.queue_free()
-	var lock: String = str(_st["king"].get("locked", ""))
-	for t: Array in [["board", "Captain's Board", ""], ["king", "The Pirate King", lock], ["capstan", "Spin the Capstan", ""]]:
-		var b: Pane.PaneButton = Paper.tab(t[1] if t[2] == "" else t[1] + Kit.SEP + t[2], t[0] == tab)
-		# A game still closed says when, and does not open.
-		b.disabled = t[2] != ""
-		var key: String = t[0]
-		b.pressed.connect(func() -> void:
-			if not _busy and not _wiping and key != tab:
-				_open(key))
-		_tabs.add_child(b)
+	_game_lines([["board", "The Board", "", "game_board.png"], ["king", "Pirate King", str(_st["king"].get("locked", "")), "game_king.png"], ["capstan", "The Capstan", "", "game_capstan.png"]], tab, func(key: String) -> void:
+		if not _busy and not _wiping and key != tab:
+			_open(key))
 
 
 func _open(which: String) -> void:
@@ -419,18 +389,18 @@ func _king_pos(k: Dictionary) -> float:
 	return float(int(k["rung"]) - 1)
 
 
-## THE BOARD WIPED and a new page put up under the sweep (wipe = false: put
-## up at once). The page builder may run its own arrivals.
+## The page slides off and a new one is put up (wipe = false: put up at once).
+## The page builder may run its own arrivals.
 func _turn_page(build: Callable, wipe: bool = true) -> void:
 	if wipe and _page != null and is_instance_valid(_page):
 		_wiping = true
-		var w: PP.Wipe = PP.Wipe.new()
-		_slate.add_child(w)
 		Sound.whoosh()
-		await w.run(func() -> void: _swap_page(build))
+		var tw: Tween = _page.create_tween().set_parallel()
+		tw.tween_property(_page, "modulate:a", 0.0, 0.16)
+		tw.tween_property(_page, "position:x", -70.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await tw.finished
 		_wiping = false
-	else:
-		_swap_page(build)
+	_swap_page(build)
 
 
 func _swap_page(build: Callable) -> void:
@@ -541,15 +511,15 @@ func _hand_page() -> void:
 		if c.has("question"):
 			_board_q(c)
 			return
-	var eb: Label = _words(_page, "The Captain's Board", "eyebrow", PP.CHALK_SOFT)
-	_pin(eb, [0, 0, 0.5, 0], [PAD, 30, 0, 48])
-	var t: Label = _words(_page, "Your hand", "display", PP.CHALK)
-	_pin(t, [0, 0, 0.5, 0], [PAD, 50, 0, 96])
+	var t: Label = _words(_page, "Your hand", "hero", PP.CHALK)
+	_pin(t, [0, 0, 0.5, 0], [PAD, 6, 0, 66])
 	var next: float = float(b["nextIn"])
-	var nl: Label = _words(_page, ("Next card in %s" % _dur(next)) if next >= 0.0 else "Your hand is full: play a card to be dealt another", "body_strong", PP.CHALK_SOFT)
+	var nl: Label = _words(_page, ("Next card in %s" % _dur(next)) if next >= 0.0 else "Your hand is full. Play a card to be dealt another.", "body_strong", PP.CHALK)
+	nl.add_theme_font_size_override("font_size", 22)
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_pin(nl, [0.5, 0, 1, 0], [0, 40, -PAD, 64])
-	_msg = _words(_page, "Turn a card over to see its question; you have %d seconds to answer. Right pays the card's worth." % int(Parlor.c()["answerSeconds"]), "body", PP.CHALK_SOFT)
+	_pin(nl, [0.5, 0, 1, 0], [-60, 26, -PAD, 56])
+	_msg = _words(_page, "Turn one over. You have %d seconds to answer it." % int(Parlor.c()["answerSeconds"]), "body_strong", PP.CHALK)
+	_msg.add_theme_font_size_override("font_size", 24)
 	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pin(_msg, [0, 1, 1, 1], [PAD, -64, -PAD, -36])
 	if cards.is_empty():
@@ -559,15 +529,15 @@ func _hand_page() -> void:
 		_pin(none, [0, 0.5, 1, 0.5], [PAD, -30, -PAD, 30])
 		Motion.rise_word(none)
 		return
-	var ch: float = clampf(_slate.size.y * 0.46, 210.0, 320.0)
+	var gap: float = 26.0
+	var ch: float = clampf(minf(_slate.size.y * 0.5, (_slate.size.x - PAD * 2.0 - gap * (cards.size() - 1)) / cards.size() / 0.72), 200.0, 390.0)
 	var cw: float = ch * 0.72
-	var gap: float = 30.0
 	var total: float = cards.size() * cw + (cards.size() - 1) * gap
 	var made: Array = []
 	for i: int in cards.size():
 		var c: Dictionary = cards[i]
 		var cat: Dictionary = _cat(str(c["category"]))
-		var hc: PP.HandCard = PP.HandCard.new(c, str(cat["label"]), Color(str(cat["color"])))
+		var hc: PP.HandCard = PP.HandCard.new(c, str(cat["label"]), Skipper.tex(TOPIC_ART.get(str(c["category"]), "game_board.png")))
 		var x: float = -total / 2.0 + i * (cw + gap)
 		var mid: float = i - (cards.size() - 1) / 2.0
 		_pin(hc, [0.5, 0.5, 0.5, 0.5], [x, -ch / 2.0 + absf(mid) * 8.0 + 10.0, x + cw, ch / 2.0 + absf(mid) * 8.0 + 10.0])
@@ -628,7 +598,7 @@ func _board_q(c: Dictionary) -> void:
 	var lim: float = float(Parlor.c()["answerSeconds"])
 	var left: float = maxf(0.0, lim - (Clock.now_ms() - float(c["revealedAt"])) / 1000.0)
 	_q_page("%s%s%d ⟡" % [cat["label"], Kit.SEP, int(c["value"])], str(c["question"]), c["options"], [], left)
-	_next = _primary("Back to your hand   ·   Enter")
+	_next = _primary("Your hand   ·   Enter")
 	_next.visible = false
 	_next.pressed.connect(func() -> void:
 		if _wiping:
@@ -652,25 +622,27 @@ func _q_page(eyebrow: String, question: String, options: Array, removed: Array, 
 	var h: float = _slate.size.y
 	var card_h: float = clampf(h * 0.14, 76.0, 112.0)
 	var g: float = 16.0
-	var foot: float = 104.0
+	# Beside the mast there is less width, so the words take more lines.
+	var foot: float = 132.0 if _slate.size.x > 900.0 else 186.0
 	_fuse = PP.Fuse.new()
 	_fuse.total = float(Parlor.c()["answerSeconds"])
 	_pin(_fuse, [0, 0, 1, 0], [PAD - 8.0, 20, -PAD, 52])
 	_page.add_child(_fuse)
 	_fuse.light(seconds_left)
-	var eb: Label = _words(_page, eyebrow, "eyebrow", PP.CHALK_SOFT)
-	_pin(eb, [0, 0, 1, 0], [PAD, 66, -PAD, 84])
+	var eb: Label = _words(_page, eyebrow, "title", PP.CHALK_SOFT)
+	eb.add_theme_font_size_override("font_size", 26)
+	_pin(eb, [0, 0, 1, 0], [PAD, 62, -PAD, 96])
 	var ql: Label = _words(_page, question, "display", PP.CHALK)
 	ql.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ql.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var q_bottom: float = foot + card_h * 2.0 + g + 22.0
-	_pin(ql, [0, 0, 1, 1], [PAD, 90, -PAD, -q_bottom])
+	_pin(ql, [0, 0, 1, 1], [PAD, 104, -PAD, -q_bottom])
 	# As large as the space allows: a long question steps down a size.
-	var room_h: float = h - 90.0 - q_bottom
+	var room_h: float = h - 104.0 - q_bottom
 	var width: float = _slate.size.x - PAD * 2.0
 	var fnt: Font = Kit.font("cinzel", 800)
 	var px: int = 22
-	for p: int in [40, 36, 32, 28, 25]:
+	for p: int in [48, 42, 36, 32, 28, 25]:
 		if fnt.get_multiline_string_size(question, HORIZONTAL_ALIGNMENT_LEFT, width, p).y * 1.05 <= room_h:
 			px = p
 			break
@@ -699,16 +671,18 @@ func _q_page(eyebrow: String, question: String, options: Array, removed: Array, 
 	var words: VBoxContainer = VBoxContainer.new()
 	words.add_theme_constant_override("separation", 2)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pin(words, [0, 1, 1, 1], [PAD, -foot + 12.0, -PAD - 330.0, -14])
+	_pin(words, [0, 1, 1, 1], [PAD, -foot + 12.0, -PAD - 370.0, -6])
 	_page.add_child(words)
-	_verdict = _words(words, "", "title", PP.CHALK)
+	_verdict = _words(words, "", "display_sm", PP.CHALK, true)
 	_explain = _words(words, "", "small", PP.CHALK_SOFT, true)
-	_explain.add_theme_font_size_override("font_size", 14)
+	_explain.add_theme_font_size_override("font_size", 20)
 	_explain.max_lines_visible = 3
 	_foot = HBoxContainer.new()
+	# Its buttons keep their own height, however tall the foot.
+	_foot.child_entered_tree.connect(func(c: Node) -> void: (c as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN)
 	_foot.add_theme_constant_override("separation", 10)
 	_foot.alignment = BoxContainer.ALIGNMENT_END
-	_pin(_foot, [1, 1, 1, 1], [-PAD - 320.0, -foot + 18.0, -PAD, -24])
+	_pin(_foot, [1, 1, 1, 1], [-PAD - 350.0, -foot + 22.0, -PAD, -40])
 	_page.add_child(_foot)
 	_deal_answers()
 
@@ -864,8 +838,6 @@ func _king_page() -> void:
 	v.add_theme_constant_override("separation", 14)
 	v.custom_minimum_size = Vector2(minf(720.0, _slate.size.x - PAD * 2.0), 0)
 	center.add_child(v)
-	var eb: Label = _words(v, "The Pirate King", "eyebrow", PP.CHALK_SOFT)
-	eb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var heads: Dictionary = {
 		"active": ("Rung %d of %d" % [rung + 1, prizes.size()]),
 		"crowned": "Crowned",
@@ -875,21 +847,24 @@ func _king_page() -> void:
 	var big: Label = _words(v, str(heads.get(status, "")), "hero", PP.GOLD if status == "crowned" else PP.CHALK)
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var lines: Dictionary = {
-		"active": "%s questions, easier to harder. Climb as far as you dare: a wrong answer drops you to the last safe rung (%s), or walk away with what you have climbed to. One 50/50 a run. One run a week." % [_count_word(prizes.size()).capitalize(), " and ".join(PackedStringArray(havens.map(func(h: Variant) -> String: return str(int(h)))))],
+		"active": "%s questions, easier to harder. A wrong answer drops you to the last safe rung, or you can walk away with what you have climbed to." % _count_word(prizes.size()).capitalize(),
 		"crowned": "You climbed all %s this week: %s ⟡. A new ladder on Monday." % [_count_word(prizes.size()), Js.thousands(float(k["awarded"]))],
 		"busted": "You fell this week with %s ⟡. A new ladder on Monday." % Js.thousands(float(k["awarded"])),
 		"walked": "You walked away this week with %s ⟡. A new ladder on Monday." % Js.thousands(float(k["awarded"])),
 	}
 	var copy: Label = _words(v, str(lines.get(status, "")), "body", PP.CHALK_SOFT, true)
-	copy.add_theme_font_size_override("font_size", 17)
+	copy.add_theme_font_size_override("font_size", 23)
 	copy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_msg = _words(v, "", "body_strong", PP.CHALK)
 	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Motion.rise_word(eb)
 	Motion.rise_word(big, 0.05)
 	Motion.rise_word(copy, 0.1)
 	if status != "active":
 		return
+	Side.numbers(v, [[" and ".join(PackedStringArray(havens.map(func(h: Variant) -> String: return str(int(h))))), "Safe rungs"], ["0" if k["fiftyUsed"] else "1", "50/50 left"], ["1", "Run a week"]], 44)
+	var air: Control = Control.new()
+	air.custom_minimum_size = Vector2(0, 10)
+	v.add_child(air)
 	var acts: HBoxContainer = HBoxContainer.new()
 	acts.alignment = BoxContainer.ALIGNMENT_CENTER
 	acts.add_theme_constant_override("separation", 12)
@@ -1060,11 +1035,12 @@ func _cap_page(prev: Dictionary = {}, note: String = "", note_c: Color = PP.CHAL
 	_page.add_child(v)
 	# The phrases, the bank and the strikes.
 	var head: HBoxContainer = HBoxContainer.new()
-	head.add_theme_constant_override("separation", 4)
+	head.add_theme_constant_override("separation", 22)
 	v.add_child(head)
 	for i: int in puzzles.size():
 		var mark: String = { "solved": Kit.SEP + "solved", "failed": Kit.SEP + "missed" }.get((puzzles[i] as Dictionary)["status"], "")
-		var tb: Pane.PaneButton = Paper.tab("Phrase %d%s" % [i + 1, mark], i == _cap_i, true)
+		var tb: Side.Say = Side.Say.new("Phrase %d%s" % [i + 1, mark], 23, PP.CHALK if i == _cap_i else PP.CHALK_SOFT, PP.CHALK)
+		tb.under = i == _cap_i
 		var at: int = i
 		tb.pressed.connect(func() -> void:
 			if _busy or _wiping or at == _cap_i:
@@ -1072,17 +1048,14 @@ func _cap_page(prev: Dictionary = {}, note: String = "", note_c: Color = PP.CHAL
 			_cap_i = at
 			_turn_page(_cap_page))
 		head.add_child(tb)
-	var gap: Control = Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(gap)
-	_strikes_l = _words(head, "Strikes %d of %d" % [int(p["strikes"]), int(Parlor.c()["capstanMaxStrikes"])], "body_strong", PP.CHALK_SOFT)
-	_strikes_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var spacer: Control = Control.new()
-	spacer.custom_minimum_size = Vector2(18, 0)
-	head.add_child(spacer)
-	_bank_l = _words(head, "", "display_sm", Kit.SEA_GOLD)
+	# What the phrase has banked, and the strikes against it.
+	var tally: HBoxContainer = HBoxContainer.new()
+	tally.add_theme_constant_override("separation", 34)
+	v.add_child(tally)
+	_bank_l = _words(tally, "", "display", Kit.SEA_GOLD)
 	_bank_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_strikes_l = _words(tally, "Strikes %d of %d" % [int(p["strikes"]), int(Parlor.c()["capstanMaxStrikes"])], "display_sm", PP.CHALK_SOFT)
+	_strikes_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var bank0: float = float(prev.get("bank", p["bank"])) if not prev.is_empty() else float(p["bank"])
 	_bank_l.text = "Bank %s ⟡" % Js.thousands(bank0)
 	if bank0 != float(p["bank"]):
@@ -1093,7 +1066,7 @@ func _cap_page(prev: Dictionary = {}, note: String = "", note_c: Color = PP.CHAL
 	if not prev.is_empty() and float(prev.get("strikes", 0.0)) < float(p["strikes"]):
 		_strikes_l.add_theme_color_override("font_color", PP.RED)
 		Motion.rise_word(_strikes_l)
-	var cat: Label = _words(v, str(p["category"]), "eyebrow", PP.CHALK_SOFT)
+	var cat: Label = _words(v, str(p["category"]), "title", PP.CHALK_SOFT)
 	cat.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# The phrase's tiles, laid out by words onto lines.
 	_tiles = Control.new()
@@ -1117,7 +1090,7 @@ func _cap_page(prev: Dictionary = {}, note: String = "", note_c: Color = PP.CHAL
 				k += 1
 	_tiles.resized.connect(_lay_tiles)
 	_lay_tiles()
-	_msg = _words(v, "", "title", PP.CHALK)
+	_msg = _words(v, "", "title", PP.CHALK, true)
 	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var pending: Variant = p["pendingValue"]
 	if p["status"] != "active":
@@ -1158,7 +1131,7 @@ func _cap_page(prev: Dictionary = {}, note: String = "", note_c: Color = PP.CHAL
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(fill)
-	# Spin, and the solve.
+	# Spin, and under it the solve.
 	var acts: HBoxContainer = HBoxContainer.new()
 	acts.alignment = BoxContainer.ALIGNMENT_CENTER
 	acts.add_theme_constant_override("separation", 12)
@@ -1166,23 +1139,10 @@ func _cap_page(prev: Dictionary = {}, note: String = "", note_c: Color = PP.CHAL
 	_spin_b = _primary("Spin the capstan   ·   Space")
 	_spin_b.disabled = pending != null
 	_spin_b.pressed.connect(_cap_spin)
-	acts.add_child(_spin_b)
-	var guess: LineEdit = Paper.night_field(60)
-	guess.placeholder_text = "Your solve"
-	guess.custom_minimum_size = Vector2(320, 48)
-	guess.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var fsb: StyleBoxFlat = StyleBoxFlat.new()
-	fsb.bg_color = PP.SLATE_DEEP
-	fsb.border_color = Color(PP.CHALK, 0.35)
-	fsb.set_border_width_all(1)
-	fsb.set_corner_radius_all(Kit.R_SMALL)
-	fsb.content_margin_left = 14
-	fsb.content_margin_right = 14
-	for st: String in ["normal", "focus"]:
-		guess.add_theme_stylebox_override(st, fsb)
-	guess.add_theme_color_override("font_color", PP.CHALK)
-	guess.add_theme_font_override("font", Kit.font("karla", 700))
-	guess.add_theme_font_size_override("font_size", 17)
+	v.add_child(_spin_b)
+	v.move_child(_spin_b, acts.get_index())
+	var guess: LineEdit = Side.write(60, "Your solve")
+	guess.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	acts.add_child(guess)
 	var solve: Button = _chalk_button("Solve")
 	solve.pressed.connect(func() -> void: _cap_solve(guess.text))

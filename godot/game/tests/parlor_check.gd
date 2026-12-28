@@ -126,4 +126,6 @@ func _init() -> void:
 	var sv: Dictionary = RulesApi.run(db, uid, "capstanSolve", [0.0, str(gen["phrase"]).to_lower()])
 	check(sv["correct"] or Parlor._run(Parlor._capstan(db, uid), 0)["status"] != "active", "a right solve wins the round")
 	print("  parlor check: %s (bank %d)" % ["ok" if bad == 0 else "%d FAILED" % bad, n])
+	# The scripted clock is this file's own: left in place, the quit crashes.
+	Clock.install(Callable())
 	quit(0 if bad == 0 else 1)

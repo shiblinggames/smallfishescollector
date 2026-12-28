@@ -64,10 +64,14 @@ var _slip_due: float = -1.0
 
 
 func _ready() -> void:
+	# The wheel and what is said beside it; the board across the foot.
+	var page: VBoxContainer = VBoxContainer.new()
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.add_theme_constant_override("separation", 14)
+	add_child(page)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.add_theme_constant_override("separation", 28)
-	add_child(row)
+	row.add_theme_constant_override("separation", 34)
+	page.add_child(row)
 	# The wheel stands in a plain holder: a container resets the scale of
 	# its own children whenever it lays them out, and the wheel leans in.
 	_holder = Control.new()
@@ -81,40 +85,38 @@ func _ready() -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 8)
 	row.add_child(right)
-	var head: HBoxContainer = HBoxContainer.new()
-	right.add_child(head)
-	var t: Label = DenRoom.says(head, "Fish Roulette", "title")
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_says = DenRoom.says(head, "Place your chips on the board", "body_strong", DenRoom.CREAM_SOFT)
-	_says.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	right.alignment = BoxContainer.ALIGNMENT_CENTER
+	_says = Side.word(right, "Place your chips on the board", 40, DenRoom.CREAM, false, "title", true)
 	_board = Board.new()
 	_board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_board.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_board.owner_table = self
-	right.add_child(_board)
+	page.add_child(_board)
 	# The inside bets, said plainly (the edge spots only show when pointed at).
-	var hint: Label = DenRoom.says(right, "On the lines: between two numbers a split (pays 17 to 1), where four meet a corner (8 to 1), under a column a street of 3 (11 to 1), between two columns at the bottom a line of 6 (5 to 1).", "small", DenRoom.CREAM_SOFT)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.custom_minimum_size = Vector2(200, 0)
+	_total = Side.word(right, "", 24, DenRoom.CREAM_SOFT, false, "read")
+	var gap: Control = Control.new()
+	gap.custom_minimum_size = Vector2(0, 10)
+	right.add_child(gap)
+	Side.numbers(right, [["17 to 1", "2 numbers"], ["11 to 1", "3 numbers"], ["8 to 1", "4 numbers"], ["5 to 1", "6 numbers"]], 30)
+	Side.word(right, "Point at the lines between the numbers for these.", 21, DenRoom.CREAM_SOFT, false, "read", true)
 	# The chip you are placing, the slip's total, and the wheel.
 	_ctl = HBoxContainer.new()
 	var ctl: HBoxContainer = _ctl
 	ctl.add_theme_constant_override("separation", 12)
-	right.add_child(ctl)
+	page.add_child(ctl)
 	_chips_row = HBoxContainer.new()
 	_chips_row.add_theme_constant_override("separation", 2)
 	ctl.add_child(_chips_row)
 	_paint_chips()
-	_total = DenRoom.says(ctl, "", "value", DenRoom.CREAM)
-	_total.custom_minimum_size = Vector2(150, 0)
-	_total.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var clear: Button = Paper.button("Clear")
+	var push: Control = Control.new()
+	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ctl.add_child(push)
+	var clear: Button = DenRoom.second("Clear")
 	clear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	clear.pressed.connect(_clear)
 	ctl.add_child(clear)
-	var again: Button = Paper.button("Same again")
+	var again: Button = DenRoom.second("Same again")
 	again.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	again.pressed.connect(_same_again)
 	ctl.add_child(again)
@@ -123,6 +125,9 @@ func _ready() -> void:
 	_spin_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_spin_b.pressed.connect(spin)
 	ctl.add_child(_spin_b)
+	for l: Node in right.get_children():
+		if l is Label:
+			(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	resized.connect(_fit)
 	_fit()
 	_changed()
@@ -143,12 +148,10 @@ func _ready() -> void:
 		session.act("denTable", ["roulette", "sit"])
 
 
-## The wheel sized from the felt: as tall as the table allows, never more
-## than about two fifths of its width.
+## The wheel sized from the felt: about two fifths of its height, never more
+## than two fifths of its width.
 func _fit() -> void:
-	var right_min: float = _ctl.get_combined_minimum_size().x if _ctl != null else 900.0
-	# Room left over the wheel for it to lean in without touching the purse.
-	var d: float = floorf(minf(minf(size.y - 34.0, size.x * 0.42), size.x - 28.0 - right_min) / LEAN)
+	var d: float = floorf(minf(size.y * 0.45, size.x * 0.42) / LEAN)
 	if d > 40.0:
 		_holder.custom_minimum_size = Vector2(d, d + 34.0)
 
@@ -815,7 +818,7 @@ class Board:
 		var cream: Color = DenRoom.CREAM
 		var rh: float = size.y * 0.62 / 3.0
 		var big_fs: int = clampi(int(rh * 0.3), 14, 30)
-		var small_fs: int = clampi(int(rh * 0.2), 12, 18)
+		var small_fs: int = clampi(int(rh * 0.3), 14, 22)
 		var pulse: float = 0.5 + 0.5 * sin(_t * 5.0)
 		for cell: Dictionary in _cells:
 			if cell.get("zone", false):
@@ -1005,7 +1008,7 @@ class SeatRow:
 			var nm: String = "You" if me else _fit(title, str(st["name"]), 17, w - 14.0)
 			Kit.sea_string(self, title, Vector2(x + 14.0, TOP + 15.0), nm, 17, DenRoom.WIN if me else DenRoom.CREAM)
 			var stake: float = mine if me else float(st["stake"])
-			var line: String = "%s on the board" % Js.thousands(stake) if stake > 0.0 else "No chips down"
+			var line: String = "%s down" % Js.thousands(stake) if stake > 0.0 else "No chips down"
 			Kit.sea_string(self, small, Vector2(x, TOP + 33.0), _fit(small, line, 14, w), 14, DenRoom.CREAM if stake > 0.0 else DenRoom.CREAM_SOFT)
 			Kit.sea_string(self, small, Vector2(x, TOP + 50.0), "Ready" if ready else "Placing chips", 13, DenRoom.WIN if ready else DenRoom.CREAM_SOFT)
 

@@ -225,3 +225,20 @@ The same menu on the day side: `SideMenu` with `night = false` and its own `wide
 - **Homestead:** the painted room stands large on the sea. A furnishing picked at the left is tried in the room before it is bought. Pets and giants not yet had are dark shapes. Build shows the five houses as pictures.
 - **Tavern:** captains are shown head and shoulders with no circle (`Avatar.bust`), sat at a plain drawn table with lamplight behind. Two at a table face each other.
 - `tests/home_menus_check.gd` presses through both.
+
+## The Den and the Parlor
+
+(2026-12-28.) The same cream field at the left as the rest of the fishing side,
+the three games in it as pictures (`game_slots.png` and its five fellows), and
+under them what you hold: chips large with the real pile, or Parlor points and
+rank. What is played has no box round it.
+
+- **The Den** is one flat green felt to the screen's edges. The slot machine
+  has no rims; its pays are pictures with the number large. The inside bets of
+  roulette are four numbers, not a paragraph.
+- **The Parlor** stands on the softened sea. Question, answers, hand cards,
+  tiles and letters are flat slips cut a touch out of true (`Draw.slip`), and
+  a card shows its topic as a picture, not as a colored band.
+- **A giant not landed shows a question mark, never its shape**, in the
+  Homestead's trophies and in the Almanac. Kong: the silhouettes are too
+  recognizable. Any new place that lists the six does the same.

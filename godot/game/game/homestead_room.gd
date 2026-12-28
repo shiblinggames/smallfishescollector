@@ -214,12 +214,21 @@ static func _pet_tex(id: String) -> Texture2D:
 
 
 ## Something to look at, not to press; not yours, it is a dark shape.
-func _shape(g: GridContainer, h: float, tex: Texture2D, name: String, mine: bool, sub: String = "") -> void:
+func _shape(g: GridContainer, h: float, tex: Texture2D, name: String, mine: bool, sub: String = "") -> Side.Row:
 	var r: Side.Row = Side.tile(_field, g, floorf((_inner() - GAP * (g.columns - 1)) / g.columns), h, false, tex, name, sub)
 	r.focus_mode = Control.FOCUS_NONE
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not mine:
 		(r.get_meta("pic") as Control).modulate = Color(0.12, 0.16, 0.17, 0.4)
+	return r
+
+
+## Something never seen: a large question mark where its picture would be.
+func _unknown(r: Side.Row) -> void:
+	var q: Label = Side.word(r.get_meta("pic") as Control, "?", 88, Color(r.ink(), 0.3))
+	q.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 
 func _trophies(box: VBoxContainer, v: VBoxContainer) -> void:
@@ -234,7 +243,12 @@ func _trophies(box: VBoxContainer, v: VBoxContainer) -> void:
 		all += 1
 		var has: bool = landed.has(f["id"])
 		n += 1 if has else 0
-		_shape(g, 160.0, Skipper.fish_thumb(str(f["name"])), str(f["name"]) if has else "?", has)
+		# One not landed yet shows nothing of itself, not even its shape: six
+		# shapes are six spoilers (Kong, 2026-12-28).
+		if has:
+			_shape(g, 160.0, Skipper.fish_thumb(str(f["name"])), str(f["name"]), true)
+		else:
+			_unknown(_shape(g, 160.0, null, "Not landed yet", true))
 	_show_room(v, "trophy")
 	Side.numbers(v, [["%d/%d" % [n, all], "Giants landed"]], 46)
 

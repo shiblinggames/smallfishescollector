@@ -127,4 +127,6 @@ func _init() -> void:
 	await create_timer(0.3).timeout
 	check(under.get_child_count() <= quiet + sea._beasts._live.size(), "no shadow is left behind (%d, was %d)" % [under.get_child_count(), quiet])
 	print("  beast check: %s" % ("ok" if bad == 0 else "FAILED %d" % bad))
+	# The scripted clock is this file's own: left in place, the quit crashes.
+	Clock.install(Callable())
 	quit(1 if bad > 0 else 0)

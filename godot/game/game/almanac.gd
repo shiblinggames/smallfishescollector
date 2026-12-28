@@ -513,7 +513,14 @@ func _card(e: Dictionary) -> Control:
 	col.add_theme_constant_override("separation", 3)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
-	var holder: Control = Kit.art(col, _art(e["name"]).replace("fish/", "fish_thumbs/"), Vector2(0, 78), Kit.rarity(float(e["rarity"])), not caught)
+	# A giant not landed shows nothing of itself, not even its shape.
+	var hidden: bool = not caught and AlmanacData.is_giant(e)
+	var holder: Control = Kit.art(col, null if hidden else _art(e["name"]).replace("fish/", "fish_thumbs/"), Vector2(0, 78), Kit.rarity(float(e["rarity"])), not caught)
+	if hidden:
+		var q: Label = _t(holder, "?", "hero", LOCKED)
+		q.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if e["isNew"] and caught:
 		PaintIn.on(holder.get_child(holder.get_child_count() - 1), session.uid, float(e["id"]), e["firstCaughtAt"])
 	if e["isNew"]:
@@ -947,7 +954,14 @@ func _giants() -> void:
 			eyebrow = "Unraised"
 			name = "???"
 			sub = "Still down there"
-			art.modulate = Color(0, 0, 0, 0.42)
+			# Not even its shape is shown: the six are known by their shapes
+			# (Kong, 2026-12-28).
+			art.texture = null
+			var q: Label = Kit.lift(_t(art, "?", "hero", LOCKED))
+			q.add_theme_font_size_override("font_size", 76)
+			q.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		elif released:
 			eyebrow = "Berth empty"
 			sub = "Somewhere in the Ancient Deep. It rises for a lure, and nothing else."

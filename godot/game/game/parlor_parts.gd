@@ -62,6 +62,14 @@ class Draw:
 		sb.draw(ci.get_canvas_item(), rect)
 
 
+	## A SLIP cut by hand: flat, its four corners a touch out of true. `seed`
+	## keeps one slip's cut its own.
+	static func slip(ci: CanvasItem, r: Rect2, fill: Color, seed: int = 0) -> void:
+		var d: float = clampf(minf(r.size.x, r.size.y) * 0.045, 1.5, 7.0)
+		var k: Array = [[0.0, 0.6, -0.4, 0.0, 0.0, -0.7, 0.9, 0.0], [0.8, 0.0, 0.0, 0.7, -0.6, 0.0, 0.0, -0.5], [0.3, 0.0, -0.9, 0.5, 0.0, -0.3, 0.0, 0.6], [0.0, 0.0, -0.3, 0.8, -0.8, -0.4, 0.4, 0.0]][seed % 4]
+		ci.draw_colored_polygon(PackedVector2Array([r.position + Vector2(k[0], k[1]) * d, Vector2(r.end.x, r.position.y) + Vector2(k[2], k[3]) * d, r.end + Vector2(k[4], k[5]) * d, Vector2(r.position.x, r.end.y) + Vector2(k[6], k[7]) * d]), fill)
+
+
 	## Buttons drawn by hand: no stylebox of their own.
 	static func bare(b: Button) -> void:
 		var empty: StyleBoxEmpty = StyleBoxEmpty.new()
@@ -79,52 +87,8 @@ class Slate:
 	extends Control
 
 	func _ready() -> void:
-		clip_contents = true
 		mouse_filter = Control.MOUSE_FILTER_PASS
 
-	func _draw() -> void:
-		Draw.box(self, Rect2(Vector2.ZERO, size), Kit.R_LARGE, SLATE, SLATE_RIM, 2)
-
-
-## THE WIPE between pages: a duster's sweep of slate across the board, left
-## to right, covering the old page; the new page is put up under it and the
-## sweep carries on off the right edge. A faint smear of chalk dust trails its
-## leading edge.
-class Wipe:
-	extends Control
-	var k: float = 0.0
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	## Sweep over, call `swap`, sweep off; returns when the board is clear.
-	func run(swap: Callable) -> void:
-		var tw: Tween = create_tween()
-		tw.tween_method(_set_k, 0.0, 1.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		await tw.finished
-		swap.call()
-		var tw2: Tween = create_tween()
-		tw2.tween_method(_set_k, 1.0, 2.0, 0.26).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		await tw2.finished
-		queue_free()
-
-	func _set_k(v: float) -> void:
-		k = v
-		queue_redraw()
-
-	func _draw() -> void:
-		var w: float = size.x
-		var x0: float = 0.0 if k <= 1.0 else w * (k - 1.0)
-		var x1: float = w * minf(k, 1.0) if k <= 1.0 else w
-		if x1 - x0 <= 0.5:
-			return
-		draw_rect(Rect2(x0, 0, x1 - x0, size.y), SLATE)
-		# The dust on the leading (or trailing) edge.
-		var edge: float = x1 if k <= 1.0 else x0
-		for i: int in 7:
-			var bx: float = edge + (-1.0 if k <= 1.0 else 1.0) * (6.0 + i * 7.0)
-			draw_line(Vector2(bx, 0), Vector2(bx, size.y), Color(CHALK, 0.05 - i * 0.006), 5.0)
 
 
 # ── The fuse ───────────────────────────────────────────────────────────────────
@@ -216,7 +180,7 @@ class Fuse:
 
 # ── The cards ──────────────────────────────────────────────────────────────────
 
-## AN ANSWER CARD: flat cream, its letter in a ring, the answer inked. Hover
+## AN ANSWER CARD: a flat cream slip, its letter large, the answer inked. Hover
 ## lifts it a touch; pressed it sinks. Right, it turns (a flip on its width)
 ## to a gold-ringed face and glows; wrong, it shakes and dims; the right card
 ## turns gold to show the answer. A pad or keyboard sees a gold ring.
@@ -263,7 +227,7 @@ class AnswerCard:
 			_label.position = Vector2(disc, 6.0)
 			_label.size = Vector2(maxf(40.0, size.x - disc - 18.0), size.y - 12.0)
 			# A long answer steps down a size so it stays on the card.
-			var px: int = 20 if answer.length() < 46 else (18 if answer.length() < 80 else 16)
+			var px: int = 26 if answer.length() < 40 else (21 if answer.length() < 80 else 18)
 			_label.add_theme_font_size_override("font_size", px)
 
 	func _disc_r() -> float:
@@ -342,47 +306,33 @@ class AnswerCard:
 		var lit: bool = state == "right" or state == "answer"
 		if lit and _glow > 0.0:
 			for i: int in 4:
-				var g: float = 4.0 + i * 5.0
-				Draw.box(self, r.grow(g), Kit.R_LARGE + g, Color(GOLD, 0.11 * _glow * (1.0 - i * 0.2)))
-		var fill: Color = CARD_HOT if (_hover > 0.0 or lit) else CARD
-		if _hover > 0.0 and not lit:
-			fill = CARD.lerp(CARD_HOT, _hover)
-		Draw.box(self, r, Kit.R_LARGE, fill, Color(CARD_INK, 0.14), 1)
+				Draw.slip(self, r.grow(8.0 + i * 5.0), Color(GOLD, 0.11 * _glow * (1.0 - i * 0.2)), index)
 		if lit:
-			Draw.ring(self, r, Kit.R_LARGE, GOLD_DEEP if state == "answer" else GOLD, 4)
-		# The letter in its ring.
-		var dr: float = _disc_r()
-		var c: Vector2 = Vector2(18.0 + dr, size.y / 2.0)
-		var f: Font = Kit.font("cinzel", 800)
-		var px: int = int(dr * 1.0)
-		if lit:
-			draw_circle(c, dr, GOLD)
-			draw_string(f, c + Vector2(-dr, px * 0.36), letter, HORIZONTAL_ALIGNMENT_CENTER, dr * 2.0, px, CARD_INK)
-		elif state == "wrong":
-			draw_circle(c, dr, RED_DEEP)
-			draw_string(f, c + Vector2(-dr, px * 0.36), letter, HORIZONTAL_ALIGNMENT_CENTER, dr * 2.0, px, CARD)
-		else:
-			draw_arc(c, dr - 1.0, 0.0, TAU, 40, Color(CARD_INK, 0.6), 2.0, true)
-			draw_string(f, c + Vector2(-dr, px * 0.36), letter, HORIZONTAL_ALIGNMENT_CENTER, dr * 2.0, px, CARD_INK)
-		if has_focus() and _hover == 0.0 and state == "" and not disabled:
-			Draw.ring(self, r.grow(4.0), Kit.R_LARGE + 4, Kit.GOLD, 2)
+			Draw.slip(self, r.grow(6.0), GOLD_DEEP if state == "answer" else GOLD, index)
+		elif has_focus() and _hover == 0.0 and state == "" and not disabled:
+			Draw.slip(self, r.grow(5.0), Kit.GOLD, index)
+		Draw.slip(self, r, CARD_HOT if lit else CARD.lerp(CARD_HOT, _hover), index)
+		# Its letter, large.
+		var px: int = int(clampf(size.y * 0.44, 30.0, 46.0))
+		var col: Color = GOLD_DEEP if lit else (RED_DEEP if state == "wrong" else Color(CARD_INK, 0.55))
+		draw_string(Kit.font("cinzel", 800), Vector2(20.0, size.y / 2.0 + px * 0.36), letter, HORIZONTAL_ALIGNMENT_CENTER, _disc_r() * 2.0, px, col)
 
 
-## A CARD IN THE HAND, face down: flat cream, a band of its topic's colour,
-## the topic, its tier in stars and its worth. Hover lifts it.
+## A CARD IN THE HAND, face down: a flat cream slip with its topic's picture,
+## the topic, its tier in stars and its worth, large. Hover lifts it.
 class HandCard:
 	extends Button
 	var card: Dictionary = {}
 	var topic: String = ""
-	var colour: Color = Color.WHITE
+	var pic: Texture2D
 	var base: Vector2 = Vector2.ZERO
 	var _hover: float = 0.0
 	var _tw: Tween
 
-	func _init(c: Dictionary, label: String, col: Color) -> void:
+	func _init(c: Dictionary, label: String, art: Texture2D) -> void:
 		card = c
 		topic = label
-		colour = col
+		pic = art
 		Draw.bare(self)
 		tooltip_text = "Turn it over"
 		mouse_entered.connect(func() -> void: _hover_to(1.0))
@@ -411,24 +361,19 @@ class HandCard:
 
 	func _draw() -> void:
 		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		Draw.box(self, r, Kit.R_LARGE, CARD.lerp(CARD_HOT, _hover), Color(CARD_INK, 0.14), 1)
-		# The topic's band across the top.
-		var band: Rect2 = Rect2(0, 0, size.x, 14.0)
-		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.bg_color = colour
-		sb.corner_radius_top_left = Kit.R_LARGE
-		sb.corner_radius_top_right = Kit.R_LARGE
-		sb.anti_aliasing = true
-		sb.draw(get_canvas_item(), band)
-		var cin: Font = Kit.font("cinzel", 800)
-		var cy: float = size.y * 0.42
-		draw_string(cin, Vector2(0, cy), topic, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, CARD_INK)
-		var stars: String = "★".repeat(int(card.get("tier", 1)))
-		draw_string(Kit.font("karla", 700), Vector2(0, cy + 34.0), stars, HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, Kit.ink(colour))
-		var worth: String = "%d ⟡" % int(card.get("value", 0))
-		draw_string(cin, Vector2(0, size.y - 30.0), worth, HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, Paper.MONEY)
+		var cut: int = topic.length()
 		if has_focus() and _hover == 0.0:
-			Draw.ring(self, r.grow(4.0), Kit.R_LARGE + 4, Kit.GOLD, 2)
+			Draw.slip(self, r.grow(6.0), Kit.GOLD, cut)
+		Draw.slip(self, r, CARD.lerp(CARD_HOT, _hover), cut)
+		if pic != null:
+			var box: Rect2 = Rect2(size.x * 0.14, size.y * 0.07, size.x * 0.72, size.y * 0.38)
+			var k: float = minf(box.size.x / pic.get_width(), box.size.y / pic.get_height())
+			var ps: Vector2 = pic.get_size() * k
+			draw_texture_rect(pic, Rect2(box.get_center() - ps / 2.0, ps), false)
+		var cin: Font = Kit.font("cinzel", 800)
+		draw_string(cin, Vector2(0, size.y * 0.58), topic, HORIZONTAL_ALIGNMENT_CENTER, size.x, 25, CARD_INK)
+		draw_string(Kit.font("karla", 700), Vector2(0, size.y * 0.69), "★".repeat(int(card.get("tier", 1))), HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, Color(CARD_INK, 0.6))
+		draw_string(cin, Vector2(0, size.y * 0.9), "%d ⟡" % int(card.get("value", 0)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 42, Paper.MONEY)
 
 
 # ── The Pirate King's mast ─────────────────────────────────────────────────────
@@ -529,12 +474,12 @@ class Mast:
 			draw_line(Vector2(mx - half, y), Vector2(mx + half, y), yard_c, 5.0 if cur else 4.0, true)
 			var s: String = "%s ⟡" % Js.thousands(float(prizes[i]))
 			var col: Color = GOLD if done else (CHALK if cur else CHALK_SOFT)
-			draw_string(cin, Vector2(mx + half + 12.0, y + 7.0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 19 if cur else 17, col)
+			draw_string(cin, Vector2(mx + half + 12.0, y + 7.0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 27 if cur else 22, col)
 			if haven:
 				# A safe yard: a pennant on the mast and the word.
 				var fy: float = y - 4.0
 				draw_colored_polygon(PackedVector2Array([Vector2(mx - 3.0, fy - 18.0), Vector2(mx - 30.0, fy - 11.0), Vector2(mx - 3.0, fy - 4.0)]), SAFE)
-				draw_string(kar, Vector2(mx - half - 50.0, y + 5.0), "SAFE", HORIZONTAL_ALIGNMENT_RIGHT, 42.0, 12, SAFE)
+				draw_string(kar, Vector2(mx - half - 60.0, y + 6.0), "Safe", HORIZONTAL_ALIGNMENT_RIGHT, 52.0, 19, SAFE)
 		# The crown at the masthead.
 		var cc: Vector2 = Vector2(mx, _top() - 46.0)
 		var cw: float = 26.0
@@ -723,15 +668,15 @@ class Tile:
 	func _draw() -> void:
 		var r: Rect2 = Rect2(Vector2.ZERO, size)
 		if shown:
-			Draw.box(self, r, 5, CARD)
+			Draw.slip(self, r, CARD, letter.unicode_at(0))
 			var f: Font = Kit.font("cinzel", 800)
 			var px: int = int(size.y * 0.56)
 			draw_string(f, Vector2(0, size.y / 2.0 + px * 0.36), letter, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, CARD_INK)
 		else:
-			Draw.box(self, r, 5, SAND.darkened(0.25))
+			Draw.slip(self, r, SAND.darkened(0.25), get_index())
 
 
-## A LETTER to call, chalked in a hairline square; one called is struck.
+## A LETTER to call.
 class LetterKey:
 	extends Button
 	var letter: String = "A"
@@ -756,14 +701,14 @@ class LetterKey:
 
 	func _draw() -> void:
 		var r: Rect2 = Rect2(Vector2.ZERO, size).grow(-2.0)
-		var a: float = 0.3 if disabled else 1.0
-		if _hover > 0.0 and not disabled:
-			Draw.box(self, r, 6, Color(CHALK, 0.1))
-		Draw.ring(self, r, 6, Color(GOLD if vowel else CHALK, (0.55 if vowel else 0.4) * a), 1)
-		var f: Font = Kit.font("cinzel", 800)
-		var px: int = 18
-		draw_string(f, Vector2(0, size.y / 2.0 + px * 0.36), letter, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, Color(CHALK, a))
+		# One to call is a cream slip (a vowel, bought, a gold one); one not to
+		# be called now is a faint slip; one called is struck out.
+		var open: bool = not disabled
+		if has_focus() and _hover == 0.0:
+			Draw.slip(self, r.grow(4.0), Kit.GOLD, letter.unicode_at(0))
+		var face: Color = GOLD if vowel else CARD
+		Draw.slip(self, r, (face.lightened(0.25 * _hover) if open else Color(CHALK, 0.0 if used else 0.14)), letter.unicode_at(0))
+		var px: int = int(size.y * 0.52)
+		draw_string(Kit.font("cinzel", 800), Vector2(0, size.y / 2.0 + px * 0.36), letter, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, CARD_INK if open else Color(CHALK, 0.35 if used else 0.75))
 		if used:
 			draw_line(Vector2(size.x * 0.22, size.y * 0.78), Vector2(size.x * 0.78, size.y * 0.22), Color(CHALK, 0.45), 2.0, true)
-		if has_focus() and _hover == 0.0:
-			Draw.ring(self, r.grow(2.0), 8, Kit.GOLD, 2)

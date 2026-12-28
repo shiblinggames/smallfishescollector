@@ -497,6 +497,43 @@ func _init() -> void:
 			var dp: Dictionary = sea.session.profile()
 			dp["casino_chips"] = 2500.0
 			dp["fishing_xp"] = float(Rules.data()["xpTable"][29])
+			# DEN_CREW: 2 to 4, that many captains at one shared table, bets
+			# down and ready but you.
+			var crew: int = int(OS.get_environment("DEN_CREW"))
+			if crew > 0:
+				Charter.dir_override = "user://shot_charters"
+				var ch: Charter = Charter.found("The Salt Hand", false, "b0", "Kong")
+				var tb: DenTables = DenTables.live
+				tb.charter = ch
+				ch.tables = tb
+				tb.get_parent().set("key", "b0")
+				var mates: Array = [ch.session_for("b0")]
+				for o: Array in [["b1", "Anna"], ["b2", "Ben"], ["b3", "Old Barnaby"]].slice(0, crew - 1):
+					mates.append(ch.add_member(o[0], o[1]))
+				var tg: String = OS.get_environment("DEN_GAME")
+				for m: Session in mates:
+					m.store.me(m.uid)["fishing_xp"] = float(Rules.data()["xpTable"][29])
+					m.store.me(m.uid)["casino_chips"] = 2500.0
+				for m: Session in mates.slice(1):
+					await ch.run(m, "denTable", [tg, "sit"])
+					if tg == "roulette":
+						await ch.run(m, "denTable", [tg, "bets", { "bets": [{ "type": "color", "target": "red", "amount": 50.0 }], "ready": true }])
+					else:
+						await ch.run(m, "denTable", [tg, "ready", 50.0])
+				var room: DenRoom = DenRoom.new()
+				room.session = mates[0]
+				room.game = tg
+				sea._room_layer.add_child(room)
+				for f: int in 200:
+					await process_frame
+				if OS.get_environment("DEN_PLAY") != "":
+					room._table.get_child(room._table.get_child_count() - 1).call("play_for_shot")
+				for f: int in int(OS.get_environment("DEN_F")):
+					await process_frame
+				root.get_texture().get_image().save_png(out)
+				Clock.install(Callable())
+				quit()
+				return
 			sea._enter_room("den")
 			for f: int in 20:
 				await process_frame
@@ -520,6 +557,8 @@ func _init() -> void:
 			pp["fishing_xp"] = float(Rules.data()["xpTable"][29])
 			Parlor.board(sea.session.store, sea.session.uid)
 			Parlor._p(sea.session.store, sea.session.uid)["dealt_at"] = Clock.now_ms() - 28800000.0 * 4.0
+			# A new week's ladder, whatever the last photo did.
+			Parlor._p(sea.session.store, sea.session.uid)["king"] = {}
 			var pr: ParlorRoom = ParlorRoom.new()
 			pr.session = sea.session
 			pr.tab = OS.get_environment("PARLOR_TAB") if OS.get_environment("PARLOR_TAB") != "" else "board"

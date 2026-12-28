@@ -69,6 +69,11 @@ func _init() -> void:
 	await _press(hr, "Menagerie")
 	check(_says(hr, "2/20"), "the pets are counted")
 	await _press(hr, "Trophies")
+	# A giant not landed gives nothing away: no name, no picture, no shape.
+	for f: Dictionary in s.store.save["species"]:
+		if f["habitat"] == "ancient_deep" and Js.num(f.get("sell_value")) == 0.0 and not Js.list(p.get("ancient_catches")).has(f["id"]):
+			var tex: Texture2D = Skipper.fish_thumb(str(f["name"]))
+			check(tex != null and hr.find_children("*", "TextureRect", true, false).all(func(t: TextureRect) -> bool: return t.texture != tex), "the trophy room shows %s before it is landed" % f["name"])
 	check(_says(hr, "1/6"), "the giants are counted")
 	hr.close()
 	await _wait(20)

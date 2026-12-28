@@ -4,20 +4,17 @@ extends Room
 ## blackjack; Kong 2026-10-03: "make them match our game, and use Godot for
 ## better animations and smoother play").
 ##
-## THE DEN AS A PLACE (Kong, 2026-10-10: the games "were based on being a web
-## app so ... animations and visuals were all a bit lacking"). The room keeps
-## the header every room has (the title, the back pill) with the games as its
-## tabs; under it, the whole screen is ONE flat felt table: a deep sea green,
-## rounded, a hairline darker rim, no grain, no wood, no gradient, no shadow
-## (he rejected painted backdrops and the faux wood). Everything sits on the
-## felt and is sized from the felt, so it fills any window. Every change of
-## state moves: chips slide, cards fly and flip, the wheel and the reels spin.
+## THE DEN AS A PLACE (Kong, 2026-12-28: no panels anywhere): the fishing side's
+## cream field at the left (game/side.gd) with the three games as pictures and
+## your chips under them; the rest of the screen, edge to edge, IS the table:
+## one flat deep sea green felt, no box, no rim, no grain. Every game is sized
+## from it, so it fills any window. Every change of state moves: chips slide,
+## cards fly and flip, the wheel and the reels spin.
 ##
-## One chip purse for all three (core/casino.gd). It sits on the felt's top
-## edge as words and buttons, not a box: your chips as a pile of real chips
-## and the count inked as money, what you can still buy in today, a buy-in for
-## a few sizes, and cashing out. Roulette opens at Fishing 10 and Blackjack at
-## 20 (port rules), and a closed tab says when.
+## One chip purse for all three (core/casino.gd), in the field: the count large,
+## your chips as a pile of real chips, a buy-in for a few sizes, what you can
+## still buy in today, and cashing out. Roulette opens at Fishing 10 and
+## Blackjack at 20 (port rules), and a closed game says when.
 ##
 ## THE CHIPS ARE REAL (Kong, 2026-10-03: "actual chips that get animated, and
 ## different stack tiers; it'd be more fun seeing the chips add to your
@@ -46,13 +43,18 @@ const CHIP_GOLD: Color = Kit.SEA_GOLD
 const WIN: Color = Color(1.0, 0.84, 0.42)
 
 var game: String = "slots"
-var _felt: Pane
+const FIELD_W: float = 500.0
+var _field: Side.Field
+var _right: Control
+var _games: VBoxContainer
+## The line on the open side's top edge (toast).
+var _said: Label
+var _said_tw: Tween
 var _chips_l: Label
 var _left_l: Label
-var _buys: HBoxContainer
+var _buys: HFlowContainer
 var _cash: Button
 var _table: Control
-var _tabs: HBoxContainer
 var _pile: Pile
 
 const DENOMS: Array = [500.0, 250.0, 100.0, 50.0, 25.0, 10.0]
@@ -73,25 +75,14 @@ static func stake_row(row: Node, current: float, on_pick: Callable) -> void:
 		row.add_child(c)
 
 
-## THE ONE THING TO DO on the felt (Spin, Deal, Ready): a flat cream button
-## inked in the felt's green. Not the wooden plank (Kong rejected the faux
-## wood for the Den).
-static func primary(label: String) -> Pane.PaneButton:
-	var n: Dictionary = { "radius": Kit.R_LARGE, "fill": [CREAM], "border": [1, Color(FELT_RIM, 0.6)], "pad": [26, 10, 26, 11], "keep": true }
-	var h: Dictionary = n.duplicate()
-	h["fill"] = [Color(1.0, 0.98, 0.93)]
-	var b: Pane.PaneButton = Pane.PaneButton.new(n, h)
-	b.text = label
-	var r: Array = Kit.ROLES["button"]
-	b.add_theme_font_override("font", Kit.tracked(r[0], r[1], r[2], r[3]))
-	b.add_theme_font_size_override("font_size", 19)
-	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(st, FELT_DEEP)
-	b.add_theme_color_override("font_disabled_color", Color(FELT_DEEP, 0.45))
-	b.custom_minimum_size = Vector2(0, 52)
-	b.focus_mode = Control.FOCUS_ALL
-	Kit.tap(b)
-	return b
+## THE ONE THING TO DO on the felt (Spin, Deal, Ready).
+static func primary(label: String) -> Side.Tag:
+	return Side.Tag.new(label)
+
+
+## Any other press on the felt: words on a faint slip.
+static func second(label: String) -> Side.Tag:
+	return Side.Tag.new(label, true, true, true)
 
 
 ## Words on the felt: cream (or a tone), on no paper.
@@ -106,87 +97,103 @@ func _init() -> void:
 	accent = RED
 
 
-## Behind the felt: the room's plain dark (no picture, no glow; Kong wants
-## it clean).
+## The felt, edge to edge, and the field over its left.
 func _backdrop() -> void:
 	var bg: ColorRect = ColorRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.05, 0.06, 0.06)
+	bg.color = FELT
 	add_child(bg)
+	_right = Side.open_side(self, FIELD_W)
+	_field = Side.Field.new(FIELD_W, false)
+	add_child(_field)
+	_field.come_in()
 
 
-## The games are the header's tabs, beside the back pill.
-func _badge() -> Control:
-	_tabs = HBoxContainer.new()
-	_tabs.add_theme_constant_override("separation", 2)
-	_tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return _tabs
+func rebuild() -> void:
+	# The Room's own column is not used: the field and the open side are.
+	_scroll.visible = false
+	for holder: Control in [_field.col, _right]:
+		for c: Node in holder.get_children():
+			holder.remove_child(c)
+			c.queue_free()
+	_build()
+
+
+## The three games, each a picture and its name; one still closed says when.
+func _game_lines(games: Array, now: String, press: Callable) -> void:
+	for c: Node in _games.get_children():
+		_games.remove_child(c)
+		c.queue_free()
+	for t: Array in games:
+		var on: bool = t[0] == now
+		var r: Side.Row = Side.line(_field, _games, 92.0, on, Skipper.tex(t[3]), t[1], t[2])
+		r.disabled = t[2] != ""
+		if t[2] != "":
+			r.mouse_default_cursor_shape = Control.CURSOR_ARROW
+			(r.get_child(0) as Control).modulate.a = 0.5
+		r.pressed.connect(func() -> void: press.call(String(t[0])))
+
+
+## A word to the player, on the open side's top edge; it goes on its own.
+func toast(t: String, fg: Color = GOLD) -> void:
+	if t == "" or _said == null or not is_instance_valid(_said):
+		return
+	_said.text = t
+	_said.add_theme_color_override("font_color", fg)
+	if _said_tw != null:
+		_said_tw.kill()
+	_said.modulate.a = 1.0
+	_said_tw = _said.create_tween()
+	_said_tw.tween_interval(Motion.NOTE_IN + Motion.NOTE_HOLD)
+	_said_tw.tween_property(_said, "modulate:a", 0.0, 0.3)
 
 
 func _build() -> void:
 	chip_tex(10.0)
-	# The felt fills the screen under the header: the column goes full width
-	# and its foot margin narrows to the felt's.
-	var m: MarginContainer = col.get_parent() as MarginContainer
-	if m != null:
-		m.add_theme_constant_override("margin_bottom", 16)
-	_felt = Kit.pane(col, { "radius": Kit.R_LARGE, "fill": [FELT], "border": [2, FELT_RIM], "pad": [26, 14, 26, 18], "keep": true })
-	_felt.set_meta("paper", false)
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	_felt.add_child(v)
-	# The purse, along the felt's top edge.
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	v.add_child(row)
-	var left: VBoxContainer = VBoxContainer.new()
-	left.add_theme_constant_override("separation", 0)
-	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(left)
-	says(left, "Your chips", "label", CREAM_SOFT)
-	_chips_l = says(left, "", "display", CHIP_GOLD)
-	_left_l = says(left, "", "note", CREAM_SOFT)
-	_chips_l.custom_minimum_size = Vector2(180, 0)
-	# The pile stands beside the count and grows to the right.
+	Side.word(_field.pad(0), title, 66, Side.ink(false))
+	_field.gap(12)
+	_games = VBoxContainer.new()
+	_games.add_theme_constant_override("separation", 0)
+	_field.col.add_child(_games)
+	var room: Control = Control.new()
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_field.col.add_child(room)
+	# The purse: the count, large, and the pile it stands for.
+	var v: VBoxContainer = _field.pad(0)
+	Side.word(v, "Your chips", 26, Side.ink(false))
+	_chips_l = Side.word(v, "", 72, Paper.MONEY)
 	_pile = Pile.new()
-	_pile.custom_minimum_size = Vector2(220, 86)
-	_pile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(_pile)
-	_buys = HBoxContainer.new()
-	_buys.add_theme_constant_override("separation", 6)
-	_buys.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_buys)
-	_cash = Paper.button("Cash out")
-	_cash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_pile.custom_minimum_size = Vector2(0, 92)
+	v.add_child(_pile)
+	_field.gap(12, v)
+	_buys = HFlowContainer.new()
+	_buys.add_theme_constant_override("h_separation", 7)
+	_buys.add_theme_constant_override("v_separation", 10)
+	v.add_child(_buys)
+	_field.gap(8, v)
+	_left_l = Side.word(v, "", 21, Side.soft(false), false, "read", true)
+	_field.gap(12, v)
+	_cash = Side.Tag.new("Cash out", false, true)
+	_cash.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_cash.pressed.connect(_cash_out)
-	row.add_child(_cash)
-	# The game, filling the rest of the felt.
+	v.add_child(_cash)
+	_field.gap(38)
+	# The way out over the felt, and what the house has to say.
+	var bar: HBoxContainer = Side.top_bar(_right, close)
+	_said = Side.word(bar, "", 23, GOLD, true, "read", true)
+	bar.move_child(_said, 0)
+	# The game, over the rest of the felt.
 	_table = Control.new()
-	_table.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_table.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(_table)
-	_fit()
-	if not get_viewport().size_changed.is_connected(_fit):
-		get_viewport().size_changed.connect(_fit)
+	_table.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_table.offset_left = 14
+	_table.offset_top = 88
+	_table.offset_right = -36
+	_table.offset_bottom = -26
+	_table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_right.add_child(_table)
 	paint_purse()
 	_open(game)
-
-
-## The felt to the screen: the column as wide as the window allows, the felt
-## down to the foot (from the window, never a fixed 1600 x 900).
-func _fit() -> void:
-	if _felt == null or not is_instance_valid(_felt):
-		return
-	var vp: Vector2 = get_viewport_rect().size
-	col.custom_minimum_size = Vector2(maxf(640.0, vp.x - 40.0), 0)
-	var above: float = 0.0
-	var sep: float = float(col.get_theme_constant("separation"))
-	for c: Node in col.get_children():
-		if c == _felt:
-			break
-		if c is Control:
-			above += (c as Control).get_combined_minimum_size().y + sep
-	_felt.custom_minimum_size = Vector2(0, maxf(560.0, vp.y - 22.0 - 16.0 - above))
 
 
 ## The purse, from the chips as they are now (the games call this after a play).
@@ -197,14 +204,18 @@ func paint_purse(chips_override: float = -1.0) -> void:
 	var chips: float = float(w["chips"]) if chips_override < 0.0 else chips_override
 	_chips_l.text = "%s" % Js.thousands(chips)
 	_paint_stack(chips)
-	_left_l.text = "Purse %s ⟡%s%s ⟡ more you can buy in today" % [Js.thousands(float(w["doubloons"])), Kit.SEP, Js.thousands(float(w["dailyRemaining"]))]
+	_left_l.text = "%s ⟡ in your purse. You can buy %s more chips today." % [Js.thousands(float(w["doubloons"])), Js.thousands(float(w["dailyRemaining"]))]
 	for c: Node in _buys.get_children():
 		c.queue_free()
 	var left: float = float(w["dailyRemaining"])
 	for n: float in [100.0, 250.0, 500.0, 1000.0]:
 		if n > left or n > float(w["doubloons"]):
 			continue
-		var b: Button = Paper.button("+%s" % Js.thousands(n))
+		var b: Side.Tag = Side.Tag.new("+%s" % Js.thousands(n), false, true, true)
+		# Four of them side by side.
+		for st: String in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+			b.get_theme_stylebox(st).content_margin_left = 11
+			b.get_theme_stylebox(st).content_margin_right = 11
 		b.tooltip_text = "Buy %s chips for %s ⟡" % [Js.thousands(n), Js.thousands(n)]
 		b.pressed.connect(func() -> void: _buy(n))
 		_buys.add_child(b)
@@ -424,25 +435,17 @@ func _cash_out() -> void:
 
 func _open(which: String) -> void:
 	game = which
-	for c: Node in _tabs.get_children():
-		_tabs.remove_child(c)
-		c.queue_free()
 	var xp: float = Js.num(session.profile().get("fishing_xp"))
-	for t: Array in [["slots", "Fish Slots", ""], ["roulette", "Fish Roulette", "den_roulette"], ["blackjack", "Blackjack", "den_blackjack"]]:
-		var block: String = Rules.gate_block("feature", t[2], xp) if t[2] != "" else ""
-		var b: Pane.PaneButton = Paper.tab(t[1] if block == "" else t[1] + Kit.SEP + block, t[0] == which)
-		# A game still closed says when, and does not open.
-		b.disabled = block != ""
-		var key: String = t[0]
-		b.pressed.connect(func() -> void:
-			## A game mid-play (awaiting its spin, deal or settle) keeps the
-			## table: freeing it would strand its coroutine and leave the purse
-			## on chips less the stake.
-			if _table.get_child_count() > 0 and _table.get_child(_table.get_child_count() - 1).get("_busy") == true:
-				return
-			if key != game:
-				_open(key))
-		_tabs.add_child(b)
+	var shut: Callable = func(key: String) -> String:
+		return Rules.gate_block("feature", key, xp)
+	_game_lines([["slots", "Fish Slots", "", "game_slots.png"], ["roulette", "Fish Roulette", shut.call("den_roulette"), "game_roulette.png"], ["blackjack", "Blackjack", shut.call("den_blackjack"), "game_blackjack.png"]], which, func(key: String) -> void:
+		## A game mid-play (awaiting its spin, deal or settle) keeps the
+		## table: freeing it would strand its coroutine and leave the purse
+		## on chips less the stake.
+		if _table.get_child_count() > 0 and _table.get_child(_table.get_child_count() - 1).get("_busy") == true:
+			return
+		if key != game:
+			_open(key))
 	for c: Node in _table.get_children():
 		c.queue_free()
 	var g: Control

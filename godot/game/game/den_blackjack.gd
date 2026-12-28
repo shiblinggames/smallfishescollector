@@ -137,21 +137,10 @@ static func shoe_rect(sz: Vector2, cs: float) -> Rect2:
 	return Rect2(sz.x - cw * 1.7 - 12.0, 6.0, cw * 1.7, Card.SIZE.y * cs * 0.82)
 
 
-## THE SHOE, flat: a dark box with a cream hairline, the backs of the cards
-## standing in it, the mouth facing the table.
+## THE SHOE: the backs of the cards still to come, stood in a stack.
 static func draw_shoe(ci: CanvasItem, r: Rect2) -> void:
-	var box: StyleBoxFlat = StyleBoxFlat.new()
-	box.bg_color = Color(0.07, 0.09, 0.09)
-	box.set_corner_radius_all(8)
-	box.border_color = Color(DenRoom.CREAM, 0.35)
-	box.set_border_width_all(1)
-	ci.draw_style_box(box, r)
-	var inner: Rect2 = Rect2(r.position + Vector2(r.size.x * 0.1, r.size.y * 0.16), Vector2(r.size.x * 0.62, r.size.y * 0.68))
-	for k: int in 4:
-		var cr: Rect2 = Rect2(inner.position + Vector2(k * 3.0, -k * 2.0), inner.size)
-		Card.draw_back(ci, cr)
-	var f: Font = Kit.font("karla", 700)
-	Kit.sea_string(ci, f, Vector2(r.position.x, r.end.y + 16.0), "SHOE", 10, Color(DenRoom.CREAM, 0.6), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	for k: int in 5:
+		Card.draw_back(ci, Rect2(r.position + Vector2(r.size.x * 0.2 + k * 5.0, r.size.y * 0.16 - k * 3.0), Vector2(r.size.x * 0.62, r.size.y * 0.68)))
 
 
 ## Where the cards come from: the shoe's mouth, in global coordinates.
@@ -164,8 +153,8 @@ func shoe_point() -> Vector2:
 ## soft-17 line under it.
 static func draw_print(ci: CanvasItem, c: Vector2, big: String, small: String) -> void:
 	var f: Font = Kit.font("cinzel", 700)
-	var fs: int = 20
-	var t: String = big.to_upper()
+	var fs: int = 30
+	var t: String = big
 	var total: float = f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var rad: float = maxf(total * 1.6, 600.0)
 	var centre: Vector2 = c + Vector2(0, rad)
@@ -175,11 +164,11 @@ static func draw_print(ci: CanvasItem, c: Vector2, big: String, small: String) -
 		var mid: float = a + cw / 2.0 / rad
 		var p: Vector2 = centre + Vector2(sin(mid), -cos(mid)) * rad
 		ci.draw_set_transform(p, mid, Vector2.ONE)
-		ci.draw_string(f, Vector2(-cw / 2.0, fs * 0.35), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(DenRoom.CREAM, 0.42))
+		ci.draw_string(f, Vector2(-cw / 2.0, fs * 0.35), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(DenRoom.CREAM, 0.5))
 		a += cw / rad
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var sf: Font = Kit.font("karla", 700)
-	ci.draw_string(sf, Vector2(c.x - 200.0, c.y + 32.0), small.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 400.0, 12, Color(DenRoom.CREAM, 0.36))
+	ci.draw_string(sf, Vector2(c.x - 200.0, c.y + 36.0), small, HORIZONTAL_ALIGNMENT_CENTER, 400.0, 20, Color(DenRoom.CREAM, 0.5))
 
 
 func _paint_controls() -> void:
@@ -211,7 +200,7 @@ func _paint_controls() -> void:
 
 
 func _move_button(t: String, kind: String, run: Callable) -> void:
-	var b: Button = DenRoom.primary(t) if kind == "primary" else Paper.button(t)
+	var b: Button = DenRoom.primary(t) if kind == "primary" else DenRoom.second(t)
 	b.custom_minimum_size = Vector2(maxf(b.custom_minimum_size.x, 120.0), 50)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.disabled = _busy
@@ -513,9 +502,11 @@ class Hand:
 
 	func _ready() -> void:
 		top_l = DenRoom.says(self, "", "label", DenRoom.CREAM)
+		top_l.add_theme_font_size_override("font_size", 20)
 		top_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		top_l.visible = _top
 		info = DenRoom.says(self, "", "value", DenRoom.CREAM)
+		info.add_theme_font_size_override("font_size", 20)
 		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		info.visible = has_circle
 		word = DenRoom.says(self, "", "title", DenRoom.CREAM)
@@ -554,7 +545,7 @@ class Hand:
 	func relayout() -> void:
 		if top_l == null:
 			return
-		top_l.position = Vector2(0, 2)
+		top_l.position = Vector2(0, -4)
 		top_l.size = Vector2(size.x, 22)
 		var y: float = circle_c().y + Hand.circle_r_for(cs) + 4.0
 		info.position = Vector2(0, y)

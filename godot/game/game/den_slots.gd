@@ -22,7 +22,7 @@ extends Control
 ## and down, clear of the words) and the winnings slide to your pile. The pays are printed
 ## on the felt beside the machine. Three hooks spin the bonus round (the
 ## Jellyfish is wild, wins pay half again); three catfish pay 300 times the
-## bet. All flat and drawn in code: no painted art, no wood, no gloss.
+## bet. All flat and drawn in code: no painted art, no wood, no gloss, no rims.
 
 const SYMS: Dictionary = {
 	"common": "card-arts/Sardine_v2.webp", "rare": "card-arts/Blue_Marlin_v2.webp", "shark": "card-arts/Great_White_Shark.webp",
@@ -101,7 +101,7 @@ func _ready() -> void:
 	_spin_b.pressed.connect(func() -> void: spin())
 	_ctl.add_child(_spin_b)
 	_pays = VBoxContainer.new()
-	_pays.add_theme_constant_override("separation", 6)
+	_pays.add_theme_constant_override("separation", 4)
 	add_child(_pays)
 	_paytable()
 	resized.connect(_layout)
@@ -118,7 +118,7 @@ func _layout() -> void:
 	var ctl_h: float = 70.0
 	_ctl.position = Vector2(0, h - ctl_h)
 	_ctl.size = Vector2(w, ctl_h)
-	var pay_w: float = clampf(w * 0.25, 250.0, 380.0)
+	var pay_w: float = clampf(w * 0.23, 230.0, 320.0)
 	var lever_w: float = 64.0
 	var ch: float = h - ctl_h - 10.0
 	var cw: float = minf(ch * 1.3, w - pay_w - lever_w - 70.0)
@@ -130,7 +130,7 @@ func _layout() -> void:
 	# Inside: the marquee head, the windows, the words, the readouts and tray.
 	var pad: float = maxf(44.0, cw * 0.06)
 	var top: float = 118.0
-	var win_h: float = clampf(ch - top - 156.0, 130.0, cw * 0.5)
+	var win_h: float = clampf(ch - top - 156.0, 130.0, cw * 0.62)
 	var gap: float = cw * 0.022
 	var rw: float = (cw - pad * 2.0 - gap * 2.0) / 3.0
 	for i: int in 3:
@@ -164,44 +164,43 @@ func _paint_bets() -> void:
 		_paint_bets())
 
 
-## The pays, printed on the felt beside the machine: each fish, its name and
-## what it pays.
+## The pays, on the felt beside the machine: each fish, what three of it pay,
+## large, and what two do.
 func _paytable() -> void:
-	DenRoom.says(_pays, "The pays", "eyebrow", DenRoom.CREAM_SOFT)
+	Side.word(_pays, "Three in a row", 30, DenRoom.CREAM)
 	var c: Dictionary = Casino.c()
 	for s: Dictionary in c["symbols"]:
 		var id: String = s["id"]
-		var pay: String = ""
+		var two: float = Js.num((c["pairPayouts"] as Dictionary).get(id))
+		var big: String = ""
+		var small: String = "two pay %sx" % _x(two) if two > 0.0 else ""
 		if id == "catfish":
-			pay = "3 for %dx" % int(Casino.fixed_jackpot()) if Casino.fixed_jackpot() > 0.0 else "3 for the pot"
-			if Js.num((c["pairPayouts"] as Dictionary).get(id)) > 0.0:
-				pay += ", 2 for %sx" % _x(float(c["pairPayouts"][id]))
+			big = "%dx" % int(Casino.fixed_jackpot()) if Casino.fixed_jackpot() > 0.0 else "The pot"
 		elif id == "anchor":
-			pay = "3 for the bonus round, 2 for your bet back"
+			big = "Bonus"
+			small = "two: your bet back"
 		elif id == "wild":
-			pay = "Bonus round only: stands in for any fish"
+			big = "Any fish"
+			small = "in the bonus round"
 		else:
-			pay = "3 for %sx" % _x(float(c["payouts"][id]))
-			if Js.num((c["pairPayouts"] as Dictionary).get(id)) > 0.0:
-				pay += ", 2 for %sx" % _x(float(c["pairPayouts"][id]))
+			big = "%sx" % _x(float(c["payouts"][id]))
 		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		row.add_theme_constant_override("separation", 12)
 		_pays.add_child(row)
 		var pic: TextureRect = TextureRect.new()
 		pic.texture = Skipper.tex(SYMS.get(id, ""))
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.custom_minimum_size = Vector2(46, 34)
+		pic.custom_minimum_size = Vector2(78, 66)
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(pic)
 		var words: VBoxContainer = VBoxContainer.new()
 		words.add_theme_constant_override("separation", -2)
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_child(words)
-		DenRoom.says(words, str(s["label"]), "label", DenRoom.CREAM)
-		var p: Label = DenRoom.says(words, pay, "note", DenRoom.CREAM_SOFT)
-		p.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		p.custom_minimum_size = Vector2(160, 0)
+		Side.word(words, big, 30, DenRoom.CREAM)
+		if small != "":
+			Side.word(words, small, 20, DenRoom.CREAM_SOFT, false, "read")
 
 
 static func _x(v: float) -> String:
@@ -375,7 +374,7 @@ class Cabinet:
 		return size.y - 72.0
 
 	func _panel_w() -> float:
-		return clampf(size.x * 0.2, 120.0, 170.0)
+		return clampf(size.x * 0.27, 150.0, 200.0)
 
 	func bet_rect() -> Rect2:
 		return Rect2(windows.position.x, _foot_y(), _panel_w(), 54.0)
@@ -412,23 +411,15 @@ class Cabinet:
 		var box: StyleBoxFlat = StyleBoxFlat.new()
 		box.bg_color = DenSlots.CAB
 		box.set_corner_radius_all(Kit.R_LARGE)
-		box.border_color = DenSlots.CAB_RIM
-		box.set_border_width_all(2)
 		draw_style_box(box, Rect2(Vector2.ZERO, size))
 		if windows.size.x <= 0.0:
 			return
 		# The marquee head: the title lit warm, the jackpot line under it.
 		var hd: Rect2 = head()
-		var hb: StyleBoxFlat = StyleBoxFlat.new()
-		hb.bg_color = DenSlots.CAB_HEAD
-		hb.set_corner_radius_all(Kit.R_LARGE)
-		hb.border_color = Color(DenSlots.LAMP_ON, 0.22)
-		hb.set_border_width_all(1)
-		draw_style_box(hb, hd)
 		var f: Font = Kit.font("cinzel", 800)
-		draw_string(f, Vector2(hd.position.x, hd.position.y + 36.0), "FISH SLOTS", HORIZONTAL_ALIGNMENT_CENTER, hd.size.x, 28, DenSlots.LAMP_ON)
+		draw_string(f, Vector2(hd.position.x, hd.position.y + 38.0), "Fish Slots", HORIZONTAL_ALIGNMENT_CENTER, hd.size.x, 44, DenSlots.LAMP_ON)
 		var sf: Font = Kit.font("karla", 700)
-		draw_string(sf, Vector2(hd.position.x, hd.position.y + 54.0), marquee.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, hd.size.x, 11, Color(DenRoom.CREAM, 0.62))
+		draw_string(sf, Vector2(hd.position.x, hd.position.y + 64.0), marquee, HORIZONTAL_ALIGNMENT_CENTER, hd.size.x, 20, Color(DenRoom.CREAM, 0.8))
 		# The windows' surround.
 		var wb: StyleBoxFlat = StyleBoxFlat.new()
 		wb.bg_color = DenSlots.CAB_WELL
@@ -441,16 +432,12 @@ class Cabinet:
 		var sb: StyleBoxFlat = StyleBoxFlat.new()
 		sb.bg_color = DenSlots.CAB_WELL
 		sb.set_corner_radius_all(4)
-		sb.border_color = DenSlots.CAB_RIM
-		sb.set_border_width_all(1)
 		draw_style_box(sb, s.grow(5))
 		draw_rect(s, Color(0, 0, 0))
 		var t: Rect2 = _tray()
 		var tb: StyleBoxFlat = StyleBoxFlat.new()
 		tb.bg_color = DenSlots.CAB_WELL
 		tb.set_corner_radius_all(8)
-		tb.border_color = DenSlots.CAB_RIM
-		tb.set_border_width_all(1)
 		draw_style_box(tb, t)
 
 	## A LIT READOUT: a dark inset, its name small, the number in warm lit
@@ -460,18 +447,16 @@ class Cabinet:
 		var pb: StyleBoxFlat = StyleBoxFlat.new()
 		pb.bg_color = Color(0.02, 0.022, 0.03)
 		pb.set_corner_radius_all(8)
-		pb.border_color = DenSlots.CAB_RIM
-		pb.set_border_width_all(1)
 		draw_style_box(pb, r)
 		var lf: Font = Kit.font("karla", 700)
-		draw_string(lf, r.position + Vector2(10, 15), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(DenRoom.CREAM, 0.5))
+		draw_string(lf, r.position + Vector2(12, r.size.y / 2.0 + 6.0), tag.capitalize(), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(DenRoom.CREAM, 0.7))
 		var df: Font = Kit.font("karla", 800)
 		var px: int = 26
 		var cells: int = 6
-		var cell: float = minf(px * 0.8, (r.size.x - 20.0) / cells)
+		var cell: float = minf(px * 0.8, (r.size.x - 66.0) / cells)
 		var digits: String = str(int(v))
 		var x_end: float = r.end.x - 10.0
-		var y: float = r.end.y - 9.0
+		var y: float = r.end.y - 17.0
 		# Each glyph centred in its cell by hand (draw_string with a width
 		# narrower than the glyph drops it).
 		for k: int in cells:
@@ -783,8 +768,6 @@ class Lever:
 		var mb: StyleBoxFlat = StyleBoxFlat.new()
 		mb.bg_color = DenSlots.CAB
 		mb.set_corner_radius_all(8)
-		mb.border_color = DenSlots.CAB_RIM
-		mb.set_border_width_all(2)
 		draw_style_box(mb, Rect2(0, pivot_y - 30.0, mx + 14.0, 60.0))
 		var pv: Vector2 = Vector2(mx, pivot_y)
 		var ky: float = _knob_y(_pull)

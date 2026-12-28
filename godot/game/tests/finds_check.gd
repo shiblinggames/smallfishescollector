@@ -129,4 +129,6 @@ func _init() -> void:
 		await process_frame
 	check(not sea._stories.has("real") and sea._room_layer.get_child_count() == had, "and nothing is left behind")
 	print("  finds check: %s" % ("ok" if bad == 0 else "FAILED %d" % bad))
+	# The scripted clock is this file's own: left in place, the quit crashes.
+	Clock.install(Callable())
 	quit(1 if bad > 0 else 0)

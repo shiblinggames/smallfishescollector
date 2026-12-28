@@ -429,7 +429,7 @@ func _paint_controls(st: Dictionary) -> void:
 			["Split  ·  P", "split", (seat["hands"] as Array).size() == 1 and Casino.can_split(h["cards"]) and chips_now >= float(h["wager"])]]:
 		if not m[2]:
 			continue
-		var b: Button = DenRoom.primary(m[0]) if m[1] == "hit" else Paper.button(m[0])
+		var b: Button = DenRoom.primary(m[0]) if m[1] == "hit" else DenRoom.second(m[0])
 		b.custom_minimum_size = Vector2(120, 50)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.pressed.connect(func() -> void: _move(m[1]))
