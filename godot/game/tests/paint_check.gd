@@ -50,7 +50,7 @@ func _init() -> void:
 		root.get_texture().get_image().save_png(OS.get_environment("PAINT_SHOT"))
 	await create_timer(2.0).timeout
 	check(painters(book).size() == 1, "painted, they are plain pictures again")
-	book._draw_room()
+	book._paint()
 	await create_timer(0.4).timeout
 	check(painters(book).size() == 1, "redrawn, they do not play again")
 	book._scroll.scroll_vertical = 100000

@@ -715,9 +715,14 @@ func _init() -> void:
 				await process_frame
 			print("LEVELWALL level=%d wall=%s at=%.0f line=%s" % [sea.session.level(), wl["r"], sea._boat.position.length(), wl["line"]])
 		"loadout":
+			# A captain with things to wear. LOCK_TAB, LOCK_SLOT, LOCK_PICK (what
+			# is pressed there), LOCK_TRY (an option pointed at, by its place).
+			p["unlocked_hats"] = ["golden", "cheetah", "fuego", "gray"]
+			p["unlocked_boats"] = ["oak", "fire", "golden"]
+			p["unlocked_pets"] = ["parrot_red", "seal_brown", "crab_blue"]
+			p["crate_stash"] = { "gold": 2.0, "wooden": 3.0, "ancient": 1.0 }
 			hud._open_loadout()
-			for f: int in 70:
-				await process_frame
+			await _locker_to(sea)
 		"hold":
 			hud._open_hold()
 			for f: int in 70:
@@ -769,9 +774,8 @@ func _init() -> void:
 			for f: int in 10:
 				await process_frame
 			var stb: Almanac = sea._locker._almanac
-			stb._room = "Stories"
-			stb._draw_tabs()
-			stb._draw_room()
+			stb._tab = "stories"
+			stb._paint()
 			for f: int in 30:
 				await process_frame
 		"sightings":
@@ -782,13 +786,40 @@ func _init() -> void:
 			for f: int in 10:
 				await process_frame
 			var sb: Almanac = sea._locker._almanac
-			sb._room = "Sightings"
-			sb._draw_tabs()
-			sb._draw_room()
+			sb._tab = "sightings"
+			sb._paint()
 			for f: int in 30:
 				await process_frame
 		"almanac":
+			# A book half filled. BOOK_TAB, BOOK_VIEW, BOOK_PICK.
+			var nth: int = 0
+			for f2: Dictionary in sea.session.save["species"]:
+				nth += 1
+				if nth % 3 != 0 and f2["habitat"] in ["shallows", "open_waters", "deep"]:
+					var fk: String = Js.key(f2["id"])
+					sea.session.save["lifetime"][fk] = { "n": float(3 + nth * 7 % 90), "first": Js.iso(at - 9e8), "last": Js.iso(at - 9e6) }
+					sea.session.save["collection"][fk] = { "catch_count": 4.0, "first_caught_at": Js.iso(at - 9e8), "last_caught_at": Js.iso(at - 9e6), "is_golden": nth % 11 == 0 }
+					if f2.get("length_max_in") != null:
+						sea.session.save["bests"][fk] = { "len": lerpf(Js.num(f2.get("length_min_in")), Js.num(f2["length_max_in"]), 0.3 + 0.068 * float(nth % 10)), "at": Js.iso(at - 9e6) }
+			p["unlocked_pets"] = ["parrot_red", "seal_brown", "crab_blue"]
+			p["ancient_catches"] = [143.0, 145.0]
+			p["almanac_viewed_at"] = Js.iso(at)
+			p["bait_used"] = { "worm": 412.0, "chum": 38.0, "minnow": 90.0 }
+			p["crate_opens"] = { "wooden": 31.0, "metal": 12.0, "gold": 4.0 }
+			for gi: int in 3:
+				(sea.session.save["shinies"] as Array).append({ "id": "g%d" % gi, "fish_id": float([4, 9, 22][gi]), "size_in": 8.0 + gi * 5.0, "caught_at": Js.iso(at - 9e8), "status": "kept" })
 			hud._open_log()
+			for f: int in 10:
+				await process_frame
+			var ab: Almanac = sea._locker._almanac
+			if OS.get_environment("BOOK_TAB") != "":
+				ab._tab = OS.get_environment("BOOK_TAB")
+			if OS.get_environment("BOOK_VIEW") != "":
+				ab._view = OS.get_environment("BOOK_VIEW")
+			if OS.get_environment("BOOK_PICK") != "":
+				var bp: String = OS.get_environment("BOOK_PICK")
+				ab._picks[ab._tab] = int(bp) if ab._tab == "giants" else bp
+			ab._paint()
 			for f: int in 40:
 				await process_frame
 		"giants":
@@ -796,9 +827,8 @@ func _init() -> void:
 			for f: int in 10:
 				await process_frame
 			var a: Almanac = sea._locker._almanac
-			a._room = "Giants"
-			a._draw_tabs()
-			a._draw_room()
+			a._tab = "giants"
+			a._paint()
 		"look":
 			for k: String in ["character_color", "equipped_hat", "equipped_boat", "equipped_pet", "equipped_pet_bow"]:
 				p[k] = { "character_color": "ruby", "equipped_hat": "golden", "equipped_boat": "fire", "equipped_pet": "parrot_red", "equipped_pet_bow": "plesiosaur_baby" }[k]
@@ -2158,13 +2188,13 @@ func _init() -> void:
 			sea._locker._show_tab("crates")
 			for f: int in 30:
 				await process_frame
-			if what == "crates":
-				var sc: ScrollContainer = sea._locker._body.get_child(sea._locker._body.get_child_count() - 1)
-				sc.scroll_vertical = 0
-				for f: int in 5:
-					await process_frame
 			if what == "crateopen":
 				sea._locker._open_crate("gold")
+				# CRATE_LOOT: hat for a rare find, bait for the longest name.
+				if OS.get_environment("CRATE_LOOT") != "":
+					for cs: Node in sea._boat.get_parent().get_children():
+						if cs is CrateSurface:
+							(cs as CrateSurface).loot = { "type": "bait", "quantity": 30.0, "baitType": "chum", "baitName": "Angler's Formula" } if OS.get_environment("CRATE_LOOT") == "bait" else { "type": "hat", "hatName": "Golden Bandana", "hatImageUrl": Locker.LockerLoadout.options(sea.session, "hat")[1][2] }
 				await create_timer(float(OS.get_environment("CRATE_T")) if OS.get_environment("CRATE_T") != "" else 2.6).timeout
 		"ending":
 			# ENDING TOGETHER (Kong, 2026-10-11). ENDING: "win" / "loss" (a
@@ -2390,3 +2420,19 @@ func _film_beats(sea: Sea) -> void:
 				st["seq"] = int(Js.num(st.get("seq"))) + 1
 				rt._state(st)
 				Sound.bell()
+
+
+## The Locker as a photo asks for it.
+func _locker_to(sea: Sea) -> void:
+	for f: int in 10:
+		await process_frame
+	var lk: Locker = sea._locker
+	if OS.get_environment("LOCK_SLOT") != "":
+		lk.slot = OS.get_environment("LOCK_SLOT")
+	if OS.get_environment("LOCK_PICK") != "":
+		lk._picks[OS.get_environment("LOCK_TAB")] = OS.get_environment("LOCK_PICK")
+	lk._show_tab(OS.get_environment("LOCK_TAB") if OS.get_environment("LOCK_TAB") != "" else "loadout")
+	if OS.get_environment("LOCK_TRY") != "":
+		Locker.LockerLoadout.try_on(lk, Locker.LockerLoadout.options(sea.session, lk.slot)[int(OS.get_environment("LOCK_TRY"))])
+	for f: int in 70:
+		await process_frame

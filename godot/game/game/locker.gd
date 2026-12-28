@@ -1,65 +1,58 @@
 class_name Locker
-extends Control
-## THE LOCKER (Kong, 2026-10-01: "rethink the menus now that we're in Godot;
-## improve the inventory and loadouts"). One screen for what she carries,
-## replacing the web's Loadout, Bait and Hold sheets, on paper.
+extends SideMenu
+## THE LOCKER: what she carries, with no panel (game/side_menu.gd, the fishing
+## side's cream). The sea does not go away: on LOADOUT, BOAT and CRATES the
+## camera pushes in on HER boat (Sea.stage) and sets it on the open side, so
+## what is pointed at is tried on the real boat, and a crate is opened on the
+## real water. LOADOUT: the slots and what you own for each, and what a rod or
+## bait does to the dial. BOAT: her hull and what she is fitted with. HOLD:
+## every fish aboard and what it fetches. CRATES: what each can hold and how
+## much of it is yours. ORDERS: the day's three and the Master's. LOG opens the
+## Almanac over it. Equip only; nothing is bought here.
 ##
-## The sea does not go away: the camera pushes in on HER boat and sets it to
-## the left (Sea.stage), the world dims round it, and the right of the screen
-## is a sheet of paper. LOADOUT: the slots (Rod, Bait, Look, Hat, Boat, Pet);
-## what you own as tiles on watercolour blots, the worn one circled in red; hover to
-## try it on the real boat, press to wear it. Rods and bait show what they
-## do to the dial against what you have now, on a small painted dial. HOLD:
-## one pip per space in the hold, coloured by what fills it; every fish
-## aboard as a tile; what it all fetches at the Market against this water's
-## buyer. LOG opens the Almanac. Equip only; nothing is bought here, and
-## nothing you do not own is listed. No rule is changed by this screen.
-##
-## This file is the shell (the stage, the veil, the sheet, the tabs, the
-## card), the Orders, Boat and Log tabs; Loadout, Hold and Crates live in
-## locker_loadout.gd, locker_hold.gd and locker_crates.gd beside it.
+## This file is the shell and the Boat and Orders tabs; Loadout, Hold and
+## Crates live in locker_loadout.gd, locker_hold.gd and locker_crates.gd.
 
-signal closed
-
-## The tabs too big to keep here, each in its own part (split 2026-10-10).
 const LockerLoadout = preload("res://game/locker_loadout.gd")
 const LockerHold = preload("res://game/locker_hold.gd")
 const LockerCrates = preload("res://game/locker_crates.gd")
-const PANEL_W: float = 620.0
+const ORDER: Array[String] = ["loadout", "boat", "hold", "crates", "orders", "log"]
+## The tabs that stand on the live sea.
+const ON_SEA: Array[String] = ["loadout", "boat", "crates"]
 
 var sea: Sea
 var hud: FishingHud
-var session: Session
-var tab: String = "loadout"
+var tab: String:
+	get:
+		return _tab
+	set(t):
+		_tab = t
 var slot: String = "rod"
 
-var _body: VBoxContainer
-var _tabs: HBoxContainer
 var _veil: ColorRect
-var _card: Control
-var _card_eyebrow: Label
-var _card_title: Label
-var _card_body: Label
-var _gauge: LockerLoadout.ZoneGauge
-var _compare: VBoxContainer
-var _note: Label
-var _hold_sort: String = "value"
-var _hold_detail: Label
-var _trying: Array = ["__"]
-var _panel: Control
+var _soft: Control
 var _almanac: Almanac
+var _worn_l: Label
+var _does_box: VBoxContainer
+var _trying: Array = ["__"]
+var _hold_sort: String = "value"
+var _crate_sel: String = ""
+## A crate opening on the sea.
+var _opening: bool = false
+
+
+func _init() -> void:
+	night = false
+	wide = 700.0
+	heading = "The Locker"
+	_tab = "loadout"
 
 
 func _ready() -> void:
 	session = sea.session
-	# The fishing side: the day's paper.
+	# The fishing side, whatever opened it.
 	set_meta("night_root", false)
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
-	var vp: Vector2 = get_viewport_rect().size
-	_stage(tab)
-	# The world dims round her.
+	# The live sea dims round her.
 	_veil = ColorRect.new()
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -67,83 +60,36 @@ func _ready() -> void:
 	vm.shader = load("res://game/fx/locker_veil.gdshader")
 	_veil.material = vm
 	add_child(_veil)
-	_build_card()
-	# The sheet.
-	var panel: Control = Control.new()
-	panel.anchor_left = 1.0
-	panel.anchor_right = 1.0
-	panel.anchor_bottom = 1.0
-	panel.offset_left = -PANEL_W - 22.0
-	panel.offset_right = -22.0
-	panel.offset_top = 22.0
-	panel.offset_bottom = -22.0
-	add_child(panel)
-	_panel = panel
-	var shadow: Pane = Kit.pane(panel, { "radius": 14, "fill": [Color(0, 0, 0, 0)], "shadow": [Color(0, 0, 0, 0.45), 26, Vector2(0, 8)], "pad": 0 })
-	shadow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shadow.offset_left = 10
-	shadow.offset_right = -10
-	shadow.offset_top = 10
-	shadow.offset_bottom = -10
-	Paper.sheet(panel, 8.0)
-	var margin: MarginContainer = MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 34)
-	margin.add_theme_constant_override("margin_top", 28)
-	margin.add_theme_constant_override("margin_bottom", 26)
-	panel.add_child(margin)
-	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	margin.add_child(col)
-	# THE shared header: the title and its line, Close on the right, the tabs
-	# on their own row, the rule.
-	var head: Dictionary = Paper.header(col, "The Locker", "", close)
-	Paper.text(head["titles"] as VBoxContainer, "What she carries, and what it does.", "note", Paper.INK_SOFT)
-	_tabs = head["tabs"]
-	_tabs.visible = true
-	_body = VBoxContainer.new()
-	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 10)
-	col.add_child(_body)
-	Motion.panel_in(panel)
-	_show_tab(tab)
-
-
-## The camera pushes in on her boat beside the sheet; not for the Log, whose
-## book covers nearly the whole screen (Kong: the push in and back out read
-## as a strange zoom there).
-func _stage(t: String) -> void:
-	sea.stage = null if t == "log" else { "zoom": 2.3, "shift": Vector2((PANEL_W + 40.0) / 2.0, 30.0) }
+	super()
+	_soft = get_child(1)
+	_opened()
+	_stand()
 
 
 func close() -> void:
 	if Motion.closing(self):
 		return
 	sea.stage = null
-	if _almanac != null and is_instance_valid(_almanac):
+	if _almanac != null:
 		_almanac.mark_read()
 	_wear(Skipper.look_of(session.profile()))
-	closed.emit()
-	if _card.visible:
-		Motion.leave(_card, false)
-	Motion.dismiss(self, _panel, _veil)
+	super()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("fish_back") or event.is_action_pressed("locker"):
+	if event.is_action_pressed("locker"):
 		get_viewport().set_input_as_handled()
 		close()
 	elif event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_TAB:
 		get_viewport().set_input_as_handled()
-		var order: Array = ["loadout", "boat", "hold", "crates", "orders", "log"]
-		_show_tab(order[(order.find(tab) + 1) % order.size()])
+		_show_tab(ORDER[(ORDER.find(_tab) + 1) % ORDER.size()])
+	else:
+		super(event)
 
 
 func _process(_delta: float) -> void:
-	var at: Vector2 = sea._boat.get_global_transform_with_canvas().origin
 	var m: ShaderMaterial = _veil.material
-	m.set_shader_parameter("u_focus", at)
+	m.set_shader_parameter("u_focus", sea._boat.get_global_transform_with_canvas().origin)
 	m.set_shader_parameter("u_res", get_viewport_rect().size)
 
 
@@ -151,56 +97,127 @@ func line_out() -> bool:
 	return not (hud.phase == "idle" or hud.phase == "result")
 
 
-# ── Tabs ───────────────────────────────────────────────────────────────────────
+# ── The page ──────────────────────────────────────────────────────────────────
+
+func _tabs() -> Array:
+	return [["loadout", "Loadout"], ["boat", "Boat"], ["hold", "Hold"], ["crates", "Crates", LockerCrates.crate_count(self) > 0], ["orders", "Orders", Orders.ready_count(session.store, session.uid) > 0], ["log", "Log"]]
+
 
 func _show_tab(t: String) -> void:
-	tab = t
-	_stage(t)
-	for c: Node in _tabs.get_children():
-		_tabs.remove_child(c)
-		c.queue_free()
-	for o: Array in [["loadout", "Loadout"], ["boat", "Boat"], ["hold", "Hold"], ["crates", "Crates%s" % ("  %d" % _crate_count() if _crate_count() > 0 else "")], ["orders", "Orders"], ["log", "Log"]]:
-		var b: Pane.PaneButton = Paper.tab(o[1], o[0] == t, false)
-		b.tooltip_text = "Tab to switch"
-		b.pressed.connect(func() -> void: _show_tab(o[0]))
-		_tabs.add_child(b)
-	if _almanac != null and is_instance_valid(_almanac) and t != "log":
-		_almanac.mark_read()
-	_almanac = null
-	for c: Node in _body.get_children():
-		c.queue_free()
-	_gauge = null
-	_card.visible = t == "loadout" or t == "boat"
-	_widen(t == "log")
-	if t == "boat":
+	_tab = t
+	_say("")
+	_opened()
+	_paint()
+
+
+func _opened() -> void:
+	if _tab == "boat":
 		slot = "boat"
-	elif t == "loadout" and slot == "boat":
+	elif _tab == "loadout" and slot == "boat":
 		slot = "rod"
-	if t == "loadout":
-		LockerLoadout.build(self)
-	elif t == "boat":
-		_build_boat()
-	elif t == "hold":
-		LockerHold.build(self)
-	elif t == "crates":
-		LockerCrates.build(self)
-	elif t == "orders":
-		_build_orders()
+	_trying = ["__"]
+
+
+func _place() -> String:
+	return _tab + (slot if _tab == "loadout" else (_crate_sel if _tab == "crates" else ""))
+
+
+func _purses() -> Array:
+	return [["d", Js.num(session.profile().get("doubloons")), "%s ⟡"]] if _tab in ["hold", "orders"] else []
+
+
+func _paint() -> void:
+	if _tab == "log":
+		_open_log()
+	elif _almanac != null:
+		_almanac.mark_read()
+		_almanac.queue_free()
+		_almanac = null
+	super()
+	_stand()
+
+
+## What stands behind the page: her own boat on the live water, or the water
+## softened. The Almanac covers both.
+func _stand() -> void:
+	if _soft == null:
+		return
+	var live: bool = _tab in ON_SEA and (_tab != "crates" or _opening)
+	_veil.visible = live and not _opening
+	_soft.visible = not live
+	_field.visible = _tab != "log"
+	_right.visible = _tab != "log"
+	# She sits in the middle of the open side, high enough to leave room under
+	# her for what is said. Not for the Log or the Hold: a push in nobody sees
+	# reads as a strange zoom on the way out. With the crates she stands
+	# further over: one comes up at her left, its prize over it.
+	sea.stage = { "zoom": 2.3 if _tab == "crates" else 2.9, "shift": Vector2(-(wide + Side.Field.WANDER) / 2.0 - (185.0 if _tab == "crates" else 0.0), 0.0 if _tab == "crates" else 165.0) } if _tab in ON_SEA else null
+
+
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
+	match _tab:
+		"loadout":
+			LockerLoadout.build(self, box, v)
+		"boat":
+			_boat_page(box, v)
+		"hold":
+			LockerHold.build(self, box, v)
+		"crates":
+			LockerCrates.build(self, box, v)
+		"orders":
+			_orders(box, v)
+
+
+func _open_log() -> void:
+	if _almanac != null:
+		return
+	_almanac = Almanac.new()
+	_almanac.session = session
+	_almanac.closed.connect(close)
+	_almanac.back.connect(_show_tab.bind("loadout"))
+	add_child(_almanac)
+
+
+# ── Boat ───────────────────────────────────────────────────────────────────────
+
+## HER HULL to wear (from crates) and what she is FITTED with (from the
+## Shipyard): each one's figure now, the next, and how it comes.
+func _boat_page(box: VBoxContainer, v: VBoxContainer) -> void:
+	v.alignment = BoxContainer.ALIGNMENT_END
+	var opts: Array = LockerLoadout.options(session, "boat")
+	if opts.is_empty():
+		_says(box, "Just the hull she came with. Others come only from fishing crates.")
 	else:
-		_build_log()
+		LockerLoadout.shelf(self, box, opts)
+	_head(box, "What she is fitted with")
+	var fit: String = str(_picks.get("boat", ""))
+	for l: Array in ShipyardRoom.LADDERS:
+		var at: int = int(Js.num(session.profile().get(l[5])))
+		var top: int = (Rules.data()["fishHoldTiers"] as Array).size() - 1 if l[0] == "hold" else Shipyard.max_tier(l[5])
+		_line(box, 80.0, l[0] == fit, Skipper.tex(l[1]), l[2], "%s %s" % [ShipyardRoom._value(l[0], float(at)), l[4]], "Full" if at >= top else "%d of %d" % [at, top], func() -> void: _choose("" if l[0] == fit else l[0]))
+		if l[0] == fit:
+			_title(v, l[2])
+			var each: Array = [[ShipyardRoom._value(l[0], float(at)), l[4] if at >= top else "now"]]
+			if at < top:
+				each.append([ShipyardRoom._value(l[0], float(at + 1)), "next"])
+			Side.numbers(v, each)
+			_words(v, _next_fit(l, at, top))
+	if fit == "":
+		LockerLoadout.name_plate(self, v)
+		_words(v, "A look and nothing more. Her fittings are what make her faster.")
+		LockerLoadout.try_on(self, [])
+	# Under her, not at the foot of the screen.
+	_field.gap(150 if fit != "" else 250, v)
 
 
-## The Log is a book: the sheet opens out to nearly the whole width, over
-## the boat; the other tabs fold it back.
-func _widen(wide: bool) -> void:
-	if _panel == null:
-		return
-	var vp: Vector2 = get_viewport_rect().size
-	var goal: float = -(vp.x - 44.0) if wide else -PANEL_W - 22.0
-	if is_equal_approx(_panel.offset_left, goal):
-		return
-	var tw: Tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_panel, "offset_left", goal, 0.32)
+func _next_fit(l: Array, at: int, top: int) -> String:
+	if at >= top:
+		return "This is as far as she goes."
+	var free: int = ShipyardRoom._free_at(l, at + 1)
+	if free > 0:
+		return "The next is free at Fishing %d." % free
+	var gate: int = ShipyardRoom._gate_at(l, at + 1)
+	return "The Shipyard fits the next for %s ⟡%s." % [Js.thousands(ShipyardRoom._cost(l[0], at + 1)), "" if gate <= session.level() else ", from Fishing %d" % gate]
 
 
 # ── Orders ─────────────────────────────────────────────────────────────────────
@@ -208,203 +225,109 @@ func _widen(wide: bool) -> void:
 ## THE DAY'S ORDERS (core/orders.gd): three orders, each claimed for its
 ## doubloons; all three claimed, the board is swept for a fishing crate and a
 ## new board comes up at once. The Master order (Fishing 75) runs beside it.
-func _build_orders() -> void:
+func _orders(box: VBoxContainer, v: VBoxContainer) -> void:
 	var st: Dictionary = RulesApi.run(session.store, session.uid, "ordersState", [])
-	Paper.text(_body, "BOARD %d" % int(st["board"]), "eyebrow", Paper.INK_SOFT)
-	Paper.text(_body, "Claim each order for its doubloons. Claim all three and sweep the board for a fishing crate; a new board comes up at once. Nothing expires.", "note", Paper.INK_SOFT, true)
-	for i: int in 3:
-		_order_row(st["orders"][i], float(st["progress"][i]), st["claimed"][i] == true, i, "Claim  ·  %s ⟡" % Js.thousands(float(st["orders"][i]["reward"])))
-	var sw: Pane.PaneButton = Paper.button("Sweep the board  ·  a fishing crate", st["sweepable"])
-	sw.disabled = not st["sweepable"]
-	sw.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	sw.pressed.connect(func() -> void: _order_act("sweepOrders", []))
-	_body.add_child(sw)
 	var m: Dictionary = st["master"]
-	Paper.rule(_body)
-	Paper.text(_body, "THE MASTER ORDER", "eyebrow", Paper.INK_SOFT)
+	_says(box, "Board %d. Nothing here runs out of time." % int(st["board"]))
+	var rows: Array = []
+	for i: int in 3:
+		rows.append({ "key": str(i), "o": st["orders"][i], "got": float(st["progress"][i]), "claimed": st["claimed"][i] == true, "pays": "%s ⟡" % Js.thousands(float(st["orders"][i]["reward"])) })
+	if not m.is_empty():
+		rows.append({ "key": "3", "o": m, "got": float(st["masterProgress"]), "claimed": false, "pays": "a crate of any kind" })
+	var first: String = "sweep" if st["sweepable"] else ""
+	for r: Dictionary in rows:
+		if first == "" and not r["claimed"] and float(r["got"]) >= float(r["o"]["target"]):
+			first = r["key"]
+	for r: Dictionary in rows:
+		if first == "" and not r["claimed"]:
+			first = r["key"]
+	var now: String = _picked(["0", "1", "2", "3", "sweep"], first)
+	for r: Dictionary in rows.slice(0, 3):
+		_order_line(box, v, r, now)
+	var crate: Texture2D = CrateMoment._tex("crateclosed.png")
+	var left: int = (st["claimed"] as Array).filter(func(c: Variant) -> bool: return c != true).size()
+	_line(box, 100.0, now == "sweep", crate, "Sweep the board", "Ready" if st["sweepable"] else "%d still to claim" % left, "", func() -> void: _choose("sweep"))
+	if now == "sweep":
+		_picture(v, crate, 0.36)
+		_title(v, "Sweep the board")
+		_words(v, "Claim all three orders, then sweep the board for a fishing crate. A new board comes up at once.")
+		_field.gap(10, v)
+		_button(v, "Sweep it" if st["sweepable"] else "%d still to claim" % left, func() -> void: _order_act("sweepOrders", []), not st["sweepable"])
+	_head(box, "The Master order")
 	if m.is_empty():
-		Paper.text(_body, "Opens at Fishing %d: a harder order of its own, paid with a crate of any tier." % int(Rules.data()["daily"]["masterMinLevel"]), "note", Paper.INK_SOFT, true)
-		return
-	_order_row(m, float(st["masterProgress"]), false, 3, "Claim  ·  a crate")
-
-
-func _order_row(c: Dictionary, got: float, claimed: bool, i: int, claim_label: String) -> void:
-	var target: float = float(c["target"])
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	_body.add_child(row)
-	var v: VBoxContainer = VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 3)
-	row.add_child(v)
-	Paper.text(v, str(c["label"]), "body_strong", Paper.INK if not claimed else Paper.INK_FAINT)
-	# THE progress bar (Kit.bar), on the day paper.
-	var frac: float = clampf(got / maxf(1.0, target), 0.0, 1.0)
-	_bar(v, frac, Paper.GREEN if frac >= 1.0 else Color(Paper.INK, 0.45))
-	Paper.text(v, "%s of %s" % [Js.thousands(minf(got, target)), Js.thousands(target)], "small", Paper.INK_SOFT)
-	if claimed:
-		Paper.text(row, "Claimed", "small", Paper.INK_FAINT)
-	elif got >= target:
-		var b: Pane.PaneButton = Paper.button(claim_label, true)
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.pressed.connect(func() -> void: _order_act("claimOrder", [i]))
-		row.add_child(b)
+		_says(box, "A harder order of its own, paid with a crate of any kind. It opens at Fishing %d." % int(Rules.data()["daily"]["masterMinLevel"]))
 	else:
-		var rw: Label = Paper.text(row, claim_label.trim_prefix("Claim  ·  "), "small", Paper.INK_FAINT)
-		rw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_order_line(box, v, rows[3], now)
 
 
-## Kit.bar on the paper (its track inked for it).
-static func _bar(parent: Node, frac: float, col: Color) -> void:
-	var w: VBoxContainer = VBoxContainer.new()
-	w.set_meta("paper", true)
-	w.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(w)
-	Kit.bar(w, frac, col)
+func _order_line(box: VBoxContainer, v: VBoxContainer, r: Dictionary, now: String) -> void:
+	var o: Dictionary = r["o"]
+	var goal: float = float(o["target"])
+	var got: float = minf(float(r["got"]), goal)
+	var done: bool = got >= goal
+	var art: Texture2D = order_art(o)
+	_line(box, 100.0, r["key"] == now, art, o["label"], "Claimed" if r["claimed"] else ("Done. It pays %s" % r["pays"] if done else "%s of %s" % [Js.thousands(got), Js.thousands(goal)]), "", func() -> void: _choose(r["key"]))
+	if r["key"] != now:
+		return
+	_picture(v, art, 0.34)
+	_title(v, o["label"])
+	Side.numbers(v, [["%s of %s" % [Js.thousands(got), Js.thousands(goal)], "so far"], [str(r["pays"]).capitalize() if r["key"] == "3" else r["pays"], "it pays"]], 50)
+	_field.gap(8, v)
+	Side.Level.on(v, got / maxf(1.0, goal))
+	_field.gap(14, v)
+	if r["claimed"]:
+		_words(v, "Claimed.")
+	else:
+		_button(v, "Claim it" if done else "Not done yet", func() -> void: _order_act("claimOrder", [int(r["key"])]), not done)
+
+
+## What an order is about: a fish you have landed in that water, a hook for
+## perfect catches, the hold for worth.
+func order_art(o: Dictionary) -> Texture2D:
+	match str(o["type"]):
+		"land_perfects":
+			return Skipper.tex("hook_gold_big.png")
+		"earn_value":
+			return Skipper.tex("refit_hold.png")
+	var best: Dictionary = {}
+	for f: Dictionary in session.save["species"]:
+		if Js.num(Js.obj(session.save["lifetime"].get(Js.key(f["id"]))).get("n")) <= 0.0 or (o.has("zone") and f["habitat"] != o["zone"]):
+			continue
+		if o.has("minRarity") and Js.num(f.get("bite_rarity")) < float(o["minRarity"]):
+			continue
+		if best.is_empty() or Js.num(f.get("bite_rarity")) < Js.num(best.get("bite_rarity")):
+			best = f
+	return Skipper.tex(Almanac._art(str(best["name"]))) if not best.is_empty() else Skipper.tex("hook_bronze_big.png")
 
 
 func _order_act(op: String, args: Array) -> void:
 	var r: Variant = await session.act(op, args)
 	session.persist()
-	if r is Dictionary and (r as Dictionary).has("error"):
-		Sound.slack()
-		hud.toast(str(r["error"]))
-	elif r is Dictionary and (r as Dictionary).has("crate"):
-		Sound.chest(true)
-		hud.toast("%s stowed with your crates." % CrateMoment.TIERS.get(str(r["crate"]), CrateMoment.TIERS["wooden"])[0])
-	else:
-		Sound.chest(false)
 	hud.refresh()
-	_show_tab("orders")
+	if not is_inside_tree():
+		return
+	if _refused(r):
+		Sound.slack()
+	else:
+		_picks.erase("orders")
+		var crate: bool = r is Dictionary and (r as Dictionary).has("crate")
+		if crate:
+			_say("%s stowed with your crates." % CrateMoment.TIERS.get(str(r["crate"]), CrateMoment.TIERS["wooden"])[0], GOOD)
+		Sound.chest(crate)
+	_paint()
 
 
-# ── Boat ───────────────────────────────────────────────────────────────────────
-
-## THE BOAT (Kong, 2026-10-01): her hull to wear (from crates) and what she
-## is fitted with: each upgrade's reading now, its tier, and how the next one
-## comes (free at a Fishing level, or bought at the Shipyard behind one).
-func _build_boat() -> void:
-	Paper.text(_body, "Her look", "eyebrow", Paper.INK_SOFT)
-	Paper.text(_body, "Boats come only from fishing crates. Hover one to see it on her; press to sail it.", "note", Paper.INK_SOFT, true)
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 8)
-	_body.add_child(grid)
-	var worn: Variant = LockerLoadout.worn(session, "boat", hud._bait)
-	var opts: Array = LockerLoadout.options(session, "boat")
-	if opts.is_empty():
-		Paper.text(grid, "Just the hull she came with.", "note", Paper.INK_SOFT)
-	for o: Array in opts:
-		var t: Paper.Tile = Paper.Tile.new()
-		t.on = o[0] != null and worn != null and str(o[0]) == str(worn)
-		t.label = o[1]
-		t.art = Skipper.tex(o[2]) if o[2] != "" else null
-		t.pigment = o[3]
-		t.custom_minimum_size = Vector2(124, 104)
-		t.mouse_entered.connect(func() -> void: LockerLoadout.try_on(self, o))
-		t.mouse_exited.connect(func() -> void: LockerLoadout.try_on(self, []))
-		t.pressed.connect(func() -> void: LockerLoadout.choose(self, o[0]))
-		grid.add_child(t)
-	Paper.rule(_body)
-	Paper.text(_body, "Her fittings", "eyebrow", Paper.INK_SOFT)
-	var lvl: int = session.level()
-	for l: Array in ShipyardRoom.LADDERS:
-		var col: String = l[5]
-		var cur: int = int(Js.num(session.profile().get(col)))
-		var mx: int = (Rules.data()["fishHoldTiers"] as Array).size() - 1 if l[0] == "hold" else Shipyard.max_tier(col)
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		_body.add_child(row)
-		var name: Label = Paper.text(row, l[2], "body_strong", Paper.INK)
-		name.custom_minimum_size = Vector2(96, 0)
-		Paper.text(row, ShipyardRoom._value(l[0], float(cur)), "value", Paper.INK)
-		var pips: Label = Paper.text(row, "  " + "●".repeat(cur + 1) + "○".repeat(mx - cur), "small", Color(l[3]).darkened(0.35))
-		pips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var nxt: String = "Fully fitted"
-		if cur < mx:
-			var free_lv: int = ShipyardRoom._free_at(l, cur + 1)
-			var gate_lv: int = ShipyardRoom._gate_at(l, cur + 1)
-			if free_lv > 0:
-				nxt = "Next free at Fishing %d" % free_lv
-			elif gate_lv > lvl:
-				nxt = "Next: Fishing %d, then %s ⟡ at the Shipyard" % [gate_lv, Js.thousands(ShipyardRoom._cost(l[0], cur + 1))]
-			else:
-				nxt = "Next: %s ⟡ at the Shipyard" % Js.thousands(ShipyardRoom._cost(l[0], cur + 1))
-		Paper.text(row, nxt, "note", Paper.INK_SOFT)
-	_trying = ["__"]
-	LockerLoadout.try_on(self, [])
-
-
-# ── Crates (game/locker_crates.gd) ──────────────────────────────────────────
-
-## The Crates tab's state: the crate chosen, and a crate opening on the sea.
-var _opening: bool = false
-var _crate_sel: String = ""
-
-
-func _crate_count() -> int:
-	return LockerCrates.crate_count(self)
-
+# ── Crates and Loadout (their own files) ──────────────────────────────────────
 
 ## Opens one crate of a tier on the sea (the tests drive this too).
 func _open_crate(tier: String) -> void:
 	LockerCrates.open_crate(self, tier)
 
 
-# ── Log ────────────────────────────────────────────────────────────────────────
-
-func _build_log() -> void:
-	var vp: Vector2 = get_viewport_rect().size
-	_almanac = Almanac.new()
-	_almanac.session = session
-	_almanac.embedded = true
-	_almanac.book_w = vp.x - 44.0 - 22.0 - 68.0
-	_almanac.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_almanac.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_almanac.mouse_filter = Control.MOUSE_FILTER_PASS
-	_body.add_child(_almanac)
-
-
-# ── Loadout (game/locker_loadout.gd) ─────────────────────────────────────────
-
 func pick_slot(s: String) -> void:
 	slot = s
 	_show_tab("loadout")
 
 
-## A special as shown; kept here as Locker.special_def (LockerLoadout holds it).
-static func special_def(id: String, p: Dictionary) -> Dictionary:
-	return LockerLoadout.special_def(id, p)
-
-
 func _wear(look: Dictionary) -> void:
 	sea._boat.set_look(look)
-
-
-# ── The card under the boat ────────────────────────────────────────────────────
-
-func _build_card() -> void:
-	_card = Control.new()
-	_card.anchor_top = 1.0
-	_card.anchor_bottom = 1.0
-	_card.offset_left = 40.0
-	_card.offset_right = 470.0
-	_card.offset_top = -150.0
-	_card.offset_bottom = -30.0
-	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_card)
-	Paper.sheet(_card, 6.0)
-	var m: MarginContainer = MarginContainer.new()
-	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "right", "top", "bottom"]:
-		m.add_theme_constant_override("margin_" + side, 18 if side != "top" else 14)
-	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card.add_child(m)
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 2)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m.add_child(v)
-	_card_eyebrow = Paper.text(v, "", "eyebrow", Paper.RED)
-	_card_title = Paper.text(v, "", "title", Paper.INK)
-	_card_body = Paper.text(v, "", "note", Paper.INK_SOFT, true)

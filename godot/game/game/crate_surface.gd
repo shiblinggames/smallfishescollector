@@ -53,8 +53,8 @@ func _ready() -> void:
 	z_index = 2
 	var f: float = side if side != 0.0 else boat.facing()
 	# Ahead of her and a little toward the viewer when opened from the
-	# Locker (side -1: the camera has her on the left of the screen).
-	position = boat.position + (Vector2(-120.0, 110.0) if side < 0.0 else Vector2(f * 200.0, 36.0))
+	# Locker (side -1): far enough over that a long prize clears her.
+	position = boat.position + (Vector2(-168.0, 110.0) if side < 0.0 else Vector2(f * 200.0, 36.0))
 	if at != Vector2.INF:
 		position = at
 	_body = Node2D.new()
@@ -242,34 +242,28 @@ func _rare() -> bool:
 	return _view().get("rare", false)
 
 
-## The prize rises out of the crate on a paper tag, and hangs there a moment.
+## The prize rises out of the crate with nothing behind it, and hangs there a
+## moment: its picture, and what it is in large words on the sea.
 func _tag() -> void:
 	var v: Dictionary = _view()
 	var holder: Node2D = Node2D.new()
 	holder.z_index = 20
 	holder.position = Vector2(0, -56)
 	_body.add_child(holder)
-	var tag: Pane = Kit.pane(holder, { "radius": 12, "fill": [Kit.PAPER], "border": [1, Color(Kit.PAPER_INK, 0.4)], "shadow": [Color(0, 0, 0, 0.35), 14, Vector2(0, 5)], "pad": [16, 10, 16, 12], "paper": true })
+	var tag: VBoxContainer = VBoxContainer.new()
+	tag.alignment = BoxContainer.ALIGNMENT_CENTER
+	tag.add_theme_constant_override("separation", 0)
+	tag.theme = UiTheme.make()
 	# Unseen until measured and placed (it flashed for a frame before).
 	tag.modulate.a = 0.0
-	tag.light_mask = 0
-	var col: VBoxContainer = VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 2)
-	tag.add_child(col)
+	holder.add_child(tag)
 	if str(v.get("art", "")) != "":
-		var a: TextureRect = TextureRect.new()
-		a.texture = Skipper.look_art(loot["skinId"]) if loot.get("type") == "skin" else CrateMoment._tex(v["art"])
-		a.custom_minimum_size = Vector2(150, 64)
-		a.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		a.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		col.add_child(a)
-	var ti: Label = Kit.text(col, str(v["title"]), "title", Color(v["tint"]))
-	ti.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var su: Label = Kit.text(col, str(v["sub"]), "eyebrow", Kit.PAPER_INK_SOFT)
-	su.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		Side.picture(tag, _prize_art(v), 62.0, 150.0)
+	Side.word(tag, str(v["title"]), 25, Side.ink(true), true)
 	if loot.has("dupePet"):
-		Kit.text(col, "%s surfaced too. Already aboard." % (loot["dupePet"] as Dictionary)["petName"], "note", Kit.PAPER_INK_SOFT)
+		Side.word(tag, "%s surfaced too. Already aboard." % (loot["dupePet"] as Dictionary)["petName"], 15, Side.ink(true), true, "read")
+	for n: Node in tag.get_children():
+		(n as CanvasItem).light_mask = 0
 	await get_tree().process_frame
 	tag.position = Vector2(-tag.size.x / 2.0, -tag.size.y)
 	tag.pivot_offset = Vector2(tag.size.x / 2.0, tag.size.y)
@@ -286,8 +280,13 @@ func _tag() -> void:
 	holder.queue_free()
 
 
-## A rare find: the screen dims, light turns slowly behind it, the prize on a
-## sheet of paper, and a button.
+func _prize_art(v: Dictionary) -> Texture2D:
+	return Skipper.look_art(loot["skinId"]) if loot.get("type") == "skin" else CrateMoment._tex(v["art"])
+
+
+## A rare find: the sea softens and darkens, and the prize stands large in the
+## light a legendary has, with what it is under it and one button. No card, no
+## wheel of rays.
 func _rare_reveal() -> void:
 	var v: Dictionary = _view()
 	var top: CanvasLayer = CanvasLayer.new()
@@ -296,42 +295,29 @@ func _rare_reveal() -> void:
 	var layer: Control = Control.new()
 	layer.theme = UiTheme.make()
 	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	top.add_child(layer)
-	# The dim fades in (a reveal's weight), the turning light with it.
-	Kit.scrim(layer, Kit.SCRIM_HERO)
-	var rays: CrateMoment.Rays = CrateMoment.Rays.new()
-	rays.tint = Color(v["tint"])
-	rays.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(rays)
-	Motion.scrim_in(rays)
+	Motion.scrim_in(Side.sea(layer, 0.25, Vector2(0.5, 0.42)))
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(center)
-	var card: Pane = Kit.pane(center, { "radius": 16, "fill": [Kit.PAPER], "border": [1, Color(Kit.PAPER_INK, 0.4)], "shadow": [Color(0, 0, 0, 0.5), 30, Vector2(0, 10)], "pad": 26, "paper": true })
 	var col: VBoxContainer = VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 8)
-	col.custom_minimum_size = Vector2(380, 0)
-	card.add_child(col)
-	var eb: Label = Kit.text(col, "Pet unlocked" if v.get("pet", false) else "Rare find", "eyebrow", Color(v["tint"]))
-	eb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var img: TextureRect = TextureRect.new()
-	img.texture = Skipper.look_art(loot["skinId"]) if loot.get("type") == "skin" else CrateMoment._tex(v["art"])
-	img.custom_minimum_size = Vector2(0, 160)
-	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	col.add_child(img)
-	var ti: Label = Kit.text(col, str(v["title"]), "display_sm", Kit.PAPER_INK)
-	ti.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var why: Label = Kit.text(col, str(v.get("why", "")), "body", Kit.PAPER_INK_SOFT, true)
-	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var ok: Button = Kit.button("Nice", "primary", "large")
-	ok.custom_minimum_size = Vector2(180, 48)
+	col.add_theme_constant_override("separation", 6)
+	center.add_child(col)
+	Side.shine(Side.picture(col, _prize_art(v), 330.0, 620.0), "legendary", false, true)
+	Side.word(col, str(v["title"]), 64, Side.ink(true), true)
+	Side.word(col, str(v.get("why", "")), 21, Side.ink(true), true, "read")
+	var air: Control = Control.new()
+	air.custom_minimum_size = Vector2(0, 18)
+	col.add_child(air)
+	var ok: Side.Tag = Side.Tag.new("Nice", true)
+	ok.add_to_group("crate_ok")
 	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(ok)
 	ok.grab_focus.call_deferred()
 	# A hero reveal: unseen on its first frame, pivot taken after layout.
-	Motion.arrive(card, "l")
+	Motion.arrive(col, "l")
 	Sound.chest(true)
 	await ok.pressed
 	# It fades away (it vanished in one frame before), then is gone.

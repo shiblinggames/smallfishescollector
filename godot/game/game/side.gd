@@ -686,3 +686,39 @@ class Tag:
 		var px: int = get_theme_font_size("font_size")
 		var y: float = (size.y - f.get_height(px)) / 2.0 + f.get_ascent(px) - 1.0
 		draw_string(f, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, Color(Side.ink(night), 0.5) if disabled else _words)
+
+
+## Something not met yet: only its shape, in one tone. on_dark: it stands on the
+## sea, or on the bar of what is picked.
+static func shape(pic: CanvasItem, on_dark: bool) -> void:
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load("res://game/fx/shape.gdshader")
+	m.set_shader_parameter("tint", Color(0.62, 0.76, 0.79, 0.34) if on_dark else Color(0.05, 0.13, 0.17, 0.3))
+	pic.material = m
+
+
+## HOW FAR ALONG: a flat slip that fills with gold (money's brown on cream).
+class Level:
+	extends Control
+	var at: float = 0.0
+	var night: bool = true
+
+	static func on(parent: Node, frac: float, wide: float = 420.0, on_dark: bool = true) -> Level:
+		var l: Level = Level.new()
+		l.at = clampf(frac, 0.0, 1.0)
+		l.night = on_dark
+		l.custom_minimum_size = Vector2(wide, 12)
+		l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(l)
+		return l
+
+	func set_to(frac: float) -> void:
+		at = clampf(frac, 0.0, 1.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		Side.slip(self, PackedVector2Array([Vector2(0, 2), Vector2(size.x, 0), Vector2(size.x - 2, size.y - 2), Vector2(2, size.y)]), Color(Side.ink(night), 0.22))
+		if at > 0.0:
+			var w: float = maxf(6.0, size.x * at)
+			Side.slip(self, PackedVector2Array([Vector2(0, 2), Vector2(w, 2.0 - 2.0 * at), Vector2(w - 2, size.y - 2), Vector2(2, size.y)]), Paper.NIGHT_GOLD if night else Paper.MONEY)

@@ -251,3 +251,12 @@ Both are no-panel rooms on the fishing side's cream field.
 - **The Chart Room** (`chart_study.gd` and its five boards): the puzzles and the World Chart are pictures in the field over your charting points. A board lies straight on the sea with its score as large numbers beside it (`ChartStudy.beside`, `figure`). Squares on the sea are a faint pale tint (`ChartStudy.CELL`); only what is read like print is cream: the Minefield's sounded tiles and the Hold.
 - The World Chart shows the next voucher large and all thirteen as a small shelf, never a list of thirteen lines.
 - Pictures: `port_art/refit_*.png` and `port_art/puzzle_*.png`.
+
+## The Locker and the Almanac (2026-12-28)
+
+Two no-panel menus on the fishing side's cream field (`SideMenu`, `night = false`).
+
+- **The Locker** (`locker.gd` and `locker_loadout.gd`, `locker_hold.gd`, `locker_crates.gd`): the Loadout and Boat pages keep the live sea, with your own boat large on it, and try each thing on her as you point. What the rig does stands under her: the dial's catch zone as a small dial, the numbers beside it large. The Hold, Crates and Orders stand on the softened sea.
+- **A crate** comes up beside the boat and its prize rises out of it as a picture and large words, with no tag behind it. A rare find stands large in a legendary's light (`Side.shine`), with no card and no wheel of rays. The five chests (`*crateclosed.png`, `*crateopen.png` in `port_art/`) are redrawn as siblings of the gauntlets' two, each its own shape and stuff (roped planks, blue iron, gold with red straps, cut ice, stone with a shell); a pair shares one size and stands on one line. Kong: the old ones did not match. Anything put on the water while `sea.stage` is set needs the meta "fight", or it fades out with the rest of the sea.
+- **The Almanac** (`almanac.gd`): the shelf at the left in nine orders, the fish picked large at the right with caught, best, worth and goldens as large numbers and its best on a line from smallest to largest. A fish not landed is a flat gray shape (`Side.shape`); one of the six giants is a question mark. Prestige and giving a giant back ask in place, never in a box.
+- `tests/locker_and_almanac_check.gd` presses through both.

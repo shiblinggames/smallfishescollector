@@ -320,14 +320,7 @@ func _rig(box: VBoxContainer, v: VBoxContainer) -> void:
 	var g: GridContainer = _shelf(box, 3)
 	for o: Array in LockerLoadout.options(session, _slot):
 		var on: bool = (o[0] == null and worn == null) or (o[0] != null and worn != null and str(o[0]) == str(worn))
-		var art: String = str(o[2])
-		# Nothing worn: the captain as they come.
-		var tex: Texture2D = Skipper.look_art(session.profile().get("character_color"))
-		if art.begins_with("look:"):
-			tex = Skipper.look_art(art.trim_prefix("look:"))
-		elif art != "":
-			tex = Skipper.tex(art.trim_prefix("/"))
-		var r: Side.Row = _thing(g, 138.0, on, tex, str(o[1]), "", "", func() -> void: _wear(o[0]))
+		var r: Side.Row = _thing(g, 138.0, on, LockerLoadout.art_of(session, o), str(o[1]), "", "", func() -> void: _wear(o[0]))
 		r.mouse_entered.connect(_try_on.bind(o))
 		r.focus_entered.connect(_try_on.bind(o))
 		r.mouse_exited.connect(_try_on.bind([]))
