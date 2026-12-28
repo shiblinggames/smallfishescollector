@@ -1,359 +1,195 @@
 class_name GauntletCodex
-extends Control
+extends SideMenu
 ## THE CODEX (the web's SynergiesModal): every synergy a descent holds. A
 ## synergy (confluence) is two powers held together and then TAKEN when it is
 ## offered at a draft; the Don's convergences fuse two synergies. One taken
 ## for the first time is DISCOVERED for good (gauntlet_confluences_seen,
-## shared by both descents); until then it is fogged.
+## shared by both descents); until then it is a question mark.
 ##
 ##   THIS DIVE   (from inside a dive) what this captain's powers make: the
 ##               synergies online, the ones ready to be offered, the ones a
 ##               single power away (and which power).
-##   ALL         every synergy of the descent, discovered or fogged, with its
-##               recipe and what it does at each level.
-## Flat, on the night side's browns. EMBEDDED (the entry screen's Codex tab):
-## it fills the pane it is given, its cards one or two to a row.
-
-const W: float = 1060.0
+##   ALL         every synergy of the descent.
+##
+## They stand as pictures on the field; the one picked is large on the sea,
+## its two halves under it and what it does at each level. Opened by itself
+## from inside a dive (this class), or a tab of the dive's entry screen (fill).
 
 var variant: String = "davy"
 var profile: Dictionary = {}
 ## This captain's run, when opened from inside a dive (boons, taken, takenCv).
 var run_cap: Dictionary = {}
-## Drawn inside a pane (its size set before it is added) rather than as a sheet.
-var embedded: bool = false
 
-var _box: Panel
-var _scroll: ScrollContainer
-var _list: VBoxContainer
-var _tab: String = ""
-var _tabs: HBoxContainer
-var _tex: Dictionary = {}
+
+func _init() -> void:
+	night = true
+	wide = 760.0
+	heading = "The Codex"
 
 
 func _ready() -> void:
-	theme = UiTheme.make()
-	_box = Panel.new()
-	if embedded:
-		mouse_filter = Control.MOUSE_FILTER_PASS
-		_box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		_box.size = size
-	else:
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		var scrim: ColorRect = ColorRect.new()
-		scrim.color = Color(0, 0, 0, 0.66)
-		scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		add_child(scrim)
-		var vp: Vector2 = get_viewport_rect().size
-		_box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		Paper.sheet(_box, 7.0, Paper.NIGHT_PAPER, 13.0)
-		_box.size = Vector2(minf(W, vp.x - 60.0), minf(760.0, vp.y - 60.0))
-		_box.position = (vp - _box.size) / 2.0
-	add_child(_box)
-	var found: int = 0
-	var all: Array = _all()
-	for e: Dictionary in all:
-		if _seen(str(e["id"])):
-			found += 1
-	var top: float = 0.0 if embedded else 42.0
-	if not embedded:
-		_text(Vector2(32, 24), "The Codex  ·  %s" % str(Gauntlet.NAMES[variant]), "karla", 700, 15, Dossier.SOFT)
-		_text(Vector2(32, 42), "Synergies", "cinzel", 700, 30, Dossier.INK)
-	_text(Vector2(0 if embedded else 32, top + (8.0 if embedded else 44.0)), "Discovered %d of %d.  Hold both powers of a pair, then take the synergy when a draft offers it. Its level is the lower of its two powers' tiers." % [found, all.size()], "karla", 500, 15, Dossier.SOFT, _box.size.x - (16.0 if embedded else 64.0))
-	_tabs = HBoxContainer.new()
-	_tabs.position = Vector2(_box.size.x - 360, 34)
-	_tabs.size = Vector2(330, 40)
-	_tabs.alignment = BoxContainer.ALIGNMENT_END
-	_tabs.add_theme_constant_override("separation", 8)
-	_box.add_child(_tabs)
-	_scroll = ScrollContainer.new()
-	_scroll.position = Vector2(0, 76) if embedded else Vector2(32, 128)
-	_scroll.size = _box.size - (Vector2(0, 76) if embedded else Vector2(64, 200))
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_box.add_child(_scroll)
-	_list = VBoxContainer.new()
-	_list.custom_minimum_size = Vector2(_scroll.size.x - 14.0, 0)
-	_list.add_theme_constant_override("separation", 10)
-	_scroll.add_child(_list)
-	if not embedded:
-		var close: Button = Kit.button("Done", "primary")
-		close.custom_minimum_size = Vector2(150, 46)
-		close.position = Vector2(_box.size.x - 182, _box.size.y - 62)
-		close.pressed.connect(queue_free)
-		_box.add_child(close)
 	_tab = "dive" if not run_cap.is_empty() else "all"
-	_paint()
-	Pane.set_night(_box, true)
+	super._ready()
 
 
-func _unhandled_input(ev: InputEvent) -> void:
-	if embedded:
-		return
-	if ev is InputEventKey and (ev as InputEventKey).pressed and (ev as InputEventKey).keycode == KEY_ESCAPE:
-		get_viewport().set_input_as_handled()
-		queue_free()
+func _tabs() -> Array:
+	return [["dive", "This dive"], ["all", "All synergies"]] if not run_cap.is_empty() else []
 
 
-func _text(at: Vector2, s: String, family: String, weight: int, fs: int, c: Color, w: float = -1.0) -> Label:
-	var l: Label = Label.new()
-	if w > 0.0:
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.text = s
-	l.position = at
-	l.add_theme_font_override("font", Kit.font(family, weight))
-	l.add_theme_font_size_override("font_size", fs)
-	l.add_theme_color_override("font_color", c)
-	if w > 0.0:
-		l.custom_minimum_size = Vector2(w, 0)
-		l.size = Vector2(w, 0)
-	_box.add_child(l)
-	return l
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
+	GauntletCodex.fill(self, box, v, variant, profile, run_cap, _tab == "dive")
 
+
+# ── What there is ─────────────────────────────────────────────────────────────
 
 ## The descent's synergies, then (the Don's) its convergences.
-func _all() -> Array:
-	var out: Array = []
-	for c: Dictionary in Gauntlet.confluences():
-		if Gauntlet.in_pool(c.get("gauntlet"), variant):
-			out.append(c)
-	for cv: Dictionary in Js.list(Gauntlet.t().get("convergences")):
-		if Gauntlet.in_pool(cv.get("gauntlet"), variant):
-			out.append(cv)
+static func _all(variant: String) -> Array:
+	return (Gauntlet.confluences() + Js.list(Gauntlet.t().get("convergences"))).filter(func(c: Dictionary) -> bool: return Gauntlet.in_pool(c.get("gauntlet"), variant))
+
+
+static func _is_conv(e: Dictionary) -> bool:
+	var r: Array = Js.list(e.get("requires"))
+	return not r.is_empty() and (r[0] as Dictionary).has("confluenceId")
+
+
+static func _art(e: Dictionary) -> Texture2D:
+	var p: String = str(Js.nz(e.get("image"), "")).trim_prefix("/")
+	return Skipper.tex(p) if p != "" else null
+
+
+## A synergy's two halves: [[name, picture], [name, picture]].
+static func _halves(e: Dictionary) -> Array:
+	return Js.list(e.get("requires")).map(func(r: Dictionary) -> Array:
+		var d: Dictionary = Gauntlet.boon_def(str(r["boonId"])) if r.has("boonId") else Gauntlet.confluence_def(str(r["confluenceId"]))
+		return [str(d.get("name", "")), _art(d)])
+
+
+## One entry: { id, name, tex, seen, halves, levels, level, note, kind }.
+static func _entry(e: Dictionary, seen: Array, level: int = 0, note: String = "") -> Dictionary:
+	return { "id": str(e["id"]), "name": str(e["name"]), "tex": _art(e), "seen": seen.has(e["id"]) or level > 0 or note != "",
+		"halves": _halves(e), "levels": Js.list(e.get("levels")).map(func(l: Dictionary) -> String: return str(l.get("desc", ""))),
+		"level": level, "note": note, "kind": "convergence" if _is_conv(e) else "synergy" }
+
+
+## [[heading, a line, [entry, ...]], ...]
+static func _sections(variant: String, profile: Dictionary, run_cap: Dictionary) -> Array:
+	var seen: Array = Js.list(profile.get("gauntlet_confluences_seen")) + Js.list(run_cap.get("taken")) + Js.list(run_cap.get("takenCv"))
+	var all: Array = _all(variant)
+	var make: Callable = func(e: Dictionary) -> Dictionary: return _entry(e, seen)
+	var out: Array = [["Synergies", "Hold both powers of a pair, then take the synergy when a draft offers it.",
+		all.filter(func(e: Dictionary) -> bool: return not _is_conv(e) and not e.get("coop", false)).map(make)]]
+	var convs: Array = all.filter(func(e: Dictionary) -> bool: return _is_conv(e))
+	if not convs.is_empty():
+		out.append(["Convergences", "Two synergies, both taken and online, fused.", convs.map(make)])
+	out.append(["Bond powers", "Co-op dives only. Powers that reach your crewmates.", Gauntlet.bonds().map(func(b: Dictionary) -> Dictionary:
+		return { "id": str(b["id"]), "name": str(b["name"]), "tex": _art(b), "seen": seen.has(b["id"]), "halves": [], "level": 0, "note": "", "kind": "bond power",
+			"levels": Js.list(b["tiers"]).map(func(t: Dictionary) -> String: return str(t.get("desc", ""))) })])
+	var crew: Array = all.filter(func(e: Dictionary) -> bool: return not _is_conv(e) and e.get("coop", false) == true)
+	if not crew.is_empty():
+		out.append(["Crew synergies", "Co-op dives only. A bond power and a power: one captain may hold both, or two captains one each.", crew.map(make)])
+	var found: Array = Js.list(profile.get("gauntlet_reactions_seen"))
+	out.append(["Reactions", "Co-op dives only. Two captains' elements meeting on one ship. Nobody writes these down for you: set one off to learn it.",
+		Js.list(Js.obj(Battle.cfg().get("gauntlet")).get("reactions")).map(func(r: Dictionary) -> Dictionary:
+			var parts: Array = [str(r["a"]), str(r["b"])] + ([str(r["c"])] if r.has("c") else [])
+			return { "id": "reaction:" + str(r["id"]), "name": str(r["name"]), "tex": null, "seen": found.has(r["id"]), "level": 0, "note": "", "kind": "reaction",
+				"halves": parts.map(func(s: String) -> Array: return [s, null]), "levels": [str(r.get("desc", ""))] })])
 	return out
 
 
-func _seen(id: String) -> bool:
-	if Js.list(profile.get("gauntlet_confluences_seen")).has(id):
-		return true
-	return Js.list(run_cap.get("taken")).has(id) or Js.list(run_cap.get("takenCv")).has(id)
-
-
-func _icon(path: Variant) -> Texture2D:
-	var p: String = str(path if path != null else "").trim_prefix("/")
-	if p == "":
-		return null
-	if not _tex.has(p):
-		_tex[p] = Skipper.tex(p)
-	return _tex[p]
-
-
-func _paint() -> void:
-	for c: Node in _tabs.get_children():
-		c.queue_free()
-	if not run_cap.is_empty():
-		for t: Array in [["dive", "This dive"], ["all", "All synergies"]]:
-			var b: Button = Kit.button(t[1], "primary" if _tab == t[0] else "secondary", "small")
-			b.custom_minimum_size = Vector2(150, 38)
-			var id: String = t[0]
-			b.pressed.connect(func() -> void:
-				_tab = id
-				Sound.plip()
-				_paint())
-			_tabs.add_child(b)
-	for c2: Node in _list.get_children():
-		c2.queue_free()
-	if _tab == "dive":
-		_dive_tab()
-	else:
-		_all_tab()
-	Pane.set_night(_list, true)
-
-
-func _heading(t: String, sub: String = "") -> void:
-	var h: Label = Kit.text(_list, t, "heading", Dossier.INK)
-	h.add_theme_font_size_override("font_size", 22)
-	if sub != "":
-		Kit.text(_list, sub, "body", Dossier.SOFT, true)
-
-
-func _cols() -> int:
-	return 2 if _list.custom_minimum_size.x > 700.0 else 1
-
-
-## The width of one entry.
-func _entry_w() -> float:
-	return (_list.custom_minimum_size.x - 32.0 * float(_cols() - 1)) / float(_cols())
-
-
-func _grid() -> GridContainer:
-	var g: GridContainer = GridContainer.new()
-	g.columns = _cols()
-	g.add_theme_constant_override("h_separation", 32)
-	g.add_theme_constant_override("v_separation", 14)
-	_list.add_child(g)
-	return g
-
-
-func _all_tab() -> void:
-	var confs: Array = _all().filter(func(e: Dictionary) -> bool: return e.has("requires") and Js.list(e["requires"]).size() > 0 and (e["requires"][0] as Dictionary).has("boonId"))
-	var convs: Array = _all().filter(func(e: Dictionary) -> bool: return not confs.has(e))
-	var crew: Array = confs.filter(func(e: Dictionary) -> bool: return e.get("coop", false))
-	confs = confs.filter(func(e: Dictionary) -> bool: return not e.get("coop", false))
-	_heading("Synergies", "Two powers, held together and taken at a draft.")
-	var g: GridContainer = _grid()
-	for c: Dictionary in confs:
-		g.add_child(_entry(c, false, 0, ""))
-	_heading("Bond powers", "Co-op dives only. Powers that reach your crewmates: tanks take the fire, healers mend, support lifts the others, gunners hit what the crew hits.")
-	var gb: GridContainer = _grid()
-	for b: Dictionary in Gauntlet.bonds():
-		var e: Dictionary = { "id": b["id"], "name": b["name"], "image": b.get("image"),
-			"levels": Js.list(b["tiers"]).map(func(t: Dictionary) -> Dictionary: return { "desc": t.get("desc", "") }) }
-		var en: Control = _entry(e, false, 0, "%s  ·  %s" % [str(b.get("role", "")).capitalize(), str(Gauntlet.rarity(b)).capitalize()])
-		gb.add_child(en)
-	var rs: Array = Js.list(Js.obj(Battle.cfg().get("gauntlet")).get("reactions"))
-	var found: Array = Js.list(profile.get("gauntlet_reactions_seen"))
-	_heading("Reactions  ·  %d of %d found" % [rs.filter(func(r: Dictionary) -> bool: return found.has(r["id"])).size(), rs.size()],
-		"Co-op dives only. Two captains' elements meeting on one ship. Nobody writes these down for you: set one off to learn it.")
-	var gr: GridContainer = _grid()
-	for r: Dictionary in rs:
-		var en: Entry = Entry.new()
-		en.kind = "reaction"
-		en.seen = found.has(r["id"])
-		en.title = str(r["name"])
-		var hv: Array = [[str(r["a"]), null], [str(r["b"]), null]]
-		if r.has("c"):
-			hv[1] = [str(r["b"]) + " + " + str(r["c"]), null]
-		en.halves = hv
-		en.levels = [str(r.get("desc", ""))]
-		en.fit(_entry_w())
-		gr.add_child(en)
-	if not crew.is_empty():
-		_heading("Crew synergies", "Co-op dives only. A bond power and a power: one captain may hold both, or two captains one each.")
-		var gc: GridContainer = _grid()
-		for c3: Dictionary in crew:
-			gc.add_child(_entry(c3, false, 0, ""))
-	if not convs.is_empty():
-		_heading("Convergences", "Two synergies, both taken and online, fused. The Don's descent only.")
-		var g2: GridContainer = _grid()
-		for cv: Dictionary in convs:
-			g2.add_child(_entry(cv, true, 0, ""))
-
-
-func _dive_tab() -> void:
+static func _dive_sections(variant: String, run_cap: Dictionary) -> Array:
 	var owned: Dictionary = Js.obj(run_cap.get("boons"))
 	var taken: Array = Js.list(run_cap.get("taken"))
 	var taken_cv: Array = Js.list(run_cap.get("takenCv"))
 	var on: Array = []
 	var ready: Array = []
 	var near: Array = []
-	for c: Dictionary in Gauntlet.confluences():
-		if not Gauntlet.in_pool(c.get("gauntlet"), variant):
-			continue
-		var lv: int = Gauntlet.confluence_level(c, owned)
-		if taken.has(c["id"]) and lv >= 1:
-			on.append([c, false, lv, ""])
-		elif lv >= 1:
-			ready.append([c, false, lv, "Ready: a draft will offer it."])
-		else:
+	for c: Dictionary in _all(variant):
+		var conv: bool = _is_conv(c)
+		var lv: int = Gauntlet.convergence_level(c, owned, taken) if conv else Gauntlet.confluence_level(c, owned)
+		if lv >= 1:
+			if (taken_cv if conv else taken).has(c["id"]):
+				on.append(_entry(c, [], lv))
+			else:
+				ready.append(_entry(c, [], lv, "Ready. A draft will offer it."))
+		elif not conv:
 			var halves: Array = Js.list(c["requires"]).map(func(r: Dictionary) -> String: return str(r["boonId"]))
-			var held: Array = halves.filter(func(id: String) -> bool: return Js.num(owned.get(id)) >= 1.0)
-			if held.size() == 1:
-				var want: String = halves[0] if halves[1] == held[0] else halves[1]
-				near.append([c, false, 0, "One away: take %s." % Gauntlet.boon_def(want).get("name", want)])
-	for cv: Dictionary in Js.list(Gauntlet.t().get("convergences")):
-		if not Gauntlet.in_pool(cv.get("gauntlet"), variant):
+			var want: Array = halves.filter(func(id: String) -> bool: return Js.num(owned.get(id)) < 1.0)
+			if want.size() == 1:
+				near.append(_entry(c, [], 0, "One away. Take %s." % Gauntlet.boon_def(want[0]).get("name", want[0])))
+	return [["Online", "Taken, and both halves held.", on], ["Ready", "You hold both halves. Take it when a draft offers it.", ready], ["One away", "You hold one half.", near]]
+
+
+# ── The page ──────────────────────────────────────────────────────────────────
+
+static func fill(m: SideMenu, box: VBoxContainer, v: VBoxContainer, variant: String, profile: Dictionary, run_cap: Dictionary = {}, dive: bool = false) -> void:
+	var secs: Array = _dive_sections(variant, run_cap) if dive else _sections(variant, profile, run_cap)
+	var by: Dictionary = {}
+	for s: Array in secs:
+		for e: Dictionary in s[2]:
+			by[e["id"]] = e
+	# The first one known, else the first.
+	var first: Variant = by.keys()[0] if not by.is_empty() else null
+	for id: String in by:
+		if by[id]["seen"]:
+			first = id
+			break
+	var at: Variant = m._picked(by.keys(), first)
+	for s: Array in secs:
+		var known: int = s[2].filter(func(e: Dictionary) -> bool: return e["seen"]).size()
+		m._head(box, s[0] if dive else "%s, %d of %d found" % [s[0], known, s[2].size()])
+		Side.word(m._field.pad(0, box), s[1] if not s[2].is_empty() else "None yet.", 21, Side.soft(true), false, "read", true)
+		m._field.gap(8, box)
+		if s[2].is_empty():
 			continue
-		var lv2: int = Gauntlet.convergence_level(cv, owned, taken)
-		if taken_cv.has(cv["id"]) and lv2 >= 1:
-			on.append([cv, true, lv2, ""])
-		elif lv2 >= 1:
-			ready.append([cv, true, lv2, "Ready: a draft will offer it."])
-	for sec: Array in [["Online", "Taken, and both halves held.", on], ["Ready", "You hold both halves. Take it when a draft offers it.", ready], ["One away", "You hold one half.", near]]:
-		_heading(sec[0], sec[1])
-		if (sec[2] as Array).is_empty():
-			Kit.text(_list, "None.", "small", Dossier.FAINT)
-			continue
-		var g: GridContainer = _grid()
-		for it: Array in sec[2]:
-			g.add_child(_entry(it[0], it[1], it[2], it[3]))
+		var g: GridContainer = m._shelf(box, 4)
+		for e: Dictionary in s[2]:
+			var id: String = e["id"]
+			var r: Side.Row = m._thing(g, 146.0, at == id, e["tex"] if e["seen"] else null, str(e["name"]) if e["seen"] else "", "", "", func() -> void: m._choose(id))
+			if not e["seen"] or e["tex"] == null:
+				var l: Label = Side.word(r.get_meta("pic"), "?" if not e["seen"] else _letters(e), 64 if not e["seen"] else 40, Color(r.ink(), 0.45 if not e["seen"] else 1.0))
+				l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if at != null:
+		_show(m, v, by[at])
 
 
-## One synergy's card: fogged until discovered.
-func _entry(e: Dictionary, conv: bool, level: int, note: String) -> Control:
-	var c: Entry = Entry.new()
-	c.seen = _seen(str(e["id"])) or level > 0 or note != ""
-	c.title = str(e["name"])
-	c.icon = _icon(e.get("image"))
-	c.conv = conv
-	c.level = level
-	c.note = note
-	var halves: Array = []
-	for r: Dictionary in Js.list(e.get("requires")):
-		if r.has("boonId"):
-			var b: Dictionary = Gauntlet.boon_def(str(r["boonId"]))
-			halves.append([str(b.get("name", r["boonId"])), _icon(b.get("image"))])
-		else:
-			var cf: Dictionary = Gauntlet.confluence_def(str(r["confluenceId"]))
-			halves.append([str(cf.get("name", r["confluenceId"])), _icon(cf.get("image"))])
-	c.halves = halves
-	c.levels = Js.list(e.get("levels")).map(func(l: Dictionary) -> String: return str(l.get("desc", "")))
-	c.fit(_entry_w())
-	return c
+## A reaction has no picture: its elements' first letters.
+static func _letters(e: Dictionary) -> String:
+	return " + ".join(PackedStringArray(e["halves"].map(func(h: Array) -> String: return str(h[0]).left(1))))
 
 
-class Entry:
-	extends Control
-	var seen: bool = false
-	var title: String = ""
-	var icon: Texture2D
-	var conv: bool = false
-	var level: int = 0
-	var note: String = ""
-	var halves: Array = []
-	var levels: Array = []
-	## "reaction" for a co-op reaction (no levels, its own fog line).
-	var kind: String = ""
-	var _frames: int = 0
-
-	func _process(_d: float) -> void:
-		if _frames < 12:
-			_frames += 1
-			queue_redraw()
-
-	const X: float = 104.0
-
-	func _lines(t: String, w: float) -> float:
-		return Kit.font("karla", 600).get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, w, 15).y
-
-	func _line(k: int) -> String:
-		return levels[k] if kind == "reaction" else "%s  %s" % [Gauntlet.tier_label(k + 1), levels[k]]
-
-	## As tall as its words need at this width.
-	func fit(w: float) -> void:
-		var h: float = 86.0
-		if seen:
-			h = 58.0
-			for k: int in levels.size():
-				h += _lines(_line(k), w - X) + 3.0
-			if note != "":
-				h += 24.0
-		custom_minimum_size = Vector2(w, maxf(92.0, h + 8.0))
-
-	func _draw() -> void:
-		var r: Rect2 = Rect2(0, 2, 86, 81)
-		var big: Font = Kit.font("cinzel", 700)
-		var f: Font = Kit.font("karla", 600)
-		var w: float = size.x - X
-		if not seen:
-			BattleLook.dab(self, r, 0.22)
-			BattleLook.say(self, big, r.get_center().x, r.get_center().y + 11.0, "?", 30, Dossier.SOFT)
-			draw_string(big, Vector2(X, 38), "Undiscovered", HORIZONTAL_ALIGNMENT_LEFT, w, 19, Dossier.SOFT)
-			draw_string(f, Vector2(X, 60), "Two captains, two elements, one ship." if kind == "reaction" else "A %s not yet taken." % ("convergence" if conv else "synergy"), HORIZONTAL_ALIGNMENT_LEFT, w, 15, Dossier.FAINT)
-			return
-		BattleLook.on_dab(self, icon, r)
-		if icon == null:
-			# A reaction has no picture: its two elements' first letters.
-			BattleLook.say(self, big, r.get_center().x, r.get_center().y + 9.0, "+".join(PackedStringArray(halves.map(func(h: Array) -> String: return str(h[0]).substr(0, 1).to_upper()))), 24, Paper.INK)
-		draw_string(big, Vector2(X, 20), title, HORIZONTAL_ALIGNMENT_LEFT, w, 20, Dossier.INK)
-		if level > 0:
-			draw_string(f, Vector2(X, 20), "Level %s" % Gauntlet.tier_label(level), HORIZONTAL_ALIGNMENT_RIGHT, w, 15, Dossier.WARN)
-		draw_string(f, Vector2(X, 42), "  +  ".join(PackedStringArray(halves.map(func(h: Array) -> String: return str(h[0])))), HORIZONTAL_ALIGNMENT_LEFT, w, 15, Dossier.SOFT)
-		# What it does at each level (the live one lit).
-		var y: float = 50.0
-		for k: int in levels.size():
-			var on: bool = level == k + 1
-			draw_multiline_string(f, Vector2(X, y + 14.0), _line(k), HORIZONTAL_ALIGNMENT_LEFT, w, 15, -1, Dossier.WARN if on else Dossier.INK)
-			y += _lines(_line(k), w) + 3.0
-		if note != "":
-			draw_string(Kit.font("karla", 700), Vector2(X, y + 18.0), note, HORIZONTAL_ALIGNMENT_LEFT, w, 15, Dossier.WARN)
+static func _show(m: SideMenu, v: VBoxContainer, e: Dictionary) -> void:
+	if not e["seen"]:
+		Side.word(v, "?", 230, Color(Side.ink(true), 0.8), true)
+		m._title(v, "Not found yet")
+		m._words(v, "Two captains, two elements, one ship." if e["kind"] == "reaction" else "Take this %s in a dive to learn it." % e["kind"])
+		return
+	if e["tex"] != null:
+		m._picture(v, e["tex"], 0.3)
+	m._title(v, e["name"])
+	if not e["halves"].is_empty():
+		var h: HBoxContainer = m._row(v, 14)
+		for i: int in e["halves"].size():
+			if i > 0:
+				Side.word(h, "+", 44, Side.ink(true), true).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var half: Array = e["halves"][i]
+			var c: VBoxContainer = VBoxContainer.new()
+			c.custom_minimum_size = Vector2(150, 0)
+			c.alignment = BoxContainer.ALIGNMENT_CENTER
+			h.add_child(c)
+			if half[1] != null:
+				Side.picture(c, half[1], 84.0)
+			Side.word(c, half[0], 22, Side.ink(true), true, "read")
+	m._field.gap(12, v)
+	# What it does at each level, the live one lit.
+	for k: int in e["levels"].size():
+		var live: bool = int(e["level"]) == k + 1
+		var plain: bool = e["levels"].size() == 1
+		m._words(v, e["levels"][k] if plain else "%s   %s" % [Gauntlet.tier_label(k + 1), e["levels"][k]], 26 if live else 23, Paper.NIGHT_GOLD if live else Side.ink(true))
+	if e["note"] != "":
+		m._field.gap(12, v)
+		Side.word(v, e["note"], 28, SideMenu.GOOD if int(e["level"]) > 0 else Side.ink(true), true)
+	elif e["levels"].size() > 1 and not e["halves"].is_empty():
+		m._field.gap(8, v)
+		m._words(v, "Its level is the lower of its two halves'.", 21)

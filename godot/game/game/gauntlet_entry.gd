@@ -1,114 +1,87 @@
 class_name GauntletEntry
-extends Control
+extends SideMenu
 ## THE DIVE'S ENTRY SCREEN at the maelstrom (the raids' ready check, as Kong
 ## asked of the raids, for the gauntlets): alone, or the line of a Charter's
-## crew who have sailed to it (game/gauntlet_table.gd).
+## crew who have sailed to it (game/gauntlet_table.gd). With no panel
+## (game/side_menu.gd), as the raid's ready screen is.
 ##
-##   THE DESCENT  its name, the host's voice, the line's deepest.
-##   THE MODE     Solo (one ship, one enemy at a time) or Co-op (two to four
-##                ships against fields), and a dive the crew HELD, when there
-##                is one: resume it where it was left, or end it.
-##   THE LINE     four seats, each captain's card: their face, ship, hull,
-##                hands, their deepest here, Ready or not.
-##   THE SIDE     (Kong, 2026-10-03: "all of it will be in that screen";
-##                party building and readiness stay in view while you look)
-##                tabs in place, your Fathoms beside them: THE DESCENT (the
-##                host, the chest ladder by depth, the chase), the LOCKER
-##                (buy and switch perks), the CODEX (the synergies), the
-##                RECORDS (yours, Solo and Co-op).
-##   THE FOOT     who is still to say ready; Dive / Leave.
-## Flat and clean on the night side's browns, as the raid's entry screen is.
+##   THE DIVE     on the field Solo, Co-op and a dive the crew HELD (resume it
+##                where it was left, or end it), the chest growing with depth,
+##                and the rarest finds; on the sea the host, the line (or your
+##                own ship), who is still to say ready, and Dive.
+##   THE LOCKER   buy and switch perks (game/dive_locker.gd)
+##   THE CODEX    the synergies (game/gauntlet_codex.gd)
+##   THE RECORDS  yours, Solo and Co-op (game/gauntlet_records.gd)
+##
+## Kong, 2026-10-03: "all of it will be in that screen"; so in a Charter who
+## is ready stays along the foot while you look at the other three.
 ##
 ## STARTING TOGETHER (Kong, 2026-10-11): the raid's beat into the fight, here
-## too: READY stamps in turn, the caller's Dive starts a 3, 2, 1 in the foot
-## on every screen (Leave still open); Dive disabled says why under it
-## ("Needs a second captain" on Co-op alone); a ready crewmate reads "Waiting
-## on Anna to dive".
+## too: Ready thumps on in turn, the caller's Dive starts a 3, 2, 1 on every
+## screen (Leave still open); Dive disabled says why over it ("Co-op needs a
+## second captain"); a ready crewmate reads "Waiting on Anna to dive".
 
 const Start = preload("res://game/charter_start.gd")
-
-signal closed
-
-const W: float = 1440.0
-const H: float = 780.0
-## The share of the screen the ready check takes; the side has the rest.
-const LEFT: float = 0.53
 
 var sea: Sea
 var table: GauntletTable
 var my_key: String = "me"
 
 var _st: Dictionary = {}
-var _card: Panel
-var _body: Control
-var _faces: Dictionary = {}
-var _side: Control
-var _side_body: Control
-var _side_tab: String = "descent"
-var _side_bar: HBoxContainer
-var _fathoms: Label
-var _scrim: ColorRect
-## The foot's status line (refreshed with the invitees' distances), the mode
-## change's pulse, the half-second tick.
+## The foot's status line and the invitees' lines (refreshed with how far off
+## they are), the half-second tick.
 var _status_l: Label = null
-var _pulse_ms: int = -100000
+var _asked: Array = []
 var _tick_t: float = 0.0
-## The READY stamps' times, each count's start here, the last stopped count
-## said (as the raid's entry screen).
+## When each captain readied, each count's start here, the last stopped count
+## said (as the raid's ready screen).
 var _ready_ms: Dictionary = {}
 var _count_seen: Dictionary = {}
 var _off_seen: float = -1.0
 
 
+func _init() -> void:
+	night = true
+	wide = 760.0
+	_tab = "dive"
+
+
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
-	# The sea dims behind it (fading in, never in one frame).
-	_scrim = Kit.scrim(self, Kit.SCRIM_SHEET)
-	var vp: Vector2 = get_viewport_rect().size
-	_card = Panel.new()
-	_card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	_card.size = Vector2(minf(W, vp.x - 40.0), minf(H, vp.y - 40.0))
-	_card.position = (vp - _card.size) / 2.0
-	_card.clip_contents = true
-	add_child(_card)
-	Paper.sheet(_card, 7.0, Paper.NIGHT_PAPER, 9.0)
-	_build_side()
+	session = sea.session
+	_st = table.state
+	super._ready()
 	table.changed.connect(_on_table)
 	_on_table(table.state)
-	if not Motion.closing(self):
-		Motion.panel_in(_card)
 
 
 func _on_table(st: Dictionary) -> void:
 	if str(st.get("phase", "")) != "muster" or not Js.list(st.get("members")).any(func(m: Dictionary) -> bool: return m["key"] == my_key):
-		if str(st.get("result", "")) == "called off" and sea != null:
+		if str(st.get("result", "")) == "called off":
 			sea._hud.toast("The dive was called off.")
 		_close()
 		return
 	var was: Dictionary = _st
 	_st = st
-	# A new mode clears every Ready: said, and its tab pulses (as the raid's tier).
-	if not was.is_empty() and str(was.get("mode", "")) != str(st.get("mode", "")) and st.get("by") != my_key and sea != null:
-		_pulse_ms = Time.get_ticks_msec()
+	# A new mode clears every Ready: said, as the raid's tier is.
+	if not was.is_empty() and str(was.get("mode", "")) != str(st.get("mode", "")) and st.get("by") != my_key:
 		sea._hud.toast("%s chose %s  ·  ready again" % [ReadyScreen.name_in(st, str(st.get("by", ""))), "Co-op" if str(st.get("mode", "")) == "coop" else "Solo"])
 	ReadyScreen.invite_news(sea, was, st)
 	ReadyScreen.ready_news(was, st, _ready_ms)
 	_off_seen = ReadyScreen.count_news(sea, st, _off_seen)
 	_paint()
-	if _side_tab == "descent":
-		_side_paint()
 
 
 func _close() -> void:
-	if Motion.closing(self):
-		return
 	if table != null and table.changed.is_connected(_on_table):
 		table.changed.disconnect(_on_table)
-	closed.emit()
-	# The card and the dim fade out before it goes.
-	Motion.dismiss(self, _card, _scrim)
+	super.close()
+
+
+## The way out of the line (the caller's leaving ends it for everyone): the
+## table's word closes the screen.
+func close() -> void:
+	if not Motion.closing(self):
+		_act(["leave"])
 
 
 func _act(args: Array) -> Variant:
@@ -117,7 +90,7 @@ func _act(args: Array) -> Variant:
 		r = table.handle(my_key, sea.session, args)
 	else:
 		r = await sea.session.act("gauntletTable", args)
-	if r is Dictionary and (r as Dictionary).has("error") and sea != null:
+	if r is Dictionary and (r as Dictionary).has("error"):
 		sea._hud.toast(str(r["error"]))
 	return r
 
@@ -126,159 +99,236 @@ func _variant() -> String:
 	return str(_st.get("variant", "davy"))
 
 
+# ── The screen ────────────────────────────────────────────────────────────────
+
+func _tabs() -> Array:
+	return [["dive", "The Dive"], ["locker", "Locker"], ["codex", "Codex"], ["records", "Records"]]
+
+
+func _purses() -> Array:
+	return [["fathoms", Js.num(session.profile().get("gauntlet_fathoms")), "%s Fathoms"]] if _tab in ["locker", "records"] else []
+
+
 func _paint() -> void:
-	if _body != null:
-		_body.queue_free()
-	_body = Control.new()
-	_body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_card.add_child(_body)
-	var v: String = _variant()
-	var w: float = _card.size.x
-	var h: float = _card.size.y
-	var pad: float = 34.0
-	var right_w: float = w * (1.0 - LEFT)
+	if _st.is_empty():
+		return
+	heading = str(Gauntlet.NAMES[_variant()])
+	_status_l = null
+	_asked = []
+	super._paint()
+
+
+func _top_bar() -> void:
+	super._top_bar()
+	if table.solo == null and _st.get("by") == my_key:
+		var bar: Node = _right.get_child(0)
+		(bar.get_child(bar.get_child_count() - 1) as Side.Tag).text = "Disband"
+
+
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
+	if _tab != "dive" and table.solo == null:
+		_strip()
+		v.offset_bottom = -132.0
+	match _tab:
+		"dive": _dive(box, v)
+		"locker": DiveLocker.fill(self, box, v, sea, _variant())
+		"codex": GauntletCodex.fill(self, box, v, _variant(), session.profile())
+		"records": GauntletRecords.fill(self, box, v, _variant(), session.profile())
+
+
+func _dive(box: VBoxContainer, v: VBoxContainer) -> void:
 	var members: Array = Js.list(_st.get("members"))
 	var caller: bool = _st.get("by") == my_key
 	var mode: String = str(_st.get("mode", "solo"))
 	var resume: bool = _st.get("resume", false) == true
 	var held: Dictionary = Js.obj(_st.get("held"))
-	var mine_held: bool = not held.is_empty() and Js.list(held.get("keys")).has(my_key)
-	_label(Vector2(pad, 30), "The descent  ·  a fight a depth, bank or dive at every breather", "karla", 600, 15, Dossier.SOFT)
-	_label(Vector2(pad, 50), str(Gauntlet.NAMES[v]), "cinzel", 700, 34, Dossier.INK)
-	# THE MODE (and a held dive of this crew, to take up again).
-	var tabs: HBoxContainer = HBoxContainer.new()
-	tabs.position = Vector2(pad, 112)
-	tabs.size = Vector2(w - right_w - pad * 2.0 - 24.0, 74)
-	tabs.add_theme_constant_override("separation", 10)
-	_body.add_child(tabs)
-	var opts: Array = [["solo", "Solo", "One enemy at a time."], ["coop", "Co-op", "Two to four ships."]]
-	if mine_held:
+	_says(box, "A fight at every depth. After each, bank what you have or dive on.")
+	_field.gap(6, box)
+	var opts: Array = [["solo", "Solo", "One ship, one enemy at a time"], ["coop", "Co-op", "Two to four ships" if table.solo == null else "Needs a Charter's crew"]]
+	if not held.is_empty() and Js.list(held.get("keys")).has(my_key):
 		var who: Array = []
 		for k: String in Js.obj(held.get("names")):
 			if k != my_key:
 				who.append(str(held["names"][k]))
-		opts.append(["held", "Held dive", "Depth %d, %s ⟡%s" % [int(Js.num(held.get("depth"))), Js.thousands(Js.num(held.get("pot"))), (", with %s" % ", ".join(PackedStringArray(who))) if not who.is_empty() else ""]])
+		opts.append(["held", "Held dive", "Depth %d%s" % [int(Js.num(held.get("depth"))), (", with %s" % BattleLook.join_names(who)) if not who.is_empty() else ""]])
 	for t: Array in opts:
-		var tab: ReadyScreen.TierTab = ReadyScreen.TierTab.new()
-		tab.id = t[0]
-		tab.title = t[1]
-		tab.note = t[2]
-		tab.shut = "Needs a Charter's crew." if t[0] == "coop" and table.solo != null else ""
-		tab.chosen = (t[0] == "held" and resume) or (not resume and t[0] == mode)
-		tab.can = caller
-		tab.pulse_ms = _pulse_ms if tab.chosen else -100000
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab.custom_minimum_size = Vector2(0, 74)
 		var id: String = t[0]
-		tab.pressed.connect(func() -> void:
-			if tab.shut != "" or not caller or tab.chosen:
+		var on: bool = resume if id == "held" else (not resume and id == mode)
+		var shut: bool = id == "coop" and table.solo != null
+		var r: Side.Row = _line(box, 84.0, on, null, t[1], t[2], "%s ⟡" % Js.thousands(Js.num(held.get("pot"))) if id == "held" else "", func() -> void:
+			if on or shut or not caller:
 				return
 			Sound.plip()
-			if id == "held":
-				_act(["resume", true])
-			else:
-				_act(["mode", id]))
-		tabs.add_child(tab)
-	# THE LINE.
-	var seats: HBoxContainer = HBoxContainer.new()
-	seats.position = Vector2(pad, 206)
-	seats.size = Vector2(w - right_w - pad * 2.0 - 24.0, h - 206 - 104)
-	seats.add_theme_constant_override("separation", 10)
-	_body.add_child(seats)
-	# The crewmates aboard but not in the line, each in an open seat.
-	var crew: Array = Js.list(_st.get("crew")) if table.solo == null else []
-	var pool: Vector2 = GauntletTable.maelstrom_of(v)
-	for i: int in GauntletTable.MAX_SEATS:
-		var sc: DiveSeat = DiveSeat.new()
-		sc.solo = table.solo != null
-		sc.where = "at the maelstrom"
-		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if i >= members.size() and i - members.size() < crew.size():
-			ReadyScreen.invite_seat(sc, crew[i - members.size()], sea, pool, func(a: Array) -> void: _act(a), GauntletTable.NEAR)
-		if i < members.size():
-			var m: Dictionary = members[i]
-			ReadyScreen.fill_seat(sc, m, _face_tex(Js.obj(Js.obj(m.get("card")).get("face"))), m["key"] == my_key, m["key"] == _st.get("by"))
-			sc.stamp_ms = int(_ready_ms.get(m["key"], -100000))
-		seats.add_child(sc)
-	# THE FOOT.
-	var foot_y: float = h - 88.0
-	var rule: ColorRect = ColorRect.new()
-	rule.color = Dossier.HAIR
-	rule.position = Vector2(0, foot_y)
-	rule.size = Vector2(w - right_w, 1)
-	_body.add_child(rule)
-	var waiting: Array = []
-	for m3: Dictionary in members:
-		if m3["key"] != _st.get("by") and not m3.get("ready", false):
-			waiting.append("you" if m3["key"] == my_key else str(m3["name"]))
-	# The foot's words fit beside the buttons (they ran under them): the room
-	# left of the button row, wrapped.
-	var words_w: float = (w - right_w - 424.0) - pad - 12.0
-	_status_l = _label(Vector2(pad, foot_y + 12), _status(), "karla", 800, 14, Dossier.INK, words_w)
-	var foot2: String = "Solo: sink and the pot is lost; your Fathoms are always paid." if mode == "solo" else "Co-op: the crew dive together. Each captain banks the whole pot; a ship sunk in a fight the crew win is towed along."
+			_act(["resume", true] if id == "held" else ["mode", id]))
+		if not on and (shut or not caller):
+			r.disabled = true
+			r.mouse_default_cursor_shape = Control.CURSOR_ARROW
+			r.modulate.a = 0.55
+	_field.gap(12, box)
+	_says(box, _terms(mode, resume, held))
+	_chests(box, members)
+	_finds(box)
+	# On the sea: the host, then the line.
+	var don: bool = _variant() == "don"
+	var alone: bool = table.solo != null
+	var p: TextureRect = Side.picture(v, Skipper.tex("donsgauntlet.png" if don else "davyjones.png"), get_viewport_rect().size.y * (0.42 if alone else 0.29), get_viewport_rect().size.x - wide - 130.0)
+	Side.shine(p, "rare", false, false, LAMP)
+	_title(v, "Don Finleone's ghost" if don else "Davy Jones")
+	_field.gap(6, v)
+	if alone:
+		var card: Dictionary = Js.obj(Js.obj(members[0]).get("card")) if not members.is_empty() else {}
+		ReadyScreen.alone(self, v, card, [[str(int(Js.num(card.get("soloDeepest")))), "your deepest"]])
+	else:
+		_asked = ReadyScreen.line_up(self, v, _st, my_key, _ready_ms, sea, _pool(), GauntletTable.NEAR, GauntletTable.MAX_SEATS, _act, func(c: Dictionary) -> String:
+			var deep: int = int(Js.num(c.get("coopDeepest" if mode == "coop" else "soloDeepest")))
+			return "Deepest %d" % deep if deep > 0 else "First dive")
+	_foot(v, members, caller, mode, resume)
+
+
+## What a dive costs when it goes wrong.
+func _terms(mode: String, resume: bool, held: Dictionary) -> String:
+	if resume:
+		return "Resuming at depth %d. The whole crew of that dive must be here." % int(Js.num(held.get("depth")))
 	if _st.get("hardcore", false) == true:
 		# A hardcore Charter: its own rule, not the towing promise alone.
-		foot2 = "Hardcore: a lost dive costs each captain in it a life; a ship towed along in a won fight costs none." + ("" if mode == "solo" else " Each captain banks the whole pot.")
-	if resume:
-		foot2 = "Resuming at depth %d with %s ⟡ in the pot. The whole crew of that dive must be here." % [int(Js.num(held.get("depth"))), Js.thousands(Js.num(held.get("pot")))]
-	var f2: Label = _label(Vector2(pad, foot_y + 34), foot2, "karla", 500, 14, Dossier.SOFT, words_w)
-	# THE COUNT: 3, 2, 1 where the status stood, on every screen alike.
-	var counting: bool = not Js.obj(_st.get("count")).is_empty()
-	if counting:
-		_status_l.visible = false
-		f2.visible = false
-		var dial: Start.CountDial = Start.CountDial.new()
-		dial.position = Vector2(pad, foot_y + 14)
-		dial.size = Vector2(words_w, 60)
-		dial.secs = Js.num(Js.obj(_st["count"]).get("secs"))
-		dial.start_ms = Start.count_start(_st, _count_seen)
-		dial.words = "The line resumes in" if resume else "The line dives in"
-		_body.add_child(dial)
-	var btns: HBoxContainer = HBoxContainer.new()
-	btns.add_theme_constant_override("separation", 10)
-	btns.alignment = BoxContainer.ALIGNMENT_END
-	btns.position = Vector2(w - right_w - 400 - 24, foot_y + 20)
-	btns.size = Vector2(400, 48)
-	_body.add_child(btns)
+		return "Hardcore: a lost dive costs each captain in it a life. A ship towed along in a won fight costs none." + ("" if mode == "solo" else " Each captain banks the whole pot.")
+	if mode == "solo":
+		return "Sink and the pot is lost. Your Fathoms are always paid."
+	return "Each captain banks the whole pot. A ship sunk in a fight the crew win is towed along."
+
+
+## THE CHEST BY DEPTH: the same chest, larger the deeper it is banked; the ones
+## the line has reached stand full.
+func _chests(box: VBoxContainer, members: Array) -> void:
+	var deepest: float = 0.0
+	for m: Dictionary in members:
+		deepest = maxf(deepest, Js.num(Js.obj(m.get("card")).get("deepest")))
+	_head(box, "The chest grows with depth")
+	var tex: Texture2D = Skipper.tex("donschestclosed.png" if _variant() == "don" else "davychestclosed.png")
+	var all: Array = Js.list(Gauntlet.t().get("chests"))
+	var g: GridContainer = _shelf(box, all.size())
+	var w: float = floorf((_inner() - GAP * (all.size() - 1)) / all.size())
+	for i: int in all.size():
+		var ch: Dictionary = all[i]
+		var c: VBoxContainer = VBoxContainer.new()
+		c.custom_minimum_size = Vector2(w, 0)
+		c.add_theme_constant_override("separation", -3)
+		c.tooltip_text = Gauntlet.chest_label(ch, _variant(), false)
+		g.add_child(c)
+		var room: Control = Control.new()
+		room.custom_minimum_size = Vector2(w, w * 0.86)
+		room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(room)
+		var s: float = w * lerpf(0.52, 1.0, float(i) / maxf(1.0, all.size() - 1.0))
+		var p: TextureRect = Side.picture(room, tex, s, s)
+		p.size = Vector2(s, s)
+		p.position = Vector2((w - s) / 2.0, w * 0.93 - s)
+		for o: Array in [["%s×" % str(ch["potMult"]).trim_suffix(".0"), 28, Side.ink(true), "title"], ["Depth %d" % int(ch["minDepth"]) if int(ch["minDepth"]) > 0 else "Any depth", 19, Side.soft(true), "read"]]:
+			Side.word(c, o[0], o[1], o[2], false, o[3]).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if deepest < float(ch["minDepth"]):
+			c.modulate.a = 0.5
+	_field.gap(8, box)
+	Side.word(_field.pad(0, box), "The pot is multiplied by the chest you bank it in.", 21, Side.soft(true), false, "read", true)
+
+
+func _finds(box: VBoxContainer) -> void:
+	_head(box, "The rarest finds")
+	Side.word(_field.pad(0, box), "The odds climb with depth, to 10% at depth 50.", 21, Side.soft(true), false, "read", true)
+	_field.gap(12, box)
+	var ids: Array = ["opening_statement", "made_man", "the_shakedown", "galaxy_hull", "dons_ghost_hull"] if _variant() == "don" else ["davys_heavy_cannon", "davys_hand_cannon", "golden_gauntlet_hull"]
+	var g: GridContainer = _shelf(box, 3)
+	for id: String in ids:
+		var l: Array = NodeSheet.loot(id)
+		NodeSheet.small(g, l[0], floorf((_inner() - GAP * 2) / 3.0), 124.0, _find_name(id), "", "legendary")
+
+
+static func _find_name(id: String) -> String:
+	for sk: Dictionary in Js.list(Rules.data().get("shipSkins")):
+		if sk["id"] == id:
+			return str(sk.get("name", id))
+	return SideMenu.item_name(id)
+
+
+# ── Ready ─────────────────────────────────────────────────────────────────────
+
+func _pool() -> Vector2:
+	return GauntletTable.maelstrom_of(_variant())
+
+
+func _foot(v: VBoxContainer, members: Array, caller: bool, mode: String, resume: bool) -> void:
+	_field.gap(12, v)
+	if _count(v, resume):
+		return
+	if table.solo == null:
+		_status_l = Side.word(v, _status(), 24, Side.ink(true), true, "read", true)
+		_field.gap(4, v)
+	var h: HBoxContainer = _row(v, 16)
+	_go(h, members, caller, mode, resume)
 	if resume and caller:
-		_button(btns, "End it", "secondary", func() -> void:
+		_button(h, "End it", func() -> void:
 			var r: Variant = await _act(["endHeld"])
-			if r is Dictionary and not (r as Dictionary).has("error") and sea != null:
-				sea._hud.toast("The held dive is ended. Fathoms paid; the pot is lost."), 100.0)
-	var my_ready: bool = members.any(func(m: Dictionary) -> bool: return m["key"] == my_key and m.get("ready", false))
-	if caller:
-		_button(btns, "Leave" if table.solo != null else "Disband", "secondary", func() -> void: _act(["leave"]), 120.0)
-		var go: Button = _button(btns, ("Resuming" if resume else "Diving") if counting else ("Resume" if resume else "Dive"), "primary", func() -> void:
-			Sound.horn()
-			_act(["go"]), 130.0)
-		# Why it cannot go, under it (Co-op alone looked live, then failed).
-		var why: String = ""
-		if not waiting.is_empty():
-			why = "Waiting on %s to ready" % BattleLook.join_names(waiting)
-		elif not resume and mode == "coop" and members.size() < 2:
-			why = "Needs a second captain"
-		go.disabled = counting or why != ""
-		go.tooltip_text = why
-		if why != "" and not counting:
-			ReadyScreen.go_reason(_body, why, Vector2(w - right_w - 400 - 24, foot_y + 68), 400.0)
-	else:
-		_button(btns, "Leave", "secondary", func() -> void: _act(["leave"]), 120.0)
-		var rb: Button = _button(btns, "Not ready" if my_ready else "Ready", "secondary" if my_ready else "primary", func() -> void: _act(["ready", not my_ready]), 150.0)
-		rb.disabled = counting
-	Pane.set_night(_body, true)
+			if r is Dictionary and not (r as Dictionary).has("error"):
+				sea._hud.toast("The held dive is ended. Fathoms paid; the pot is lost."), false, true).tooltip_text = "Your Fathoms are paid and the pot is lost."
 
 
-## The foot's status: who is still to say ready, you first; alone; anyone on
-## their way, counting down.
-func _status() -> String:
+## THE COUNT: 3, 2, 1, on every screen alike. True while it runs.
+func _count(v: Control, resume: bool) -> bool:
+	if Js.obj(_st.get("count")).is_empty():
+		return false
+	var dial: Start.CountDial = Start.CountDial.new()
+	dial.custom_minimum_size = Vector2(250, 60)
+	dial.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	dial.secs = Js.num(Js.obj(_st["count"]).get("secs"))
+	dial.start_ms = Start.count_start(_st, _count_seen)
+	dial.words = "The line resumes in" if resume else "The line dives in"
+	v.add_child(dial)
+	return true
+
+
+## The one button: Dive for the caller, Ready for a crewmate. Why it
+## cannot go yet is the status line's to say.
+func _go(h: Control, members: Array, caller: bool, mode: String, resume: bool) -> void:
+	if not caller:
+		var ready: bool = members.any(func(m: Dictionary) -> bool: return m["key"] == my_key and m.get("ready", false))
+		_button(h, "Not ready" if ready else "Ready", func() -> void: _act(["ready", not ready]), false, ready)
+		return
+	var waiting: bool = members.any(func(m: Dictionary) -> bool: return m["key"] != _st.get("by") and not m.get("ready", false))
+	var few: bool = not resume and mode == "coop" and members.size() < 2
+	_button(h, "Resume" if resume else "Dive", func() -> void:
+		Sound.horn()
+		_act(["go"]), waiting or few)
+
+
+## Who is ready, along the foot of the other tabs.
+func _strip() -> void:
+	var h: HBoxContainer = HBoxContainer.new()
+	h.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	h.offset_top = -118.0
+	h.offset_bottom = -34.0
+	h.offset_right = -36.0
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 22)
+	_right.add_child(h)
 	var members: Array = Js.list(_st.get("members"))
-	var mode: String = str(_st.get("mode", "solo"))
-	if members.size() == 1 and mode == "solo":
-		return "Diving alone."
-	var pool: Vector2 = GauntletTable.maelstrom_of(_variant())
-	var s: String = ReadyScreen.status_line(_st, my_key, table.solo != null, sea, pool, GauntletTable.NEAR, "at the maelstrom", "dive")
-	if members.size() == 1 and not s.contains("on the way"):
-		s = "Co-op: waiting for a crewmate to sail to the maelstrom and join."
+	for m: Dictionary in members:
+		var bust: Control = Avatar.bust(Js.obj(Js.obj(m.get("card")).get("face")), 104.0)
+		bust.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(bust)
+		h.add_child(ReadyScreen.on_of(m, _st, _ready_ms))
+	if not _count(h, _st.get("resume", false) == true):
+		var b: Control = VBoxContainer.new()
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(b)
+		_go(b, members, _st.get("by") == my_key, str(_st.get("mode", "solo")), _st.get("resume", false) == true)
+
+
+## The foot's status: who is still to say ready, you first; anyone on their
+## way, counting down.
+func _status() -> String:
+	var s: String = ReadyScreen.status_line(_st, my_key, false, sea, _pool(), GauntletTable.NEAR, "at the maelstrom", "dive")
+	if Js.list(_st.get("members")).size() == 1 and not s.contains("on the way"):
+		s = "Diving alone, unless a crewmate at the maelstrom joins." if str(_st.get("mode", "solo")) == "solo" else "Co-op needs a second captain. Invite one, or wait for them to sail here."
 	return s
 
 
@@ -290,341 +340,6 @@ func _process(delta: float) -> void:
 	_tick_t = 0.0
 	if _status_l != null and is_instance_valid(_status_l):
 		_status_l.text = _status()
-
-
-func _label(at: Vector2, s: String, family: String, weight: int, fs: int, c: Color, w: float = -1.0) -> Label:
-	var l: Label = Label.new()
-	# Wrapping before the words: a label given its words first grew to the
-	# whole line and never shrank to the width, so the foot ran under the
-	# buttons (the walkthrough's overflow, still there after step 1).
-	if w > 0.0:
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.text = s
-	l.position = at
-	l.add_theme_font_override("font", Kit.font(family, weight))
-	l.add_theme_font_size_override("font_size", fs)
-	l.add_theme_color_override("font_color", c)
-	if w > 0.0:
-		l.size = Vector2(w, 0)
-	_body.add_child(l)
-	return l
-
-
-func _button(parent: Control, t: String, kind: String, f: Callable, wide: float = 150.0) -> Button:
-	var b: Button = Kit.button(t, kind)
-	b.custom_minimum_size = Vector2(wide, 48)
-	b.pressed.connect(f)
-	parent.add_child(b)
-	return b
-
-
-func _face_tex(face: Dictionary) -> Texture2D:
-	var k: String = JSON.stringify(face)
-	if _faces.has(k):
-		return _faces[k]
-	_faces[k] = Avatar.texture_of(face, self)
-	return _faces[k]
-
-
-func _unhandled_input(ev: InputEvent) -> void:
-	if ev is InputEventKey and (ev as InputEventKey).pressed:
-		get_viewport().set_input_as_handled()
-		if (ev as InputEventKey).keycode == KEY_ESCAPE:
-			_act(["leave"])
-
-
-# ── The side: the descent, the Locker, the Codex, the Records, in place ──────
-
-func _build_side() -> void:
-	var w: float = _card.size.x
-	var h: float = _card.size.y
-	_side = Control.new()
-	_side.position = Vector2(w * LEFT, 0)
-	_side.size = Vector2(w * (1.0 - LEFT), h)
-	_card.add_child(_side)
-	var line: ColorRect = ColorRect.new()
-	line.color = Dossier.HAIR
-	line.position = Vector2(0, 28)
-	line.size = Vector2(1, h - 56)
-	_side.add_child(line)
-	_side_bar = HBoxContainer.new()
-	_side_bar.position = Vector2(22, 22)
-	_side_bar.size = Vector2(_side.size.x - 44, 40)
-	_side_bar.add_theme_constant_override("separation", 6)
-	_side.add_child(_side_bar)
-	_side_paint()
-
-
-func _side_paint() -> void:
-	for c: Node in _side_bar.get_children():
-		c.queue_free()
-	for t: Array in [["descent", "The Descent"], ["locker", "Locker"], ["codex", "Codex"], ["records", "Records"]]:
-		var b: Button = Kit.button(t[1], "primary" if _side_tab == t[0] else "secondary", "small")
-		b.custom_minimum_size = Vector2(0, 40)
-		var id: String = t[0]
-		b.pressed.connect(func() -> void:
-			if _side_tab == id:
-				return
-			Sound.plip()
-			_side_tab = id
-			_side_paint())
-		_side_bar.add_child(b)
-	var sp: Control = Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_side_bar.add_child(sp)
-	_fathoms = Kit.text(_side_bar, "%s Fathoms" % Js.thousands(Js.num(sea.session.profile().get("gauntlet_fathoms"))), "body_strong", Dossier.INK)
-	_fathoms.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if _side_body != null:
-		_side_body.queue_free()
-	var area: Vector2 = Vector2(_side.size.x - 44, _side.size.y - 96)
-	var at: Vector2 = Vector2(22, 78)
-	match _side_tab:
-		"descent":
-			var hp: HostPane = HostPane.new()
-			hp.variant = _variant()
-			hp.portrait = Skipper.tex("donsgauntlet.png" if _variant() == "don" else "davyjones.png")
-			var deepest: float = 0.0
-			for m0: Dictionary in Js.list(_st.get("members")):
-				deepest = maxf(deepest, Js.num(Js.obj(m0.get("card")).get("deepest")))
-			hp.deepest = deepest
-			hp.position = Vector2(0, 62)
-			hp.size = Vector2(_side.size.x, _side.size.y - 62)
-			_side_body = hp
-		"locker":
-			var lk: DiveLocker = DiveLocker.new()
-			lk.sea = sea
-			lk.variant = _variant()
-			lk.embedded = true
-			lk.position = at
-			lk.size = area
-			lk.bought.connect(func() -> void: _fathoms.text = "%s Fathoms" % Js.thousands(Js.num(sea.session.profile().get("gauntlet_fathoms"))))
-			_side_body = lk
-		"codex":
-			var cx: GauntletCodex = GauntletCodex.new()
-			cx.variant = _variant()
-			cx.profile = sea.session.profile()
-			cx.embedded = true
-			cx.position = at
-			cx.size = area
-			_side_body = cx
-		"records":
-			var rc: GauntletRecords = GauntletRecords.new()
-			rc.variant = _variant()
-			rc.profile = sea.session.profile()
-			rc.embedded = true
-			rc.position = at
-			rc.size = area
-			_side_body = rc
-	_side.add_child(_side_body)
-	Pane.set_night(_side_bar, true)
-
-
-# ══ Its pieces ════════════════════════════════════════════════════════════════
-
-## A seat in the line: as the raid's, with the captain's deepest here.
-class DiveSeat:
-	extends ReadyScreen.SeatCard
-
-	func _draw() -> void:
-		super._draw()
-		if member.is_empty():
-			return
-		var c: Dictionary = Js.obj(member.get("card"))
-		var cx: float = size.x / 2.0
-		# Over the raid seals: this descent's record instead.
-		draw_rect(Rect2(8, 286, size.x - 16, 30), Paper.tone(BattleLook.LACQUER_HI))
-		var t: String = "Solo %d  ·  Co-op %d" % [int(Js.num(c.get("soloDeepest"))), int(Js.num(c.get("coopDeepest")))]
-		BattleLook.say(self, Kit.font("cinzel", 700), cx, 306, t, 15, Dossier.INK)
-		BattleLook.say(self, Kit.font("karla", 600), cx, 326, "%d Fathoms  ·  %d perks on" % [int(Js.num(c.get("fathoms"))), int(Js.num(c.get("perks")))], 13, Dossier.SOFT)
-
-
-## The host and what the deep pays: the chest ladder, the chase.
-class HostPane:
-	extends Control
-	var variant: String = "davy"
-	var portrait: Texture2D
-	var deepest: float = 0.0
-	var _frames: int = 0
-
-	func _process(_d: float) -> void:
-		if _frames < 12:
-			_frames += 1
-			queue_redraw()
-
-	func _draw() -> void:
-		var w: float = size.x
-		var pad: float = 34.0
-		# The host at full size, standing on a rule with a dab of paint behind.
-		var foot: float = 322.0
-		if portrait != null:
-			var sc: float = minf((w - 60.0) / float(portrait.get_width()), 296.0 / float(portrait.get_height()))
-			var ts: Vector2 = portrait.get_size() * sc
-			BattleLook.dab(self, Rect2(w / 2.0 - 190.0, 34.0, 380.0, 330.0), 1.0, false, 0.0, (foot - 34.0) / 330.0)
-			draw_texture_rect(portrait, Rect2(Vector2((w - ts.x) / 2.0, foot - ts.y), ts), false)
-		draw_rect(Rect2(pad, foot, w - pad * 2.0, 1.0), Color(1, 1, 1, 0.16))
-		var name_f: Font = Kit.font("cinzel", 700)
-		var body_f: Font = Kit.font("karla", 600)
-		draw_string(name_f, Vector2(pad, foot + 38.0), "Don Finleone's ghost" if variant == "don" else "Davy Jones", HORIZONTAL_ALIGNMENT_LEFT, w - pad * 2.0, 28, Dossier.INK)
-		draw_string(body_f, Vector2(pad, foot + 38.0), "Your host", HORIZONTAL_ALIGNMENT_RIGHT, w - pad * 2.0, 16, Dossier.SOFT)
-		var y: float = foot + 80.0
-		draw_string(name_f, Vector2(pad, y), "The chest, by depth", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Dossier.INK)
-		y += 28.0
-		for ch: Dictionary in Js.list(Gauntlet.t().get("chests")):
-			var lit: bool = deepest >= float(ch["minDepth"])
-			var col: Color = Dossier.INK if lit else Dossier.SOFT
-			draw_string(body_f, Vector2(pad, y), Gauntlet.chest_label(ch, variant, false), HORIZONTAL_ALIGNMENT_LEFT, w - 280.0, 16, col)
-			draw_string(body_f, Vector2(w - 260.0, y), "%s times the pot" % str(ch["potMult"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
-			draw_string(body_f, Vector2(pad, y), "depth %d" % int(ch["minDepth"]), HORIZONTAL_ALIGNMENT_RIGHT, w - pad * 2.0, 16, col)
-			y += 26.0
-		y += 20.0
-		draw_string(name_f, Vector2(pad, y), "The rarest finds", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Dossier.INK)
-		var chase: Array = ["Vanguard Battery", "Dampener Plate", "Carrion Sight", "Galaxy Hull", "Don's Ghost Hull"] if variant == "don" else ["Davy's Heavy Cannon", "Davy's Hand Cannon", "Golden Gauntlet Hull"]
-		draw_multiline_string(body_f, Vector2(pad, y + 26.0), ", ".join(PackedStringArray(chase)) + ". Odds climb with depth, to 10% at 50.", HORIZONTAL_ALIGNMENT_LEFT, w - pad * 2.0, 16, 3, Dossier.SOFT)
-
-
-## The Locker: this descent's perks, bought with Fathoms (one purse for both),
-## the Run Upgrades switchable for the next dives.
-class DiveLocker:
-	extends Control
-	signal bought
-	var sea: Sea
-	var variant: String = "davy"
-	## In the entry screen's side pane (its size set before it is added).
-	var embedded: bool = false
-	var _box: Panel
-	var _list: VBoxContainer
-	var _head: Label
-	var _scrim: ColorRect = null
-
-	func _ready() -> void:
-		_box = Panel.new()
-		if embedded:
-			mouse_filter = Control.MOUSE_FILTER_PASS
-			_box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-			_box.size = size
-		else:
-			set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			mouse_filter = Control.MOUSE_FILTER_STOP
-			_scrim = Kit.scrim(self, Kit.SCRIM_SHEET)
-			var vp: Vector2 = get_viewport_rect().size
-			_box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-			Paper.sheet(_box, 7.0, Paper.NIGHT_PAPER, 11.0)
-			_box.size = Vector2(minf(980.0, vp.x - 60.0), minf(720.0, vp.y - 60.0))
-			_box.position = (vp - _box.size) / 2.0
-		add_child(_box)
-		var top: float = 0.0
-		if not embedded:
-			var t: Label = Kit.text(_box, "%s's Locker" % ("The Don" if variant == "don" else "Davy"), "title", Dossier.INK)
-			t.position = Vector2(30, 22)
-			top = 42.0
-		_head = Kit.text(_box, "", "body", Dossier.SOFT)
-		_head.position = Vector2(0 if embedded else 30, top + (6.0 if embedded else 22.0))
-		var sc: ScrollContainer = ScrollContainer.new()
-		sc.position = Vector2(0, 40) if embedded else Vector2(30, 100)
-		sc.size = _box.size - (Vector2(0, 40) if embedded else Vector2(60, 180))
-		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		_box.add_child(sc)
-		_list = VBoxContainer.new()
-		_list.custom_minimum_size = Vector2(sc.size.x - 20.0, 0)
-		_list.add_theme_constant_override("separation", 16)
-		sc.add_child(_list)
-		if not embedded:
-			var close: Button = Kit.button("Done", "primary")
-			close.custom_minimum_size = Vector2(160, 48)
-			close.position = Vector2(_box.size.x - 190, _box.size.y - 66)
-			close.pressed.connect(func() -> void: Motion.dismiss(self, _box, _scrim))
-			_box.add_child(close)
-		_fill()
-		Pane.set_night(_box, true)
-		if not embedded:
-			Motion.panel_in(_box)
-
-	func _fill() -> void:
-		for c: Node in _list.get_children():
-			c.queue_free()
-		var p: Dictionary = sea.session.profile()
-		var fathoms: float = Js.num(p.get("gauntlet_fathoms"))
-		var own: Array = Js.list(p.get("dons_gauntlet_upgrades" if variant == "don" else "gauntlet_upgrades"))
-		var off: Array = Js.list(p.get(("dons_gauntlet_upgrades" if variant == "don" else "gauntlet_upgrades") + "_off"))
-		var deep: float = Js.num(p.get("dons_gauntlet_deepest" if variant == "don" else "gauntlet_deepest"))
-		_head.text = ("Your deepest here: %d.  Perks gated by depth open as you go deeper." % int(deep)) if embedded else "%s Fathoms in the purse  ·  your deepest here: %d" % [Js.thousands(fathoms), int(deep)]
-		var ups: Array = Gauntlet.upgrades_for(variant).duplicate()
-		ups.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			var ka: int = 0 if str(a.get("scope", "")) == "gauntlet" else 1
-			var kb: int = 0 if str(b.get("scope", "")) == "gauntlet" else 1
-			return ka < kb if ka != kb else float(a["cost"]) < float(b["cost"]))
-		var last_scope: String = ""
-		for u: Dictionary in ups:
-			var run_up: bool = str(u.get("scope", "")) == "gauntlet"
-			var scope_name: String = "For your dives  (switch one off to dive without it)" if run_up else "Always on, everywhere"
-			if scope_name != last_scope:
-				last_scope = scope_name
-				Kit.text(_list, scope_name, "heading", Dossier.INK)
-			var line: HBoxContainer = HBoxContainer.new()
-			line.add_theme_constant_override("separation", 22)
-			_list.add_child(line)
-			var words: VBoxContainer = VBoxContainer.new()
-			words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			words.add_theme_constant_override("separation", 0)
-			line.add_child(words)
-			Kit.text(words, str(u["name"]), "body_strong", Dossier.INK)
-			Kit.text(words, str(u.get("description", "")), "body", Dossier.SOFT, true)
-			var id: String = str(u["id"])
-			var bt: Button
-			if own.has(id):
-				if run_up:
-					bt = Kit.button("Off" if off.has(id) else "On", "secondary", "small")
-					if off.has(id):
-						line.modulate.a = 0.6
-					bt.pressed.connect(func() -> void:
-						await sea.session.act("toggleGauntletUpgrade", [id])
-						_fill())
-				else:
-					bt = Kit.button("Owned", "secondary", "small")
-					bt.disabled = true
-			else:
-				var gate: float = Js.num(u.get("depthRequired"))
-				var cost: float = Js.num(u.get("cost"))
-				bt = Kit.button(("Depth %d" % int(gate)) if deep < gate else "%s Fathoms" % Js.thousands(cost), "primary", "small")
-				bt.disabled = deep < gate or fathoms < cost
-				bt.pressed.connect(func() -> void:
-					var r: Variant = await sea.session.act("buyGauntletUpgrade", [id])
-					if r is Dictionary and (r as Dictionary).has("error"):
-						sea._hud.toast(str(r["error"]))
-					else:
-						Sound.chest(true)
-						Sea.SeaPorts.refresh_forge(sea)
-						bought.emit()
-					_fill())
-			bt.custom_minimum_size = Vector2(130, 40)
-			bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			line.add_child(bt)
-		# Lures, bought with Fathoms as often as you like (Gauntlet.buy_lure).
-		var lures: Array = Gauntlet.lures_for_sale()
-		if variant == "davy" and not lures.is_empty():
-			Kit.text(_list, "Lures, by the bundle", "heading", Dossier.INK)
-			for b: Dictionary in lures:
-				var line: HBoxContainer = HBoxContainer.new()
-				line.add_theme_constant_override("separation", 22)
-				_list.add_child(line)
-				var words: VBoxContainer = VBoxContainer.new()
-				words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				line.add_child(words)
-				var held: float = Js.num((sea.session.save["bait"] as Dictionary).get(b["type"]))
-				Kit.text(words, "%d %s  ·  %d in your hold" % [int(b["fathomBundle"]), b["name"], int(held)], "body_strong", Dossier.INK)
-				Kit.text(words, str(b.get("hint", "")), "body", Dossier.SOFT, true)
-				var cost: float = Js.num(b["fathomCost"])
-				var t: String = str(b["type"])
-				var bt: Button = Kit.button("%s Fathoms" % Js.thousands(cost), "primary", "small")
-				bt.disabled = fathoms < cost
-				bt.pressed.connect(func() -> void:
-					var r: Variant = await sea.session.act("buyBaitWithFathoms", [t])
-					if r is Dictionary and (r as Dictionary).has("error"):
-						sea._hud.toast(str(r["error"]))
-					else:
-						Sound.chest(true)
-					_fill())
-				bt.custom_minimum_size = Vector2(130, 40)
-				bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				line.add_child(bt)
-		Pane.set_night(_list, true)
+	for o: Array in _asked:
+		if is_instance_valid(o[0]):
+			(o[0] as Label).text = ReadyScreen.invite_line(o[1], sea, _pool(), GauntletTable.NEAR)

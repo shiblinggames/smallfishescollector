@@ -1191,6 +1191,8 @@ func _init() -> void:
 				ge.sea = sea
 				ge.table = gtab
 				ge.my_key = "ben" if OS.get_environment("READY_MODE") == "divecrew" else "anna"
+				if OS.get_environment("ENTRY_TAB") != "":
+					ge._tab = OS.get_environment("ENTRY_TAB")
 				sea._hud_layer.add_child(ge)
 				if OS.get_environment("READY_MODE") == "divecrew":
 					for f0: int in 20:
@@ -1368,7 +1370,7 @@ func _init() -> void:
 			# The screens off the entry: the Codex, the Records, a held dive.
 			var conf_ids: Array = Js.list(Gauntlet.t()["confluences"]).map(func(c: Dictionary) -> String: return str(c["id"]))
 			p["gauntlet_confluences_seen"] = conf_ids.slice(0, 7)
-			if gstep in ["records", "heldentry"]:
+			if gstep == "heldentry":
 				var snap: Dictionary = { "depth": 23.0, "boons": { "powder_and_shot": 3.0, "broadside_mastery": 2.0, "grapeshot": 1.0, "bilge_pump": 2.0 }, "taken": [conf_ids[0]], "takenCv": [],
 					"marks": [], "curses": { "crushing_depth": 1.0 }, "stats": { "shots": 140.0, "crits": 41.0, "dmgDealt": 48210.0, "dmgTaken": 9120.0, "highestHit": 1420.0 },
 					"crew": [], "mode": "solo", "banked": true, "pot": 9240.0, "at": "2026-10-03T21:00:00.000Z", "ms": 1694000.0 }
@@ -1393,11 +1395,11 @@ func _init() -> void:
 				p["gauntlet_max_hit"] = 1420.0
 			if gstep == "heldentry":
 				p["gauntlet_held"] = { gv: { "status": "held", "depth": 12.0, "pot": 4410.0, "mode": "solo", "keys": ["me"], "names": { "me": "You" }, "at": "2026-10-03T21:00:00.000Z" } }
-			if gstep == "codex" or gstep == "records":
-				var cx0: Control = GauntletCodex.new() if gstep == "codex" else GauntletRecords.new()
+			if gstep == "codex":
+				var cx0: Control = GauntletCodex.new()
 				cx0.set("variant", gv)
 				cx0.set("profile", p)
-				if gstep == "codex" and OS.get_environment("CODEX_RUN") != "":
+				if OS.get_environment("CODEX_RUN") != "":
 					cx0.set("run_cap", { "boons": { "powder_and_shot": 2.0, "broadside_mastery": 2.0, "grapeshot": 1.0, "bilge_pump": 1.0, "iron_hull": 1.0 }, "taken": [conf_ids[0]], "takenCv": [] })
 				sea._hud_layer.add_child(cx0)
 			elif gstep == "heldentry":
@@ -1407,8 +1409,11 @@ func _init() -> void:
 				if OS.get_environment("ENTRY_TAB") != "":
 					for n: Node in sea._hud_layer.get_children():
 						if n is GauntletEntry:
-							(n as GauntletEntry)._side_tab = OS.get_environment("ENTRY_TAB")
-							(n as GauntletEntry)._side_paint()
+							(n as GauntletEntry)._tab = OS.get_environment("ENTRY_TAB")
+							# ENTRY_PICK: what is pressed on that tab.
+							if OS.get_environment("ENTRY_PICK") != "":
+								(n as GauntletEntry)._picks[OS.get_environment("ENTRY_TAB")] = OS.get_environment("ENTRY_PICK")
+							(n as GauntletEntry)._paint()
 			elif gstep != "water":
 				Dice.install(Dice.Mulberry32.new(11))
 				sea.open_gauntlet(gv)

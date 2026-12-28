@@ -480,9 +480,9 @@ func _dive(variant: String, fights: int, end: String) -> void:
 	_must(entry != null, "%s's entry screen opens" % variant)
 	if entry == null:
 		return
-	for tab: String in ["locker", "codex", "records", "descent"]:
-		entry._side_tab = tab
-		entry._side_paint()
+	for tab: String in ["locker", "codex", "records", "dive"]:
+		entry._tab = tab
+		entry._paint()
 		await _pass(0.4)
 	var t: GauntletTable = sea._solo_dive
 	if end == "lose":

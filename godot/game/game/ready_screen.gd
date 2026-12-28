@@ -171,9 +171,9 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	_title(v, str(boss.get("name", "")))
 	_field.gap(6, v)
 	if table == null:
-		_alone(v, mine)
+		alone(self, v, mine)
 	else:
-		_line_up(v, members)
+		_asked = line_up(self, v, _st, _mine(), _ready_ms, sea, RaidTable.dock_of(str(_st.get("nodeId", ""))), RaidTable.NEAR, RaidTable.MAX_SEATS, _act)
 	_foot(v, members, caller)
 
 
@@ -226,55 +226,66 @@ static func _hands(parent: Control, card: Dictionary, px: float) -> void:
 			Side.picture(h, tex, px, px)
 
 
-## Alone: your ship, and what she sails with.
-func _alone(v: VBoxContainer, card: Dictionary) -> void:
-	var h: HBoxContainer = _row(v, 30)
+## Alone (the raid's and the dive's): your ship, and what she sails with. more:
+## further numbers.
+static func alone(m: SideMenu, v: VBoxContainer, card: Dictionary, more: Array = []) -> void:
+	var h: HBoxContainer = m._row(v, 30)
 	Side.picture(h, _ship(card), 128.0, 190.0)
 	var t: VBoxContainer = VBoxContainer.new()
 	t.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(t)
-	var hands: int = Js.list(card.get("crew")).size()
-	Side.numbers(t, [[Js.thousands(Js.num(card.get("hull"))), "your hull"], [str(int(Js.num(card.get("nav")))), "Navigation"]], 40)
-	if hands > 0:
+	Side.numbers(t, [[Js.thousands(Js.num(card.get("hull"))), "your hull"], [str(int(Js.num(card.get("nav")))), "Navigation"]] + more, 40)
+	if not Js.list(card.get("crew")).is_empty():
 		_hands(t, card, 46.0)
 	else:
-		_words(t, "Nobody is seated for raids.", 21)
+		m._words(t, "Nobody is seated for raids.", 21)
 
 
-## In a Charter: everyone in the line side by side, then whoever can be asked.
-func _line_up(v: VBoxContainer, members: Array) -> void:
-	var h: HBoxContainer = _row(v, 10)
-	for m: Dictionary in members:
-		var card: Dictionary = Js.obj(m.get("card"))
-		var lead: bool = m["key"] == _st.get("by")
-		var c: VBoxContainer = _col(h, str(m.get("name", "")))
+## In a Charter (the raid's line and the dive's): everyone in it side by side,
+## then whoever can be asked. more: a further line about a captain's card.
+## Returns [[label, crew row], ...]: the lines that count down as they sail in.
+static func line_up(m: SideMenu, v: VBoxContainer, st: Dictionary, mine: String, stamped: Dictionary, sea: Sea, to: Vector2, near: float, seats: int, act: Callable, more: Callable = Callable()) -> Array:
+	var asked: Array = []
+	var members: Array = Js.list(st.get("members"))
+	var h: HBoxContainer = m._row(v, 10)
+	for one: Dictionary in members:
+		var card: Dictionary = Js.obj(one.get("card"))
+		var lead: bool = one["key"] == st.get("by")
+		var c: VBoxContainer = _col(h, str(one.get("name", "")))
 		var bust: Control = Avatar.bust(Js.obj(card.get("face")), 128.0)
 		bust.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		c.add_child(bust)
 		c.move_child(bust, 0)
-		_under(c, "Your line" if lead and m["key"] == _mine() else ("Leads" if lead else ("You" if m["key"] == _mine() else "")))
+		_under(c, "Your line" if lead and one["key"] == mine else ("Leads" if lead else ("You" if one["key"] == mine else "")))
 		Side.picture(c, _ship(card), 66.0, 150.0)
 		_under(c, "Hull %s, Nav %d" % [Js.thousands(Js.num(card.get("hull"))), int(Js.num(card.get("nav")))])
+		if more.is_valid():
+			_under(c, more.call(card))
 		_hands(c, card, 24.0)
-		var on: On = On.new()
-		on.ok = m.get("ready", false) == true or lead
-		on.since = int(_ready_ms.get(m["key"], -100000))
-		c.add_child(on)
-	var dock: Vector2 = RaidTable.dock_of(str(_st.get("nodeId", "")))
-	for w: Dictionary in Js.list(_st.get("crew")).slice(0, RaidTable.MAX_SEATS - members.size()):
+		c.add_child(on_of(one, st, stamped))
+	for w: Dictionary in Js.list(st.get("crew")).slice(0, seats - members.size()):
 		var c2: VBoxContainer = _col(h, str(w.get("name", "")))
 		c2.alignment = BoxContainer.ALIGNMENT_CENTER
-		_asked.append([_under(c2, invite_line(w, sea, dock, RaidTable.NEAR)), w])
+		asked.append([_under(c2, invite_line(w, sea, to, near)), w])
 		var state: String = str(w.get("state", ""))
 		if str(w.get("can", "")) != "" or state in ["coming", "asked"]:
 			continue
-		var b: Side.Tag = _button(c2, "Ask again" if state == "no" else "Invite", func() -> void:
+		var b: Side.Tag = m._button(c2, "Ask again" if state == "no" else "Invite", func() -> void:
 			Sound.plip()
-			_act(["invite", w["key"]]), false, true)
+			act.call(["invite", w["key"]]), false, true)
 		b.pressed.connect(func() -> void: b.disabled = true)
+	return asked
 
 
-func _col(h: HBoxContainer, name: String) -> VBoxContainer:
+## A captain's Ready, or not yet.
+static func on_of(one: Dictionary, st: Dictionary, stamped: Dictionary) -> On:
+	var on: On = On.new()
+	on.ok = one.get("ready", false) == true or one["key"] == st.get("by")
+	on.since = int(stamped.get(one["key"], -100000))
+	return on
+
+
+static func _col(h: HBoxContainer, name: String) -> VBoxContainer:
 	var c: VBoxContainer = VBoxContainer.new()
 	c.custom_minimum_size = Vector2(176, 0)
 	c.add_theme_constant_override("separation", 0)
@@ -283,7 +294,7 @@ func _col(h: HBoxContainer, name: String) -> VBoxContainer:
 	return c
 
 
-func _under(c: VBoxContainer, t: String) -> Label:
+static func _under(c: VBoxContainer, t: String) -> Label:
 	var l: Label = Side.word(c, t, 19, Side.ink(true), true, "read", true)
 	l.custom_minimum_size.x = 176
 	return l
@@ -369,22 +380,6 @@ static func status_line(st: Dictionary, mine: String, solo: bool, sea: Sea, to: 
 	return status
 
 
-## A disabled Sail or Dive's reason, a small line under the buttons
-## (right-aligned to them).
-static func go_reason(parent: Control, why: String, at: Vector2, w: float) -> Label:
-	var l: Label = Label.new()
-	l.text = why
-	l.position = at
-	l.size = Vector2(w, 0)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l.clip_text = true
-	l.add_theme_font_override("font", Kit.font("karla", 600))
-	l.add_theme_font_size_override("font_size", 12)
-	l.add_theme_color_override("font_color", Dossier.SOFT)
-	parent.add_child(l)
-	return l
-
-
 ## Captains newly ready since the last state (the raid's line and the
 ## dive's): their READY stamps now, one small thump for the change. A screen
 ## opening on a line already ready shows the stamps simply there.
@@ -460,54 +455,6 @@ static func away_of(c: Dictionary, sea: Sea, to: Vector2, near: float) -> String
 	return "%s away" % ("%ds" % int(ceil(s)) if s < 60.0 else "%d min" % int(round(s / 60.0)))
 
 
-## An open seat given to a crewmate aboard (the table's "crew" row): their
-## name and where things stand, and Invite (or Ask again) for any captain in
-## the line. `to` is where the line forms (for how far off they are);
-## `act` sends ["invite", key].
-## A member's seat (the raid's line and the dive's alike): their face, their
-## ship and its name, their crew's thumbnails, and whether it is you or the
-## one who called the table. Pictures are loaded here, never first inside
-## _draw (they come out white).
-static func fill_seat(sc: SeatCard, m: Dictionary, face: Texture2D, me: bool, leader: bool) -> void:
-	sc.member = m
-	sc.face = face
-	var cd0: Dictionary = Js.obj(m.get("card"))
-	var sa0: Dictionary = North.ship_art(cd0.get("shipTier"), cd0.get("shipSkin"))
-	sc.ship_tex = Skipper.tex(str(sa0["art"]).trim_prefix("/"))
-	sc.ship_name = str(Js.obj(sa0["def"]).get("name", "Ship"))
-	for cm0: Variant in Js.list(cd0.get("crew")):
-		sc.crew_tex.append(Skipper.tex("card_thumbs/%s.png" % str(Js.obj(cm0).get("filename", "")).get_basename()))
-	sc.me = me
-	sc.leader = leader
-
-
-static func invite_seat(sc: SeatCard, c: Dictionary, sea: Sea, to: Vector2, act: Callable, near: float = RaidTable.NEAR) -> void:
-	var can: String = str(c.get("can", ""))
-	var state: String = str(c.get("state", ""))
-	sc.invite_row = c
-	sc.invite_to = to
-	sc.invite_near = near
-	sc.sea = sea
-	sc.invitee = { "name": c["name"], "line": invite_line(c, sea, to, near), "faint": can != "" }
-	if can != "" or state == "coming":
-		return
-	var b: Button = Kit.button("Ask again" if state == "no" else ("Invited" if state == "asked" else "Invite"), "primary" if state == "" else "secondary", "small")
-	# Asked: kept readable (a disabled one drew as an empty dark box), deaf.
-	if state == "asked":
-		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.modulate.a = 0.6
-	b.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	b.offset_left = -60
-	b.offset_right = 60
-	b.offset_top = -64
-	b.offset_bottom = -30
-	b.pressed.connect(func() -> void:
-		b.disabled = true
-		Sound.plip()
-		act.call(["invite", c["key"]]))
-	sc.add_child(b)
-
-
 ## An invitee's line under their name, as things stand now.
 static func invite_line(c: Dictionary, sea: Sea, to: Vector2, near: float) -> String:
 	var away: String = away_of(c, sea, to, near)
@@ -529,7 +476,7 @@ class On:
 	var since: int = -100000
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(0, 40)
+		custom_minimum_size = Vector2(112, 40)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _process(_d: float) -> void:
@@ -547,167 +494,6 @@ class On:
 		draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Color(Side.OUTLINE, k))
 		draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(SideMenu.GOOD, k) if ok else Side.soft(true))
 		draw_set_transform(Vector2.ZERO)
-
-
-# The dive's entry (game/gauntlet_entry.gd) still seats its line in these two.
-
-## A tier, side by side with the others: its name and what it means; the
-## chosen one lifted with a cream hairline; a shut one faint, with why.
-class TierTab:
-	extends Button
-	var id: String = ""
-	var title: String = ""
-	var note: String = ""
-	var shut: String = ""
-	var chosen: bool = false
-	var can: bool = false
-	var cleared: bool = false
-	## When it became the chosen one under you (a caller's change): it
-	## pulses for a moment.
-	var pulse_ms: int = -100000
-
-	func _init() -> void:
-		flat = true
-		focus_mode = Control.FOCUS_NONE
-
-	func _process(_d: float) -> void:
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if can and shut == "" and not chosen else Control.CURSOR_ARROW
-		queue_redraw()
-
-	func _draw() -> void:
-		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		var hov: bool = is_hovered() and can and shut == "" and not chosen
-		var bg: Color = Paper.tone(BattleLook.LACQUER_HI).lightened(0.08 if hov else 0.0)
-		# The chosen tier lifts (a lighter face and a cream hairline), never a
-		# gold rim (Kong, 2026-10-10: coloured borders "look cheap").
-		if chosen:
-			bg = bg.lightened(0.1)
-		BattleLook.draw_box(self, r, BattleLook.box(bg, Color(Dossier.INK, 0.5) if chosen else Color(1, 1, 1, 0.07), 1, 12))
-		var since: float = float(Time.get_ticks_msec() - pulse_ms) / 1000.0
-		if since >= 0.0 and since < 1.6:
-			var u: float = since / 1.6
-			BattleLook.draw_box(self, r.grow(3.0 + 8.0 * u), BattleLook.box(Color(0, 0, 0, 0), Color(Dossier.INK, 0.6 * (1.0 - u)), 1, 14))
-		var a: float = 0.45 if shut != "" else 1.0
-		draw_string(Kit.font("cinzel", 700), Vector2(16, 32), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 18, Color(Dossier.INK, a))
-		draw_string(Kit.font("karla", 600), Vector2(16, 54), shut if shut != "" else note, HORIZONTAL_ALIGNMENT_LEFT, size.x - 56, 12, Color(Dossier.HARM if shut != "" else Dossier.SOFT, 0.8 if shut != "" else 1.0))
-		if cleared:
-			ReadyScreen.seal(self, Vector2(size.x - 26.0, size.y / 2.0), 14.0, true)
-
-
-## A seat in the line: a captain's card, or an open seat.
-class SeatCard:
-	extends Control
-	var member: Dictionary = {}
-	var face: Texture2D
-	var me: bool = false
-	var leader: bool = false
-	var solo: bool = false
-	var ship_tex: Texture2D
-	var ship_name: String = "Ship"
-	var crew_tex: Array = []
-	## An open seat with a crewmate aboard to ask: { name, line, faint }.
-	var invitee: Dictionary = {}
-	## Its crew row, where the line forms and how near is near, and the
-	## sea: the line under the name is worked out again every half second.
-	var invite_row: Dictionary = {}
-	var invite_to: Vector2 = Vector2.ZERO
-	var invite_near: float = 0.0
-	var sea: Sea = null
-	## Where an empty seat's crewmate must be to join ("at the raid", "at
-	## the maelstrom").
-	var where: String = "at the raid"
-	## When this seat's READY was stamped (msec): it thumps on, then stays.
-	var stamp_ms: int = -100000
-	var _frames: int = 0
-	var _tick: float = 0.0
-
-	# A texture first loaded in _draw is white until the next frame: draw again.
-	func _process(d: float) -> void:
-		if _frames < 12:
-			_frames += 1
-			queue_redraw()
-		elif Time.get_ticks_msec() - stamp_ms < 500:
-			queue_redraw()
-		_tick += d
-		if _tick >= 0.5 and not invite_row.is_empty():
-			_tick = 0.0
-			var ln: String = ReadyScreen.invite_line(invite_row, sea, invite_to, invite_near)
-			if ln != str(invitee.get("line", "")):
-				invitee["line"] = ln
-				queue_redraw()
-
-	func _draw() -> void:
-		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		if member.is_empty() and not invitee.is_empty():
-			# A crewmate aboard, to be asked: their name and where things stand.
-			_dashed(r.grow(-1.0))
-			BattleLook.say(self, Kit.font("karla", 600), r.size.x / 2.0, r.size.y * 0.3, "Open seat", 12, Dossier.FAINT)
-			BattleLook.say(self, Kit.font("cinzel", 700), r.size.x / 2.0, r.size.y * 0.42, str(invitee.get("name", "")), 18, Dossier.INK)
-			# Wrapped to the seat (it ran into the next one).
-			BattleLook.say_wrapped(self, Kit.font("karla", 600), r.size.x / 2.0, r.size.y * 0.42 + 22.0, str(invitee.get("line", "")), 12, Dossier.FAINT if invitee.get("faint", false) else Dossier.SOFT, r.size.x - 20.0, 3)
-			return
-		if member.is_empty():
-			_dashed(r.grow(-1.0))
-			BattleLook.say(self, Kit.font("cinzel", 700), r.size.x / 2.0, r.size.y * 0.46, "Open seat", 16, Color(Dossier.SOFT, 0.7))
-			BattleLook.say_wrapped(self, Kit.font("karla", 600), r.size.x / 2.0, r.size.y * 0.46 + 22.0, "sail in a Charter to fill it" if solo else "a crewmate %s can join" % where, 12, Dossier.FAINT, r.size.x - 20.0, 3)
-			return
-		var c: Dictionary = Js.obj(member.get("card"))
-		var ready: bool = member.get("ready", false) or leader
-		# A plain hairline either way: the READY stamp says it (no coloured rim).
-		BattleLook.draw_box(self, r, BattleLook.box(Paper.tone(BattleLook.LACQUER_HI), Color(1, 1, 1, 0.1 if ready else 0.07), 1, 14))
-		var cx: float = r.size.x / 2.0
-		BattleLook.medallion(self, Vector2(cx, 60), 42.0, face, Color(Dossier.INK, 0.55) if ready else Color(1, 1, 1, 0.3), str(member.get("name", "?")).substr(0, 1), 1.0, Vector2(0.5, 0.5), 0.5)
-		var nm: String = str(member.get("name", ""))
-		BattleLook.say(self, Kit.font("cinzel", 700), cx, 126, nm if nm.length() <= 14 else nm.substr(0, 13) + ".", 17, Dossier.INK)
-		var role: String = ("Leader" if leader else "") + ("  ·  you" if me else "")
-		if role != "":
-			BattleLook.say(self, Kit.font("karla", 600), cx, 144, role.trim_prefix("  ·  "), 12, Dossier.FAINT)
-		# Their ship.
-		var tex: Texture2D = ship_tex
-		if tex != null:
-			var box: Vector2 = Vector2(r.size.x - 40.0, 70.0)
-			var sc: float = minf(box.x / float(tex.get_width()), box.y / float(tex.get_height()))
-			var ts: Vector2 = tex.get_size() * sc
-			draw_texture_rect(tex, Rect2(Vector2(cx - ts.x / 2.0, 156), ts), false)
-		# Two lines, so a long ship's name stays in its own seat.
-		BattleLook.say(self, Kit.font("karla", 700), cx, 240, ship_name, 12, Dossier.SOFT)
-		BattleLook.say(self, Kit.font("karla", 700), cx, 255, "Nav %d  ·  Hull %d" % [int(Js.num(c.get("nav"))), int(Js.num(c.get("hull")))], 12, Dossier.SOFT)
-		# The hands seated for raids.
-		var crew: Array = Js.list(c.get("crew"))
-		var n: int = mini(crew.size(), 6)
-		var x0: float = cx - (n * 26.0 - 4.0) / 2.0 + 11.0
-		for k: int in n:
-			var cm: Dictionary = crew[k]
-			BattleLook.medallion(self, Vector2(x0 + k * 26.0, 274), 11.0, crew_tex[k] if k < crew_tex.size() else null, Color(1, 1, 1, 0.3), str(cm.get("name", "?")).substr(0, 1), 1.0, Vector2(0.5, 0.36), 0.36)
-		if crew.is_empty():
-			BattleLook.say(self, Kit.font("karla", 600), cx, 278, "no hands seated", 11, Dossier.FAINT)
-		# The tiers of this raid they have beaten, as seals.
-		var cl: Dictionary = Js.obj(c.get("clears"))
-		for q: int in 3:
-			var tid: String = ["normal", "coop", "coopc"][q]
-			ReadyScreen.seal(self, Vector2(cx - 26.0 + q * 26.0, 300), 9.0, cl.get(tid, false) == true)
-		# Ready: a READY stamp (thumping on as it came); not yet, a quiet pill.
-		if ready:
-			Start.draw_stamp(self, Vector2(cx, r.size.y - 30.0), "READY", Dossier.HELP, float(Time.get_ticks_msec() - stamp_ms) / 1000.0, 15)
-			return
-		var st: String = "Not ready"
-		var f: Font = Kit.font("karla", 800)
-		var sw: float = f.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 24.0
-		var pr: Rect2 = Rect2(Vector2(cx - sw / 2.0, r.size.y - 44.0), Vector2(sw, 28))
-		BattleLook.draw_box(self, pr, BattleLook.box(Color(1, 1, 1, 0.05), Color(0, 0, 0, 0), 0, 14))
-		draw_string(f, Vector2(pr.position.x + 12.0, pr.get_center().y + 5), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Dossier.SOFT)
-
-	func _dashed(r: Rect2) -> void:
-		var pts: Array = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
-		for k: int in 4:
-			var a: Vector2 = pts[k]
-			var bb: Vector2 = pts[k + 1]
-			var L: float = a.distance_to(bb)
-			var d: Vector2 = (bb - a) / L
-			var t: float = 12.0
-			while t < L - 12.0:
-				draw_line(a + d * t, a + d * minf(t + 7.0, L - 12.0), Color(1, 1, 1, 0.14), 1.0)
-				t += 13.0
 
 
 ## A gold seal with a check: a tier beaten. Hollow and faint when not yet.
