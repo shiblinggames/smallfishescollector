@@ -1,72 +1,47 @@
 class_name PauseMenu
-extends Control
-## THE ESC MENU (Godot port, 2026-10-04): over the game when Esc (B on a pad)
-## is pressed with nothing else to close: Resume, Settings, Captains (back to
-## the captain select, saved) and Quit to Desktop (saved). In a Charter the
-## crew's game does not stop for one captain's menu, so nothing is paused;
-## alone, the world keeps its clock too (the sea is player-paced; nothing is
-## lost by a menu).
+extends SideMenu
+## THE ESC MENU (Godot port, 2026-10-04; no panel since 2026-12-28, game/
+## side_menu.gd): over the game when Esc (B on a pad) is pressed with nothing
+## else to close. The field: Resume, Settings, Captains (back to the captain
+## select, saved) and Quit to Desktop (saved), large. Beside it the game itself
+## goes on, softened, with your own captain and where they stand. In a Charter
+## the crew's game does not stop for one captain's menu, so nothing is paused;
+## alone, the world keeps its clock too (nothing is lost by a menu).
 
 signal resumed
 
-var session: Session
 var on_captains: Callable
 var on_quit: Callable
 var captains_label: String = "Captains"
 ## In a Charter, what leaving (the captains button) and quitting do to the
-## crew ("" for no question): the first press asks, with these words under
-## the buttons, and the second goes (the walkthrough: Leave went at once and
-## the founder's sent everyone home without a word).
+## crew ("" for no question): the first press asks, with these words under it,
+## and the second goes (the walkthrough: Leave went at once and the founder's
+## sent everyone home without a word).
 var leave_ask: String = ""
 var quit_ask: String = ""
-## The night paper (true) or the day's (false); null: read off the sea.
+## The night field (true) or the day's (false); null: read off the sea.
 var night_side: Variant = null
-var _parts: Dictionary = {}
-var _ask_line: Label
-## Which button is asking now ("leave", "quit" or "").
+## Which one is asking now ("leave", "quit" or "").
 var _asking: String = ""
-var _leave_btn: Button
-var _quit_btn: Button
+## The word that takes the focus when the page is drawn.
+var _at: String = "resume"
+
+
+func _init() -> void:
+	heading = "Paused"
+	wide = 540.0
+	live = true
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
-	# THE TWO PAPERS (M12): the day's paper on the fishing grounds, the night
-	# paper north of the reef and in a fight.
-	var nt: bool = _night_side()
-	# Taller when a leave may ask (its words go under the buttons).
-	_parts = Paper.open(self, Vector2(340, 470 if leave_ask != "" or quit_ask != "" else 400), nt, _resume, 30)
-	var col: VBoxContainer = _parts["body"]
-	Paper.night = nt
-	var t: Label = Paper.text(col, "Paused", "display_sm", Paper.ink())
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Paper.rule(col, nt)
-	var first: Pane.PaneButton = null
-	for b: Array in [["Resume", _resume], ["Settings", _settings], [captains_label, _captains], ["Quit to Desktop", _quit]]:
-		# Resume is the one thing to do (the plank); the rest are quiet.
-		var bt: Pane.PaneButton = Paper.primary(b[0], nt) if b[0] == "Resume" else Paper.button(b[0], false, nt)
-		bt.custom_minimum_size = Vector2(0, 46)
-		bt.pressed.connect(b[1])
-		col.add_child(bt)
-		if first == null:
-			first = bt
-		if b[0] == captains_label:
-			_leave_btn = bt
-		elif b[0] == "Quit to Desktop":
-			_quit_btn = bt
-	_ask_line = Paper.text(col, "", "small", Paper.ink_soft(), true)
-	_ask_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ask_line.visible = false
-	var v: Label = Paper.text(col, GameSettings.build(), "small", Paper.ink_faint())
-	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Paper.night = false
-	first.grab_focus.call_deferred()
+	# The day's paper on the fishing grounds, the night's north of the reef and
+	# in a fight.
+	night = _night_side()
+	super()
 
 
-## Which paper: given by the opener, or read off the sea (north of the reef,
-## or a fight on the water).
+## Which side: given by the opener, or read off the sea (north of the reef, or
+## a fight on the water).
 func _night_side() -> bool:
 	if night_side != null:
 		return bool(night_side)
@@ -86,57 +61,100 @@ func _night_side() -> bool:
 	return false
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("fish_back"):
-		get_viewport().set_input_as_handled()
-		_resume()
+## Resume is the way out: nothing along the top.
+func _top_bar() -> void:
+	pass
 
 
-func _resume() -> void:
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
+	_field.gap(20, box)
+	for o: Array in [["resume", "Resume", _resume, ""], ["settings", "Settings", _settings, ""], ["leave", captains_label, _captains, leave_ask], ["quit", "Quit to Desktop", _quit, quit_ask]]:
+		var key: String = o[0]
+		var r: Side.Row = Side.Row.new(_field, 88.0, key == "resume")
+		r.set_meta("key", key)
+		box.add_child(r)
+		var h: HBoxContainer = r.inside()
+		var l: Label = Side.word(h, str(o[1]) + ("?" if _asking == key else ""), 40, r.ink())
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		Side.fit(l, _inner(), 40, 26)
+		r.pressed.connect(o[2])
+		if _asking == key:
+			_says(box, str(o[3]))
+		if key == _at:
+			r.grab_focus.call_deferred()
+	_field.gap(26, box)
+	Side.word(_field.pad(0, box), GameSettings.build(), 20, Side.soft(night), false, "read")
+	if session != null:
+		_you(v)
+
+
+## Your own captain, and where they stand.
+func _you(v: VBoxContainer) -> void:
+	var p: Dictionary = session.profile()
+	var tall: float = get_viewport_rect().size.y * 0.42
+	var stand: Control = Control.new()
+	stand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stand.custom_minimum_size = Vector2(0, tall)
+	v.add_child(stand)
+	var sk: Skipper = Skipper.new()
+	sk.box_scale = tall / 150.0
+	stand.add_child(sk)
+	sk.set_look(Skipper.look_of(p))
+	var put: Callable = func() -> void: sk.position = Vector2(stand.size.x * 0.52, tall * 0.62)
+	stand.resized.connect(put)
+	put.call()
+	_title(v, str(Js.nz(p.get("username"), "Your captain")))
+	Side.numbers(v, [
+		[Rules.level_from_xp(Js.num(p.get("fishing_xp"))), "Fishing"],
+		[Loadout.nav_level_from_xp(Js.num(p.get("expedition_xp"))), "Navigation"],
+		["%s ⟡" % Js.thousands(Js.num(p.get("doubloons"))), "Doubloons"]])
+
+
+# ── What is pressed ───────────────────────────────────────────────────────────
+
+func close() -> void:
 	if Motion.closing(self):
 		return
 	Sound.plip()
 	resumed.emit()
-	Paper.close(self, _parts)
+	super()
+
+
+func _resume() -> void:
+	close()
 
 
 func _settings() -> void:
 	Sound.plip()
 	var s: SettingsSheet = SettingsSheet.new()
 	s.session = session
+	s.night = night
 	add_child(s)
 
 
-## The first press of a button that sends the crew home: it asks, in words
-## under the buttons. True when this press is only the asking.
-func _ask(which: String, words: String, btn: Button) -> bool:
+## The first press of one that sends the crew home: it asks, in words under it.
+## True when this press is only the asking.
+func _ask(which: String, words: String) -> bool:
 	if words == "" or _asking == which:
 		return false
 	Sound.plip()
-	if _leave_btn != null:
-		_leave_btn.text = captains_label
-	if _quit_btn != null:
-		_quit_btn.text = "Quit to Desktop"
 	_asking = which
-	btn.text = "%s?" % (captains_label if which == "leave" else "Quit to Desktop")
-	_ask_line.text = words
-	_ask_line.visible = true
+	_at = which
+	_paint()
 	return true
 
 
 func _captains() -> void:
-	if Motion.closing(self):
-		return
-	if _ask("leave", leave_ask, _leave_btn):
+	if Motion.closing(self) or _ask("leave", leave_ask):
 		return
 	Sound.plip()
-	Paper.close(self, _parts)
+	Motion.dismiss(self)
 	if on_captains.is_valid():
 		on_captains.call()
 
 
 func _quit() -> void:
-	if _ask("quit", quit_ask, _quit_btn):
+	if _ask("quit", quit_ask):
 		return
 	if session != null:
 		session.persist()

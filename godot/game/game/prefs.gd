@@ -5,13 +5,15 @@ extends RefCounted
 ## colour mode. Conveniences only; nothing a captain owns lives here.
 
 const PATH: String = "user://prefs.cfg"
+## Where they are kept (a test's own file, never this machine's).
+static var path: String = PATH
 static var _cfg: ConfigFile = null
 
 
 static func _load() -> ConfigFile:
 	if _cfg == null:
 		_cfg = ConfigFile.new()
-		_cfg.load(PATH)
+		_cfg.load(path)
 	return _cfg
 
 
@@ -21,4 +23,4 @@ static func get_value(key: String, fallback: Variant) -> Variant:
 
 static func set_value(key: String, value: Variant) -> void:
 	_load().set_value("prefs", key, value)
-	_cfg.save(PATH)
+	_cfg.save(path)

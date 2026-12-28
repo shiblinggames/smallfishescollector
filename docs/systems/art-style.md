@@ -311,9 +311,7 @@ Two no-panel menus on the fishing side's cream field (`SideMenu`, `night = false
 - **A water is its isle** (`sea/isle-*.webp`), dim until it opens. Whoever is out stands large on the sea in their own light (their skin's, when they wear one), with how far along the run is.
 - **A haul** is the hand, the tale, two numbers and the fish from the nets as pictures. A giant is never shown there.
 - `tests/port_boards_check.gd` presses through both.
-- Still in the old boxes: settings and pause.
-
-### The voyage board (2026-12-28)
+- ### The voyage board (2026-12-28)
 
 `game/voyage_board.gd`, a `SideMenu`. The field: the voyage seats by their faces (an empty one is a
 stool, `voy_seat.png`), Power / Navigation / Fortune as three numbers with what each is for, and the
@@ -323,3 +321,15 @@ the boat always clear of the fade (`Painting.keel`), over the pay, sea days and 
 numbers. Red only when a hand may be lost, or was. Away, home, the haul and past voyages use the
 same painting. A press on a seat lists the hands, the one looked at large and set beside whoever has
 the seat. Pressed through by `tests/port_boards_check.gd`; photographs: `voyages`, `VOY=`.
+
+### Settings and the Esc menu (2026-12-28)
+
+`game/pause_menu.gd` and `game/settings_sheet.gd`, both `SideMenu`s. The Esc menu's field is four
+large words; beside it the game itself goes on, softened (`SideMenu.live`), with your own captain,
+their name, levels and purse. Leaving a Charter asks in words under the press. Settings opens on the
+same side (cream or night) as the menu it came from, night from the title. Every setting has a
+picture (`set_*.png`, in `port_art/`), and the one you are at stands large on the sea with how it is
+set. What changes them is drawn flat: `Slide`, `Switch`, and plain words for a choice; keys are flat
+`Cap`s. A new setting needs a line in `SettingsSheet.WHAT` and `TABS`. Pressed through by
+`tests/settings_menus_check.gd`, on a prefs file of its own (`Prefs.path`); photographs: `PAUSE=1`
+with `PAUSE_NORTH`, `PAUSE_ASK`, `SETTINGS_TAB`, `SETTINGS_KEY`.

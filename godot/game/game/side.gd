@@ -89,8 +89,9 @@ static func give(l: Label) -> Label:
 
 
 ## The water behind a menu: the sea's own, clear of islands and the HUD, then
-## softened and dimmed. pool: where what is shown stands (0 to 1).
-static func sea(host: Control, dim: float = 0.2, pool: Vector2 = Vector2(0.76, 0.5)) -> Control:
+## softened and dimmed. pool: where what is shown stands (0 to 1). live: no
+## water of its own; what is on the screen is softened as it is.
+static func sea(host: Control, dim: float = 0.2, pool: Vector2 = Vector2(0.76, 0.5), live: bool = false) -> Control:
 	var layer: Control = Control.new()
 	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -109,6 +110,7 @@ static func sea(host: Control, dim: float = 0.2, pool: Vector2 = Vector2(0.76, 0
 	m.set_shader_parameter("u_mid", Paper.sea_stops[1])
 	m.set_shader_parameter("u_shallow", Paper.sea_stops[2])
 	water.material = m
+	water.visible = not live
 	layer.add_child(water)
 	# A menu over a menu would otherwise read the first one's water.
 	var copy: BackBufferCopy = BackBufferCopy.new()

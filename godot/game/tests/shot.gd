@@ -108,7 +108,24 @@ func _init() -> void:
 		var esc: InputEventAction = InputEventAction.new()
 		esc.action = "fish_back"
 		esc.pressed = true
+		if OS.get_environment("PAUSE_NORTH") != "":
+			sea._boat.position = Vector2(-120, -3000)
+			current_scene = main
 		main._unhandled_input(esc)
+		var pmenu: PauseMenu = main._menu_layer.get_child(0)
+		# PAUSE_ASK: a Charter's founder about to leave; SETTINGS_TAB: the
+		# settings open over it, at SETTINGS_KEY.
+		if OS.get_environment("PAUSE_ASK") != "":
+			pmenu.captains_label = "Close the Charter"
+			pmenu.leave_ask = "Ben and Cal go back to port."
+			pmenu._captains()
+		if OS.get_environment("SETTINGS_TAB") != "":
+			pmenu._settings()
+			var pset: SettingsSheet = pmenu.get_child(pmenu.get_child_count() - 1)
+			pset._tab = OS.get_environment("SETTINGS_TAB")
+			pset._paint()
+			if OS.get_environment("SETTINGS_KEY") != "":
+				pset._show(OS.get_environment("SETTINGS_KEY"))
 		for f: int in 20:
 			await process_frame
 		root.get_texture().get_image().save_png(out)

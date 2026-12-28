@@ -21,6 +21,8 @@ var heading: String = ""
 ## Which side it is on, and how wide its field is (set in _init).
 var night: bool = true
 var wide: float = FIELD_W
+## The game itself goes on behind it, softened, in place of open water.
+var live: bool = false
 var _tab: String = ""
 ## What is picked on each tab.
 var _picks: Dictionary = {}
@@ -43,7 +45,7 @@ func _ready() -> void:
 	theme = UiTheme.make()
 	if night:
 		set_meta("night_root", true)
-	Side.sea(self)
+	Side.sea(self, 0.2, Vector2(0.76, 0.5), live)
 	_right = Side.open_side(self, wide)
 	_field = Side.Field.new(wide, night)
 	add_child(_field)
