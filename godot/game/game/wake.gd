@@ -127,6 +127,11 @@ func _emit(s: Dictionary, force: float, side: float, churn: bool, bow: bool) -> 
 	x += -uy * off
 	y += ux * off
 	if churn:
+		# A ship's boil is behind her stern, not under her.
+		if s.has("sx"):
+			x += float(s["sx"]) - float(s["x"])
+			y += float(s["sy"]) - float(s["y"])
+			life *= 2.0
 		var back: float = (6.0 + randf() * 26.0) * sc
 		x -= ux * back
 		y -= uy * back

@@ -17,6 +17,13 @@ uniform float tilt = 0.0;
 // how far above it the water stands. bowed 1 uses it.
 uniform sampler2D foot : filter_linear, repeat_disable;
 uniform float bowed = 0.0;
+// THE SEA STAYS LEVEL while she rolls and rides (a ship): how far she stands
+// off the water now, and how much more of her is under toward her bow, as
+// shares of the picture's height. way: how fast she goes, 0 to 1.
+uniform float heave = 0.0;
+uniform float lean = 0.0;
+uniform float way = 0.0;
+uniform vec2 ends = vec2(0.1, 0.9);
 uniform float depth = 0.05;
 uniform float aspect = 1.0;
 uniform float phase = 0.0;
@@ -33,6 +40,17 @@ uniform vec4 foam : source_color = vec4(0.88, 0.94, 0.93, 1.0);
 
 varying vec4 v_mod;
 
+float speck(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5);
+	float b = fract(sin(dot(i + vec2(1, 0), vec2(127.1, 311.7))) * 43758.5);
+	float c = fract(sin(dot(i + vec2(0, 1), vec2(127.1, 311.7))) * 43758.5);
+	float d = fract(sin(dot(i + vec2(1, 1), vec2(127.1, 311.7))) * 43758.5);
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 void vertex() {
 	v_mod = COLOR;
 }
@@ -40,7 +58,7 @@ void vertex() {
 void fragment() {
 	float x = UV.x * aspect * ref;
 	float lap = (sin(x * 34.0 + TIME * 2.0 + phase) * 0.6 + sin(x * 67.0 - TIME * 2.7 + phase * 1.7) * 0.4) * depth * 0.16 * lap_amp;
-	float below = UV.y - ((bowed > 0.5 ? texture(foot, vec2(UV.x, 0.5)).r - cut : cut + tilt * (UV.x - 0.5)) + lap);
+	float below = UV.y - ((bowed > 0.5 ? texture(foot, vec2(UV.x, 0.5)).r - cut - heave - lean * (UV.x - (ends.x + ends.y) * 0.5) : cut + tilt * (UV.x - 0.5)) + lap);
 	float sub = clamp(below / max(depth, 0.0001), 0.0, 1.0);
 	vec2 uv = UV;
 	// Under the surface the picture wavers sideways, more the deeper it is.
@@ -57,5 +75,14 @@ void fragment() {
 	// The lip: where the water climbs the side, catching the light.
 	float lip = exp(-pow(below / (depth * 0.14), 2.0));
 	c.rgb = mix(c.rgb, foam.rgb, lip * 0.3);
+	if (bowed > 0.5) {
+		// White water climbing her side: heaped at the cutwater, thinning aft.
+		float u = clamp((UV.x - ends.x) / max(ends.y - ends.x, 0.01), 0.0, 1.0);
+		float up = -below / depth;
+		float high = 0.1 + way * (0.12 + 0.45 * smoothstep(0.6, 0.92, u)) * smoothstep(1.02, 0.86, u);
+		float n = speck(vec2(x * 11.0 + TIME * (0.25 + way * 2.2), TIME * 0.6));
+		float wash = smoothstep(high, high * 0.7, up + (n - 0.5) * high * 1.5) * step(-0.6, up);
+		c.rgb = mix(c.rgb, foam.rgb, wash * (0.22 + 0.26 * way));
+	}
 	COLOR = c * v_mod;
 }

@@ -462,6 +462,27 @@ def foot(alpha, view):
     return [round(float(np.interp(x, np.arange(w), line)) / h, 4) for x in xs], lo / w, hi / w
 
 
+# How much deeper than her sink she sits amidships, in the sea's units: the water
+# cuts across her round bottom instead of following it (Kong: "how they sit in
+# the water ... I want it to feel natural"), so her ends still lift clear.
+DRAFT = {'sloop': 6.0, 'schooner': 7.0, 'brigantine': 9.0, 'galleon': 9.0, 'man-o-war': 6.0}
+
+
+def afloat(f, lo, hi, deep, h, sink=None):
+    """The foot the water follows. Side on (sink given) it is nearly a straight
+    line, bowed a touch, and she meets it only where her bottom reaches it."""
+    if sink is not None:
+        x, y = (np.arange(FOOT) + .5) / FOOT, np.array(f)
+        for _ in range(4):
+            line = y.max() - deep / h - .45 * deep / h * np.clip((2 * x - lo - hi) / (hi - lo), -1.3, 1.3) ** 2
+            fine = np.linspace(0, 1, 801)
+            under = fine[np.interp(fine, x, y) >= np.interp(fine, x, line) - .8 * sink / h]
+            lo, hi = float(under[0]), float(under[-1])
+        return [round(float(q), 4) for q in line], lo, hi
+    u = np.clip(((np.arange(FOOT) + .5) / FOOT - lo) / (hi - lo), 0, 1)
+    return [round(float(y - deep / h * np.sin(np.pi * s) ** .7), 4) for y, s in zip(f, u)], lo, hi
+
+
 def save(im, rel, few):
     if few:
         im = im.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
@@ -500,6 +521,7 @@ def main():
             else:
                 a = np.asarray(crop(Image.fromarray(sheet[..., 3].astype('uint8')), b, c))
             f, lo, hi = foot(a, 'near')
+            f, lo, hi = afloat(f, lo, hi, DRAFT[ship] / k, a.shape[0], sink / k if v == 'side' else None)
             row[v] = {'w': a.shape[1], 'h': a.shape[0], 'lo': round(lo, 4), 'hi': round(hi, 4), 'foot': f}
         table[ship] = {'k': k, 'sink': sink, 'views': row}
         wear = worn(ship, sheet, boxes, cols)

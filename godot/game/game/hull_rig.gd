@@ -70,6 +70,7 @@ var _rig: Node2D
 var _hull: Sprite2D
 var _twin: Sprite2D
 var _collar: Sprite2D
+var _collar_at: Transform2D
 ## Which ship she is, how big against her own size, and how she is drawn: the
 ## view wanted (side, near, far) and the one on her now.
 var _ship: String = ""
@@ -82,6 +83,11 @@ var _slope: float = 0.0
 var _mirror: CanvasGroup
 var _t: float = 0.0
 var _cut: float = 0.9
+## Her picture's size on the sea, how fast she goes (0 to 1), read off her own
+## movement, and where she was.
+var _pic: Vector2 = Vector2.ONE
+var _way: float = 0.0
+var _was: Vector2 = Vector2.INF
 
 
 func _ready() -> void:
@@ -132,20 +138,25 @@ func _dress(v: String) -> void:
 	_hull.position = Vector2(-mid * w, -foot * h)
 	_pivot_y = -sink_px / g
 	_cut = sink_px / g / h
+	_pic = Vector2(w, h)
 	var m: ShaderMaterial = Skipper.afloat_mat("res://game/fx/waterline.gdshader", _hull, _cut, _cut, phase)
 	m.set_shader_parameter("bowed", 1.0)
 	m.set_shader_parameter("foot", HullViews.strip(_ship, v))
+	m.set_shader_parameter("ends", Vector2(float(d["lo"]), float(d["hi"])))
 	_hull.material = m
 	if _collar != null:
 		_collar.queue_free()
 	_collar = Skipper.collar_of(_hull, _cut, _cut, phase)
 	_collar.centered = false
 	_collar.offset = -t.get_size() * 0.25
+	_collar_at = _collar.transform
 	var cm: ShaderMaterial = _collar.material as ShaderMaterial
 	cm.set_shader_parameter("bowed", 1.0)
 	cm.set_shader_parameter("foot", HullViews.strip(_ship, v))
 	cm.set_shader_parameter("span", Vector2(float(d["lo"]), float(d["hi"])))
-	_rig.add_child(_collar)
+	# On the sea, not on her: it stays level while she rolls.
+	add_child(_collar)
+	move_child(_collar, _rig.get_index())
 	# The bow and the stern where they meet the water, from her middle.
 	_bow_at = Vector2((float(d["hi"]) - mid) * w, (HullViews.foot_at(d, float(d["hi"])) - foot) * h - sink_px / g)
 	_stern_at = Vector2((float(d["lo"]) - mid) * w, (HullViews.foot_at(d, float(d["lo"])) - foot) * h - sink_px / g)
@@ -246,7 +257,9 @@ func tall() -> float:
 ## the cutwater a little in from the bow, on the waterline.
 func wake_contact(id: String, at: Vector2) -> Dictionary:
 	var bow: Vector2 = _bow_at.lerp(_stern_at, 0.06) * Vector2(_drawn, 1.0)
+	var stern: Vector2 = _stern_at.lerp(_bow_at, 0.05) * Vector2(_drawn, 1.0)
 	return {
+		"sx": at.x + stern.x, "sy": at.y + stern.y,
 		"id": id, "x": at.x + bow.x, "y": at.y + bow.y,
 		"cx": at.x, "cy": at.y, "scale": HullViews.size(_ship).x * _k / 300.0,
 	}
@@ -295,8 +308,26 @@ func _process(delta: float) -> void:
 	var bx: Vector2 = Vector2(c, sn / g) * sx
 	var by: Vector2 = Vector2(-g * sn, c)
 	var pivot: Vector2 = Vector2(0, _pivot_y)
-	var at: Vector2 = Vector2(kick, (_bob + bump * TURN_DIP) / g + sink * 40.0 - rise) + slide
+	# Going under she drops through the surface as the waterline climbs her, so
+	# the water stays where it is.
+	var under: float = (1.0 - _cut) * sink * _pic.y
+	var at: Vector2 = Vector2(kick, (_bob + bump * TURN_DIP) / g + under - rise) + slide
 	_rig.transform = Transform2D(bx, by, at + pivot - by * _pivot_y)
+	# The sea stays level: the shader cuts her where the water is, not where the
+	# picture was, so she rises and dips through it.
+	var hm: ShaderMaterial = _hull.material as ShaderMaterial
+	hm.set_shader_parameter("heave", clampf((at.y - under - slide.y) / _pic.y, -1.0, 1.0))
+	hm.set_shader_parameter("lean", sx * sn / g * _pic.x / _pic.y)
+	var now: Vector2 = global_position
+	if _was != Vector2.INF:
+		var v: float = ((now - _was) * Vector2(1.0, 1.0 / g)).length() / maxf(delta, 0.001)
+		_way = lerpf(_way, clampf(v / 270.0, 0.0, 1.0) if v < 1500.0 else 0.0, 1.0 - exp(-delta * 4.0))
+	_was = now
+	var cm: ShaderMaterial = _collar.material as ShaderMaterial
+	hm.set_shader_parameter("way", _way)
+	cm.set_shader_parameter("way", _way)
+	_collar.transform = Transform2D(Vector2(sx, 0.0), Vector2(0.0, 1.0), Vector2(kick, 0.0) + slide) * _collar_at
+	_collar.modulate.a = (1.0 - smoothstep(0.6, 1.0, sink)) * (1.0 - clampf(rise / 30.0, 0.0, 1.0))
 	_hull.self_modulate = Color.WHITE.lerp(Color(1.0, 0.55, 0.45), clampf(flash, 0.0, 1.0)).lerp(Color(2.2, 2.2, 2.2), clampf(white, 0.0, 1.0))
 	# Going under: the waterline climbs the hull (the shader cuts there), the
 	# bow lifting as she settles stern first.
