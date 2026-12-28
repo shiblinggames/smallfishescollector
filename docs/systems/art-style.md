@@ -301,3 +301,14 @@ Two no-panel menus on the fishing side's cream field (`SideMenu`, `night = false
 - **Every piece is painted** (`port_art/pz_*.png`): braziers lit and cold, wax dials and their hand, the lantern, mirrors, lenses and prism, crates that wear brass once they are home, the iron bars and the gold bolt. A bar is one picture with only its plain middle stretched (`tumbler.gd _bar`).
 - **You are the one in the hold**: the cargo's sailor is your own avatar, not a token.
 - `tests/puzzle_check.gd` holds the rules; `tests/puzzle_boards_check.gd` plays every board to its end.
+
+## The bounty board and the trawl harbor
+
+`game/bounty_board.gd` and `game/trawl_harbor.gd` (on `game/side_menu.gd`, night side; 2026-12-28).
+
+- **An order is a picture**: who is hunted (`BountyBoard.art_of`: the boss's own portrait), or the kind of work (`port_art/bty_*.png`: blades, a cannonball, a chart, boats lashed together for the crew's order). On the sea it is large, with its pay and points as numbers and one button.
+- **The five rank medals are one family** (`port_art/bounty/ranks/`): a plain disc on a cloth ribbon with one raised shape, no scrollwork, no skulls. The ones still ahead stand dim beside yours.
+- **A water is its isle** (`sea/isle-*.webp`), dim until it opens. Whoever is out stands large on the sea in their own light (their skin's, when they wear one), with how far along the run is.
+- **A haul** is the hand, the tale, two numbers and the fish from the nets as pictures. A giant is never shown there.
+- `tests/port_boards_check.gd` presses through both.
+- Still in the old boxes: the Charterhouse's voyage board (`game/voyage_board.gd`), settings and pause.

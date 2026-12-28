@@ -2135,6 +2135,13 @@ func _init() -> void:
 			sea._dock("posting_house")
 			for f: int in 30:
 				await process_frame
+			# BPICK: an order by where it stands, or "standing".
+			for n: Node in sea._room_layer.get_children():
+				if n is BountyBoard and OS.get_environment("BPICK") != "":
+					var bk: String = OS.get_environment("BPICK")
+					n._choose(bk if not bk.is_valid_int() else str(n._st["bounties"][bk.to_int()]["id"]))
+			for f: int in 20:
+				await process_frame
 		"voyages":
 			var vdb: CaptainStore = sea.session.store
 			p["expedition_xp"] = float(Rules.data()["navXpTable"][31])
@@ -2183,9 +2190,11 @@ func _init() -> void:
 				var tid: float = tdb.next_id()
 				tids.append(tid)
 				(tdb.save["crew"] as Array).append({ "id": tid, "card_id": tc[k * 7]["id"], "rarity": 2.0, "power": 10.0, "dodge": 12.0 + k * 6.0, "fortune": 30.0 - k * 4.0, "effects": [], "pending_trait": null, "voyage_slot": null, "raid_slot": null, "xp": 4000.0 * k, "nickname": null, "recruited_at": "2026-10-01T00:00:00.000Z", "died_at": null })
+			p["finn_quests_done"] = (Finn.chapter_quests("the_hand") + Finn.chapter_quests("the_deep")).map(func(q: Dictionary) -> String: return q["id"])
+			tdb.save["trawls"] = []
 			Trawls.deploy(tdb, sea.session.uid, "shallows", tids[0])
 			Trawls.deploy(tdb, sea.session.uid, "deep", tids[1])
-			(tdb.save["trawls"] as Array)[0]["ends_ms"] = Clock.now_ms() - 1000.0
+			(tdb.save["trawls"] as Array)[0]["ends_ms"] = 0.0
 			hud._set_phase("idle")
 			hud._dial.visible = false
 			sea._dock("trawl_fleet")
@@ -2196,6 +2205,10 @@ func _init() -> void:
 					if n is TrawlHarbor:
 						n._picking = "open_waters"
 						n._paint()
+			if OS.get_environment("TRAWL_WATER") != "":
+				for n: Node in sea._room_layer.get_children():
+					if n is TrawlHarbor:
+						n._choose(OS.get_environment("TRAWL_WATER"))
 			if OS.get_environment("TRAWL_HAUL") != "":
 				for n: Node in sea._room_layer.get_children():
 					if n is TrawlHarbor:
