@@ -43,11 +43,11 @@ func _init() -> void:
 	var title_ch: Charter = null
 	if what == "title" or what == "titlenew":
 		Captains.dir_override = "user://shot_title_captains"
-		Charter.dir_override = "user://shot_title_charters"
+		Charter.dir_override = "user://shot_title/charters"
 		# A film starts from empty folders (friends join while it rolls).
 		if OS.get_environment("MOVIE_S") != "":
 			Captains.dir_override = "user://film_title_captains"
-			Charter.dir_override = "user://film_title_charters"
+			Charter.dir_override = "user://film_title/charters"
 			for dd: String in [Captains.dir_override, Charter.dir_override]:
 				if DirAccess.dir_exists_absolute(dd):
 					for ff: String in DirAccess.get_files_at(dd):
@@ -65,12 +65,23 @@ func _init() -> void:
 	root.add_child(main)
 	await process_frame
 	if what == "title" or what == "titlenew":
+		# TITLE_PICK: a captain by place ("0"), "new", "found", "join", "ch"
+		# (the first Charter) or "re" (one sailed in with a friend).
+		var tt: Title = main._screen
+		var tp: String = OS.get_environment("TITLE_PICK")
 		if what == "titlenew":
-			var tt: Title = main._screen
-			tt._making = true
-			tt._color = "pink"
-			tt._founding = true
-			tt._build()
+			tp = "new"
+		if tp != "":
+			tt._color = "pink" if tp == "new" else "blue"
+			tt._tab = "friends" if tp in ["found", "join", "ch", "re"] else "alone"
+			if tp == "re":
+				Charter.remember("shot-re", { "name": "The Long Way Home", "founder": "Cal", "captain": "Anna", "addr": "192.168.1.39", "waiting": true, "at": Time.get_unix_time_from_system() - 200000.0, "look": { "color": "ruby" } })
+				tt._picks["friends"] = "re:shot-re"
+			elif tp in ["new", "found", "join"]:
+				tt._picks[tt._tab] = tp
+			tt._hardcore = OS.get_environment("TITLE_HARD") != ""
+			tt._asking = OS.get_environment("TITLE_ASK")
+			tt._paint()
 		# SETTINGS_TAB: the settings page open on that tab.
 		if OS.get_environment("SETTINGS_TAB") != "":
 			var ss: SettingsSheet = SettingsSheet.new()
@@ -91,7 +102,9 @@ func _init() -> void:
 					ms.profile()["equipped_hat"] = "golden" if who[1] == "Ben" else "green"
 					title_ch.write()
 					Sound.bell()
-					tt2._build()
+					tt2._founded = null
+					tt2._tab = "friends"
+					tt2._paint()
 			await create_timer(maxf(0.5, float(OS.get_environment("MOVIE_S")) - 2.2)).timeout
 			print("END ", Engine.get_frames_drawn())
 			quit()

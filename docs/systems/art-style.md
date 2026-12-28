@@ -322,12 +322,23 @@ numbers. Red only when a hand may be lost, or was. Away, home, the haul and past
 same painting. A press on a seat lists the hands, the one looked at large and set beside whoever has
 the seat. Pressed through by `tests/port_boards_check.gd`; photographs: `voyages`, `VOY=`.
 
+### The title screen (2026-12-28)
+
+`game/title.gd`, a cream `SideMenu` with two tabs: Sail alone (captains) and Sail with friends
+(Charters). Whoever is picked floats large on a daylight sea (`Title.DAY`, the game's own water), the
+Mainland's own pictures softened in the distance; the old harbour painting is off this screen. A
+Charter's crew are their boats in a row, an open berth an empty boat. New captain, Start a Charter and
+Join a friend are filled in on the sea. Retire, Release and Forget ask once in their own words. Pressed
+through by `tests/title_check.gd`; photographs: `title` with `TITLE_PICK` (new, found, join, ch, re),
+`TITLE_HARD`, `TITLE_ASK`. Still in the older look: the harbour lobby, the crewmate's look card, and
+the hailing, parted and ending cards (`harbour_lobby.gd`, `charter_start.gd`, `charter_cards.gd`).
+
 ### Settings and the Esc menu (2026-12-28)
 
 `game/pause_menu.gd` and `game/settings_sheet.gd`, both `SideMenu`s. The Esc menu's field is four
 large words; beside it the game itself goes on, softened (`SideMenu.live`), with your own captain,
 their name, levels and purse. Leaving a Charter asks in words under the press. Settings opens on the
-same side (cream or night) as the menu it came from, night from the title. Every setting has a
+same side (cream or night) as the menu it came from, cream from the title. Every setting has a
 picture (`set_*.png`, in `port_art/`), and the one you are at stands large on the sea with how it is
 set. What changes them is drawn flat: `Slide`, `Switch`, and plain words for a choice; keys are flat
 `Cap`s. A new setting needs a line in `SettingsSheet.WHAT` and `TABS`. Pressed through by

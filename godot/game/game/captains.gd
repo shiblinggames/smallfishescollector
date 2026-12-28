@@ -87,6 +87,7 @@ static func summary(id: String) -> Dictionary:
 	return {
 		"id": id, "name": str(Js.nz(p.get("username"), "Captain")),
 		"level": Rules.level_from_xp(Js.num(p.get("fishing_xp"))),
+		"nav": Loadout.nav_level_from_xp(Js.num(p.get("expedition_xp"))),
 		"doubloons": Js.num(p.get("doubloons")),
 		"at": FileAccess.get_modified_time(_path(id)),
 		"look": Skipper.look_of(p),

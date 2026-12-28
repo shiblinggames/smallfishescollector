@@ -1,19 +1,13 @@
 class_name Title
-extends Control
+extends SideMenu
 ## THE TITLE SCREEN (Godot port of desktop/src/CaptainSelect.tsx, with the
 ## Charters beside it; docs/systems/steam-port.md, "Captains and worlds").
-## Redrawn 2026-10-01 (Kong: "hard to tell Charters apart from captains;
-## everything can be more clear"): two sheets that do not look alike.
-##
-## Left, SAIL ALONE: plain parchment, one boat for its mark. Each solo captain
-## as a card: their portrait on a wash of sea, name, level and purse, when they
-## last sailed; Play (the wood) and a quiet Retire (asks once). A new captain is
-## made in a card of its own: a name and one of the four starting colours (the
-## web's first-visit setup), shown on a big portrait as you pick.
-## Right, SAIL WITH FRIENDS: sea-dyed parchment, a little fleet for its mark.
-## Each Charter with its crew's portraits in a row, whether it is hardcore,
-## whether it has sailed, and Host (only its founder can). Found a Charter
-## and Join a friend's fold open from their own buttons.
+## No panel since 2026-12-28 (game/side_menu.gd): the field holds two tabs,
+## SAIL ALONE (this machine's captains, and a new one) and SAIL WITH FRIENDS
+## (the Charters, founding one, joining one). Whichever is picked stands large
+## on the sea in its own boat, or every boat of a Charter's crew, with its
+## numbers and the one button; the Mainland lies softened in the distance.
+## Making a captain, founding and joining are filled in on the sea as well.
 
 signal play(id: String)
 signal new_captain(captain_name: String, color: String)
@@ -26,215 +20,347 @@ signal rejoin(charter_id: String)
 
 const STARTING: Array = ["default", "gray", "blue", "pink"]
 const SEA_DYE: Color = Color(0.36, 0.6, 0.58)
+const ROW_H: float = 96.0
+const TOWN: Array = [["sea/port-mainland.webp", Vector2(0, 0)], ["sea/mainland-town.png", Vector2(0, -0.075)]]
 
-var note: String = ""
-var _retiring: String = ""
-## A berth the founder is asked once about releasing ("charter id|key").
-var _releasing: String = ""
+## The sea in the Shallows at noon.
+const DAY: Array = [Color(0.14, 0.43, 0.52), Color(0.24, 0.58, 0.65), Color(0.38, 0.73, 0.74)]
+
+## The tab left open last (leaving a Charter comes back to the Charters).
+static var _last_tab: String = "alone"
+
+## Why the player is back here, along the top of the sea.
+var note: String = "":
+	set(v):
+		note = v
+		_say(v)
+		_paint()
+## What asks once more before it goes ("retire|id", "release|id|key",
+## "forget|id"), or "".
+var _asking: String = ""
 var _hardcore: bool = false
-var _making: bool = false
-var _founding: bool = false
-var _joining: bool = false
 var _color: String = "default"
+## What was typed: a press that draws the page again keeps it.
 var _name_draft: String = ""
-## What was typed in the Found and Join forms: a press that rebuilds the
-## sheet (a mode, a colour) keeps them (the walkthrough: picking Hardcore or
-## a colour wiped the Charter's name).
 var _charter_draft: String = ""
 var _addr_draft: String = ""
 var _who_draft: String = ""
-## Why the open form did not go (a join refused or unanswered, no port free),
-## shown inside it.
+## Why the open form did not go (a join refused or unanswered, no port free,
+## a name missing), over its button.
 var _form_note: String = ""
-## A word on the Charters sheet (a berth released).
-var _charter_note: String = ""
-## A word on one remembered Charter's card (why a rejoin was refused).
+## Why a rejoin was refused, by Charter.
 var _card_notes: Dictionary = {}
-## The remembered Charter asked once about forgetting.
-var _forgetting: String = ""
-var _note_label: Label = null
-var _cols: HBoxContainer
+## Read once, not at every press (a captain's whole save is opened for it).
+var _solo: Variant = null
+var _founded: Variant = null
+## The button or the box that takes the focus when the page is first drawn.
 var _first: Control = null
+var _settled: bool = false
+
+
+func _init() -> void:
+	heading = "Seas the Booty"
+	night = false
+	wide = 640.0
+	_tab = _last_tab
 
 
 func _ready() -> void:
 	# The store game: playtest captains and Charters set aside (Playtest).
 	Playtest.sweep()
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	theme = UiTheme.make()
-	var bg: TextureRect = TextureRect.new()
-	bg.texture = Skipper.tex("welcome-harbour-open.webp")
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	# The harbour stays a harbour: a light veil, deeper toward the bottom.
-	Kit.wash(self, [[Color(0.02, 0.04, 0.06, 0.25), 0.0], [Color(0.02, 0.04, 0.06, 0.45), 0.5], [Color(0.02, 0.035, 0.05, 0.75), 1.0]])
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-	# Settings and Quit in the corner; the build in the other.
-	var corner: HBoxContainer = HBoxContainer.new()
-	corner.add_theme_constant_override("separation", 8)
-	corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	corner.offset_left = -260
-	corner.offset_top = -58
-	corner.offset_right = -20
-	corner.offset_bottom = -18
-	corner.alignment = BoxContainer.ALIGNMENT_END
-	add_child(corner)
-	var sb: Button = Kit.button("Settings", "secondary", "small")
-	sb.pressed.connect(func() -> void:
-		Sound.plip()
-		add_child(SettingsSheet.new()))
-	corner.add_child(sb)
-	var qb: Button = Kit.button("Quit", "secondary", "small")
-	qb.pressed.connect(func() -> void: get_tree().quit())
-	corner.add_child(qb)
-	var stamp: Label = Kit.text(self, GameSettings.build(), "note", Color(1, 1, 1, 0.45))
-	stamp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	stamp.offset_left = 20
-	stamp.offset_top = -40
-	stamp.offset_bottom = -18
-	var center: CenterContainer = CenterContainer.new()
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(center)
-	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override("margin_top", 30)
-	margin.add_theme_constant_override("margin_bottom", 36)
-	center.add_child(margin)
-	var page: VBoxContainer = VBoxContainer.new()
-	page.custom_minimum_size = Vector2(minf(1180.0, get_viewport_rect().size.x - 48.0), 0)
-	page.add_theme_constant_override("separation", 6)
-	margin.add_child(page)
-	var t: Label = Kit.lift(Kit.text(page, "Seas the Booty", "hero", Kit.SEA_INK))
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var sub: Label = Kit.lift(Kit.text(page, "Fish the open sea, alone or with your crew", "body_strong", Kit.SEA_INK))
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if note != "":
-		var n: Label = Kit.lift(Kit.text(page, note, "body_strong", Kit.SEA_GOLD, true))
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_note_label = n
-	var gap: Control = Control.new()
-	gap.custom_minimum_size = Vector2(0, 14)
-	page.add_child(gap)
-	_cols = HBoxContainer.new()
-	_cols.add_theme_constant_override("separation", 26)
-	page.add_child(_cols)
-	_build()
+	super()
+	_far_town(get_child(0) as Control)
 
 
-func _build() -> void:
-	for c: Node in _cols.get_children():
-		_cols.remove_child(c)
-		c.queue_free()
-	_first = null
-	_captains(_sheet("Sail alone", "Your Captains", "Each captain sails their own sea, at their own pace.", Kit.PAPER, "one"))
-	_charters(_sheet("Sail with friends", "Charters", "A shared world for 2 to 4 friends. Its captains live only there, and it sails while its founder hosts.", Kit.PAPER.lerp(SEA_DYE, 0.16), "fleet"))
-	if _first != null:
-		_first.grab_focus.call_deferred()
+## The Mainland, off in the distance: over the water, under what softens it.
+func _far_town(layer: Control) -> void:
+	var far: Control = Control.new()
+	far.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	far.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(far)
+	layer.move_child(far, 1)
+	# Daylight, and hardly dimmed: the first sight of the game is a fair day.
+	var water: ShaderMaterial = (layer.get_child(0) as ColorRect).material
+	for i: int in 3:
+		water.set_shader_parameter(["u_deep", "u_mid", "u_shallow"][i], DAY[i])
+	var over: ShaderMaterial = (layer.get_child(-1) as ColorRect).material
+	over.set_shader_parameter("dim", 0.06)
+	over.set_shader_parameter("soft", 1.5)
+	var pics: Array = []
+	for o: Array in TOWN:
+		var p: TextureRect = Side.picture(far, Skipper.tex(o[0]), 0.0)
+		p.stretch_mode = TextureRect.STRETCH_SCALE
+		pics.append([p, o[1]])
+	var put: Callable = func() -> void:
+		var w: float = (far.size.x - wide) * 0.56
+		for o: Array in pics:
+			var p: TextureRect = o[0]
+			p.size = Vector2(w, w * p.texture.get_height() / p.texture.get_width())
+			p.position = Vector2(wide + (far.size.x - wide) * 0.72 - w / 2.0, -w * 0.13) + (o[1] as Vector2) * w
+	far.resized.connect(put)
+	put.call()
 
 
-## A sheet: its eyebrow, its emblem, its title and what it is.
-func _sheet(eyebrow: String, heading: String, blurb: String, tint: Color, emblem: String) -> VBoxContainer:
-	var p: Pane = Kit.pane(_cols, { "radius": 16, "fill": [tint], "border": [1, Color(Kit.PAPER_INK, 0.35)], "shadow": [Color(0, 0, 0, 0.45), 26, Vector2(0, 10)], "pad": [26, 22, 26, 24], "paper": true })
-	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	p.add_child(v)
-	var head: HBoxContainer = HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	v.add_child(head)
-	var mark: Emblem = Emblem.new()
-	mark.kind = emblem
-	mark.custom_minimum_size = Vector2(58, 48)
-	head.add_child(mark)
-	var tv: VBoxContainer = VBoxContainer.new()
-	tv.add_theme_constant_override("separation", 0)
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(tv)
-	Kit.text(tv, eyebrow, "eyebrow", Kit.ink(SEA_DYE) if emblem == "fleet" else Paper.EYEBROW)
-	Kit.text(tv, heading, "display_sm", Kit.PAPER_INK)
-	Kit.text(v, blurb, "note", Kit.PAPER_INK_SOFT, true)
-	Paper.rule(v)
-	return v
+# ── The page ──────────────────────────────────────────────────────────────────
+
+func _tabs() -> Array:
+	return [["alone", "Sail alone"], ["friends", "Sail with friends"]]
 
 
-# ── Solo captains ──────────────────────────────────────────────────────────────
+func _opened() -> void:
+	_last_tab = _tab
+	_asking = ""
+	_form_note = ""
 
-func _captains(v: VBoxContainer) -> void:
-	for id: String in Captains.list():
-		var c: Dictionary = Captains.summary(id)
-		var card: Pane = Kit.pane(v, { "radius": 12, "fill": [Kit.PAPER.lightened(0.05)], "border": [1, Color(Kit.PAPER_INK, 0.25)], "shadow": [Color(0, 0, 0, 0.18), 8, Vector2(0, 3)], "pad": [10, 10, 14, 10], "paper": true })
-		var h: HBoxContainer = HBoxContainer.new()
-		h.add_theme_constant_override("separation", 14)
-		card.add_child(h)
-		var pic: Control = _portrait(c.get("look", {}), Vector2(118, 92))
-		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(pic)
-		var info: VBoxContainer = VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.alignment = BoxContainer.ALIGNMENT_CENTER
-		info.add_theme_constant_override("separation", 2)
-		h.add_child(info)
-		if c.has("error"):
-			Kit.text(info, id, "heading", Kit.PAPER_INK)
-			Kit.text(info, "This save would not open.", "small", Paper.RED)
-			continue
-		Kit.text(info, c["name"], "title", Kit.PAPER_INK)
-		var stats: HBoxContainer = HBoxContainer.new()
-		stats.add_theme_constant_override("separation", 10)
-		info.add_child(stats)
-		Kit.text(stats, "Fishing Lv %d" % int(c["level"]), "value", Kit.PAPER_INK)
-		Kit.text(stats, "%s ⟡" % Js.thousands(float(c["doubloons"])), "value", Paper.MONEY)
-		Kit.text(info, "Last sailed %s" % _ago(int(c["at"])), "note", Kit.PAPER_INK_SOFT)
-		var btns: VBoxContainer = VBoxContainer.new()
-		btns.alignment = BoxContainer.ALIGNMENT_CENTER
-		btns.add_theme_constant_override("separation", 4)
-		h.add_child(btns)
-		var go: Button = Kit.button("Play", "primary", "large")
-		go.custom_minimum_size = Vector2(118, 44)
-		go.pressed.connect(func() -> void: play.emit(id))
-		btns.add_child(go)
-		if _first == null:
-			_first = go
-		var asking: bool = _retiring == id
-		var ret: Button = Kit.button("Retire for good?" if asking else "Retire", "danger" if asking else "secondary", "small")
-		ret.pressed.connect(func() -> void:
-			if _retiring != id:
-				_retiring = id
-				_build()
-				return
-			_retiring = ""
-			Captains.retire(id)
-			_build())
-		btns.add_child(ret)
-	if not _making:
-		var add: Button = Kit.button("+  New captain", "secondary", "large")
-		add.pressed.connect(func() -> void:
-			_making = true
-			_build())
-		v.add_child(add)
-		if _first == null:
-			_first = add
-		# A test build takes a captain brought from the web (Playtest).
-		if not Playtest.release():
-			var imp: Button = Kit.button("Import a captain", "secondary", "small")
-			imp.tooltip_text = "Open a captain's save file (a web captain sent to you for the playtest)"
-			imp.pressed.connect(_pick_import)
-			v.add_child(imp)
-			if _import_note != "":
-				var note: Label = Kit.text(v, _import_note, "small", Kit.INK_2)
-				note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+## This is the first screen: there is nothing to leave to.
+func close() -> void:
+	pass
+
+
+func _step_back() -> bool:
+	if _asking != "":
+		_asking = ""
+		_paint()
+	return true
+
+
+func _top_bar() -> void:
+	if _note == "":
 		return
-	_creator(v, "New captain", "Set out", func(n: String) -> void: new_captain.emit(n, _color), func() -> void:
-		_making = false
-		_build())
+	var m: MarginContainer = MarginContainer.new()
+	m.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	m.offset_top = 30
+	m.offset_left = 60
+	m.offset_right = -60
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_right.add_child(m)
+	Side.word(m, _note, 25, _note_col, true, "read", true)
 
 
-var _import_note: String = ""
+func _choose(key: Variant) -> void:
+	_asking = ""
+	_form_note = ""
+	super(key)
+
+
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
+	_first = null
+	if _tab == "alone":
+		_captains(box, v)
+	else:
+		_charters(box, v)
+	_foot()
+	if not _settled and _first != null:
+		_first.grab_focus.call_deferred()
+	_settled = true
+
+
+## Settings and Quit, and the build.
+func _foot() -> void:
+	var h: HBoxContainer = _field.foot(30)
+	for o: Array in [["Settings", func() -> void:
+		Sound.plip()
+		var s: SettingsSheet = SettingsSheet.new()
+		s.night = night
+		add_child(s)], ["Quit", func() -> void: get_tree().quit()]]:
+		var b: Side.Say = Side.Say.new(o[0], 26, Side.ink(night), Side.ink(night))
+		b.pressed.connect(o[1])
+		h.add_child(b)
+	var l: Label = Side.word(h, GameSettings.build(), 18, Side.soft(night), false, "read")
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+
+## One line of the list: boats, a name, a few words under it.
+func _entry(box: VBoxContainer, key: String, on: bool, looks: Array, tex: Texture2D, name: String, sub: String) -> void:
+	var r: Side.Row = Side.line(_field, box, ROW_H, on, null, name, sub)
+	r.set_meta("key", key)
+	var pic: Control
+	if tex != null:
+		pic = Side.picture(null, tex, 0.0, 124.0)
+	else:
+		pic = Control.new()
+		pic.custom_minimum_size = Vector2(124, 0)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var n: int = mini(looks.size(), 3)
+		for i: int in n:
+			var tall: float = 122.0 if n == 1 else 84.0
+			var at: float = 0.5 if n == 1 else 0.24 + 0.52 * i / (n - 1)
+			_boat(pic, looks[i], tall, Vector2(124.0 * at, ROW_H * (0.55 if n == 1 else 0.44 + 0.16 * (i % 2))))
+	var h: Control = r.get_child(0)
+	h.add_child(pic)
+	h.move_child(pic, 0)
+	_pressing(r, on, func() -> void: _choose(key))
+
+
+## A captain in their boat, `tall` high, the middle of the boat at `at`.
+static func _boat(on: Control, look: Dictionary, tall: float, at: Vector2, afloat: bool = false) -> Skipper:
+	var sk: Skipper = Skipper.new()
+	sk.box_scale = tall / 140.0
+	sk.position = at + Vector2(tall * 0.1, 0)
+	sk.scale.x = -1.0
+	sk.water = afloat
+	on.add_child(sk)
+	# The rod threw the picture off centre (Kong, 2026-10-16).
+	var bare: Dictionary = look.duplicate()
+	for k: String in ["rodSlug", "reel", "hook"]:
+		bare.erase(k)
+	sk.set_look(bare)
+	return sk
+
+
+## Boats side by side on the sea, each a column with its name under it.
+func _fleet(v: Control, looks: Array, tall: float) -> Array:
+	var row: HBoxContainer = _row(v, 6)
+	var out: Array = []
+	for look: Dictionary in looks:
+		var c: VBoxContainer = VBoxContainer.new()
+		c.add_theme_constant_override("separation", 0)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(c)
+		var stand: Control = Control.new()
+		stand.custom_minimum_size = Vector2(tall * 1.12, tall)
+		stand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(stand)
+		_boat(stand, look, tall, Vector2(tall * 0.56, tall * 0.5), true)
+		out.append(c)
+	return out
+
+
+## A quiet word that asks once before it goes.
+func _once(v: Control, what: String, word: String, ask: String, go: Callable, tip: String = "") -> void:
+	var on: bool = _asking == what
+	var b: Side.Say = Side.Say.new(ask if on else word, 23, BAD if on else Side.ink(true), Color.WHITE)
+	b.set_meta("key", what)
+	b.tooltip_text = tip
+	b.add_theme_constant_override("outline_size", 7)
+	b.add_theme_color_override("font_outline_color", Side.OUTLINE)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(func() -> void:
+		Sound.plip()
+		if _asking != what:
+			_asking = what
+			_paint()
+			return
+		_asking = ""
+		go.call())
+	v.add_child(b)
+	if on:
+		b.grab_focus.call_deferred()
+
+
+func _go(v: Control, word: String, press: Callable, off: bool = false) -> Side.Tag:
+	_field.gap(14, v)
+	var b: Side.Tag = _button(v, word, press, off)
+	if not off:
+		_first = b
+	return b
+
+
+static func _ago(unix: int) -> String:
+	var days: int = int((Time.get_unix_time_from_system() - unix) / 86400.0)
+	if days <= 0:
+		return "today"
+	if days == 1:
+		return "yesterday"
+	if days < 30:
+		return "%d days ago" % days
+	return "on " + Time.get_datetime_string_from_unix_time(unix).left(10)
+
+
+# ── Sail alone ────────────────────────────────────────────────────────────────
+
+func _captains(box: VBoxContainer, v: VBoxContainer) -> void:
+	if _solo == null:
+		_solo = Captains.list().map(func(id: String) -> Dictionary: return Captains.summary(id))
+	var keys: Array = (_solo as Array).map(func(c: Dictionary) -> String: return c["id"])
+	keys.append("new")
+	var pick: String = _picked(keys, keys[0])
+	for c: Dictionary in _solo:
+		if c.has("error"):
+			_entry(box, c["id"], c["id"] == pick, [{ "color": "gray" }], null, c["id"], "This save would not open")
+		else:
+			_entry(box, c["id"], c["id"] == pick, [c["look"]], null, c["name"], "Sailed %s" % _ago(int(c["at"])))
+	_entry(box, "new", pick == "new", [{ "color": _color }], null, "New captain", "A sea of their own")
+	# A test build takes a captain brought from the web (Playtest).
+	if not Playtest.release():
+		_field.gap(10, box)
+		var imp: Side.Say = Side.Say.new("Import a captain", 21, Side.soft(night), Side.ink(night))
+		imp.tooltip_text = "Open a captain's save file (a web captain sent to you for the playtest)"
+		imp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		imp.pressed.connect(_pick_import)
+		_field.pad(0, box).add_child(imp)
+	if pick == "new":
+		_new_captain(v)
+		return
+	_captain((_solo as Array)[keys.find(pick)], v)
+
+
+func _captain(c: Dictionary, v: VBoxContainer) -> void:
+	var id: String = c["id"]
+	if c.has("error"):
+		_title(v, "This save would not open")
+		_words(v, str(c["error"]))
+	else:
+		_fleet(v, [c["look"]], get_viewport_rect().size.y * 0.42)
+		_title(v, c["name"])
+		Side.numbers(v, [[c["level"], "Fishing"], [c["nav"], "Navigation"], ["%s ⟡" % Js.thousands(float(c["doubloons"])), "Doubloons"]])
+		_go(v, "Play", func() -> void: play.emit(id))
+	_field.gap(8, v)
+	_once(v, "retire|" + id, "Retire", "Retire %s for good?" % c.get("name", "them"), func() -> void:
+		Captains.retire(id)
+		_solo = null
+		_paint())
+
+
+func _new_captain(v: VBoxContainer) -> void:
+	_fleet(v, [{ "color": _color }], get_viewport_rect().size.y * 0.36)
+	_title(v, "New captain")
+	_field.gap(6, v)
+	var send: Callable = func() -> void: new_captain.emit(_name_draft if _name_draft != "" else SteamLayer.suggested_name(), _color)
+	_name_and_colors(v, send)
+	_go(v, "Set sail", send)
+
+
+## Their name, and which of the four starting colors.
+func _name_and_colors(v: VBoxContainer, send: Callable) -> LineEdit:
+	var nm: LineEdit = _write(v, _name_draft if _name_draft != "" else SteamLayer.suggested_name(), "Your captain's name", func(t: String) -> void: _name_draft = t)
+	nm.text_submitted.connect(func(_t: String) -> void: send.call())
+	_field.gap(4, v)
+	var row: HBoxContainer = _row(v, 8)
+	for id: String in STARTING:
+		var name: String = id
+		for cc: Dictionary in Rules.data()["characterColors"]:
+			if cc["id"] == id:
+				name = cc["name"]
+		var r: Face = Face.new(_field, 104.0, id == _color, false, 104.0)
+		r.set_meta("key", id)
+		r.tooltip_text = name
+		row.add_child(r)
+		# Just the captain: a color is a look, not a boat.
+		Side.picture(r, Skipper.look_art(id), 0.0).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+		_pressing(r, id == _color, func() -> void:
+			_color = id
+			_paint())
+	_words(v, "You earn more colors as you play.", 21)
+	return nm
+
+
+func _write(v: Control, value: String, hint: String, typed: Callable, long: int = 24) -> LineEdit:
+	var e: LineEdit = Side.write(long, hint)
+	e.text = value
+	e.custom_minimum_size = Vector2(440, 0)
+	e.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	e.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	e.add_theme_font_size_override("font_size", 25)
+	for st: String in ["normal", "focus"]:
+		(e.get_theme_stylebox(st) as StyleBoxFlat).bg_color = Color(Side.ink(true), 0.3 if st == "focus" else 0.2)
+	e.add_theme_color_override("font_placeholder_color", Color(Side.ink(true), 0.75))
+	e.text_changed.connect(typed)
+	v.add_child(e)
+	return e
 
 
 ## The file picker for a captain's save; the captain is written in and listed.
@@ -248,447 +374,287 @@ func _pick_import() -> void:
 	add_child(fd)
 	fd.file_selected.connect(func(p: String) -> void:
 		var r: Dictionary = Captains.import_file(p)
-		_import_note = str(r["error"]) if r.has("error") else "%s is aboard." % r["name"]
+		if r.has("error"):
+			_say(str(r["error"]))
+		else:
+			_say("%s is aboard." % r["name"], GOOD)
 		fd.queue_free()
-		_build())
+		_solo = null
+		_paint())
 	fd.canceled.connect(fd.queue_free)
 	fd.popup_centered_ratio(0.6)
 
 
-## Name and colour, with the captain shown as you choose.
-func _creator(v: VBoxContainer, heading: String, go_label: String, on_go: Callable, on_cancel: Callable) -> LineEdit:
-	var card: Pane = Kit.pane(v, { "radius": 12, "fill": [Kit.PAPER.lightened(0.05)], "border": [1, Color(Kit.PAPER_INK, 0.4)], "pad": 14, "paper": true })
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	card.add_child(row)
-	var big: Control = _portrait({ "color": _color }, Vector2(170, 132))
-	big.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(big)
-	var col: VBoxContainer = VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 8)
-	row.add_child(col)
-	Kit.text(col, heading, "eyebrow", Paper.EYEBROW)
-	var nm: LineEdit = _line(col, _name_draft if _name_draft != "" else SteamLayer.suggested_name(), "Your captain's name")
-	nm.text_changed.connect(func(t: String) -> void: _name_draft = t)
-	Kit.text(col, "Their colours", "label", Kit.PAPER_INK_SOFT)
-	var sw: HBoxContainer = HBoxContainer.new()
-	sw.add_theme_constant_override("separation", 6)
-	col.add_child(sw)
-	for id: String in STARTING:
-		var name: String = id
-		for cc: Dictionary in Rules.data()["characterColors"]:
-			if cc["id"] == id:
-				name = cc["name"]
-		var t: Paper.Tile = Paper.Tile.new()
-		t.on = id == _color
-		t.label = name
-		# Just the captain: a colour is a look, not a boat.
-		t.art = Skipper.look_art(id)
-		t.pigment = SEA_DYE
-		t.custom_minimum_size = Vector2(78, 84)
-		t.pressed.connect(func() -> void:
-			_color = id
-			_name_draft = nm.text
-			_build())
-		sw.add_child(t)
-	Kit.text(col, "More colours are earned as you play.", "note", Kit.PAPER_INK_SOFT)
-	var acts: HBoxContainer = HBoxContainer.new()
-	acts.add_theme_constant_override("separation", 8)
-	col.add_child(acts)
-	var go: Button = Kit.button(go_label, "primary", "large")
-	go.custom_minimum_size = Vector2(140, 44)
-	go.pressed.connect(func() -> void: on_go.call(nm.text))
-	acts.add_child(go)
-	var back: Button = Kit.button("Cancel", "secondary", "small")
-	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(on_cancel)
-	acts.add_child(back)
-	nm.grab_focus.call_deferred()
-	return nm
+# ── Sail with friends ─────────────────────────────────────────────────────────
 
-
-## The captain as they look on their boat, on a wash of sea. No water of
-## their own (the reflection and the waterline are the sea's, not a card's).
-func _portrait(look: Dictionary, box_px: Vector2) -> Control:
-	var holder: Control = Control.new()
-	holder.custom_minimum_size = box_px
-	# Never stretched by its column (stretched, the picture squashed and sat
-	# off centre).
-	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var wash: Control = Control.new()
-	wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(wash)
-	Paper.blot(wash, SEA_DYE, 0.8)
-	# Drawn at three times the size and shown shrunk (a big sheet drawn
-	# straight down to a hundred pixels came out soft and grainy).
-	const SS: float = 3.0
-	var vp: SubViewport = SubViewport.new()
-	vp.transparent_bg = true
-	vp.size = Vector2i(box_px * SS)
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
-	holder.add_child(vp)
-	var sk: Skipper = Skipper.new()
-	sk.water = false
-	sk.box_scale = box_px.y / 140.0 * SS
-	# Just the captain in their boat, centred (Kong, 2026-10-16: the rod threw
-	# the picture off centre), as the Charter's cards draw them.
-	sk.position = Vector2(box_px.x * 0.6, box_px.y * 0.5) * SS
-	sk.scale.x = -1.0
-	vp.add_child(sk)
-	var bare: Dictionary = look.duplicate()
-	for k: String in ["rodSlug", "reel", "hook"]:
-		bare.erase(k)
-	sk.set_look(bare)
-	var pic: TextureRect = TextureRect.new()
-	pic.texture = vp.get_texture()
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_SCALE
-	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(pic)
-	return holder
-
-
-func _ago(unix: int) -> String:
-	var days: int = int((Time.get_unix_time_from_system() - unix) / 86400.0)
-	if days <= 0:
-		return "today"
-	if days == 1:
-		return "yesterday"
-	if days < 30:
-		return "%d days ago" % days
-	return Time.get_datetime_string_from_unix_time(unix).left(10)
-
-
-# ── Charters ───────────────────────────────────────────────────────────────────
-
-func _charters(v: VBoxContainer) -> void:
-	var mine: String = SteamLayer.player_key()
-	var list: Array = Charter.list()
+func _charters(box: VBoxContainer, v: VBoxContainer) -> void:
+	if _founded == null:
+		_founded = Charter.list()
 	var joined: Array = Charter.remembered()
-	if list.is_empty() and joined.is_empty():
-		Kit.text(v, "No Charters yet. Found one and your friends can join it.", "note", Kit.PAPER_INK_SOFT, true)
-	for c: Dictionary in list:
-		var card: Pane = Kit.pane(v, { "radius": 12, "fill": [Kit.PAPER.lerp(SEA_DYE, 0.1).lightened(0.04)], "border": [1, Color(Kit.ink(SEA_DYE), 0.45)], "shadow": [Color(0, 0, 0, 0.18), 8, Vector2(0, 3)], "pad": 12, "paper": true })
-		var col: VBoxContainer = VBoxContainer.new()
-		col.add_theme_constant_override("separation", 6)
-		card.add_child(col)
-		var top: HBoxContainer = HBoxContainer.new()
-		top.add_theme_constant_override("separation", 8)
-		col.add_child(top)
-		Kit.text(top, c["name"], "title", Kit.PAPER_INK)
-		Kit.chip(top, "Hardcore" if c["hardcore"] else "Normal", Paper.RED if c["hardcore"] else Kit.ink(SEA_DYE))
-		if c["hardcore"] and c["sailed"]:
-			var lv: int = int(c.get("lives", 0.0))
-			Kit.text(top, "%d %s left" % [lv, "life" if lv == 1 else "lives"], "small", Paper.RED)
-		var sp: Control = Control.new()
-		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		top.add_child(sp)
-		var open: Button = Kit.button("Host", "primary", "large")
-		open.custom_minimum_size = Vector2(110, 40)
-		open.disabled = c["founder"] != mine
-		open.tooltip_text = "" if c["founder"] == mine else "Only its founder can host it."
-		open.pressed.connect(func() -> void: host.emit(c["id"]))
-		top.add_child(open)
-		var crew: HBoxContainer = HBoxContainer.new()
-		crew.add_theme_constant_override("separation", 8)
-		col.add_child(crew)
-		var names: Array = c["crew"]
-		var looks: Array = c.get("looks", [])
-		for i: int in names.size():
-			var m: VBoxContainer = VBoxContainer.new()
-			m.add_theme_constant_override("separation", 0)
-			# A fixed column: the confirm below a face never stretches it.
-			m.custom_minimum_size = Vector2(112, 0)
-			crew.add_child(m)
-			m.add_child(_portrait(looks[i] if i < looks.size() else { "color": "default" }, Vector2(104, 80)))
-			var nl: Label = Kit.text(m, names[i], "small", Kit.PAPER_INK)
-			nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			# The founder can free a crewmate's berth (asks once).
-			var keys: Array = c.get("keys", [])
-			if c["founder"] == mine and i < keys.size() and keys[i] != mine:
-				var tag: String = "%s|%s" % [c["id"], keys[i]]
-				var asking: bool = _releasing == tag
-				var rel: Button = Kit.button("For good?" if asking else "Release", "danger" if asking else "secondary", "small")
-				rel.tooltip_text = "Free this berth. Their captain stays in the Charter's file but sails no more.%s" % (" A Charter that has sailed cannot fill it again." if c["sailed"] else "")
-				rel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-				rel.pressed.connect(func() -> void:
-					if _releasing != tag:
-						_releasing = tag
-						_build()
-						return
-					_releasing = ""
-					var ch: Charter = Charter.open(c["id"])
-					if ch != null:
-						var why: String = ch.release(str(keys[i]))
-						_charter_note = why if why != "" else "%s's berth is released. Their captain is kept in the Charter's file." % names[i]
-						# Opened only to free the berth: let it go again.
-						ch.close()
-					_build())
-				m.add_child(rel)
-		# Released captains, faintly (they no longer vanish without a word).
-		for rn: Variant in c.get("released", []):
-			var rl: Label = Kit.text(crew, "%s  ·  released" % str(rn), "note", Color(Kit.PAPER_INK_SOFT, 0.6))
-			rl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		# A sailed Charter's crew is fixed: no open berths it can never fill.
-		for i: int in range(names.size(), 0 if c["sailed"] else Charter.BERTHS):
-			var e: VBoxContainer = VBoxContainer.new()
-			e.custom_minimum_size = Vector2(112, 0)
-			crew.add_child(e)
-			var slot: Pane = Kit.pane(e, { "radius": 40, "fill": [Color(Kit.PAPER_INK, 0.05)], "border": [1, Color(Kit.PAPER_INK, 0.18)], "pad": 0, "paper": true })
-			slot.custom_minimum_size = Vector2(80, 80)
-			slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			var el: Label = Kit.text(e, "Open berth", "note", Kit.PAPER_INK_SOFT)
-			el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		Kit.text(col, "At sea  ·  crew fixed at sailing" if c["sailed"] else "In harbor, the crew still gathering", "note", Kit.ink(SEA_DYE) if c["sailed"] else Paper.MONEY)
-		if c["founder"] != mine:
-			Kit.text(col, "Only its founder can host it.", "note", Kit.PAPER_INK_SOFT)
-	# The Charters this game sailed in as a crewmate, beside the ones it founded.
+	var each: Dictionary = {}
+	for c: Dictionary in _founded:
+		each["ch:" + str(c["id"])] = c
 	for m: Dictionary in joined:
-		_remembered_card(v, m)
-	if _charter_note != "":
-		Kit.text(v, _charter_note, "note", Kit.PAPER_INK_SOFT, true)
-	var acts: HBoxContainer = HBoxContainer.new()
-	acts.add_theme_constant_override("separation", 8)
-	v.add_child(acts)
-	var fb: Button = Kit.button("+  Found a Charter", "accent" if _founding else "secondary", "large", SEA_DYE)
-	fb.pressed.connect(func() -> void:
-		_founding = not _founding
-		_joining = false
-		_form_note = ""
-		_build())
-	acts.add_child(fb)
-	var jb: Button = Kit.button("Join a friend's", "accent" if _joining else "secondary", "large", SEA_DYE)
-	jb.pressed.connect(func() -> void:
-		_joining = not _joining
-		_founding = false
-		_form_note = ""
-		_build())
-	acts.add_child(jb)
-	if _founding:
-		_found_form(v)
-	if _joining:
-		_join_form(v)
+		each["re:" + str(m.get("id", ""))] = m
+	var keys: Array = each.keys() + ["found", "join"]
+	var pick: String = _picked(keys, keys[0])
+	_says(box, "One sea for 2 to 4 friends, open while its founder hosts.")
+	for key: String in each:
+		var c: Dictionary = each[key]
+		if key.begins_with("ch:"):
+			_entry(box, key, key == pick, c["looks"], null, c["name"], "At sea" if c["sailed"] else "Gathering its crew")
+		else:
+			_entry(box, key, key == pick, [_look_in(c)], null, str(c.get("name", "A Charter")), "%s hosts" % str(c.get("founder", "The founder")))
+	_entry(box, "found", pick == "found", [], Skipper.tex("set_log.png"), "Start a Charter", "You host it")
+	_entry(box, "join", pick == "join", [], Skipper.tex("set_horn.png"), "Join a friend", "They host it")
+	match pick:
+		"found":
+			_found_form(v)
+		"join":
+			_join_form(v)
+		_:
+			if pick.begins_with("ch:"):
+				_charter(each[pick], v)
+			else:
+				_remembered(each[pick], v)
+
+
+static func _look_in(m: Dictionary) -> Dictionary:
+	var l: Dictionary = Js.obj(m.get("look"))
+	return l if not l.is_empty() else { "color": "default" }
+
+
+## A Charter this game founded (or was handed): its crew in their boats, the
+## berths still open, and Host.
+func _charter(c: Dictionary, v: VBoxContainer) -> void:
+	var id: String = c["id"]
+	var mine: String = SteamLayer.player_key()
+	var founder: bool = c["founder"] == mine
+	var names: Array = c["crew"]
+	var keys: Array = c.get("keys", [])
+	_title(v, c["name"])
+	_field.gap(10, v)
+	var looks: Array = names.map(func(_n: Variant) -> Dictionary: return { "color": "default" })
+	for i: int in mini(looks.size(), (c.get("looks", []) as Array).size()):
+		looks[i] = c["looks"][i]
+	# A sailed Charter's crew is fixed: no open berths it can never fill.
+	var open: int = 0 if c["sailed"] else maxi(0, Charter.BERTHS - names.size())
+	for i: int in open:
+		looks.append({ "color": "default", "boat": "mahogany", "empty": true })
+	var cols: Array = _fleet(v, looks, 178.0)
+	for i: int in cols.size():
+		var col: VBoxContainer = cols[i]
+		if i >= names.size():
+			(col.get_child(0) as CanvasItem).modulate.a = 0.6
+			Side.word(col, "Open", 24, Color(Side.ink(true), 0.75), true)
+			continue
+		Side.fit(Side.word(col, names[i], 27, Side.ink(true), true), 190.0, 27, 18)
+		# The founder can free a crewmate's berth.
+		if founder and i < keys.size() and keys[i] != mine:
+			_once(col, "release|%s|%s" % [id, keys[i]], "Release", "Release for good?", func() -> void: _release(id, str(keys[i]), names[i]),
+				"Free this berth. Their captain stays in the Charter's file but sails no more.%s" % (" A Charter that has sailed cannot fill it again." if c["sailed"] else ""))
+	# Released captains, said plainly (they no longer vanish without a word).
+	var gone: Array = c.get("released", [])
+	if not gone.is_empty():
+		_words(v, "Released: %s" % ", ".join(PackedStringArray(gone)), 21)
+	_field.gap(14, v)
+	var nums: Array = [["%d of %d" % [names.size(), names.size() if c["sailed"] else Charter.BERTHS], "Crew"]]
+	if c["hardcore"]:
+		nums.append([int(c.get("lives", 0.0)), "Lives left"])
+	Side.numbers(v, nums, 48)
+	if c["hardcore"]:
+		_words(v, "Hardcore: when the lives run out, the Charter is gone for good.", 22)
+	else:
+		_words(v, "At sea. Its crew is set." if c["sailed"] else "Friends can join until it sails.", 22)
+	_go(v, "Host", func() -> void: host.emit(id), not founder)
+	if not founder:
+		_words(v, "Only its founder can host it.", 22)
+
+
+func _release(id: String, key: String, who: String) -> void:
+	var ch: Charter = Charter.open(id)
+	if ch != null:
+		var why: String = ch.release(key)
+		if why != "":
+			_say(why)
+		else:
+			_say("%s's berth is released. Their captain is kept in the Charter's file." % who, GOOD)
+		# Opened only to free the berth: let it go again.
+		ch.close()
+	_founded = null
+	_paint()
+
+
+## A REMEMBERED CHARTER (Kong, 2026-10-11): your captain in it, who hosts, how
+## it stands, Rejoin, and a quiet Forget.
+func _remembered(m: Dictionary, v: VBoxContainer) -> void:
+	var id: String = str(m.get("id", ""))
+	var founder: String = str(m.get("founder", "the founder"))
+	var cap: String = str(m.get("captain", ""))
+	_fleet(v, [_look_in(m)], get_viewport_rect().size.y * 0.36)
+	_title(v, str(m.get("name", "A Charter")))
+	_words(v, "%sYou sail as %s." % ["Hardcore. " if m.get("hardcore", false) == true else "", cap] if cap != "" else "", 25)
+	# How it stands: handed on by this game, moved to a new founder, or nobody
+	# answered the last hail.
+	var state: String = "%s hosts it." % founder
+	if m.get("handed", false) == true:
+		state = "You handed it to %s." % founder
+	elif m.get("moved", false) == true:
+		state = "%s hosts it now." % founder
+	elif m.get("waiting", false) == true:
+		state = "Waiting for %s to host." % founder
+	_words(v, "%s Last sailed %s." % [state, _ago(int(Js.num(m.get("at"))))], 25)
+	if str(_card_notes.get(id, "")) != "":
+		_words(v, str(_card_notes[id]), 25, BAD)
+	var addr: String = str(m.get("addr", ""))
+	var b: Side.Tag = _go(v, "Rejoin", func() -> void:
+		_card_notes.erase(id)
+		rejoin.emit(id), addr == "")
+	if addr == "":
+		_words(v, "Join from their name in your Steam friends list when they host.", 22)
+	else:
+		b.tooltip_text = "Hail %s at %s" % [founder, addr]
+	_field.gap(8, v)
+	_once(v, "forget|" + id, "Forget", "Take it off this list?", func() -> void:
+		Charter.forget(id)
+		_paint(), "Take it off this list. Your captain stays in the Charter on the founder's game.")
 
 
 func _found_form(v: VBoxContainer) -> void:
-	var card: Pane = Kit.pane(v, { "radius": 12, "fill": [Kit.PAPER.lerp(SEA_DYE, 0.08).lightened(0.05)], "border": [1, Color(Kit.PAPER_INK, 0.35)], "pad": 14, "paper": true })
-	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	card.add_child(col)
-	Kit.text(col, "Found a Charter", "eyebrow", Kit.ink(SEA_DYE))
-	var cname: LineEdit = _line(col, _charter_draft, "The Charter's name")
-	cname.text_changed.connect(func(t: String) -> void: _charter_draft = t)
-	_form_line(col)
-	var modes: HBoxContainer = HBoxContainer.new()
-	modes.add_theme_constant_override("separation", 6)
-	col.add_child(modes)
-	for m: Array in [[false, "Normal"], [true, "Hardcore"]]:
-		var on: bool = _hardcore == m[0]
-		var b: Button = Kit.button(m[1], "accent" if on else "secondary", "small", Color(0.75, 0.25, 0.2) if m[0] else SEA_DYE)
+	_fleet(v, [{ "color": _color }], get_viewport_rect().size.y * 0.24)
+	_title(v, "Start a Charter")
+	_field.gap(4, v)
+	var cn: LineEdit = _write(v, _charter_draft, "The Charter's name", func(t: String) -> void: _charter_draft = t)
+	var modes: HBoxContainer = _row(v, 34)
+	for hard: bool in [false, true]:
+		var b: Side.Say = Side.Say.new("Hardcore" if hard else "Normal", 27, Side.ink(true) if hard == _hardcore else Color(Side.ink(true), 0.7), Side.ink(true))
+		b.under = hard == _hardcore
+		b.set_meta("key", "hardcore" if hard else "normal")
+		b.add_theme_constant_override("outline_size", 7)
+		b.add_theme_color_override("font_outline_color", Side.OUTLINE)
 		b.pressed.connect(func() -> void:
-			_hardcore = m[0]
-			_build())
+			_hardcore = hard
+			_paint())
 		modes.add_child(b)
-	Kit.text(col, "Hardcore: the crew shares a pool of lives, one per captain and one spare. A sunk ship spends one. At none, the Charter is gone for good. Chosen now and never changed." if _hardcore else "Normal: sail as long as you like. Hardcore can only be chosen at founding.", "note", Kit.PAPER_INK_SOFT, true)
-	_creator(col, "Your Charter captain", "Found it", func(n: String) -> void:
-		if cname.text.strip_edges() == "":
-			cname.placeholder_text = "Name the Charter first"
-			cname.grab_focus()
+	_words(v, "The crew shares its lives: one for each captain, and one spare. A sunk ship spends one. With none left, the Charter is gone for good." if _hardcore else "Sail as long as you like. A Charter can only be made hardcore now, never later.", 22)
+	_field.gap(8, v)
+	var send: Callable = func() -> void:
+		if _charter_draft.strip_edges() == "":
+			_form_note = "Name the Charter first."
+			_paint()
 			return
-		found.emit(cname.text.strip_edges(), _hardcore, n, _color), func() -> void:
-		_founding = false
-		_build())
-	cname.grab_focus.call_deferred()
-
-
-## A REMEMBERED CHARTER (Kong, 2026-10-11): "<Charter> · <Founder> hosts ·
-## your captain <Name>", how it stands, Rejoin, and a small Forget (asks once).
-func _remembered_card(v: VBoxContainer, m: Dictionary) -> void:
-	var cid: String = str(m.get("id", ""))
-	var cname: String = str(m.get("name", "A Charter"))
-	var founder: String = str(m.get("founder", "the founder"))
-	var cap: String = str(m.get("captain", ""))
-	var card: Pane = Kit.pane(v, { "radius": 12, "fill": [Kit.PAPER.lerp(SEA_DYE, 0.1).lightened(0.04)], "border": [1, Color(Kit.ink(SEA_DYE), 0.45)], "shadow": [Color(0, 0, 0, 0.18), 8, Vector2(0, 3)], "pad": [10, 10, 12, 10], "paper": true })
-	var h: HBoxContainer = HBoxContainer.new()
-	h.add_theme_constant_override("separation", 14)
-	card.add_child(h)
-	var pic: Control = _portrait(Js.obj(m.get("look")) if not Js.obj(m.get("look")).is_empty() else { "color": "default" }, Vector2(96, 74))
-	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(pic)
-	var info: VBoxContainer = VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.alignment = BoxContainer.ALIGNMENT_CENTER
-	info.add_theme_constant_override("separation", 2)
-	h.add_child(info)
-	var top: HBoxContainer = HBoxContainer.new()
-	top.add_theme_constant_override("separation", 8)
-	info.add_child(top)
-	Kit.text(top, cname, "title", Kit.PAPER_INK)
-	if m.get("hardcore", false) == true:
-		Kit.chip(top, "Hardcore", Paper.RED)
-	var handed: bool = m.get("handed", false) == true
-	Kit.text(info, "%s hosts  ·  your captain %s" % [founder, cap] if cap != "" else "%s hosts" % founder, "small", Kit.PAPER_INK)
-	# How it stands, in a word: handed on by this game, moved to a new
-	# founder, or nobody answered the last hail.
-	var state: String = ""
-	var tone: Color = Kit.PAPER_INK_SOFT
-	if handed:
-		state = "Handed to %s" % founder
-		tone = Kit.ink(SEA_DYE)
-	elif m.get("moved", false) == true:
-		state = "%s hosts it now" % founder
-		tone = Kit.ink(SEA_DYE)
-	elif m.get("waiting", false) == true:
-		state = "Waiting for %s to host" % founder
-		tone = Paper.MONEY
-	if state != "":
-		Kit.text(info, state, "body_strong", tone)
-	Kit.text(info, "Last sailed %s" % _ago(int(Js.num(m.get("at")))), "note", Kit.PAPER_INK_SOFT)
-	var why: String = str(_card_notes.get(cid, ""))
-	if why != "":
-		Kit.text(info, why, "small", Paper.RED, true)
-	var btns: VBoxContainer = VBoxContainer.new()
-	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	btns.add_theme_constant_override("separation", 4)
-	h.add_child(btns)
-	var go: Button = Kit.button("Rejoin", "primary", "large")
-	go.custom_minimum_size = Vector2(118, 42)
-	var addr: String = str(m.get("addr", ""))
-	if addr == "":
-		go.disabled = true
-		go.tooltip_text = "Join from their name in your Steam friends list when they host."
-	else:
-		go.tooltip_text = "Hail %s at %s" % [founder, addr]
-	go.pressed.connect(func() -> void:
-		_card_notes.erase(cid)
-		rejoin.emit(cid))
-	btns.add_child(go)
-	if _first == null and not go.disabled:
-		_first = go
-	var asking: bool = _forgetting == cid
-	var fg: Button = Kit.button("Forget it?" if asking else "Forget", "danger" if asking else "secondary", "small")
-	fg.tooltip_text = "Take this card off your title. Your captain stays in the Charter on the founder's game."
-	fg.pressed.connect(func() -> void:
-		if _forgetting != cid:
-			_forgetting = cid
-			_build()
-			return
-		_forgetting = ""
-		Charter.forget(cid)
-		_build())
-	btns.add_child(fg)
-
-
-## A remembered Charter's card after a rejoin: why it was refused ("" for
-## none; a rejoin nobody answered marks the card waiting instead).
-func card_note(charter_id: String, why: String) -> void:
-	if why == "":
-		_card_notes.erase(charter_id)
-	else:
-		_card_notes[charter_id] = why
-	_build()
+		found.emit(_charter_draft.strip_edges(), _hardcore, _name_draft if _name_draft != "" else SteamLayer.suggested_name(), _color)
+	var nm: LineEdit = _name_and_colors(v, send)
+	cn.text_submitted.connect(func(_t: String) -> void: nm.grab_focus())
+	_why(v)
+	_go(v, "Start it", send)
+	if _form_note == "Name the Charter first.":
+		cn.grab_focus.call_deferred()
 
 
 func _join_form(v: VBoxContainer) -> void:
-	var card: Pane = Kit.pane(v, { "radius": 12, "fill": [Kit.PAPER.lerp(SEA_DYE, 0.08).lightened(0.05)], "border": [1, Color(Kit.PAPER_INK, 0.35)], "pad": 14, "paper": true })
-	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	card.add_child(col)
-	Kit.text(col, "Join a friend's Charter", "eyebrow", Kit.ink(SEA_DYE))
+	_picture(v, Skipper.tex("set_horn.png"), 0.3)
+	_title(v, "Join a friend")
 	if SteamLayer.up:
-		Kit.text(col, "Accept your friend's invite in Steam, or choose Join Game on their name in your friends list.", "note", Kit.PAPER_INK_SOFT, true)
+		_words(v, "Accept your friend's invite in Steam, or choose Join Game on their name in your friends list.", 25)
 		return
-	Kit.text(col, "Steam is not running, so Charters sail over this network. Enter the founder's address.", "note", Kit.PAPER_INK_SOFT, true)
-	var jr: HBoxContainer = HBoxContainer.new()
-	jr.add_theme_constant_override("separation", 8)
-	col.add_child(jr)
-	# The address and name are kept across a rebuild and a failed join; a new
-	# form starts on the address last hailed (it always said 127.0.0.1).
+	_words(v, "Steam is not running, so Charters sail over this network. Your friend's harbor shows the address to type here.", 24)
+	_field.gap(10, v)
+	# The address and name are kept across a failed join; a new form starts on
+	# the address last hailed.
 	var last: String = Charter.last_address()
-	var addr: LineEdit = _line(jr, _addr_draft if _addr_draft != "" else (last if last != "" else "127.0.0.1"), "The founder's address, with :port if the harbour shows one")
-	var who: LineEdit = _line(jr, _who_draft if _who_draft != "" else SteamLayer.suggested_name(), "Your captain's name")
-	who.text_changed.connect(func(t: String) -> void: _who_draft = t)
+	var addr: LineEdit = _write(v, _addr_draft if _addr_draft != "" else (last if last != "" else "127.0.0.1"), "Their address", func(t: String) -> void: _addr_draft = t, 64)
+	var who: LineEdit = _write(v, _who_draft if _who_draft != "" else SteamLayer.suggested_name(), "Your captain's name", func(t: String) -> void: _who_draft = t)
 	# A berth this game already has at that address: no name to give (the
-	# founder keeps the captain), so the field gives way to who sails.
-	var known: Label = Kit.text(col, "", "small", Kit.ink(SEA_DYE), true)
+	# founder keeps the captain), so the box gives way to who sails.
+	var known: Label = Side.word(v, "", 24, Side.ink(true), true, "read", true)
 	var show_known: Callable = func(t: String) -> void:
 		var m: Dictionary = Charter.memory_at(t)
 		who.visible = m.is_empty()
 		known.visible = not m.is_empty()
 		if not m.is_empty():
-			known.text = "Rejoining %s as your captain %s." % [m.get("name", "the Charter"), m.get("captain", "")]
-	addr.text_changed.connect(func(t: String) -> void:
-		_addr_draft = t
-		show_known.call(t))
+			known.text = "You are already in %s, as %s." % [m.get("name", "the Charter"), m.get("captain", "")]
+	addr.text_changed.connect(show_known)
 	show_known.call(addr.text)
-	var j: Button = Kit.button("Join", "primary", "large")
-	j.custom_minimum_size = Vector2(100, 42)
-	j.pressed.connect(func() -> void:
+	var send: Callable = func() -> void:
 		_addr_draft = addr.text
 		_who_draft = who.text
 		var berth: bool = not Charter.memory_at(addr.text).is_empty()
 		# A blank name is refused here (it came out as "crew_f9f08").
 		if not berth and who.text.strip_edges() == "":
 			_form_note = "Name your captain first."
-			_build()
+			_paint()
 			return
-		join.emit(addr.text.strip_edges(), "" if berth else who.text.strip_edges()))
-	jr.add_child(j)
-	Kit.text(col, "The founder's harbour shows their address, and its port when it is not the usual one (for example 192.168.1.39:24651).", "note", Kit.PAPER_INK_SOFT, true)
-	_form_line(col)
+		join.emit(addr.text.strip_edges(), "" if berth else who.text.strip_edges())
+	addr.text_submitted.connect(func(_t: String) -> void: send.call())
+	who.text_submitted.connect(func(_t: String) -> void: send.call())
+	_why(v)
+	_go(v, "Join", send)
 	if _form_note == "Name your captain first.":
 		who.grab_focus.call_deferred()
 
 
-## Why the open form did not go, inside it.
-func _form_line(col: VBoxContainer) -> void:
+## Why the open form did not go.
+func _why(v: Control) -> void:
 	if _form_note != "":
-		Kit.text(col, _form_note, "body_strong", Paper.RED, true)
+		_words(v, _form_note, 25, BAD)
+
+
+# ── What main.gd says back ────────────────────────────────────────────────────
+
+## A remembered Charter after a rejoin: why it was refused ("" for none; one
+## nobody answered is marked waiting instead).
+func card_note(charter_id: String, why: String) -> void:
+	if why == "":
+		_card_notes.erase(charter_id)
+	else:
+		_card_notes[charter_id] = why
+	_go_to("re:" + charter_id)
 
 
 ## The join form again after a failed join: the address that was tried, the
 ## name, and why, inside it.
 func reopen_join(address: String, captain: String, why: String) -> void:
-	_joining = true
-	_founding = false
 	_addr_draft = address
 	_who_draft = captain
 	_form_note = why
-	_build()
+	_go_to("join")
 
 
 ## The found form again after its Charter could not open to the crew: as it
 ## was filled in, with why inside it (and not twice, at the top).
 func reopen_found(charter_name: String, hardcore: bool, captain: String, color: String) -> void:
-	_founding = true
-	_joining = false
 	_charter_draft = charter_name
 	_hardcore = hardcore
 	_name_draft = captain
 	_color = color
 	_form_note = note
-	if _note_label != null:
-		_note_label.visible = false
-	_build()
+	_founded = null
+	_say("")
+	_go_to("found")
 
 
-func _line(parent: Control, value: String, hint: String) -> LineEdit:
-	var l: LineEdit = LineEdit.new()
-	l.text = value
-	l.placeholder_text = hint
-	l.max_length = 24
-	l.custom_minimum_size = Vector2(0, 40)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(l)
-	return l
+## The Charters, with this one picked.
+func _go_to(key: String) -> void:
+	_tab = "friends"
+	_last_tab = _tab
+	_picks[_tab] = key
+	_paint()
 
 
-## A sheet's mark, drawn in ink: one boat (alone) or three (a fleet).
+## A color to pick, on the sea: the chosen one stands on a cream slip.
+class Face:
+	extends Side.Row
+
+	func _draw() -> void:
+		var c: Color = Side.paper(false) if on else Color(Side.ink(true), 0.16 * _hot)
+		if c.a > 0.0:
+			Side.slip(self, PackedVector2Array([Vector2(0, 3), Vector2(size.x - 4, 0), Vector2(size.x, size.y - 3), Vector2(4, size.y)]), c)
+		if has_focus():
+			draw_line(Vector2(6, size.y + 5), Vector2(size.x - 6, size.y + 4), Side.ink(true), 3.0, true)
+
+
+## A Charter's mark in its harbor, drawn in ink: one boat (alone) or three (a fleet).
 class Emblem:
 	extends Control
 
