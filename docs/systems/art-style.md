@@ -95,3 +95,17 @@ include" list (the AI list above). Ask for flat magenta `#FF00FF` and key it out
 3. Add its face to `FACE_AT` (`battle_look.gd`), or the round fight badge crops the wrong part.
 
 Redrawn so far: every campaign enemy, Chapters I to IV, the Quartermaster's ghost, and Finn at full power (`finn_final.png`; Kong wanted the grin kept: on him it reads as power). Finn's friendly pictures stay as they are.
+
+## Buildings and islands
+
+Kong, 2026-12-28: the old ones do not fit the style. Redone port by port, building and island together.
+
+- Buildings: a crew card's paint. Big plain sagging roof, plain walls, rough dark line, and one thing
+  that says what the place is (a mug sign, three huge rods, a bay window). No shingles, no bricks, no
+  clutter. Front wall facing down-left, gable down-right, light from the upper left.
+- Islands: flatter and quieter, with NO outline. An uneven hand-cut shore, a band of big cliff slabs,
+  and a big open flat top wherever a building stands. Always judge an island with its building on it.
+- The Mainland's town is ONE picture (`sea/mainland-town.png`) put together from the same six building
+  pictures the ashore menu shows, so change both or neither. Buildings left of the square are mirrored.
+- New land goes in `port_art/sea`; `tools/setup.mjs` copies it over and makes its light map.
+- Done: the Mainland and its six places. Rods, hooks and reels stay as they are (Kong).
