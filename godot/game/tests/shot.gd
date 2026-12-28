@@ -1575,6 +1575,14 @@ func _init() -> void:
 			var sdb: CaptainStore = sea.session.store
 			var su: String = sea.session.uid
 			p["expedition_xp"] = 50000000.0
+			# The scratch captain is kept between runs: last run's bunks go, and
+			# HTIER sets the hall.
+			sdb.save["bunks"] = []
+			for old: Dictionary in Crew.live(sdb):
+				old["pending_trait"] = null
+			p["crew_hall_tier"] = 1.0
+			p["crew_drill_level"] = 1.0
+			p["crew_stores_level"] = 1.0
 			p["fishing_xp"] = float(Rules.data()["xpTable"][80])
 			p["doubloons"] = 9000000.0
 			for d: int in 4:
@@ -1582,7 +1590,7 @@ func _init() -> void:
 				for c: Dictionary in st0["board"]:
 					RulesApi.run(sdb, su, "recruitCrew", [c["id"]])
 				p["last_free_recruit_date"] = "old%d" % d
-			for k: int in 5:
+			for k: int in (int(OS.get_environment("HTIER")) - 1 if OS.get_environment("HTIER") != "" else 5):
 				RulesApi.run(sdb, su, "upgradeCrewHall", [])
 			for k: int in 2:
 				RulesApi.run(sdb, su, "buyHallUpgrade", ["drill"])
@@ -1595,9 +1603,15 @@ func _init() -> void:
 			RulesApi.run(sdb, su, "collectBunk", [ids[5]])
 			RulesApi.run(sdb, su, "bunkCrew", [ids[1], 1.0, null])
 			RulesApi.run(sdb, su, "bunkCrew", [ids[2], 2.0, null])
-			Clock.install(func() -> float: return t0 + 3600000.0 * 3.05)
+			# BUNK_H: hours on (6.4 finishes the first stint).
+			var on: float = float(OS.get_environment("BUNK_H")) if OS.get_environment("BUNK_H") != "" else 3.05
+			Clock.install(func() -> float: return t0 + 3600000.0 * on)
 			RulesApi.run(sdb, su, "bunkCrew", [ids[3], 3.0, null])
 			RulesApi.run(sdb, su, "checkPromotions", [])
+			if OS.get_environment("BUNK_OFFER") != "":
+				for c: Dictionary in Crew.live(sdb):
+					if float(c["id"]) in [ids[6], ids[7]]:
+						c["pending_trait"] = "s:2,-1,0"
 			var ch: CrewHall = CrewHall.new()
 			ch.session = sea.session
 			ch.room = "bunks"
@@ -1614,7 +1628,7 @@ func _init() -> void:
 			elif show == "pick":
 				var hb2: HallBunks = ch.find_children("", "HallBunks", true, false)[0]
 				for t: BunkTile in ch.find_children("", "BunkTile", true, false):
-					if t.slot == 5:
+					if t.slot == (int(OS.get_environment("BUNK_SLOT")) if OS.get_environment("BUNK_SLOT") != "" else 5):
 						hb2.pick_for(t)
 			elif show == "promo":
 				var pc: PromotionCard = PromotionCard.new()
