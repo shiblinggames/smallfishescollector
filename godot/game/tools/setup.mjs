@@ -296,7 +296,8 @@ const NORMALS = path.join(HERE, 'art', '.normals.json')
 const normals = fs.existsSync(NORMALS) ? JSON.parse(fs.readFileSync(NORMALS, 'utf8')) : {}
 let made = 0
 for (const rel of LANDS) {
-  const from = path.join(WEB, 'public', rel)
+  // The picture the game draws (a redrawn one wins over the web's), never the web's old one.
+  const from = path.join(HERE, 'art', rel)
   if (!fs.existsSync(from)) continue
   const src = fs.readFileSync(from)
   const sha = crypto.createHash('sha256').update(src).digest('hex')
