@@ -475,6 +475,9 @@ class Isle:
 		_name = Kit.lift(Kit.text(_label, str(isle["name"]), "heading", Kit.SEA_INK))
 		_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_name.resized.connect(func() -> void: _name.position = Vector2(-_name.size.x / 2.0, -_name.size.y))
+		# It had its size before this was listening: centred once by hand.
+		var ns: Vector2 = _name.get_minimum_size()
+		_name.position = Vector2(-ns.x / 2.0, -ns.y)
 		# The name eases in and out as she nears (never pops).
 		_label.modulate.a = 0.0
 		_label.visible = false
