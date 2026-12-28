@@ -32,6 +32,10 @@ static func draw_port(o: Sea, port: Dictionary) -> void:
 	elif port["id"] == "crew_hall":
 		bds = []
 		refresh_hall(o)
+	# The forge's island wears the best forge the captain owns.
+	elif port["id"] == "forge_isle":
+		bds = []
+		refresh_forge(o)
 	for bd: Dictionary in bds:
 		var b: Sprite2D = Sprite2D.new()
 		b.texture = Lit.tex(String(bd["art"]))
@@ -53,6 +57,29 @@ static func draw_port(o: Sea, port: Dictionary) -> void:
 	berth.z_index = -1
 	o._world.add_child(berth)
 	o._berths[port["id"]] = berth
+
+
+## THE FORGE ON ITS ISLAND (port_rules seaForge): the Forge, the Abyssal Forge or
+## the Accelerator, by what the Lockers have sold; redrawn when one is bought.
+static func refresh_forge(o: Sea) -> void:
+	if o._own_forge != null and is_instance_valid(o._own_forge):
+		o._own_forge.queue_free()
+	o._own_forge = null
+	var port: Dictionary = Chart.port("forge_isle")
+	var d: float = float(port["r"]) * 2.0
+	var p: Dictionary = o.session.profile()
+	var bd: Dictionary = Rules.data()["seaForge"][2 if Forge.has_transmute(p) else (1 if Forge.has_abyssal(p) else 0)]
+	var s: Sprite2D = Sprite2D.new()
+	s.texture = Lit.tex(str(bd["art"]))
+	if s.texture == null:
+		s.free()
+		return
+	var sc: float = d * float(bd["scale"]) / float(s.texture.get_width())
+	s.scale = Vector2(sc, sc / Chart.GROUND)
+	s.offset = Vector2(0, -s.texture.get_height() / 2.0)
+	s.position = Vector2(float(port["x"]), float(port["y"])) + (Vector2(float(bd["x"]), float(bd["y"])) / 100.0 - Vector2(0.5, 0.5)) * d
+	o._own_forge = s
+	o._world.add_child(s)
 
 
 ## THE CREW HALL ON ITS ISLAND (port_rules seaHall): the hall, the training yard

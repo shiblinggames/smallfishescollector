@@ -286,7 +286,7 @@ const LANDS = [
   'sea/port-mainland.webp', 'sea/mainland-town.png', 'sea/port-home.webp', 'sea/port-tally-house.webp', 'sea/tally-house-v2.webp',
   'sea/port-crew-hall.webp', ...[1, 2, 3, 4, 5, 6].flatMap(n => [`crew/hall_${n}.png`, `crew/hall-drill-${n}.png`, `crew/hall-stores-${n}.png`]),
   'sea/port-posting-house.webp',
-  'sea/posting-house-v3.webp', 'sea/port-forge.webp', 'forge/forge.png', 'sea/port-gunwharf.webp', 'sea/gunwharf-v3.webp',
+  'sea/posting-house-v3.webp', 'sea/port-forge.webp', 'sea/forge-1.png', 'sea/forge-2.png', 'sea/forge-3.png', 'sea/port-gunwharf.webp', 'sea/gunwharf-v3.webp',
   'sea/port-charterhouse.webp', 'sea/charterhouse-v2.webp', 'sea/port-trawl-harbor.webp', 'sea/trawl-harbor-v3.webp',
   'sea/port-shipyard.webp', 'sea/shipyard-v3.webp', 'sea/isle-plate-1.webp', 'sea/isle-shallows.webp', 'sea/isle-open.webp',
   'sea/isle-deep.webp', 'sea/isle-abyss.webp', 'sea/isle-ancient.webp',

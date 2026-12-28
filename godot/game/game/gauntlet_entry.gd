@@ -596,6 +596,7 @@ class DiveLocker:
 						sea._hud.toast(str(r["error"]))
 					else:
 						Sound.chest(true)
+						Sea.SeaPorts.refresh_forge(sea)
 						bought.emit()
 					_fill())
 			bt.custom_minimum_size = Vector2(130, 40)

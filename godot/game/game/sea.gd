@@ -214,6 +214,8 @@ var _bay_note_t: float = -99.0
 var _home_house: Sprite2D
 ## The Crew Hall, yard and stores on their island, as the captain has built them.
 var _own_hall: Node2D
+## The forge on its island, as far as the captain has raised it.
+var _own_forge: Sprite2D
 var _solo_dive: GauntletTable = null
 ## THE WORLD CHART, over everything; the sea runs on under it (the autopilot
 ## keeps sailing).
