@@ -190,7 +190,7 @@ class Card:
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.position = Vector2(-20, CARD.y - 74)
 		v.size = Vector2(CARD.x + 40, 74)
-		v.add_theme_constant_override("separation", -4)
+		v.add_theme_constant_override("separation", 1)
 		face.add_child(v)
 		Side.fit(Side.word(v, str(c.get("name", "")), 34, Paper.NIGHT_INK, true), CARD.x + 30, 34, 20)
 		var cls: Dictionary = Crew.class_of(str(c.get("slug", "")))

@@ -72,7 +72,7 @@ func _cell(slot: String) -> Control:
 	pic.draw.connect(func() -> void: _paint(pic, tex, float(row.get_meta("part", 1.0))))
 	row.add_child(pic)
 	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", -4)
+	v.add_theme_constant_override("separation", 1)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(v)

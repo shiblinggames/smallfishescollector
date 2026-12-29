@@ -1236,7 +1236,6 @@ func open_guide(view: String = "levels") -> LevelsSheet:
 	var g: LevelsSheet = LevelsSheet.new()
 	g.session = session
 	g._levels_view = view
-	g._levels_only_skills = view == "skills"
 	_modal = g
 	g.closed.connect(func() -> void:
 		_modal = null

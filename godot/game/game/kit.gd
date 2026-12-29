@@ -49,7 +49,7 @@ const CAST: Color = Color("#67d4e8")
 const SEA_INK: Color = Color(0.97, 0.94, 0.86)
 const SEA_GOLD: Color = Color(1.0, 0.82, 0.45)
 ## The shade under lettering on the water.
-const SEA_SHADE: Color = Color(0.02, 0.04, 0.06, 0.75)
+const SEA_SHADE: Color = Color(0.02, 0.07, 0.09, 0.6)
 
 ## WORLD LIGHT, in GDScript and the shaders alike (water.gdshader mirrors
 ## these as GLOW_TEAL and LAMP).
@@ -263,6 +263,9 @@ static func font(family: String, weight: int) -> Font:
 		fv.base_font = load(path) if ResourceLoader.exists(path) else ThemeDB.fallback_font
 		# Figures that stand level with the capitals.
 		fv.opentype_features = { "lnum": 1 }
+		# Both faces set their words so close that small ones ran together
+		# ("forthelot"; Kong, 2026-12-28).
+		fv.spacing_space = 2
 		_files[file] = fv
 	return _files[file]
 
@@ -391,7 +394,7 @@ static func lift(l: Label) -> Label:
 
 ## The shade outline lettering on the water takes at this size.
 static func sea_outline(px: int) -> int:
-	return 6 if px <= 16 else 8
+	return 5 if px <= 16 else 7
 
 
 ## Lettering on the water, DRAWN (for _draw code): the shade outline, then the

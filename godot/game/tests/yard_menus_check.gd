@@ -59,7 +59,7 @@ func _init() -> void:
 	await _press(fb, "War Drum")
 	check(fb._slots == ["", ""], "a single copy pressed again comes off")
 	await _press(fb, "Recipe book")
-	check(_says(fb, "1 of"), "the book counts what is found")
+	check(_bar(fb, "Recipes found")[0] == 1.0, "the book counts what is found")
 	await _press(fb, "Buy a hint")
 	check(Js.obj(p.get("forge_notes")).size() == 1 and Js.num(p["gauntlet_fathoms"]) == 340.0 - Forge.NOTE_COST, "a hint is bought and shown")
 	check(_says(fb, "These two fuse"), "the hint is in the list")
@@ -172,6 +172,14 @@ func _init() -> void:
 	main.queue_free()
 	await _wait(3)
 	quit(1 if bad > 0 else 0)
+
+
+## A bar of this (Side.Climb draws its own words): how far along, or null.
+func _bar(menu: Node, what: String) -> Variant:
+	for n: Node in menu.find_children("", "Control", true, false):
+		if n is Side.Climb and (n as Side.Climb).what == what:
+			return [(n as Side.Climb).have, (n as Side.Climb).want]
+	return null
 
 
 func _wait(n: int = 4) -> void:

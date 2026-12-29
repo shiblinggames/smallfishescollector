@@ -47,6 +47,9 @@ uniform sampler2D u_under : filter_linear, repeat_disable;
 // THE SHORE (game/shore.gd): Godot's distance field to the islands' painted
 // plates, in screen pixels.
 uniform float u_shore_on = 1.0;
+// How much of the land is there (0 in a fight, where it has faded away: its
+// foam and shadow go with it).
+uniform float u_land = 1.0;
 // LAMPS reflected on the water at night: screen uv of the water under each
 // light (x, y), its width in px (z) and strength (w); and their colours.
 uniform vec4 u_lamps[16];
@@ -320,7 +323,7 @@ void fragment() {
 
 	// THE ISLANDS' SHADOWS on the water: marched from here toward the sun
 	// through the distance field; long and soft when the sun is low.
-	if (u_shore_on > 0.5 && u_shadow > 0.01) {
+	if (u_shore_on > 0.5 && u_land > 0.01 && u_shadow > 0.01) {
 		vec2 sp = screen_uv_to_sdf(SCREEN_UV);
 		vec2 dir = normalize(vec2(u_light.x, u_light.y * GROUND));
 		float reach = mix(300.0, 60.0, u_sun_h) * u_zoom;
@@ -334,12 +337,12 @@ void fragment() {
 			if (tt > reach) break;
 		}
 		float fade = 1.0 - smoothstep(reach * 0.35, reach, tt);
-		col *= mix(1.0, 0.70, (1.0 - clamp(lit, 0.0, 1.0)) * u_shadow * mix(1.0, 0.55, u_sun_h) * fade);
+		col *= mix(1.0, 0.70, (1.0 - clamp(lit, 0.0, 1.0)) * u_shadow * mix(1.0, 0.55, u_sun_h) * fade * u_land);
 	}
 
 	// THE SHORE. Near land the water shoals: lighter and clearer over sand, and
 	// foam laps in toward the beach in bands that run up and fall back.
-	if (u_shore_on > 0.5) {
+	if (u_shore_on > 0.5 && u_land > 0.01) {
 		// Measured on the water's plane, not the screen: a step down the
 		// screen is 1/GROUND of a step on the plane, so the bands run thinner
 		// above and below an island than at its sides, as the boats' rings do.
@@ -359,8 +362,8 @@ void fragment() {
 			float ds = sd * PAINT;
 			float wob = wash3(m * 0.016 + vec2(TIME * 0.02, 0.0)) * 40.0 - 20.0;
 			vec3 bed = mix(c_lite, vec3(0.44, 0.70, 0.62) * mix(1.0, 0.42, u_dark), 0.38);
-			col = mix(col, bed, clamp((64.0 + wob - ds + bris * 16.0) / 34.0, 0.0, 1.0) * 0.36);
-			col = mix(col, bed, clamp((26.0 + wob * 0.6 - ds + bris * 10.0) / 10.0, 0.0, 1.0) * 0.44);
+			col = mix(col, bed, clamp((64.0 + wob - ds + bris * 16.0) / 34.0, 0.0, 1.0) * 0.36 * u_land);
+			col = mix(col, bed, clamp((26.0 + wob * 0.6 - ds + bris * 10.0) / 10.0, 0.0, 1.0) * 0.44 * u_land);
 			float thick = max(1.0, 0.55 / u_zoom);
 			float breath = sin(TIME * 0.7 + wob * 0.12) * 1.6;
 			float edge = clamp((2.2 - abs(ds - 6.0 - wob * 0.10 - breath) / thick) / 1.2, 0.0, 1.0) * smoothstep(0.36, 0.48, vnoise(m * 0.05 + vec2(TIME * 0.10, 0.0)));
@@ -370,7 +373,7 @@ void fragment() {
 				float at = mix(40.0, 10.0, ph) + wob * 0.45;
 				lap += clamp((1.6 - abs(ds - at) / thick) / 1.2, 0.0, 1.0) * sin(ph * 3.14159) * smoothstep(0.52, 0.62, vnoise(m * 0.032 + vec2(float(k) * 7.3, TIME * 0.04)));
 			}
-			float white = clamp(edge * 0.72 + lap * 0.46, 0.0, 1.0);
+			float white = clamp(edge * 0.72 + lap * 0.46, 0.0, 1.0) * u_land;
 			col = mix(col, c_foam, white * (1.0 - u_dark * 0.25));
 			col += white * GLOW_TEAL * u_dark * 0.05;
 		}

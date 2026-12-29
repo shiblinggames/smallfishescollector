@@ -110,10 +110,15 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	_field.gap(20, box)
 	var nx: Array = st["nextSlot"]
 	if slots > 0:
-		Side.word(_field.pad(0, box), "%d of %d hands out" % [out, slots], 30, Side.ink(true))
+		Side.word(_field.pad(0, box), "Hands out", 30, Side.ink(true))
+		Side.pips(_field.pad(0, box), out, slots).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	if not nx.is_empty():
 		_field.gap(4, box)
-		_says(box, "You can send your first hand at Fishing %d." % Trawls.UNLOCK_LEVEL if slots == 0 else "One more can go at Fishing %d and Navigation %d." % [int(nx[0]), int(nx[1])])
+		_says(box, "Your first hand can go at" if slots == 0 else "One more can go at")
+		var pr: Dictionary = session.profile()
+		Side.along(_field.pad(0, box), "Fishing", session.level(), Trawls.UNLOCK_LEVEL if slots == 0 else int(nx[0]))
+		if slots > 0 and int(nx[1]) > 0:
+			Side.along(_field.pad(0, box), "Navigation", Loadout.nav_level_from_xp(Js.num(pr.get("expedition_xp"))), int(nx[1]))
 	if not _haul.is_empty():
 		_haul_side(v)
 		return

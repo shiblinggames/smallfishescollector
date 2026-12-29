@@ -122,12 +122,12 @@ static func story(db: CaptainStore, uid: String) -> Dictionary:
 	var next: Dictionary = {}
 	for v: Dictionary in views:
 		var nd: Dictionary = v["node"]
+		var ty: String = str(nd.get("type", ""))
+		var kind: String = "combat" if ["skirmish", "raid"].has(ty) else ("milestone" if ty == "milestone" else ("shop" if ty == "berth" else "story"))
 		if v["status"] == "cleared":
-			var ty: String = str(nd.get("type", ""))
-			var kind: String = "combat" if ["skirmish", "raid"].has(ty) else ("milestone" if ty == "milestone" else ("shop" if ty == "berth" else "story"))
-			done.append({ "label": nd["label"], "kind": kind, "text": _plain(str(Js.nz(nd.get("bridge"), nd.get("flavor", "")))) })
+			done.append({ "id": nd["id"], "node": nd, "label": nd["label"], "kind": kind, "text": _plain(str(Js.nz(nd.get("bridge"), nd.get("flavor", "")))) })
 		elif next.is_empty() and v["status"] == "available":
-			next = { "label": nd["label"], "text": _plain(str(nd.get("flavor", ""))) }
+			next = { "id": nd["id"], "node": nd, "kind": kind, "label": nd["label"], "text": _plain(str(nd.get("flavor", ""))) }
 	return {
 		"done": done, "next": next, "total": views.size(),
 	}

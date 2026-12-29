@@ -4974,3 +4974,49 @@ use them"; "make sure sailing around feels fun and smooth and satisfying").
 - **Water along her side**: `sfx/sail_water.ogg`, a ten second loop, louder and brighter with speed
   and in turns (`Sound.sailing`). It dies away by itself when the sea stops asking for it.
 - `tests/sailing_check.gd`; photos with `wake` (ZOOM, WTURN), `portal` (RIDE), `portalsheet` (PTIER).
+
+THE LAST OLD CARDS, FIRST LOT (2026-12-28, after a sweep of about a hundred screens).
+- **The everyday catch** (`FishingLoop._catch_note`) is the fish, its name, its size and any news,
+  straight on the water over her, with the light of how rare it is. It now stays its two seconds and
+  more: `tw.chain().set_parallel()` had undone the wait, so it was gone in half a second.
+- **The large catch** (`game/result_card.gd`, only when the Wormhole is offered), **the golden choice**
+  and **the level-up**: no panel. A level shows five pictures and five lines at most; the Fishing guide
+  has the rest.
+- **"Where to?"** (`game/ashore.gd`): six buildings, large on the softened sea, no boxes.
+- **What you found** (`SeaFinds.panel`): the picture, the name, the words, one button.
+- **Buyers and traders** (`buyer_panel.gd`, `trader_panel.gd`): them in their boat, what they sell
+  beside them, the offer as large numbers. A buyer now says what the hold will bring before you sell.
+- **Talks** (`talk_modal.gd`, for Finn and the regulars): the cream field at the left with their words
+  and what you can say, them large in their boat at the right, with rapport or the job's slip under.
+  "You are now" is that boat, the tier and their words; the rings are gone.
+- **Foam in fights**: the land fades for a fight but its foam and shadow stayed as outlines on the
+  water. `u_land` in `water.gdshader` (set by `sea_camera.gd fight_clear`) takes them with it.
+- `tests/talk_check.gd` presses through all of it. Photos: `card` (CARD_NOTE=file, RUNNER=1),
+  `golden`, `level`, `ashore`, `landed`, `buyer`, `peddler`, `regular` (REG_HAIL=nance), `talk`,
+  `crest`, `angler` (FINN_STEP).
+- Still on old cards: Finn's Journal, the Fishing guide, the Captain's Log, chapter cards; raid spoils,
+  the gauntlet's power draft and bank-or-dive, tide and promotion cards; the sea chart's boxes, notices,
+  the bait picker, Finn's speech box on the sea.
+
+WORDS THAT READ, NUMBERS THAT SAY SOMETHING (2026-12-28, Kong: small words on the sea were "hard to
+read and not very pleasing", the voyage screen "so hard to understand"; the rebuilt one "much better").
+- **Lettering** (`Side.word`, `Kit.font`): the gap between words is wider (`spacing_space`), nothing to
+  read on the sea is under 24, and small words have a soft dark breath, not a hard outline. Only words
+  on the bare, unsoftened sea keep an edge (`Side.bare`). A label stands clear of its number.
+- **Whatever has to be read stands on the cream**; the sea has the picture, a name and large numbers.
+  Buyers and traders use the talk's shell (`talk_modal.gd`) for this.
+- **When there is more to say than height, the picture gives way** (`Side._give_way`).
+- **One answer first.** Never a wall of numbers of the same weight: the one that matters is large and
+  gold, chances are one bar in parts (`Side.shares`), and what is none or zero is left out.
+- **Seen, not read** (Kong, 2026-12-28, of "Reach Fishing 50. You are Fishing 19"): a sentence that
+  carries a number or a comparison is a picture instead. A level or a purse on its way is a bar with
+  where you are and what it wants (`Side.climb`, `Side.along` in a list); a hand beside your best is
+  bars with a mark for the other (`Side.Beside`); a count to something is marks (`Side.pips`); what is
+  wanted or would come is its picture (`Side.want`); a hook or a reel is shown on the dial.
+- **The three books** (2026-12-28) are side menus now (`SideMenu`, cream, over the softened sea), no
+  longer paper sheets: the Fishing Guide (`levels_sheet.gd`, opens at your next level, each thing a
+  level brings has a picture, `art_of`), the Journal (`journal.gd`, a chapter not open has its numeral
+  only, people not met are question marks, people met look as they do on the water) and the Captain's
+  Log (`captains_log.gd`). Longer words (Finn's, a stop's) stand on the cream. `tests/books_check.gd`. Done so: voyages,
+  crates, vouchers, notices, recruits (better or weaker first), closed portals, the career page, the
+  boosts at home, hooks and reels, the loadout's dial.

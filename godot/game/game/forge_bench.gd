@@ -87,7 +87,7 @@ func _count(id: String) -> String:
 func _part(row: HBoxContainer, id: String, px: float, sub: String, press: Callable = Callable()) -> void:
 	var r: VBoxContainer = VBoxContainer.new()
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.add_theme_constant_override("separation", -2)
+	r.add_theme_constant_override("separation", 1)
 	r.custom_minimum_size = Vector2(px * 1.35, 0)
 	row.add_child(r)
 	var b: Button = Button.new()
@@ -273,7 +273,7 @@ func _book(box: VBoxContainer, v: VBoxContainer) -> void:
 	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["ready"] == true and b["ready"] != true)
 	var names: Array = found.map(func(x: Dictionary) -> String: return x["result"])
 	var hints: Array = Js.obj(_st["notes"]).keys().filter(func(res: String) -> bool: return not names.has(res))
-	_says(box, "%d of %d recipes found." % [names.size(), int(_st["total"])])
+	Side.along(_field.pad(0, box), "Recipes found", names.size(), int(_st["total"]))
 	var keys: Array = names + hints
 	var pick: String = str(_picked(keys, keys[0] if not keys.is_empty() else ""))
 	if names.is_empty():

@@ -195,7 +195,7 @@ func _paytable() -> void:
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(pic)
 		var words: VBoxContainer = VBoxContainer.new()
-		words.add_theme_constant_override("separation", -2)
+		words.add_theme_constant_override("separation", 1)
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_child(words)
 		Side.word(words, big, 30, DenRoom.CREAM)

@@ -426,7 +426,7 @@ func _on_struck(raw: String, _angle: float) -> void:
 func _mount_card(c: Control) -> void:
 	_close_card()
 	_card = c
-	FishingHud._place(c, Vector2(0.5, 0.5), Vector2(110, -250), Vector2(440, 0))
+	FishingHud._place(c, Vector2(0.5, 0.5), Vector2(110, -290), Vector2(ResultCard.WIDE, 0))
 	h.add_child(c)
 
 
@@ -503,58 +503,54 @@ func _stow_card(r: Dictionary) -> void:
 	h.toast("%s stowed  ·  %d in your stash (Locker, Crates)" % [t[0], total])
 
 
-## THE CATCH, IN A NOTE: a small slip of paper rising over her with the
-## fish, its name, its size, and any news (a new species, a personal best, a
-## trophy, a golden); it holds a moment and fades. It takes no press.
+## THE CATCH, IN A NOTE: the fish over her with the light of how rare it is,
+## its name, its size, and any news (a new species, a personal best, a trophy,
+## a golden), straight on the water with nothing behind it; it holds a moment
+## and fades. It takes no press.
 func _catch_note(r: Dictionary, perfect: bool) -> void:
 	var fish: Dictionary = r["fish"]
 	var rar: int = clampi(int(Js.num(fish.get("bite_rarity"))), 1, 5)
-	var news: Array = []
-	if r.get("isShiny") == true:
-		news.append(["Golden", Paper.MONEY])
+	var golden: bool = r.get("isShiny") == true
+	var news: Array[String] = []
+	if golden:
+		news.append("Golden")
 	if r.get("isNewSpecies") == true:
-		news.append(["New species", Kit.ink(Kit.SKY)])
+		news.append("New species")
 	if r.get("isPB") == true and r.get("previousBest") != null:
-		news.append(["Personal best", Kit.ink(Kit.TEAL)])
+		news.append("Personal best")
 	if str(r.get("sizeTier", "")) == "trophy":
-		news.append(["Trophy", Paper.RED])
-	var note: Pane = Kit.pane(h, { "radius": 12, "fill": [Kit.PAPER], "border": [1, Color(Paper.rarity(rar), 0.7)], "shadow": [Color(0, 0, 0, 0.35), 12, Vector2(0, 4)], "pad": [10, 6, 14, 6], "paper": true })
+		news.append("Trophy")
+	var note: HBoxContainer = HBoxContainer.new()
+	note.add_theme_constant_override("separation", 14)
 	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(note)
 	# Unseen until it is measured and placed (it flashed in the corner for a
 	# frame before).
 	note.modulate.a = 0.0
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	note.add_child(row)
-	var art: TextureRect = TextureRect.new()
-	art.texture = Skipper.fish_thumb(fish["name"])
-	art.custom_minimum_size = Vector2(54, 40)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if r.get("isShiny") == true:
+	var art: TextureRect = Side.picture(note, Skipper.fish_thumb(fish["name"]), 76.0, 104.0)
+	ResultCard.shine(art, rar, golden, fish["habitat"] == "ancient_deep")
+	if golden:
 		var gm: ShaderMaterial = ShaderMaterial.new()
 		gm.shader = load("res://game/golden.gdshader")
 		art.material = gm
-	row.add_child(art)
 	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
+	col.add_theme_constant_override("separation", 1)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(col)
-	var name_l: Label = Kit.text(col, fish["name"], "name", Kit.PAPER_INK)
-	name_l.add_theme_font_size_override("font_size", 16)
-	var bits: Array = [Almanac.RARITY_NAMES[rar - 1]]
+	note.add_child(col)
+	var bits: Array[String] = [Almanac.RARITY_NAMES[rar - 1]]
 	if float(r.get("sizeIn", 0.0)) > 0.0:
 		bits.append(FishingHud.length_text(float(r["sizeIn"])))
 	if float(r.get("catchQty", 1.0)) > 1.0:
 		bits.append("×%d" % int(r["catchQty"]))
 	if perfect:
 		bits.append("Perfect")
-	Kit.text(col, "  ·  ".join(PackedStringArray(bits)), "note", Paper.rarity(rar).darkened(0.25))
-	for n: Array in news:
-		Kit.text(col, "★ " + str(n[0]), "small", n[1])
+	var lines: Array[Label] = [Side.word(col, fish["name"], 28, Side.ink(true), true),
+		Side.word(col, "  ·  ".join(PackedStringArray(bits)), 21, Side.ink(true), true, "read")]
+	if not news.is_empty():
+		lines.append(Side.word(col, "  ·  ".join(PackedStringArray(news)), 23, Paper.NIGHT_GOLD, true))
+	for l: Label in lines:
+		Side.bare(l).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	await h.get_tree().process_frame
 	# SMOOTH, AND WITH HER (Kong, 2026-10-02: it stuttered): it rides over
 	# the boat every frame as she sails, rising quickly into place and then
@@ -579,7 +575,8 @@ func _catch_note(r: Dictionary, perfect: bool) -> void:
 	Motion.ease_pop(tw, note, "scale", Vector2.ONE, float(Motion.ARRIVE_S[2]))
 	tw.tween_method(func(v: float) -> void: rise[0] = v, -14.0, 0.0, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.chain().tween_interval(hold)
-	tw.chain().set_parallel()
+	# (chain() alone: set_parallel() after it undid it, and the hold was lost.)
+	tw.chain()
 	Motion.ease_fade(tw, note, "modulate:a", 0.0, Motion.NOTE_OUT)
 	tw.tween_method(func(v: float) -> void: rise[0] = v, 0.0, 22.0, Motion.NOTE_OUT).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(note.queue_free)

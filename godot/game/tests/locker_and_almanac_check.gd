@@ -54,7 +54,7 @@ func _init() -> void:
 	check(p.get("equipped_pet") == "parrot_red", "a pet comes aboard")
 	await _press(lk, "Bait")
 	await _press(lk, str(Rules.bait("chum")["name"]))
-	check(sea._hud._bait == "chum" and _says(lk, "catch zone, bait"), "a bait goes on, and what it does is said")
+	check(sea._hud._bait == "chum" and _says(lk, "faster bites"), "a bait goes on, and what it does is said")
 	await _press(lk, "Boat")
 	await _press(lk, str(Skipper._find("boats", "oak")["name"]))
 	check(p.get("equipped_boat") == "oak", "a hull is worn")
@@ -69,7 +69,7 @@ func _init() -> void:
 		await _press(lk, "Quick sell")
 		check((s.save["hold"] as Dictionary).is_empty() and Js.num(p["doubloons"]) > 1000.0 and _says(lk, "Empty"), "the hold is sold from here")
 	await _press(lk, "Crates")
-	check(_says(lk, "Wooden Crate") and _says(lk, "a pet as well"), "a crate says its odds")
+	check(_says(lk, "Wooden Crate") and _says(lk, "bring a pet too"), "a crate says its odds")
 	await _press(lk, "Open one")
 	check(lk._opening and Js.num(Js.obj(p["crate_stash"]).get("wooden")) == 0.0, "a crate is opened")
 	var cs: Array = sea._boat.get_parent().get_children().filter(func(n: Node) -> bool: return n is CrateSurface)
@@ -117,7 +117,7 @@ func _init() -> void:
 	check(not _says(al, str(s.store.species(144.0)["name"])), "a giant not landed is not named")
 	s.act("seeSighting", ["turtle"])
 	await _press(al, "Sightings")
-	check(_says(al, "Sea Turtle") and _says(al, "seen 1 of"), "an animal seen is in the book")
+	check(_says(al, "Sea Turtle") and _bar(al, "Seen") == [1.0, float(Sightings.LIST.size())], "an animal seen is in the book")
 	p["finds"] = { str(Finds.list()[0]["id"]): { "read": [Js.iso(now)], "last": "", "part": 0 } }
 	await _press(al, "Stories")
 	await _press(al, str(Finds.list()[0]["parts"][0]["title"]))
@@ -130,7 +130,7 @@ func _init() -> void:
 	await _press(al, "Stats")
 	for t: String in ["The ledger", "Most caught", "Crates opened", "Bait used", "The career"]:
 		await _press(al, t)
-	check(_says(al, "best perfect streak"), "the record is there")
+	check(_says(al, "kinds of fish charted"), "the record is there")
 	await _press(al, "The Locker")
 	check(lk.tab == "loadout" and lk._almanac == null and lk._field.visible, "back to the Locker")
 	check(p.get("almanac_viewed_at") != null, "the book is stamped read")
@@ -153,6 +153,14 @@ func _until(done: Callable, ms: int = 10000) -> void:
 
 func _has(menu: Node, words: String) -> bool:
 	return menu.find_children("", "Button", true, false).any(func(b: Node) -> bool: return (b as Button).text.begins_with(words))
+
+
+## A bar of this (Side.Climb draws its own words): how far along, or null.
+func _bar(menu: Node, what: String) -> Variant:
+	for n: Node in menu.find_children("", "Control", true, false):
+		if n is Side.Climb and (n as Side.Climb).what == what:
+			return [(n as Side.Climb).have, (n as Side.Climb).want]
+	return null
 
 
 func _wait(n: int = 4) -> void:

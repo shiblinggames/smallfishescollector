@@ -90,7 +90,8 @@ asks. What reads as slop: rounded boxes, outlines, boxes in boxes, small capital
 - The picked thing stands very large on the open sea, which is softened and dimmed behind it, with
   its name, its numbers large in a row (`Side.numbers`) and one flat button.
 - A handful of things worth seeing together are pictures side by side (`Side.tile`: the bunks).
-- Quick moments (a notice posted, a skin opened) have no panel at all.
+- Quick moments (a notice posted, a skin opened, a catch, a level, a find, a buyer hailed, going ashore) have no panel at all. A talk has the field for its words and choices, and whoever speaks stands large in their boat.
+- Words to read are 24 or larger on the sea, with a soft shade and no hard outline, in short lines; anything longer stands on the field. One answer first: never several numbers of the same weight side by side when one of them is the point. Chances are one bar in parts. Progress, needs and comparisons are bars, marks and pictures, never a sentence with numbers in it.
 - How rare something is shows as soft light behind its picture (`Side.shine`), brighter the rarer.
   Never an edge. Standing large, a Legendary or a chase skin also gets shafts of light and rising
   embers (`Side.Splendor`), and a chase skin its own effect in its own color (`ChaseFx`). No disc,

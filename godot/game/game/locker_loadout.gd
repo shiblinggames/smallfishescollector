@@ -263,8 +263,7 @@ static func blurb(o: Locker, s: String, op: Array) -> String:
 			return Kit.clean_copy(str(Rules.rod(tier).get("description", "")))
 		"bait":
 			var id: String = str(op[0]) if not op.is_empty() else o.hud._bait
-			var bonus: float = Js.num(Rules.bait(id).get("catchZoneBonus"))
-			return ("Widens the catch zone by %d°. A wider catch zone is an easier reel; nothing else changes." % int(bonus)) if bonus > 0 else "Plain bait. No change to the catch zone."
+			return "Plain bait." if float(Js.nz(Rules.bait(id).get("waitMult"), 1.0)) >= 1.0 else ""
 	if s == "special":
 		var sid: Variant = (op[0] if not op.is_empty() else o.session.profile().get("equipped_special"))
 		if sid == null:
@@ -326,8 +325,10 @@ static func says(o: Locker, op: Array) -> void:
 	dial.zones = zones_for(o, rod, bait_id)
 	row.add_child(dial)
 	var each: Array = []
-	change(each, "catch zone, rod", Js.num(mine.get("catchZoneBonus")), Js.num(rod.get("catchZoneBonus")), "+%d°")
-	change(each, "catch zone, bait", Js.num(Rules.bait(o.hud._bait).get("catchZoneBonus")), Js.num(Rules.bait(bait_id).get("catchZoneBonus")), "+%d°")
+	if o.slot == "bait":
+		change(each, "faster bites", 100.0 - 100.0 * float(Js.nz(Rules.bait(o.hud._bait).get("waitMult"), 1.0)), 100.0 - 100.0 * float(Js.nz(Rules.bait(bait_id).get("waitMult"), 1.0)), "%.0f%%")
+	change(each, "catch zone from the rod", Js.num(mine.get("catchZoneBonus")), Js.num(rod.get("catchZoneBonus")), "+%d°")
+	change(each, "catch zone from the bait", Js.num(Rules.bait(o.hud._bait).get("catchZoneBonus")), Js.num(Rules.bait(bait_id).get("catchZoneBonus")), "+%d°")
 	change(each, "perfect zone", Js.num(mine.get("perfectZoneBonus")), Js.num(rod.get("perfectZoneBonus")), "+%d°")
 	var r0: float = Js.num(mine.get("retryOnMissChance"))
 	var r1: float = Js.num(rod.get("retryOnMissChance"))
@@ -345,6 +346,8 @@ static func says(o: Locker, op: Array) -> void:
 	nums.alignment = BoxContainer.ALIGNMENT_CENTER
 	nums.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(nums)
+	if each.is_empty():
+		Side.word(nums, "Adds nothing to the dial.", 26, Side.ink(true), true, "read")
 	for i: int in range(0, each.size(), 3):
 		Side.numbers(nums, each.slice(i, i + 3), 40)
 	streak_line(o, v)
@@ -352,7 +355,10 @@ static func says(o: Locker, op: Array) -> void:
 
 ## One number, and what it is now when it would change.
 static func change(each: Array, label: String, was: float, now: float, fmt: String) -> void:
-	each.append(["None" if now == 0.0 and was == 0.0 else fmt % now, label] + ([] if now == was else ["now " + fmt % was, SideMenu.GOOD if now > was else SideMenu.BAD]))
+	# (What it does not touch is not listed.)
+	if now == 0.0 and was == 0.0:
+		return
+	each.append([fmt % now, label] + ([] if now == was else ["now " + fmt % was, SideMenu.GOOD if now > was else SideMenu.BAD]))
 
 
 static func streak_line(o: Locker, v: VBoxContainer) -> void:
@@ -377,6 +383,9 @@ class ZoneGauge:
 	extends Control
 	var zones: Array = []
 	var now_zones: Array = []
+	# A reel: how fast the needle goes with it, and with yours (0: no reel).
+	var pace: float = 0.0
+	var now_pace: float = 0.0
 	var _t: float = 0.0
 
 	func _process(delta: float) -> void:
@@ -421,7 +430,9 @@ class ZoneGauge:
 			var a: float = _ang(d)
 			draw_line(c + Vector2.from_angle(a) * (r - 16.0), c + Vector2.from_angle(a) * (r + 6.0), Color(Side.ink(true), 0.85), 2.0, true)
 		# A slow needle so it reads as a dial.
-		var na: float = _ang(fposmod(_t * 60.0, 360.0))
+		var na: float = _ang(fposmod(_t * (60.0 if pace <= 0.0 else 110.0 * pace), 360.0))
+		if pace > 0.0:
+			draw_line(c, c + Vector2.from_angle(_ang(fposmod(_t * 110.0 * now_pace, 360.0))) * (r - 12.0), Color(Side.ink(true), 0.35), 2.0, true)
 		draw_line(c, c + Vector2.from_angle(na) * (r - 12.0), Color(Side.ink(true), 0.8), 2.0, true)
 		draw_circle(c, 4.0, Side.ink(true))
 		var span: Vector2 = _catch_span(zones)

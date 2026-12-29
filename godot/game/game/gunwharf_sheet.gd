@@ -298,7 +298,7 @@ func _item_tile(g: GridContainer, id: String, pick: String, n: int) -> void:
 func _empty(g: GridContainer, t: String) -> void:
 	var v: VBoxContainer = VBoxContainer.new()
 	v.custom_minimum_size = Vector2(floorf((INNER - GAP * 2) / 3.0), 172)
-	v.add_theme_constant_override("separation", -2)
+	v.add_theme_constant_override("separation", 1)
 	g.add_child(v)
 	var room: Control = Control.new()
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -554,7 +554,7 @@ func _choices(v: Control, picks: Dictionary, px: float) -> void:
 	var order: Array = _chapters()
 	for i: int in order.size():
 		var one: VBoxContainer = VBoxContainer.new()
-		one.add_theme_constant_override("separation", -2)
+		one.add_theme_constant_override("separation", 1)
 		one.custom_minimum_size = Vector2(px * 1.5, 0)
 		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(one)

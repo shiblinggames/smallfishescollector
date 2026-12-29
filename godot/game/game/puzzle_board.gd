@@ -173,7 +173,7 @@ func tally(each: Array) -> void:
 		c.queue_free()
 	for o: Array in each:
 		var one: VBoxContainer = VBoxContainer.new()
-		one.add_theme_constant_override("separation", -6)
+		one.add_theme_constant_override("separation", 1)
 		_count.add_child(one)
 		Side.word(one, str(o[0]), 50, RED if o.size() > 2 and o[2] else Side.ink(true))
 		Side.word(one, str(o[1]), 21, Side.soft(true), false, "read")

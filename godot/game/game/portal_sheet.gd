@@ -98,22 +98,20 @@ func _one(v: VBoxContainer, t: Dictionary) -> void:
 	var w: String = wants(t)
 	var cost: float = float(t["cost"])
 	var stone: bool = _stone_for(n)
-	var need: Array = [["%d" % _level(t), "Fishing level"], ["In hand" if stone else "Not yet", "Portal stone"]]
+	var lvl: int = Rules.level_from_xp(Js.num(session.profile().get("fishing_xp")))
+	var purse: float = Js.num(session.profile().get("doubloons"))
+	_field.gap(10, v)
+	Side.climb(v, "Fishing", lvl, _level(t))
 	if cost > 0.0:
-		need.append(["%s ⟡" % Js.thousands(cost), "To open it"])
-	Side.numbers(v, need, 46)
-	if not stone:
-		_words(v, "The stone is in a cache chest on an isle in %s. Sail there once to find it." % _the(n), 25)
+		Side.climb(v, "Your purse", purse, cost, " ⟡")
+	Side.want(v, Skipper.tex("sea/isle-chest-open.png" if stone else "sea/isle-chest.png"), "", "Its portal stone is found" if stone else "Its portal stone is on an isle there", stone, 84.0)
 	_field.gap(12, v)
 	if w != "":
 		# (The level and the stone are said above.)
 		if not w.begins_with("Needs"):
 			_words(v, w + ".", 25)
 		return
-	var purse: float = Js.num(session.profile().get("doubloons"))
 	_button(v, "Working…" if _busy else "Open the way for %s ⟡" % Js.thousands(cost), _build, _busy or purse < cost)
-	if purse < cost:
-		_words(v, "You are %s ⟡ short." % Js.thousands(cost - purse), 23)
 
 
 func _go(t: Dictionary) -> void:

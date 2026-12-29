@@ -602,7 +602,8 @@ func _let_go(id: float, name: String) -> void:
 ## painted in, as a new fish is.
 func _sightings(box: VBoxContainer, v: VBoxContainer) -> void:
 	var seen: Dictionary = Js.obj(session.profile().get("sightings"))
-	_says(box, "Big animals pass by out on the open sea. Get close to one and it goes in the book. You have seen %d of %d." % [seen.size(), Sightings.LIST.size()])
+	_says(box, "Big animals pass by out on the open sea. Get close to one and it goes in the book.")
+	Side.along(_field.pad(0, box), "Seen", seen.size(), Sightings.LIST.size(), false)
 	var keys: Array = Sightings.LIST.map(func(k: Dictionary) -> String: return k["id"])
 	var first: String = keys[0]
 	for k: String in keys:
@@ -770,10 +771,31 @@ func _stats(box: VBoxContainer, v: VBoxContainer) -> void:
 	var each: Array = []
 	match now:
 		"career":
-			each = [["%d of %d" % [charted, all.size()], "charted"], [Js.thousands(catches), "catches"], [Js.thousands(float(st["casts"])), "casts"],
-				[Js.thousands(float(st["perfects"])), "perfects"], [Js.thousands(float(st["bestPerfectStreak"])), "best perfect streak"], [Js.thousands(float(st["trophySizeCatches"])), "trophies"],
-				[str((_d["goldens"] as Array).size()), "goldens landed"], [Js.thousands(float(st["doubleCatches"])), "double catches"], [Js.thousands(float(st["jackpots"])), "rod jackpots"],
-				[Js.thousands(float(st["snags"])), "snags"], [Js.thousands(float(st["fishingXP"])), "fishing XP"]]
+			# The one that says how far along they are, then the rest in even
+			# columns; what has never happened is left out.
+			Side.word(v, "%d of %d" % [charted, all.size()], 72, Paper.NIGHT_GOLD, true)
+			_words(v, "kinds of fish charted", 26)
+			Side.Level.on(v, float(charted) / maxf(1.0, all.size()))
+			_field.gap(26, v)
+			var g: GridContainer = GridContainer.new()
+			g.columns = 3
+			g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			g.add_theme_constant_override("h_separation", 16)
+			g.add_theme_constant_override("v_separation", 22)
+			v.add_child(g)
+			for f: Array in [[catches, "catches"], [st["casts"], "casts"], [st["perfects"], "perfects"], [st["bestPerfectStreak"], "best perfect streak"],
+				[st["trophySizeCatches"], "trophies"], [(_d["goldens"] as Array).size(), "goldens landed"], [st["doubleCatches"], "double catches"],
+				[st["jackpots"], "rod jackpots"], [st["snags"], "snags"], [st["fishingXP"], "Fishing XP"]]:
+				if float(f[0]) <= 0.0:
+					continue
+				var cell: VBoxContainer = VBoxContainer.new()
+				cell.custom_minimum_size = Vector2(214, 0)
+				cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cell.add_theme_constant_override("separation", 1)
+				g.add_child(cell)
+				Side.word(cell, Js.thousands(float(f[0])), 38, Side.ink(true), true)
+				Side.word(cell, f[1], 24, Side.soft(true), true, "read")
 		"ledger":
 			each = [["%s ⟡" % Js.thousands(float(st["doubloonsFromFish"])), "earned selling"], ["%s ⟡" % Js.thousands(worth), "worth landed"],
 				[Js.thousands(float(st["fishSoldCount"])), "fish sold"], ["%s ⟡" % Js.thousands(float(st["biggestSale"])), "best single sale"]]
@@ -809,7 +831,7 @@ func _pictures(v: VBoxContainer, each: Array, none: String) -> void:
 			row = _row(v, 34)
 		var one: VBoxContainer = VBoxContainer.new()
 		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		one.add_theme_constant_override("separation", -4)
+		one.add_theme_constant_override("separation", 1)
 		row.add_child(one)
 		Side.picture(one, each[i][0], 140.0, 200.0)
 		Side.word(one, str(each[i][1]), 40, Side.ink(true), true)
@@ -832,10 +854,10 @@ class Span:
 
 	func _write(t: String, x: float, c: Color) -> void:
 		var f: Font = Kit.font("read", 700)
-		var w: float = f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		var w: float = f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 		var p: Vector2 = Vector2(clampf(x - w / 2.0, 0.0, size.x - w), 40.0)
-		draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, Side.OUTLINE)
-		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, c)
+		Side.breath(self, f, p, t, 24)
+		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, c)
 
 	func _draw() -> void:
 		var x: float = size.x * at

@@ -238,8 +238,10 @@ func _refit(v: VBoxContainer, l: Array) -> void:
 		_button(v, "Fitting her out", func() -> void: pass, true)
 	elif need > 0 and session.level() < need:
 		_button(v, "Opens at Fishing %d" % need, func() -> void: pass, true)
+		Side.climb(v, "Fishing", session.level(), need)
 	elif purse < cost:
-		_button(v, "%s ⟡ short" % Js.thousands(cost - purse), func() -> void: pass, true)
+		_button(v, "Refit for %s ⟡" % Js.thousands(cost), func() -> void: pass, true)
+		Side.climb(v, "Your purse", purse, cost, " ⟡")
 	elif not _asking:
 		_button(v, "Refit for %s ⟡" % Js.thousands(cost), func() -> void:
 			_asking = true
@@ -255,7 +257,7 @@ func _refit(v: VBoxContainer, l: Array) -> void:
 func _number(row: Control, t: String, under: String, c: Color) -> Label:
 	var one: VBoxContainer = VBoxContainer.new()
 	one.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	one.add_theme_constant_override("separation", -8)
+	one.add_theme_constant_override("separation", 1)
 	row.add_child(one)
 	var l: Label = Side.word(one, t, 58, c, true)
 	Side.word(one, under, 23, Side.ink(true), true, "read")
@@ -371,7 +373,7 @@ class Steps:
 		while px > 14 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > w:
 			px -= 1
 		var p: Vector2 = Vector2(x + (w - f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) / 2.0, y)
-		draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Side.OUTLINE)
+		Side.breath(self, f, p, t, px)
 		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
 
 	func _draw() -> void:

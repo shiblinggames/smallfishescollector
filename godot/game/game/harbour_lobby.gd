@@ -175,7 +175,7 @@ func _fill(i: int, m: Dictionary, me: bool, arrived: bool, readied: bool) -> voi
 	var col: VBoxContainer = VBoxContainer.new()
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", -2)
+	col.add_theme_constant_override("separation", 1)
 	slot.add_child(col)
 	var pic: Control = Cards.afloat(col, Js.obj(m.get("look")) if filled else { "color": "default", "boat": "mahogany", "empty": true }, BOAT)
 	if not aboard:

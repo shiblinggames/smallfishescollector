@@ -231,7 +231,7 @@ func _draw_ladder() -> void:
 		var ss: String = Js.thousands(float(t["score"]))
 		var ssw: float = fnt.get_string_size(ss, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var sp: Vector2 = Vector2(clampf(x - ssw / 2.0, 0, _ladder.size.x - ssw), y + 36)
-		_ladder.draw_string_outline(fnt, sp, ss, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Side.OUTLINE)
+		Side.breath(_ladder, fnt, sp, ss, 18)
 		_ladder.draw_string(fnt, sp, ss, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Side.ink(true))
 
 

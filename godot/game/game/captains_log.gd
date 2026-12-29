@@ -1,72 +1,40 @@
 class_name CaptainsLog
-extends Control
-## THE CAPTAIN'S LOG (Godot port of /achievements and /profile; core/journey.gd).
-## A sheet of paper over the sea, opened by pressing your name at the top left:
-##   CAPTAIN  who you are, in numbers: levels, the record, the rarest catches,
-##            the crew you sail with, the hull under you
-##   STORY    every stop on the campaign you have cleared, and where the trail
-##            goes next (Finn's words live in the Journal, game/journal.gd)
-##   JOURNEY  every goal, grouped by pursuit, how far along you are
+extends SideMenu
+## THE CAPTAIN'S LOG (Godot port of /achievements and /profile; core/journey.gd),
+## opened by pressing your name at the top left, in the side menu since
+## 2026-12-28:
+##   CAPTAIN  who you are: levels, the record in numbers, and on the sea you
+##            in your boat with your rarest catches and the crew you sail with
+##   STORY    every stop on the campaign you have cleared, its words under it
+##            when picked, and where the trail goes next (Finn's words live in
+##            the Journal, game/journal.gd)
+##   JOURNEY  every goal by pursuit, how far along you are
 ## A crewmate's face in the Tavern opens their Captain page alone, read only.
 ## The web's AI voyage log is left out (Kong, 2026-10-05).
 
-signal closed
+const Page = preload("res://game/charter_cards.gd")
+const KIND_LABEL: Dictionary = { "story": "Story", "combat": "Battle", "milestone": "Milestone", "shop": "Port of call" }
 
 ## The captain read: yours, or a crewmate's (then `own` is false).
 var store: CaptainStore
 var uid: String
 var own: bool = true
+## The tab to open on.
 var view: String = "captain"
-var _group: int = 0
-var _body: VBoxContainer
-var _tabs: HBoxContainer
-## The shared paper shell (Paper.open): the scrim, the sheet, its body.
-var _parts: Dictionary = {}
+## The pursuit whose goals are listed ("" for the pursuits themselves).
+var _group: String = ""
 
-## The kinds of stop are told apart by their words (no colour coding): one
-## soft ink for all.
-const KIND_COLOR: Dictionary = { "story": Paper.INK_SOFT, "combat": Paper.INK_SOFT, "milestone": Paper.INK_SOFT, "shop": Paper.INK_SOFT }
-const KIND_LABEL: Dictionary = { "story": "Story", "combat": "Battle", "milestone": "Milestone", "shop": "Port of call" }
-const VIEWS: Array = [["captain", "Captain"], ["story", "Story"], ["journey", "Journey"]]
+
+func _init() -> void:
+	night = false
+	live = true
+	out_word = "Close"
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
-	# THE ONE SHELL a sheet over the sea has, and THE ONE HEADER (title and
-	# its line on the left, Close Esc on the right, the tabs on their own
-	# row, the rule).
-	_parts = Paper.open(self, Paper.SHEET_NARROW, false, close, 30)
-	var col: VBoxContainer = _parts["body"]
-	var who: String = str(Js.nz(store.me(uid).get("username"), "Captain"))
-	var hd: Dictionary = Paper.header(col, "The Captain's Log" if own else "%s's papers" % who, "", close, VIEWS if own else [], view, _pick)
-	_tabs = hd["tabs"]
-	Paper.text(hd["titles"], "Who you are, what has happened, and what is left to do." if own else "A crewmate's record, as their log has it.", "note", Paper.INK_SOFT)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	col.add_child(scroll)
-	_body = VBoxContainer.new()
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 10)
-	scroll.add_child(_body)
-	_rebuild()
-
-
-## A tab pressed: the row relit, the body crossfaded to it.
-func _pick(key: Variant) -> void:
-	if str(key) == view:
-		return
-	view = str(key)
-	for c: Node in _tabs.get_children():
-		c.queue_free()
-	for o: Array in VIEWS:
-		var k: String = o[0]
-		var b: Pane.PaneButton = Paper.tab(String(o[1]), k == view, false)
-		b.pressed.connect(func() -> void: _pick(k))
-		_tabs.add_child(b)
-	Motion.swap(_body, _rebuild)
+	_tab = view
+	heading = "The Captain's Log" if own else "%s's papers" % _name()
+	super()
 
 
 ## The log of a crewmate's captain, read from their berth (never adopted as a
@@ -90,82 +58,75 @@ static func for_berth(ch: Charter, key: String) -> CaptainsLog:
 	return log
 
 
-func close() -> void:
-	if Motion.closing(self):
-		return
-	closed.emit()
-	Paper.close(self, _parts)
+func _name() -> String:
+	return str(Js.nz(store.me(uid).get("username"), "Captain"))
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if Motion.closing(self):
-		return
-	if event.is_action_pressed("fish_back"):
-		get_viewport().set_input_as_handled()
-		close()
+func _tabs() -> Array:
+	return [["captain", "Captain"], ["story", "Story"], ["journey", "Journey"]] if own else []
 
 
-func _rebuild() -> void:
-	for c: Node in _body.get_children():
-		c.queue_free()
-	match view:
-		"story": _build_story()
-		"journey": _build_journey()
-		_: _build_captain()
+func _place() -> String:
+	return _tab + _group
 
 
-func _eyebrow(t: String) -> void:
-	Paper.text(_body, t, "eyebrow", Paper.INK_SOFT)
+func _opened() -> void:
+	_group = ""
 
 
-# ── Captain ────────────────────────────────────────────────────────────────────
+func _step_back() -> bool:
+	if _tab != "journey" or _group == "":
+		return false
+	_group = ""
+	_paint()
+	return true
 
-func _build_captain() -> void:
+
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
+	match _tab:
+		"story": _story(box, v)
+		"journey": _journey(box, v)
+		_: _captain(box, v)
+
+
+# ── Captain ───────────────────────────────────────────────────────────────────
+
+func _captain(box: VBoxContainer, v: VBoxContainer) -> void:
 	var p: Dictionary = store.me(uid)
-	var top: HBoxContainer = HBoxContainer.new()
-	top.add_theme_constant_override("separation", 18)
-	_body.add_child(top)
-	var look: Dictionary = Skipper.look_of(p)
-	var av: Avatar = Avatar.new()
-	av.face = { "characterColor": look["color"], "hat": look["hat"], "bg": "#2a2018", "ring": "#8a6f42" }
-	av.px = 96.0
-	av.custom_minimum_size = Vector2(96, 96)
-	av.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(av)
-	var who: VBoxContainer = VBoxContainer.new()
-	who.add_theme_constant_override("separation", 2)
-	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(who)
-	Paper.text(who, str(Js.nz(p.get("username"), "Captain")), "title", Paper.INK)
 	var fish: int = Rules.level_from_xp(Js.num(p.get("fishing_xp")))
 	var nav: int = Loadout.nav_level_from_xp(Js.num(p.get("expedition_xp")))
-	Paper.text(who, "Fishing %d  ·  Navigation %d" % [fish, nav], "heading", Paper.INK)
-	var stars: float = 0.0
-	for v: float in Achievements._prestige(p):
-		stars += v
-	var have: int = Js.list(p.get("unlocked_badges")).size()
-	var bits: Array = []
-	if stars > 0.0:
-		bits.append("%d prestige star%s" % [int(stars), "" if stars == 1.0 else "s"])
-	bits.append("%d achievement points" % int(Achievements.points(store, uid)))
-	bits.append("%d of %d badges" % [have, Achievements.defs().size()])
-	Paper.text(who, "  ·  ".join(bits), "note", Paper.INK_SOFT)
+	var defs: Array = Achievements.defs()
+	var have: Array = Js.list(p.get("unlocked_badges"))
+	var badges: int = defs.filter(func(d: Dictionary) -> bool: return Js.includes(have, d["id"])).size()
+	Side.along(_field.pad(0, box), "Fishing", fish, 100, false)
+	Side.along(_field.pad(0, box), "Navigation", nav, 100, false)
+	Side.along(_field.pad(0, box), "Badges", badges, defs.size(), false)
+	_head(box, "The record")
+	var g: GridContainer = GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 16)
+	g.add_theme_constant_override("v_separation", 16)
+	_field.pad(0, box).add_child(g)
+	for r: Array in Journey.record(store, uid):
+		# What has never happened is left out.
+		var n: String = str(r[1]).replace("depth ", "").get_slice(" of ", 0)
+		if n in ["0", "not yet", "0 ⟡"]:
+			continue
+		var cell: VBoxContainer = VBoxContainer.new()
+		cell.custom_minimum_size = Vector2(floorf((_inner() - 32.0) / 3.0), 0)
+		cell.add_theme_constant_override("separation", 0)
+		g.add_child(cell)
+		Side.word(cell, n, 38, Side.ink(false))
+		Side.word(cell, str(r[0]), 23, Side.soft(false), false, "read")
+	_captain_side(v, p)
+
+
+func _captain_side(v: VBoxContainer, p: Dictionary) -> void:
+	Page.afloat(v, Skipper.look_of(p), 340.0)
+	_title(v, _name())
 	var hull: Dictionary = Hulls.hull(Hulls.tier_of(p))
 	var ship: String = str(Js.nz(p.get("ship_name"), ""))
-	Paper.text(who, "Sails the %s%s" % [str(hull.get("name", "Sloop")), (", the %s" % ship) if ship != "" else ""], "note", Paper.INK_SOFT)
-	Paper.rule(_body)
-	_eyebrow("The record")
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 34)
-	grid.add_theme_constant_override("v_separation", 4)
-	_body.add_child(grid)
-	for r: Array in Journey.record(store, uid):
-		var s: HBoxContainer = Paper.stat(grid, r[0], r[1])
-		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	Paper.rule(_body)
-	_eyebrow("Rarest catches")
+	_words(v, "%s, %s" % [ship, str(hull.get("name", "Sloop"))] if ship != "" else "Sails the %s" % str(hull.get("name", "Sloop")), 26)
 	var fishes: Array = []
 	for id: Variant in store.collection_ids(uid):
 		var sp: Variant = store.species(float(id))
@@ -173,148 +134,143 @@ func _build_captain() -> void:
 			fishes.append(sp)
 	fishes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return [-Js.num(a.get("bite_rarity")), -Js.num(a.get("catch_score")), a["name"]] < [-Js.num(b.get("bite_rarity")), -Js.num(b.get("catch_score")), b["name"]])
-	if fishes.is_empty():
-		Paper.text(_body, "Nothing in the logbook yet.", "note", Paper.INK_SOFT)
-	else:
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		_body.add_child(row)
-		for sp: Dictionary in fishes.slice(0, 6):
-			var t: Paper.Tile = Paper.Tile.new()
-			t.label = sp["name"]
-			t.art = Skipper.fish_thumb(sp["name"])
-			t.pigment = Paper.rarity(Js.num(sp.get("bite_rarity")))
-			t.custom_minimum_size = Vector2(104, 100)
-			t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			row.add_child(t)
-	Paper.rule(_body)
-	var live: Array = Crew.live(store)
-	_eyebrow("The crew  ·  %d aboard" % live.size())
-	if live.is_empty():
-		Paper.text(_body, "Nobody signed on yet.", "note", Paper.INK_SOFT)
-		return
-	var shown: Array = []
+	if not fishes.is_empty():
+		_field.gap(8, v)
+		_words(v, "Rarest catches", 25, Side.soft(true))
+		var row: HBoxContainer = _row(v, 16)
+		for sp: Dictionary in fishes.slice(0, 5):
+			Side.picture(row, Skipper.fish_thumb(sp["name"]), 84.0, 104.0).tooltip_text = str(sp["name"])
+	var crew: Array = _crew(p)
+	if not crew.is_empty():
+		_field.gap(8, v)
+		_words(v, "The crew", 25, Side.soft(true))
+		var row2: HBoxContainer = _row(v, 16)
+		for c: Dictionary in crew.slice(0, 5):
+			var m: Dictionary = Crew._member(c, p)
+			var fn: String = str(m["filename"])
+			if fn != "":
+				Side.want(row2, Skipper.tex("card_thumbs/%s.png" % fn.get_basename()), "", str(m["name"]), true, 88.0, 104.0)
+
+
+## Who stands with them: the ones they chose, else their rarest.
+func _crew(p: Dictionary) -> Array:
+	var aboard: Array = Crew.live(store)
 	var pick: Array = Js.list(p.get("showcase_crew_ids"))
-	for c: Dictionary in live:
-		if Js.includes(pick, c["id"]):
-			shown.append(c)
+	var shown: Array = aboard.filter(func(c: Dictionary) -> bool: return Js.includes(pick, c["id"]))
 	if shown.is_empty():
-		shown = live.duplicate()
+		shown = aboard.duplicate()
 		shown.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return [-Js.num(a.get("rarity")), -Js.num(a.get("xp"))] < [-Js.num(b.get("rarity")), -Js.num(b.get("xp"))])
-	var crow: HBoxContainer = HBoxContainer.new()
-	crow.add_theme_constant_override("separation", 8)
-	_body.add_child(crow)
-	for c: Dictionary in shown.slice(0, 6):
-		var m: Dictionary = Crew._member(c, p)
-		var t2: Paper.Tile = Paper.Tile.new()
-		t2.label = str(m["name"])
-		var fn: String = str(m["filename"])
-		t2.art = Skipper.tex("card_thumbs/%s.png" % fn.get_basename()) if fn != "" else null
-		t2.pigment = Paper.rarity(Js.num(c.get("rarity")))
-		t2.corner = "Lv %d" % Crew.level(Js.num(c.get("xp")))
-		t2.custom_minimum_size = Vector2(104, 108)
-		t2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		crow.add_child(t2)
+	# (Two of the same hand are one picture.)
+	var met: Dictionary = {}
+	return shown.filter(func(c: Dictionary) -> bool:
+		var k: Variant = c.get("card_id")
+		if met.has(k):
+			return false
+		met[k] = true
+		return true)
 
 
-# ── Story ──────────────────────────────────────────────────────────────────────
+# ── Story ─────────────────────────────────────────────────────────────────────
 
-func _para(parent: Node, t: String, col: Color = Paper.INK) -> Label:
-	var l: Label = Paper.text(parent, t, "body", col, true)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return l
-
-
-func _build_story() -> void:
+func _story(box: VBoxContainer, v: VBoxContainer) -> void:
 	var st: Dictionary = Journey.story(store, uid)
-	Paper.text(_body, "Every stop on the campaign you have put behind you. What Finn has told you on the dock is kept in the Journal.", "note", Paper.INK_SOFT, true)
-	var done: Array = st["done"]
-	_eyebrow("The Finndicate  ·  %d of %d stops" % [done.size(), st["total"]])
-	if done.is_empty():
-		Paper.text(_body, "The campaign water waits past the fog. Nothing cleared yet.", "note", Paper.INK_SOFT, true)
-	for d: Dictionary in done:
-		var v2: VBoxContainer = VBoxContainer.new()
-		v2.add_theme_constant_override("separation", 2)
-		_body.add_child(v2)
-		var h: HBoxContainer = HBoxContainer.new()
-		h.add_theme_constant_override("separation", 10)
-		v2.add_child(h)
-		Paper.text(h, str(d["label"]), "name", Paper.INK)
-		Paper.text(h, KIND_LABEL[d["kind"]], "label", Kit.ink(KIND_COLOR[d["kind"]]))
-		if str(d["text"]) != "":
-			_para(v2, str(d["text"]), Paper.INK_SOFT)
+	var done: Array = (st["done"] as Array).duplicate()
+	done.reverse()
 	var nx: Dictionary = st["next"]
-	if not nx.is_empty():
-		Paper.rule(_body)
-		_eyebrow("The trail continues")
-		Paper.text(_body, str(nx["label"]), "name", Paper.INK)
-		_para(_body, str(nx["text"]), Paper.INK_SOFT)
+	Side.along(_field.pad(0, box), "The Finndicate", done.size(), st["total"], false)
+	_field.gap(10, box)
+	var all: Array = ([] if nx.is_empty() else [nx]) + done
+	if all.is_empty():
+		_says(box, "The campaign water waits past the fog.")
+		return
+	var pick: String = str(_picked(all.map(func(d: Dictionary) -> String: return str(d["id"])), str(all[0]["id"])))
+	for d: Dictionary in all:
+		var id: String = str(d["id"])
+		var ahead: bool = d == nx
+		var tex: Texture2D = NodeSheet.face_of(d["node"])
+		_line(box, 92.0, id == pick, tex, str(d["label"]), KIND_LABEL[d["kind"]], "Next" if ahead else "", func() -> void: _choose(id))
+		if id != pick:
+			continue
+		# Its words under it, on the cream where they can be read.
+		if str(d["text"]) != "":
+			_field.gap(14, box)
+			Side.word(_field.pad(0, box), str(d["text"]), 25, Side.ink(false), false, "read", true)
+			_field.gap(22, box)
+		_picture(v, tex, 0.5)
+		_title(v, str(d["label"]))
+		_words(v, "The trail goes on here." if ahead else KIND_LABEL[d["kind"]], 27)
 
 
-# ── Journey ────────────────────────────────────────────────────────────────────
-
-func _build_journey() -> void:
-	var gs: Array = Journey.groups(store, uid)
-	var total: int = 0
-	var got: int = 0
-	for g: Dictionary in gs:
-		total += (g["goals"] as Array).size()
-		got += int(g["done"])
-	Paper.text(_body, "%d of %d goals met. Each one is a badge; the Fishing Guide holds them all on one wall." % [got, total], "note", Paper.INK_SOFT, true)
-	var picks: HFlowContainer = HFlowContainer.new()
-	picks.add_theme_constant_override("h_separation", 6)
-	picks.add_theme_constant_override("v_separation", 6)
-	_body.add_child(picks)
-	_group = clampi(_group, 0, gs.size() - 1)
-	for i: int in gs.size():
-		var g: Dictionary = gs[i]
-		var b: Pane.PaneButton = Paper.button("%s  %d/%d" % [g["title"], g["done"], (g["goals"] as Array).size()], i == _group)
-		b.pressed.connect(func() -> void:
-			_group = i
-			_rebuild())
-		picks.add_child(b)
-	var gr: Dictionary = gs[_group]
-	Paper.rule(_body)
-	Paper.text(_body, str(gr["title"]), "heading", Kit.ink(Color(str(gr["accent"]))))
-	Paper.text(_body, str(gr["flavor"]), "note", Paper.INK_SOFT, true)
-	var goals: Array = (gr["goals"] as Array).duplicate()
-	# Nearest first: met goals sink to the bottom, the rest by how close.
-	goals.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if a["done"] != b["done"]:
-			return not a["done"]
-		return _frac(a) > _frac(b))
-	for g: Dictionary in goals:
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		row.modulate.a = 0.62 if g["done"] else 1.0
-		_body.add_child(row)
-		var pic: TextureRect = TextureRect.new()
-		pic.texture = Skipper.tex(g["image"])
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.custom_minimum_size = Vector2(46, 46)
-		if not g["done"]:
-			pic.self_modulate = Color(0.55, 0.52, 0.5, 0.55)
-		row.add_child(pic)
-		var v: VBoxContainer = VBoxContainer.new()
-		v.add_theme_constant_override("separation", 2)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(v)
-		var h: HBoxContainer = HBoxContainer.new()
-		v.add_child(h)
-		var nm: Label = Paper.text(h, str(g["label"]), "name", Paper.INK)
-		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var right: String = "Earned" if g["done"] else ("%s / %s" % [Js.thousands(g["current"]), Js.thousands(g["target"])] if float(g["target"]) > 0.0 else "")
-		if right != "":
-			Paper.text(h, right, "small", Paper.GREEN if g["done"] else Paper.INK_SOFT)
-		Paper.text(v, "%s  ·  %s, %d pt" % [g["desc"], str(g["difficulty"]).capitalize(), int(g["points"])], "note", Paper.INK_SOFT, true)
-		if not g["done"] and float(g["target"]) > 0.0:
-			var bar: Kit.Bar = Kit.bar(v, _frac(g), Kit.ink(Color(str(gr["accent"]))), true)
-			bar.custom_minimum_size = Vector2(0, 5)
-
+# ── Journey ───────────────────────────────────────────────────────────────────
 
 static func _frac(g: Dictionary) -> float:
 	if g["done"]:
 		return 1.0
 	return float(g["current"]) / float(g["target"]) if float(g["target"]) > 0.0 else 0.0
+
+
+## Nearest first: met goals sink to the bottom, the rest by how close.
+static func _nearest(goals: Array) -> Array:
+	var out: Array = goals.duplicate()
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a["done"] != b["done"]:
+			return not a["done"]
+		return _frac(a) > _frac(b))
+	return out
+
+
+func _journey(box: VBoxContainer, v: VBoxContainer) -> void:
+	var gs: Array = Journey.groups(store, uid)
+	for g: Dictionary in gs:
+		if str(g["title"]) == _group:
+			_goals(box, v, g)
+			return
+	var total: int = 0
+	var met: int = 0
+	for g: Dictionary in gs:
+		total += (g["goals"] as Array).size()
+		met += int(g["done"])
+	Side.along(_field.pad(0, box), "Goals met", met, total, false)
+	_field.gap(10, box)
+	var pick: String = str(_picked(gs.map(func(g: Dictionary) -> String: return str(g["title"])), str(gs[0]["title"])))
+	for g: Dictionary in gs:
+		var key: String = str(g["title"])
+		var near: Dictionary = _nearest(g["goals"])[0]
+		var n: int = (g["goals"] as Array).size()
+		_line(box, 84.0, key == pick, Skipper.tex(near["image"]), key, "", "%d of %d" % [int(g["done"]), n], func() -> void: _choose(key))
+		if key != pick:
+			continue
+		_picture(v, Skipper.tex(near["image"]), 0.34)
+		_title(v, key)
+		_words(v, str(g["flavor"]), 26)
+		_field.gap(10, v)
+		Side.climb(v, "Goals met", int(g["done"]), n)
+		_field.gap(8, v)
+		_button(v, "See the goals", func() -> void:
+			_group = key
+			_paint())
+
+
+func _goals(box: VBoxContainer, v: VBoxContainer, g: Dictionary) -> void:
+	var back: Side.Say = Side.Say.new("Back to every pursuit", 24, Side.soft(false), Side.ink(false))
+	back.under = true
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	back.pressed.connect(func() -> void: _step_back())
+	_field.pad(0, box).add_child(back)
+	_field.gap(8, box)
+	Side.along(_field.pad(0, box), str(g["title"]), int(g["done"]), (g["goals"] as Array).size(), false)
+	_field.gap(10, box)
+	var goals: Array = _nearest(g["goals"])
+	# (Which pursuit is picked is remembered apart from which goal.)
+	var pick: String = str(_picks.get("goal:" + _group, goals[0]["id"]))
+	for o: Dictionary in goals:
+		var id: String = str(o["id"])
+		var far: String = "Earned" if o["done"] else ("%s of %s" % [Js.thousands(float(o["current"])), Js.thousands(float(o["target"]))] if float(o["target"]) > 1.0 else "")
+		var r: Side.Row = _line(box, 84.0, id == pick, Skipper.tex(o["image"]), str(o["label"]), "", far, func() -> void:
+			_picks["goal:" + _group] = id
+			_paint())
+		if not o["done"]:
+			LevelsSheet._dim(r)
+		if id == pick:
+			LevelsSheet.badge_side(self, v, o, o["done"], float(o["current"]), float(o["target"]))

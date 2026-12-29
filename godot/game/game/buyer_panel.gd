@@ -1,122 +1,71 @@
 class_name BuyerPanel
-extends Control
-## HAILING A WATER'S BUYER (Godot port of app/(app)/sea/TraderPanel.tsx for a
-## resident, docking): a card over the chart with their name and line, the
-## offer (the whole hold at their rate), and Sell the hold or No thanks.
-## Selling goes through Selling.sell_to_resident; the card then says what it
-## paid. Escape, B, the backdrop or the X close it.
+extends "res://game/talk_modal.gd"
+## HAILING A WATER'S BUYER (docking): the buyer in their boat on the softened
+## sea with what they give for the whole hold as large numbers, and at the left
+## their words and Sell the hold or No thanks (the talk's own shell). Selling
+## goes through Selling.sell_to_resident; the numbers then give way to what it
+## paid. Escape and B close it.
 
-signal closed
 signal sold
 
-var session: Session
 var info: Dictionary = {}
-var _card: Pane
-var _result: Label
-var _sell: Button
-var _busy: bool = false
+var _offer: VBoxContainer
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
-	var shade: ColorRect = Kit.scrim(null)
-	shade.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
-			close())
-	add_child(shade)
+	_build(str(info["name"]), "Buyer", 0.2, 130.0)
+	_line.text = str(info["line"])
+	Side.word(_more, "The Market ashore pays full price, but the catch has to be aboard when you get there.", 24, Side.soft(false), false, "read", true)
+	Page.afloat(_stage, look(info), 400.0)
+	Page.gap(_stage, 14)
+	_offer = VBoxContainer.new()
+	_offer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(_offer)
+	var pays: float = offer_hold(_offer, session, float(info["rate"]))
+	_choice_line("Sell the hold", "Paid now, right here", "%s ⟡" % Js.thousands(pays), true, false, _do_sell)
+	_choice_line("No thanks", "", "", false, false, close)
+	_grab_first.call_deferred()
 
-	_card = Pane.new(Kit.modal(Kit.SAND, 22))
-	_card.anchor_left = 0.5
-	_card.anchor_right = 0.5
-	_card.anchor_top = 1.0
-	_card.anchor_bottom = 1.0
-	_card.offset_left = -250
-	_card.offset_right = 250
-	_card.offset_top = -330
-	_card.offset_bottom = -30
-	_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	add_child(_card)
 
-	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
-	_card.add_child(col)
-	var head: HBoxContainer = HBoxContainer.new()
-	col.add_child(head)
-	var titles: VBoxContainer = VBoxContainer.new()
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titles.add_theme_constant_override("separation", 2)
-	head.add_child(titles)
-	Sheet.text(titles, "BUYER", 11, Color(1.0, 0.84, 0.59, 0.85))
-	Sheet.text(titles, info["name"], 25, Color("#f4ecd8"), true)
-	var x: Button = Kit.close_button()
-	x.pressed.connect(close)
-	head.add_child(x)
-	var line: Label = Sheet.text(col, info["line"], 15, Color("#c9d6de"), false, true)
-	line.add_theme_font_override("font", Kit.italic())
+## Someone at sea's look, in the Skipper's own keys.
+static func look(who: Dictionary) -> Dictionary:
+	var l: Dictionary = Js.obj(who.get("look"))
+	return { "color": l.get("characterColor", l.get("color", "default")), "boat": l.get("boatId", l.get("boat")), "hat": l.get("hatId", l.get("hat")) }
 
-	var offer: Pane = Pane.new(Kit.inset(14))
-	col.add_child(offer)
-	var oc: VBoxContainer = VBoxContainer.new()
-	oc.add_theme_constant_override("separation", 3)
-	offer.add_child(oc)
-	Sheet.text(oc, "Sell the whole hold", 17, Color("#f4ecd8"), true)
-	Sheet.text(oc, "%d%% of market value" % int(Js.round(float(info["rate"]) * 100.0)), 16, Color("#f0c040"), true)
-	Sheet.text(oc, "Paid now, right here.", 13, Color("#9fb4c2"))
-	Sheet.text(oc, "The market ashore pays full price, but the catch has to be aboard when you get there.", 13, Color("#9fb4c2"), false, true)
 
-	_result = Sheet.text(col, "", 15, Color("#7fd6a0"), false, true)
-	_result.visible = false
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	col.add_child(row)
-	_sell = Kit.button("Sell the hold", "primary")
-	_sell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sell.pressed.connect(_do_sell)
-	row.add_child(_sell)
-	var no: Button = Kit.button("No thanks", "secondary")
-	no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	no.pressed.connect(close)
-	row.add_child(no)
-	_sell.grab_focus.call_deferred()
+## What the whole hold brings at a rate, in numbers; the sum of it back.
+static func offer_hold(v: Control, s: Session, rate: float) -> float:
+	var pays: float = Selling._hold_at_rate(s.store, s.store.hold_stacks(s.uid), rate)
+	Side.word(v, "%s ⟡" % Js.thousands(pays), 72, Paper.NIGHT_GOLD, true)
+	Page.gap(v, 6)
+	Side.numbers(v, [[str(int(s.store.hold_count(s.uid))), "fish aboard"], ["%d%%" % int(Js.round(rate * 100.0)), "of market value"]], 46)
+	return pays
 
-	_card.modulate.a = 0.0
-	_card.offset_top += 24
-	_card.offset_bottom += 24
-	var tw: Tween = create_tween().set_parallel(true)
-	tw.tween_property(_card, "modulate:a", 1.0, 0.15)
-	tw.tween_property(_card, "offset_top", _card.offset_top - 24, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_card, "offset_bottom", _card.offset_bottom - 24, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## What a sale paid, in place of the offer.
+static func paid(v: Control, earned: float) -> void:
+	for c: Node in v.get_children():
+		v.remove_child(c)
+		c.queue_free()
+	var l: Label = Side.word(v, "", 84, Paper.NIGHT_GOLD, true)
+	Motion.count(l, 0.0, earned, func(x: float) -> void: l.text = "+%s ⟡" % Js.thousands(round(x)))
+	Side.word(v, "The hold is empty", 28, Side.ink(true), true, "read")
 
 
 func _do_sell() -> void:
 	if _busy:
 		return
 	_busy = true
-	_sell.text = "…"
 	var r: Dictionary = await session.act("sellToResident", [info["zoneId"]])
 	_busy = false
-	_sell.text = "Sell the hold"
-	_result.visible = true
+	_err.visible = r.has("error")
 	if r.has("error"):
-		_result.add_theme_color_override("font_color", Color("#f8a2a2"))
-		_result.text = r["error"]
+		_err.text = r["error"]
 		return
 	session.persist()
 	Rumble.buzz([0, 30, 40, 60])
-	_result.add_theme_color_override("font_color", Color("#7fd6a0"))
-	_result.text = "%s ⟡ for the lot. Hold's empty." % Js.thousands(float(r["earned"]))
-	_sell.disabled = true
+	paid(_offer, float(r["earned"]))
+	_clear_choices()
+	_choice_line("Sail on", "", "", true, false, close)
+	_grab_first.call_deferred()
 	sold.emit()
-
-
-func close() -> void:
-	closed.emit()
-	queue_free()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("fish_back"):
-		get_viewport().set_input_as_handled()
-		close()

@@ -145,6 +145,7 @@ func _land(big: bool) -> void:
 	var skin: Dictionary = Js.obj(result.get("skin"))
 	var tier: String = str(result.get("tier", "rare"))
 	var crew_name: String = Crew.display_name(str(skin.get("slug", "")), str(skin.get("slug", "")).capitalize())
+	_words.add_theme_constant_override("separation", 9)
 	Side.fit(Side.word(_words, "%s %s" % [skin.get("name", ""), crew_name], 72, Paper.NIGHT_INK, true), 900.0, 72, 40)
 	Side.word(_words, "%s skin" % str(TIER_NAMES.get(tier, "")), 28, Paper.NIGHT_INK, true, "read")
 	Side.word(_words, str(skin.get("blurb", "")), 24, Paper.NIGHT_INK, true, "read")

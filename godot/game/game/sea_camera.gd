@@ -61,6 +61,8 @@ static func fight_clear(o: Sea) -> void:
 		sk = 0.0
 	if sk <= 0.0 and o._fight_alpha.is_empty():
 		return
+	# The land's foam and shadow on the water go with the land.
+	o._water.set_shader_parameter("u_land", 1.0 - sk)
 	var keep: Array = [o._boat, o._wake, o._life, o._motes, o._xfog]
 	keep += o._mates.values()
 	for n: Node in o._world.get_children():

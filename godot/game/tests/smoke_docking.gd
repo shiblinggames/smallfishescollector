@@ -311,7 +311,7 @@ func _init() -> void:
 
 func _find(n: Node, type: Variant) -> Variant:
 	for c: Node in n.get_children():
-		if is_instance_of(c, type) and not c.is_queued_for_deletion():
+		if is_instance_of(c, type) and not Motion.closing(c):
 			return c
 		var deeper: Variant = _find(c, type)
 		if deeper != null:

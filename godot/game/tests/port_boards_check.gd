@@ -125,8 +125,8 @@ func _voyages() -> void:
 		check(VoyageBoard._mark(key) != null, "a picture for %s" % key)
 		b._choose(key)
 		await _wait()
-		check(_says(b, str(Voyages.route(key)["tagline"])), "%s is shown" % key)
-		check(key == "coastal" or _says(b, "You are Navigation 1"), "%s says when it opens" % key)
+		check(_says(b, str(Voyages.route(key)["name"])), "%s is shown" % key)
+		check(key == "coastal" or _bar(b, "Navigation") == [1.0, float(Voyages.route(key)["minLevel"])], "%s says when it opens" % key)
 		check(key == "coastal" or _tag(b, "Set sail") == null, "%s cannot be sailed yet" % key)
 	b._choose("coastal")
 	await _wait()
@@ -200,6 +200,14 @@ func _press(b: Node, words: String) -> void:
 	check(t != null and not t.disabled, "\"%s\" can be pressed" % words)
 	if t != null and not t.disabled:
 		t.pressed.emit()
+
+
+## A bar of this (Side.Climb draws its own words): how far along, or null.
+func _bar(menu: Node, what: String) -> Variant:
+	for n: Node in menu.find_children("", "Control", true, false):
+		if n is Side.Climb and (n as Side.Climb).what == what:
+			return [(n as Side.Climb).have, (n as Side.Climb).want]
+	return null
 
 
 func _wait(n: int = 3) -> void:

@@ -15,8 +15,8 @@ extends "res://game/talk_modal.gd"
 ## over"; the wax seal is pressed, the XP pours into the level bar, and he
 ## tells you the next piece of the story, with the next slip after it.
 ##
-## The shell (card, head, typed line, choices, input) is the talk modal
-## shared with FolkScene (game/talk_modal.gd).
+## The shell (field, typed line, choices, input) is the talk modal shared with
+## FolkScene (game/talk_modal.gd).
 
 ## A chapter's last job handed back (its number): the sea answers once the
 ## scene is closed (FinnMoment).
@@ -29,8 +29,6 @@ signal paid(xp: float, from: Vector2)
 ## A job was taken: the slip flies to the story tracker (top left) from `from`.
 signal taken(from: Vector2)
 
-const GOLD: Color = Color(1.0, 0.8, 0.3)
-
 ## finnState when he was hailed.
 var st: Dictionary = {}
 var _slip_box: CenterContainer
@@ -40,43 +38,23 @@ var _then: Callable = Callable()
 
 
 func _ready() -> void:
-	_accent = GOLD
-	var center: CenterContainer = _build_shell(true)
-	var outer: VBoxContainer = VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 16)
-	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.add_child(outer)
-	var col: VBoxContainer = _build_card(outer, Vector2(500, 0))
 	var fa: Dictionary = Rules.data()["finnAvatar"]
 	var done_n: float = float(Js.list(st.get("questsDone")).size())
 	var tier: int = Finn.standing_tier(Finn.standing(Js.num(st.get("encounters")), done_n))
-	_build_head(col, { "characterColor": fa["characterColor"], "hat": fa.get("equippedHat"), "bg": fa["bgColor"], "ring": fa["borderColor"], "mirrored": fa.get("mirrored", true) },
-		"The Angler  ·  %s" % str(Finn.d()["standingName"][tier]), "Finn", Skipper.tex("finn_portrait.png"))
-	_build_say(col, 112)
+	# (The sea hardly darkened: a word with him is the same sunny afternoon.)
+	_build("Finn", str(Finn.d()["standingName"][tier]), 0.05)
 	_line.voice = "Finn"
 	_line.done.connect(_line_done)
-	_build_choices(col)
-
-	# The slip sits under the card, on the table between you.
+	var pic: TextureRect = Side.picture(_stage, Skipper.tex("finn_portrait.png"), 380.0)
+	pic.flip_h = bool(fa.get("mirrored", true))
+	# The slip under him. Room is kept for it, so he does not jump when it
+	# comes and goes.
 	_slip_box = CenterContainer.new()
 	_slip_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Room kept for it, so the card does not jump when it comes and goes.
-	_slip_box.custom_minimum_size = Vector2(0, 190)
-	outer.add_child(_slip_box)
-	# The card unfolds like a note handed across (laid out first, so it opens
-	# from its own top edge); then he speaks.
-	_card.modulate.a = 0.0
-	_unfold.call_deferred()
-	_open.call_deferred()
-
-
-func _unfold() -> void:
-	_card.pivot_offset = Vector2(_card.size.x / 2.0, 0.0)
-	_card.scale = Vector2(1.0, 0.86)
+	_slip_box.custom_minimum_size = Vector2(0, 270)
+	_stage.add_child(_slip_box)
 	Sound.page()
-	var tw: Tween = _card.create_tween().set_parallel()
-	tw.tween_property(_card, "modulate:a", 1.0, 0.3)
-	tw.tween_property(_card, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_open.call_deferred()
 
 
 func _open() -> void:
@@ -136,21 +114,10 @@ func _line_done() -> void:
 
 
 func _choice(label: String, hint: String, warm: bool, run: Callable) -> Button:
-	var n: Dictionary = { "radius": 11, "fill": [Kit.a(GOLD, 0.14) if warm else Color(1, 1, 1, 0.045)], "border": [1, Kit.a(GOLD, 0.42) if warm else Color(1, 1, 1, 0.13)], "pad": 0 }
-	var h: Dictionary = n.duplicate()
-	h["border"] = [1, Kit.a(GOLD, 0.7)]
-	var fr: Array = _choice_frame(n, h, hint)
-	var b: Pane.PaneButton = fr[0]
-	var words: VBoxContainer = _choice_words(fr[1])
-	Kit.text(words, label, "label", GOLD if warm else Kit.INK)
-	if hint != "":
-		Kit.text(words, hint, "small", Kit.DIM)
-	b.pressed.connect(func() -> void:
-		if not _busy:
-			run.call())
-	_choices.add_child(b)
+	var b: Side.Row = _choice_line(label, hint, "", warm, false, run)
 	Kit.stagger(b, _choices.get_child_count() - 1)
-	b.grab_focus.call_deferred()
+	if _choices.get_child_count() == 1:
+		_grab_first.call_deferred()
 	return b
 
 
@@ -267,13 +234,6 @@ func _chapter(ch: Dictionary, closing: bool) -> void:
 	c.closing = closing
 	add_child(c)
 	await c.finished
-
-
-func _tap_outside() -> void:
-	if _line.typing:
-		_line.finish()
-	elif not _busy:
-		close()
 
 
 ## Back leaves, unless a hand-over or a taking is under way.

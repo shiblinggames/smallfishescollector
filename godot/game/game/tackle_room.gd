@@ -13,6 +13,8 @@ extends Room
 ## the rods to choose from). Every purchase is Harbour.*, the ported rules; a
 ## refusal shows along the top of the sea.
 
+const Loads: GDScript = preload("res://game/locker_loadout.gd")
+
 const SHELVES: Array = [["rod", "Rods"], ["hook", "Hooks"], ["reel", "Reels"], ["line", "Line"], ["bait", "Bait"], ["hat", "Hats"], ["special", "Specials"]]
 const COMPLETIONIST_TIER: float = 14.0
 const FIELD_W: float = 820.0
@@ -337,14 +339,15 @@ func _buy(v: VBoxContainer, key: String, cost: float, req: int, on_press: Callab
 		b = Side.Tag.new("Opens at Fishing %d" % req)
 		b.disabled = true
 		v.add_child(b)
-		_words(v, "You are Fishing %d. It costs %s ⟡." % [_lvl(), Js.thousands(cost)], 22)
+		_field.gap(4, v)
+		Side.climb(v, "Fishing", _lvl(), req)
 		return
 	b = Side.Tag.new("Buying" if _busy == key else "Buy for %s ⟡" % Js.thousands(cost))
 	b.disabled = _busy != "" or _dbl() < cost
 	b.pressed.connect(on_press)
 	v.add_child(b)
 	if _dbl() < cost:
-		_words(v, "You are %s ⟡ short." % Js.thousands(cost - _dbl()), 22)
+		Side.climb(v, "Your purse", _dbl(), cost, " ⟡")
 
 
 ## What a tile says under its name.
@@ -539,7 +542,7 @@ func _forge_side(v: VBoxContainer) -> void:
 		fb.pressed.connect(func() -> void: _forge(pick.duplicate()))
 		v.add_child(fb)
 		if _dbl() < cost:
-			_words(v, "You are %s ⟡ short." % Js.thousands(cost - _dbl()), 22)
+			Side.climb(v, "Your purse", _dbl(), cost, " ⟡")
 	_field.gap(6, v)
 	var back: Side.Tag = Side.Tag.new("Back to the rods", true, true, true)
 	back.pressed.connect(_back)
@@ -607,13 +610,41 @@ func _rungs(box: VBoxContainer, v: VBoxContainer, kind: String) -> void:
 		_words(v, "In use." if pick == tier else "Yours. You fish with a better one now.", 24)
 		return
 	_field.gap(6, v)
-	_words(v, "Catch zone" if kind == "hook" else "Slower needle", 25)
-	Side.numbers(v, [[_rung(kind, list[tier])[0], "Now"], [_rung(kind, it)[0], "With this", "", GOOD]])
+	_turns(v, kind, it, list[tier])
 	if pick > tier + 1:
 		_field.gap(8, v)
 		_words(v, "First the %s." % list[tier + 1]["name"], 26)
 		return
 	_buy(v, "tier", float(it["cost"]), int(it["levelReq"]), func() -> void: _do("tier", "buyHook" if kind == "hook" else "buyReel", []))
+
+
+## WHAT IT DOES, ON THE DIAL: a hook widens the green and two marks show
+## where yours ends; a reel slows the needle and the pale one is yours.
+func _turns(v: VBoxContainer, kind: String, it: Dictionary, mine: Dictionary) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 30)
+	v.add_child(row)
+	var dial: Loads.ZoneGauge = Loads.ZoneGauge.new()
+	dial.custom_minimum_size = Vector2(196, 196)
+	dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hook: float = _tier("hook_tier")
+	var bonus: float = Rules.level_catch_bonus(float(_lvl()))
+	dial.now_zones = Dial.build_zones(3.0, hook, 1.0, 1.0, bonus, 1.0)
+	dial.zones = Dial.build_zones(3.0, float(it["tier"]) if kind == "hook" else hook, 1.0, 1.0, bonus, 1.0)
+	if kind == "reel":
+		dial.pace = float(it["needleSpeedMultiplier"])
+		dial.now_pace = float(mine["needleSpeedMultiplier"])
+	row.add_child(dial)
+	var col: VBoxContainer = VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", 3)
+	row.add_child(col)
+	Side.word(col, _rung(kind, it)[0], 60, Side.ink(true), true)
+	Side.word(col, "wider catch zone" if kind == "hook" else "slower needle", 26, Side.ink(true), true, "read")
+	Side.word(col, "White marks: yours now" if kind == "hook" else "Pale needle: yours now", 24, Side.soft(true), true, "read")
 
 
 # ── Lines ──────────────────────────────────────────────────────────────────────
@@ -688,7 +719,7 @@ func _bait(box: VBoxContainer, v: VBoxContainer) -> void:
 		b2.pressed.connect(func() -> void: _do("bait%d" % q, "buyBait", [pick, float(q)]))
 		row.add_child(b2)
 	if _dbl() < cost * BUNDLES[0]:
-		_words(v, "You are %s ⟡ short." % Js.thousands(cost * BUNDLES[0] - _dbl()), 22)
+		Side.climb(v, "Your purse", _dbl(), cost * BUNDLES[0], " ⟡")
 
 
 ## "" or "Needs Fishing 15" (the port's rules), for bait that is sold.

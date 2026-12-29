@@ -1,106 +1,106 @@
 class_name LevelUp
 extends Control
 ## THE FISHING LEVEL-UP (Godot port of LevelRewardsGrant / LevelUpCelebration,
-## fishing pass 2). Redrawn 2026-10-01 (Kong: "I hate the way they look"; the
-## web's navy wash, turning rays and rings through the words are gone).
+## fishing pass 2).
 ##
 ## Shown when claimFishingLevelRewards covered a level (to > from), which it
 ## does on opening the sea and after a catch that crossed one: most levels pay
-## nothing and every one of them is still a level. Now in the game's own
-## hand: the sea stays under a light dim; FISHING and the new level lettered
-## large over a soft warm glow, the number counting up from the old one, a
-## stroke of light drawing out beneath it and a few motes rising; then what
-## was paid, and the waters that opened, on a slip of paper that rises in
-## under it. A press closes it.
+## nothing and every one of them is still a level. No panel (Kong,
+## 2026-12-28): the sea softened, the new level very large, counting up from
+## the old one, then what it opened as pictures and what it made stronger in
+## plain lines. A press closes it.
 
 signal closed
+
+const Page = preload("res://game/charter_cards.gd")
+## As many as stand on one screen; the rest are in the Fishing guide.
+const PICS: int = 5
+const LINES: int = 5
 
 var claim: Dictionary = {}
 var _t: float = 0.0
 var _num: Label
-var _slip: Control
-var _hint: Label
-var _motes: Array = []
-
-const CREAM: Color = Kit.SEA_INK
-## Learned is a skill: free and for good. The sections are told apart by
-## their words, in the one eyebrow ink (no colour coding).
-const SECTION_INK: Dictionary = { "Learned": Paper.EYEBROW, "Stronger": Paper.EYEBROW, "Unlocked": Paper.EYEBROW, "Earned": Paper.EYEBROW }
-const WARM: Color = Color(1.0, 0.78, 0.38)
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
+	var v: VBoxContainer = Page.page(self, true)
 	Rumble.buzz(Rumble.LEVEL_UP)
 	Sound.chest(true)
 	var from: int = int(claim["from"])
 	var to: int = int(claim["to"])
-	# The number above her boat, the slip below it, so she stays in sight.
-	var col: VBoxContainer = VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_END
-	col.anchor_right = 1.0
-	col.anchor_top = 0.5
-	col.anchor_bottom = 0.5
-	col.offset_top = -420
-	col.offset_bottom = -70
-	col.add_theme_constant_override("separation", 2)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(col)
-	var eb: Label = _letter(col, "FISHING LEVEL", 15, Color(CREAM, 0.8), false)
-	eb.add_theme_font_override("font", Kit.tracked("karla", 700, 15, 0.32))
-	_num = _letter(col, str(from), 112, CREAM, true)
-	_num.add_theme_color_override("font_shadow_color", Color(WARM, 0.55))
-	_num.add_theme_constant_override("shadow_outline_size", 22)
-	_num.add_theme_constant_override("shadow_offset_y", 0)
-	# What it brought, on a slip of paper, under her boat.
-	var slip_row: CenterContainer = CenterContainer.new()
-	slip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slip_row.anchor_right = 1.0
-	slip_row.anchor_top = 0.5
-	slip_row.anchor_bottom = 0.5
-	slip_row.offset_top = 50
-	slip_row.offset_bottom = 230
-	slip_row.use_top_left = false
-	add_child(slip_row)
-	_slip = _build_slip(slip_row, from, to)
-	_hint = _letter(self, "Press anywhere to continue", 13, Color(CREAM, 0.6), false)
-	if OS.get_environment("FILM_QUIET") != "":
-		_hint.visible = false
-	_hint.anchor_top = 1.0
-	_hint.anchor_bottom = 1.0
-	_hint.anchor_right = 1.0
-	_hint.offset_top = -110
-	_hint.offset_bottom = -84
-	_hint.modulate.a = 0.0
-	# In: the number rises and brightens, counts up, the slip follows.
-	_num.modulate.a = 0.0
-	eb.modulate.a = 0.0
+	_num = Side.word(v, str(from), 190, Side.ink(true), true)
+	_num.add_theme_constant_override("line_spacing", 0)
+	Side.shine(_num, "epic", false, false, SideMenu.LAMP)
+	Page.title(v, "Fishing level", 40)
+	Page.gap(v, 12)
+	var later: Array[Control] = _brought(v, from, to)
+	Page.gap(v, 22)
+	var on: Side.Tag = Page.button(v, "Carry on", _close)
+	on.visible = OS.get_environment("FILM_QUIET") == ""
+	on.grab_focus.call_deferred()
+	later.append(on)
+	# In: the number counts up, then the rest follows it in.
 	var tw: Tween = create_tween()
-	tw.set_parallel()
-	Motion.ease_fade(tw, eb, "modulate:a", 1.0, 0.35).set_delay(0.1)
-	Motion.ease_fade(tw, _num, "modulate:a", 1.0, 0.4).set_delay(0.15)
-	tw.chain().tween_interval(0.05)
+	tw.tween_interval(0.3)
 	var steps: int = maxi(1, to - from)
 	var per: float = clampf(0.9 / steps, 0.13, 0.42)
 	for n: int in range(from + 1, to + 1):
-		tw.chain().tween_callback(func() -> void:
+		tw.tween_callback(func() -> void:
 			_num.text = str(n)
 			_num.pivot_offset = _num.size / 2.0
 			_num.scale = Vector2(1.14, 1.14)
 			# A stepped tick that climbs (plip is the bobber's nibble).
 			Sound.job_tick(n - from))
-		tw.chain().tween_property(_num, "scale", Vector2.ONE, per).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if _slip != null:
-		_slip.modulate.a = 0.0
-		_slip.position.y += 24.0
-		var sl: Tween = create_tween().set_parallel()
-		Motion.ease_fade(sl, _slip, "modulate:a", 1.0, 0.4).set_delay(0.55)
-		sl.tween_property(_slip, "position:y", _slip.position.y - 24.0, 0.5).set_delay(0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	Motion.ease_fade(create_tween(), _hint, "modulate:a", 1.0, 0.5).set_delay(1.1)
-	for i: int in 14:
-		_motes.append([randf_range(-180.0, 180.0), randf_range(0.0, 1.0), randf_range(0.5, 1.2), randf_range(1.2, 2.6)])
+		tw.tween_property(_num, "scale", Vector2.ONE, per).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for i: int in later.size():
+		later[i].modulate.a = 0.0
+		Motion.ease_fade(create_tween(), later[i], "modulate:a", 1.0, 0.35).set_delay(0.5 + 0.09 * i)
+
+
+## What the levels crossed brought: pictures side by side, then plain lines.
+func _brought(v: Control, from: int, to: int) -> Array[Control]:
+	var out: Array[Control] = []
+	var lines: Array = gains(from, to)
+	var granted: Array = claim.get("granted", [])
+	for g: Dictionary in granted:
+		var label: String = reward_label(g["reward"])
+		if label != "":
+			lines.append(["Earned", label])
+	var pics: Array = []
+	var words: Array = []
+	for sec: String in ["Learned", "Stronger", "Unlocked", "Earned"]:
+		for l: Array in lines:
+			if l[0] == sec:
+				(pics if l.size() > 2 and l[2] != null else words).append(l)
+	if not pics.is_empty():
+		var row: HBoxContainer = Page.row(v, 30)
+		out.append(row)
+		for l: Array in pics.slice(0, PICS):
+			var one: VBoxContainer = VBoxContainer.new()
+			one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			one.custom_minimum_size = Vector2(210, 0)
+			row.add_child(one)
+			Side.shine(Side.picture(one, l[2], 130.0), "uncommon", false, false, SideMenu.LAMP)
+			var where: String = "Now at the Tackle Shop" if str(l[1]).contains(" at the Tackle Shop") else "Yours to wear"
+			Side.fit(Side.word(one, str(l[1]).replace(" at the Tackle Shop", "").replace("The ", ""), 25, Side.ink(true), true), 240.0, 25, 18)
+			Side.word(one, where, 20, Side.ink(true), true, "read")
+		Page.gap(v, 8)
+	for l: Array in words.slice(0, LINES):
+		var t: String = str(l[1])
+		if l[0] == "Learned" and t.contains(": "):
+			out.append(Side.word(v, "You learned %s" % t.get_slice(": ", 0), 34, Side.ink(true), true))
+			t = t.substr(t.find(": ") + 2)
+		elif l[0] == "Earned":
+			out.append(Side.word(v, "+" + t, 40, Paper.NIGHT_GOLD, true))
+			continue
+		out.append(Page.say(v, t, 26))
+	var over: int = maxi(0, pics.size() - PICS) + maxi(0, words.size() - LINES)
+	if over > 0:
+		out.append(Page.say(v, "And %d more. The Fishing guide has them all." % over, 23))
+	var nx: Array = next_unlock(to)
+	if not nx.is_empty():
+		out.append(Page.say(v, "Next, at Fishing %d: %s" % [int(nx[0]), nx[1]], 23, Color(Side.ink(true), 0.8)))
+	return out
 
 
 ## EVERYTHING A LEVEL BRINGS (Kong, 2026-10-01: "show your stat increases and
@@ -217,97 +217,6 @@ static func next_unlock(lv: int) -> Array:
 	return []
 
 
-var _tiles: Dictionary = {}
-
-
-func _build_slip(parent: Control, from: int, to: int) -> Control:
-	var lines: Array = gains(from, to)
-	var granted: Array = claim.get("granted", [])
-	for g: Dictionary in granted:
-		var label: String = reward_label(g["reward"])
-		if label != "":
-			lines.append(["Earned", ("Level %d  ·  %s" % [int(g["level"]), label]) if granted.size() > 1 else label])
-	if lines.is_empty():
-		return null
-	# In order: Stronger, Unlocked, Earned.
-	var order: Array = ["Learned", "Stronger", "Unlocked", "Earned"]
-	var sorted: Array = []
-	for sec: String in order:
-		for l: Array in lines:
-			if l[0] == sec:
-				sorted.append(l)
-	lines = sorted
-	var p: Pane = Kit.pane(parent, { "radius": 12, "fill": [Kit.PAPER], "border": [1, Color(Kit.PAPER_INK, 0.35)], "shadow": [Color(0, 0, 0, 0.4), 18, Vector2(0, 6)], "pad": [28, 16, 28, 18], "paper": true })
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.custom_minimum_size = Vector2(380, 0)
-	p.add_child(v)
-	var last: String = ""
-	for l: Array in lines:
-		if l[0] != last:
-			last = l[0]
-			var head: Label = Kit.text(v, l[0], "eyebrow", SECTION_INK[l[0]])
-			head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			if v.get_child_count() > 1:
-				head.custom_minimum_size = Vector2(0, 22)
-				head.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		var art: Texture2D = l[2] if l.size() > 2 else null
-		if art != null:
-			# Pictures sit side by side, each with its name under it.
-			var flow: HFlowContainer = _tiles.get(v)
-			if flow == null or flow.get_meta("sec", "") != l[0]:
-				flow = HFlowContainer.new()
-				flow.alignment = FlowContainer.ALIGNMENT_CENTER
-				flow.add_theme_constant_override("h_separation", 12)
-				flow.add_theme_constant_override("v_separation", 6)
-				flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				flow.set_meta("sec", l[0])
-				v.add_child(flow)
-				_tiles[v] = flow
-			var cell: VBoxContainer = VBoxContainer.new()
-			cell.add_theme_constant_override("separation", 0)
-			cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cell.custom_minimum_size = Vector2(118, 0)
-			flow.add_child(cell)
-			var holder: Control = Control.new()
-			holder.custom_minimum_size = Vector2(118, 58)
-			holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cell.add_child(holder)
-			Paper.blot(holder, Color(0.36, 0.6, 0.58), 0.55)
-			var pic: TextureRect = TextureRect.new()
-			pic.texture = art
-			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			pic.offset_left = 26
-			pic.offset_right = -26
-			pic.offset_top = 4
-			pic.offset_bottom = -4
-			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			holder.add_child(pic)
-			var cap: Label = Kit.text(cell, str(l[1]).replace(" at the Tackle Shop", "").replace("The ", ""), "small", Kit.PAPER_INK)
-			cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			continue
-		_tiles.erase(v)
-		var t: Label = Kit.text(v, l[1], "body_strong", Kit.PAPER_INK)
-		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t.custom_minimum_size = Vector2(380, 0)
-	var nx: Array = next_unlock(to)
-	if not nx.is_empty():
-		var nl: Label = Kit.text(v, "Next, at Fishing %d: %s" % [int(nx[0]), nx[1]], "note", Kit.PAPER_INK_SOFT, true)
-		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nl.custom_minimum_size = Vector2(0, 26)
-		nl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	if to - from > 1:
-		var n: Label = Kit.text(v, "These were waiting for you. Everything you earn is held until you are back at the chart.", "note", Kit.PAPER_INK_SOFT, true)
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return p
-
-
 ## rewardLabel: "360 ⟡, 15 ◆ and 5 Minnow".
 static func reward_label(r: Dictionary) -> String:
 	var parts: Array[String] = []
@@ -324,49 +233,8 @@ static func reward_label(r: Dictionary) -> String:
 	return ", ".join(parts.slice(0, parts.size() - 1)) + " and " + parts[parts.size() - 1]
 
 
-## Lettering over the sea, in the one recipe (Kit.lift).
-func _letter(parent: Control, text: String, px: int, col: Color, title: bool) -> Label:
-	var l: Label = Label.new()
-	l.text = text
-	l.add_theme_font_override("font", Kit.font("cinzel", 800) if title else Kit.font("karla", 600))
-	l.add_theme_font_size_override("font_size", px)
-	l.add_theme_color_override("font_color", col)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(l)
-	Kit.lift(l)
-	return l
-
-
 func _process(delta: float) -> void:
 	_t += delta
-	queue_redraw()
-
-
-func _draw() -> void:
-	# The sea stays: the light focus dim (the celebration's weight).
-	var a: float = clampf(_t / 0.3, 0.0, 1.0)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(Kit.SCRIM_BASE, Kit.SCRIM_FOCUS * a))
-	if _num == null:
-		return
-	var c: Vector2 = _num.global_position - global_position + _num.size / 2.0
-	# A soft warm glow behind the number.
-	for k: int in 6:
-		draw_circle(c, 150.0 - k * 22.0, Color(WARM, 0.025 * a))
-	# A stroke of light drawing out beneath it.
-	var reach: float = 170.0 * clampf((_t - 0.3) / 0.6, 0.0, 1.0)
-	var y: float = c.y + _num.size.y * 0.42
-	var n: int = 30
-	for i: int in n:
-		var k0: float = float(i) / n
-		var k1: float = float(i + 1) / n
-		var fall: float = 1.0 - pow(absf((k0 + k1) - 1.0), 1.5)
-		draw_line(Vector2(c.x - reach + reach * 2.0 * k0, y), Vector2(c.x - reach + reach * 2.0 * k1, y), Color(WARM, 0.75 * fall * a), 2.0, true)
-	# A few motes rising from it.
-	for m: Array in _motes:
-		var life: float = fposmod(_t / float(m[3]) + float(m[1]), 1.0)
-		var p: Vector2 = Vector2(c.x + float(m[0]), y - life * 140.0)
-		draw_circle(p, float(m[2]), Color(WARM, (1.0 - life) * 0.6 * a))
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -380,18 +248,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close()
 
 
-## It leaves as gently as it came: input stops, `closed` goes first (the
-## sea takes over at once), then it fades out (Motion.LEAVE, a touch longer)
-## while the slip slips down 12px, and is freed.
+## `closed` goes first (the sea takes over at once), then it fades out.
 func _close() -> void:
-	if _t < 0.6 or has_meta("_closing"):
+	if _t < 0.6 or Motion.closing(self):
 		return
-	set_meta("_closing", true)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_process_unhandled_input(false)
 	closed.emit()
-	var tw: Tween = create_tween().set_parallel(true)
-	Motion.ease_exit(tw, self, "modulate:a", 0.0, 0.25)
-	if _slip != null and is_instance_valid(_slip):
-		Motion.ease_exit(tw, _slip, "position:y", _slip.position.y + 12.0, 0.25)
-	tw.chain().tween_callback(queue_free)
+	Motion.dismiss(self)

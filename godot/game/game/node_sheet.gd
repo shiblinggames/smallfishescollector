@@ -244,14 +244,19 @@ func _show(v: Control, tex: Texture2D, tall: float = 0.44, shine: String = "") -
 
 
 func _face() -> Texture2D:
-	match str(_n["type"]):
-		"puzzle": return Skipper.tex(PUZZLE_ART[str(Js.nz(Js.obj(_n["puzzle"]).get("kind"), "beacon"))])
+	return face_of(_n)
+
+
+## The picture a stop has (the Captain's Log shows it too).
+static func face_of(n: Dictionary) -> Texture2D:
+	match str(n["type"]):
+		"puzzle": return Skipper.tex(PUZZLE_ART[str(Js.nz(Js.obj(n["puzzle"]).get("kind"), "beacon"))])
 		"dps_check": return Skipper.tex("stop_gate.png")
 		"dice": return Skipper.tex("stop_die.png")
 		"muster": return Skipper.tex("stop_slate.png")
 		"class_pick": return Skipper.tex("class_refit.png")
-		"berth": return Skipper.tex("refit_armory.png" if _n.get("armory") != null else "refit_berth.png")
-	return Skipper.tex(str(_n.get("image", "raidlog.png")).trim_prefix("/"))
+		"berth": return Skipper.tex("refit_armory.png" if n.get("armory") != null else "refit_berth.png")
+	return Skipper.tex(str(n.get("image", "raidlog.png")).trim_prefix("/"))
 
 
 func _locked(v: VBoxContainer) -> void:
@@ -360,7 +365,7 @@ static func small(parent: Node, tex: Texture2D, w: float, h: float, name: String
 	var v: VBoxContainer = VBoxContainer.new()
 	v.custom_minimum_size = Vector2(w, 0)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_theme_constant_override("separation", -2)
+	v.add_theme_constant_override("separation", 1)
 	parent.add_child(v)
 	var p: TextureRect = Side.picture(v, tex, h, w)
 	if shine != "":
@@ -472,7 +477,7 @@ func _toll(v: VBoxContainer) -> void:
 			sea._hud.toast("Paid. The way through is open.")
 			_close()), _purse() < amt)
 	if _purse() < amt:
-		_words(v, "You are %s ⟡ short." % Js.thousands(amt - _purse()), 22)
+		Side.climb(v, "Your purse", _purse(), amt, " ⟡")
 
 
 func _cache(box: VBoxContainer, v: VBoxContainer) -> void:
@@ -643,7 +648,7 @@ func _muster(box: VBoxContainer, v: VBoxContainer) -> void:
 		h.add_child(m)
 		var t: VBoxContainer = VBoxContainer.new()
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		t.add_theme_constant_override("separation", -2)
+		t.add_theme_constant_override("separation", 1)
 		h.add_child(t)
 		Side.word(t, str(row["label"]), 26, Side.ink(night), false, "title", true)
 		if not (row["met"] as Array).is_empty():
@@ -725,7 +730,7 @@ func _spoils(box: VBoxContainer, v: VBoxContainer) -> void:
 			_field.gap(12, v)
 			_button(v, "Buy it for %s ⟡" % Js.thousands(price), get_it, _purse() < price)
 			if _purse() < price:
-				_words(v, "You are %s ⟡ short." % Js.thousands(price - _purse()), 22)
+				Side.climb(v, "Your purse", _purse(), price, " ⟡")
 	_field.gap(14, box)
 	_says(box, "Neither comes with the piece that fits it. Only Finn ever drops those.")
 

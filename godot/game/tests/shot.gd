@@ -426,6 +426,15 @@ func _init() -> void:
 					sc._line.finish()
 			else:
 				sea._regulars["folk:meg"].done = false
+				# REG_HAIL: a regular hailed, by id, as a true friend.
+				var who_id: String = OS.get_environment("REG_HAIL")
+				if who_id != "":
+					sea._hail_wanderer(sea._regulars["folk:" + who_id])
+					await process_frame
+					await process_frame
+					var rp: TraderPanel = sea._hud_layer.get_child(sea._hud_layer.get_child_count() - 1)
+					rp._rap = { "tier": 4, "points": 99.0 }
+					rp._draw_all()
 		"portal", "portalsheet", "deadportal":
 			if what != "deadportal":
 				sea.session.save["discoveries"] = ["shallows-0", "open_waters-0", "deep-0"]
@@ -594,6 +603,9 @@ func _init() -> void:
 			Finn.speak(sea.session.store, sea.session.uid, 14.0)
 			for f: int in 30:
 				await process_frame
+			for f0: Dictionary in Folk.roster().slice(0, 4):
+				Folk._ensure(sea.session.store, f0["id"])
+				Folk._row(sea.session.store, f0["id"])["points"] = [40.0, 16.0, 6.0, 2.0][Folk.roster().find(f0)]
 			if what == "journal":
 				hud.open_journal(OS.get_environment("JOURNAL_TAB") if OS.get_environment("JOURNAL_TAB") != "" else "story")
 			else:
@@ -940,7 +952,18 @@ func _init() -> void:
 		"card":
 			var fish: Dictionary = sea.session.store.species(4.0)
 			hud._set_phase("result")
-			hud._fish_card({ "caught": true, "fish": fish, "isNewSpecies": true, "xpGained": 42.0, "xpCatch": 20.0, "perfectBonusXP": 8.0, "xpStreak": 14.0, "perfectStreak": 9.0, "sizeIn": 7.4, "sizeMin": 2.0, "sizeMax": 9.0, "sizeTier": "large", "isPB": true, "previousBest": 6.1, "catchQty": 3.0, "baitSaved": true, "wormhole": true }, true)
+			hud._fish_card({ "caught": true, "fish": fish, "isNewSpecies": true, "xpGained": 42.0, "xpCatch": 20.0, "perfectBonusXP": 8.0, "xpStreak": 14.0, "perfectStreak": 9.0, "sizeIn": 7.4, "sizeMin": 2.0, "sizeMax": 9.0, "sizeTier": "large", "isPB": true, "previousBest": 6.1, "catchQty": 3.0, "baitSaved": true, "wormhole": OS.get_environment("CARD_NOTE") == "" }, true)
+			if OS.get_environment("CARD_NOTE") != "":
+				# The everyday note, over her.
+				await create_timer(1.6).timeout
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png(OS.get_environment("CARD_NOTE"))
+			if OS.get_environment("RUNNER") != "":
+				# A blockade runner's cut, whoever is out tonight.
+				var rn: TraderPanel = TraderPanel.new()
+				rn.session = sea.session
+				rn.trader = { "key": "x", "name": "Quiet Ketch", "deal": "wager", "kind": "runner", "line": "I do not sell it. I will cut you for it.", "rodTier": 18.0, "stake": 60000.0, "odds": 0.125, "look": { "characterColor": "gray", "boatId": "charcoal", "hatId": "black" } }
+				hud.add_child(rn)
 		"stow":
 			sea._zoom_to = 1.6
 			sea._camera.zoom = Vector2(1.6, 1.6)
@@ -2125,7 +2148,10 @@ func _init() -> void:
 			p["lifetime_species_count"] = 70.0
 			var cl: Array = Campaign.nodes().slice(0, 7).map(func(n: Dictionary) -> String: return n["id"])
 			p["raid_node_progress"] = { "cleared": cl }
-			hud.open_log(OS.get_environment("LOG") if OS.get_environment("LOG") != "" else "captain")
+			var cl0: CaptainsLog = hud.open_log(OS.get_environment("LOG") if OS.get_environment("LOG") != "" else "captain")
+			# LOG_GROUP: a pursuit opened.
+			cl0._group = OS.get_environment("LOG_GROUP")
+			cl0._paint()
 			for f: int in 40:
 				await process_frame
 		"tavern":

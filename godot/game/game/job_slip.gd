@@ -25,7 +25,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(W, 0)
 	var q: Dictionary = Finn.quest_by_id(job.get("id"))
-	_card = Kit.pane(self, { "radius": 6, "fill": [Kit.PAPER], "border": [1, Color(Kit.PAPER_INK, 0.35)], "shadow": [Color(0, 0, 0, 0.45), 18, Vector2(0, 6)], "pad": [20, 16, 20, 14], "paper": true })
+	_card = Kit.pane(self, { "radius": 2, "fill": [Side.paper(false)], "pad": [22, 16, 22, 14] })
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.custom_minimum_size = Vector2(W, 0)
 	# The slip is as tall as its paper, so a list it sits in makes room.

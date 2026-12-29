@@ -168,54 +168,41 @@ static func reflect(owner: Node2D, spr: Sprite2D, waterline: float) -> Node2D:
 	return g
 
 
-## WHAT YOU FOUND: one quiet panel for a landing, a dig, or a bottle.
-static func panel(parent: Node, art: String, eyebrow: String, title: String, lines: Array, haul: Array) -> Control:
+## WHAT YOU FOUND, for a landing, a dig, or a bottle: its picture large on the
+## softened sea, its name, and the words (no panel; Kong, 2026-12-28). about: a
+## few words on where it came from. lines: words, or [words, "note" / "small"
+## for a quieter one]. haul: [[amount, "doubloons"], ...].
+static func panel(parent: Node, art: String, about: String, title: String, lines: Array, haul: Array) -> Control:
+	var page: GDScript = load("res://game/charter_cards.gd")
 	var root: Control = Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_STOP
-	root.theme = UiTheme.make()
-	var shade: ColorRect = Kit.scrim(root)
-	shade.gui_input.connect(func(e: InputEvent) -> void:
+	parent.add_child(root)
+	var v: VBoxContainer = page.page(root, true)
+	var done: Callable = Motion.dismiss.bind(root)
+	root.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
-			root.queue_free())
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(center)
-	var card: Pane = Kit.pane(center, Kit.card(Kit.SAND, 20))
-	card.custom_minimum_size = Vector2(440, 0)
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	card.add_child(v)
-	if art != "":
-		var a: Control = Kit.art(v, art, Vector2(0, 120), Kit.SAND)
-		a.ready.connect(func() -> void: Kit.pop(a))
-	var e: Label = Kit.text(v, eyebrow, "eyebrow", Kit.a(Kit.SAND, 0.8))
-	e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var t: Label = Kit.text(v, title, "title", Kit.INK)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			done.call())
+	var tex: Texture2D = Skipper.tex(art) if art != "" else null
+	if tex != null:
+		var pic: TextureRect = Side.picture(v, tex, 330.0, 560.0)
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		Side.shine(pic, "rare", false, false, SideMenu.LAMP)
+		Motion.arrive(pic, "m")
+	page.title(v, title, 64)
+	if about != "":
+		page.say(v, about, 25, Color(Side.ink(true), 0.85))
 	if not haul.is_empty():
-		var row: HBoxContainer = HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 18)
-		v.add_child(row)
+		var row: HBoxContainer = page.row(v, 40)
 		for h: Array in haul:
-			Kit.money(row, float(h[0]), "price", h[1] == "gems", "number")
+			var l: Label = Side.word(row, "", 60, Paper.NIGHT_GOLD, true)
+			var how: String = "+%s ◆" if h[1] == "gems" else "+%s ⟡"
+			Motion.count(l, 0.0, float(h[0]), func(x: float) -> void: l.text = how % Js.thousands(round(x)))
+	page.gap(v, 6)
 	for l: Variant in lines:
 		var line: Array = l if l is Array else [l, "body"]
-		var lab: Label = Kit.text(v, str(line[0]), line[1], Kit.INK_2 if line[1] != "note" else Kit.DIM, true)
-		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		if line[1] == "note":
-			lab.add_theme_font_override("font", Kit.italic())
-	var ok: Button = Kit.button("Back to the water", "secondary")
-	ok.pressed.connect(root.queue_free)
-	v.add_child(ok)
-	ok.grab_focus.call_deferred()
-	back_closes(root, root.queue_free)
-	parent.add_child(root)
-	# The card is already ready once it is in the tree, so its entrance is
-	# started here, not on its ready signal.
-	Kit.modal_in(card)
+		page.say(v, str(line[0]), 23 if line[1] in ["note", "small"] else 28)
+	page.gap(v, 22)
+	page.button(v, "Back to the water", done).grab_focus.call_deferred()
+	back_closes(root, done)
 	return root
 
 

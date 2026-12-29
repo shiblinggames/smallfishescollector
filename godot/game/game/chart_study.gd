@@ -169,7 +169,7 @@ static func figures(v: Control) -> HBoxContainer:
 static func figure(row: Control, under: String, px: int = 58, c: Color = Paper.NIGHT_INK) -> Label:
 	var one: VBoxContainer = VBoxContainer.new()
 	one.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	one.add_theme_constant_override("separation", -8)
+	one.add_theme_constant_override("separation", 1)
 	one.custom_minimum_size = Vector2(92, 0)
 	row.add_child(one)
 	var l: Label = says(one, "", px, c, false, "title")

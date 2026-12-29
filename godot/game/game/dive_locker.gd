@@ -148,4 +148,5 @@ static func _for_fathoms(m: SideMenu, v: VBoxContainer, cost: float, press: Call
 	var purse: float = Js.num(m.session.profile().get("gauntlet_fathoms"))
 	m._button(v, "Buy for %s Fathoms" % Js.thousands(cost), press, purse < cost)
 	if purse < cost:
-		m._words(v, "You are %s Fathoms short. Every dive pays them, win or lose." % Js.thousands(cost - purse), 22)
+		Side.climb(v, "Your Fathoms", purse, cost)
+		m._words(v, "Every dive pays them, win or lose.", 24)

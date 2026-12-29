@@ -33,14 +33,23 @@ static func page(host: Control, live: bool = false) -> VBoxContainer:
 		Title.daylight(layer, 0.0)
 	var v: VBoxContainer = Side.show_col(host)
 	v.offset_top = 40
+	v.add_theme_constant_override("separation", 9)
 	v.offset_left = 110
 	v.offset_right = -110
 	Motion.ease_fade(v.create_tween(), v, "modulate:a", 1.0, 0.25)
 	return v
 
 
+## How wide a line of reading runs.
+const READ: float = 800.0
+
+
 static func say(v: Control, t: String, px: int = 25, col: Color = Side.ink(true)) -> Label:
-	return Side.word(v, t, px, col, true, "read", true)
+	# Short lines, in the middle: long ones are hard to follow.
+	var l: Label = Side.word(v, t, maxi(px, 26), col, true, "read", true)
+	l.custom_minimum_size = Vector2(READ, 0)
+	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return l
 
 
 static func title(v: Control, t: String, px: int = 72) -> Label:
@@ -309,7 +318,7 @@ class Ending:
 			var col: VBoxContainer = VBoxContainer.new()
 			col.custom_minimum_size = Vector2(320, 0)
 			col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			col.add_theme_constant_override("separation", -2)
+			col.add_theme_constant_override("separation", 1)
 			each.add_child(col)
 			CharterCards_.afloat(col, Js.obj(c.get("look")), 190.0)
 			Side.fit(Side.word(col, str(c.get("name", "?")), 34, Side.ink(true), true), 300.0, 34, 20)
@@ -323,7 +332,7 @@ class Ending:
 				Side.picture(h, Skipper.fish_thumb(str(c["big"])), 66.0, 92.0)
 				var bv: VBoxContainer = VBoxContainer.new()
 				bv.alignment = BoxContainer.ALIGNMENT_CENTER
-				bv.add_theme_constant_override("separation", -4)
+				bv.add_theme_constant_override("separation", 1)
 				h.add_child(bv)
 				Side.fit(Side.word(bv, str(c["big"]), 22, Side.ink(true), true, "read"), 190.0, 22, 15)
 				Side.word(bv, FishingHud.length_text(Js.num(c.get("big_len"))), 22, Side.ink(true), true, "read")

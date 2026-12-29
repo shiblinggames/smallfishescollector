@@ -37,7 +37,7 @@ static func build(o: Locker, box: VBoxContainer, v: VBoxContainer) -> void:
 			o._choose(""))
 	var got: Array = collection(o, sel)
 	o._head(box, "What it can give you to keep")
-	o._says(box, "All %d are yours." % got[1] if got[0] >= got[1] else "%d of %d are yours." % [got[0], got[1]])
+	Side.along(o._field.pad(0, box), "Yours", got[0], got[1], false)
 	# [key, picture, name, what it is, yours]
 	var things: Array = []
 	for e: Array in cosmetics(o, sel):
@@ -167,16 +167,18 @@ static func crate(o: Locker, v: VBoxContainer, tier: String, stowed: int, got: A
 	var w: Dictionary = c["outcomeWeights"][tier]
 	var tot: float = float(w["doubloons"]) + float(w["bait"]) + float(w["cosmetic"])
 	var r: Array = c["doubloonRange"][tier]
-	var each: Array = [["%d%%" % int(round(100.0 * float(w["doubloons"]) / tot)), "doubloons"], ["%d%%" % int(round(100.0 * float(w["bait"]) / tot)), "bait"]]
+	var parts: Array = [[float(w["doubloons"]) / tot, "doubloons"], [float(w["bait"]) / tot, "bait"]]
 	if float(w["cosmetic"]) > 0.0:
-		each.append(["%d%%" % int(round(100.0 * float(w["cosmetic"]) / tot)), "a look, hat or boat"])
-	each.append(["%s%%" % str(snappedf(float(c["petChance"][tier]) * 100.0, 0.1)), "a pet as well"])
-	Side.numbers(v, each, 46)
-	var baits: Array = []
+		parts.append([float(w["cosmetic"]) / tot, "a look, hat or boat"])
+	Side.shares(v, parts)
+	# What is in it, to be seen.
+	o._field.gap(8, v)
+	var row: HBoxContainer = o._row(v, 34)
+	Side.want(row, null, "%s to %s ⟡" % [Js.thousands(float(r[0])), Js.thousands(float(r[1]))], "")
 	for b: Dictionary in c["baitPools"][tier]:
-		baits.append(str(Rules.bait(b["type"]).get("name", b["type"])))
-	o._field.gap(6, v)
-	o._words(v, "%s to %s ⟡, or %d of one bait: %s." % [Js.thousands(float(r[0])), Js.thousands(float(r[1])), int(c["baitQty"][tier]), ", ".join(PackedStringArray(baits))], 21)
+		var bd: Dictionary = Rules.bait(b["type"])
+		Side.want(row, Skipper.tex(str(bd.get("imageUrl", ""))), "", "%d %s" % [int(c["baitQty"][tier]), bd.get("name", b["type"])], true, 60.0)
+	o._words(v, "%s%% bring a pet too." % str(snappedf(float(c["petChance"][tier]) * 100.0, 0.1)).trim_suffix(".0"), 24, Side.soft(true))
 	if got[0] >= got[1] and got[1] > 0:
 		o._words(v, "Everything it can give you to keep is yours.", 22, SideMenu.GOOD)
 	o._field.gap(12, v)

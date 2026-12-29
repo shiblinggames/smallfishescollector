@@ -212,7 +212,7 @@ func _chests(box: VBoxContainer, members: Array) -> void:
 		var ch: Dictionary = all[i]
 		var c: VBoxContainer = VBoxContainer.new()
 		c.custom_minimum_size = Vector2(w, 0)
-		c.add_theme_constant_override("separation", -3)
+		c.add_theme_constant_override("separation", 1)
 		c.tooltip_text = Gauntlet.chest_label(ch, _variant(), false)
 		g.add_child(c)
 		var room: Control = Control.new()

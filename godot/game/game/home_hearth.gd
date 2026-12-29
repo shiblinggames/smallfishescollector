@@ -56,7 +56,8 @@ func _one(v: VBoxContainer, slot: String) -> void:
 	room._title(v, str(k["name"]))
 	room._words(v, str(k["text"]), 26)
 	if n > 0.0:
-		Side.numbers(v, [[HomeBoosts.figure(n), str(k["short"])], ["%d min" % HomeBoosts.minutes(t), "Lasts"]], 58)
+		Side.word(v, HomeBoosts.words(slot, n), 56, Paper.NIGHT_GOLD, true)
+		room._words(v, "for %d minutes at sea" % HomeBoosts.minutes(t), 27)
 	else:
 		room._words(v, _wants(slot) + ".", 28)
 	if t >= HomeBoosts.house_for(slot):
@@ -78,7 +79,8 @@ func _one(v: VBoxContainer, slot: String) -> void:
 	var other: Array = HomeBoosts.active(db, str(k["side"]))
 	if not again and not other.is_empty():
 		room._words(v, "It takes the place of %s." % str(HomeBoosts.kinds()[other[0]["slot"]]["name"]).to_lower(), 23)
-	if not HomeBoosts.active(db).is_empty():
+	# (Another one running says so in the list.)
+	if again:
 		room._field.gap(8, v)
 		var live: BoostRow = BoostRow.new(room.session)
 		live.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -88,21 +90,28 @@ func _one(v: VBoxContainer, slot: String) -> void:
 
 ## The next piece and the next house, and what they would make of it.
 func _better(v: VBoxContainer, slot: String, t: int) -> void:
-	var say: PackedStringArray = PackedStringArray()
+	# [its picture, what it makes of it, its name]
+	var say: Array = []
 	var k: Dictionary = HomeBoosts.kinds()[slot]
 	if k.has("room"):
 		var at_n: int = HomeBoosts.count(_db(), room.session.uid, slot)
 		if t >= HomeBoosts.house_for(slot) and at_n + 1 < (k["n"] as Array).size():
-			say.append("%s: %s." % [k["more"], HomeBoosts.figure(float(k["n"][at_n + 1]))])
+			say.append([null, HomeBoosts.figure(float(k["n"][at_n + 1])), str(k["more"])])
 	elif Homestead.open_slots(room._home).has(slot):
 		var opts: Array = Homestead.slot_def(slot)["options"]
 		var at: int = opts.find(Homestead.in_slot(room._home, slot))
 		if at + 1 < opts.size():
-			say.append("%s: %s." % [opts[at + 1]["name"], HomeBoosts.figure(HomeBoosts.of_item(opts[at + 1]["id"]))])
+			say.append([Skipper.tex(opts[at + 1].get("art")), HomeBoosts.figure(HomeBoosts.of_item(opts[at + 1]["id"])), str(opts[at + 1]["name"])])
 	if t + 1 < 5:
-		say.append("%s: %d minutes." % [Homestead.data()["house"][t + 1]["name"], HomeBoosts.minutes(t + 1)])
-	if not say.is_empty():
-		room._words(v, "Better with  " + "  ".join(say), 24, SideMenu.GOOD)
+		var h: Dictionary = Homestead.data()["house"][t + 1]
+		say.append([Skipper.tex(h["seaArt"]), "%d min" % HomeBoosts.minutes(t + 1), str(h["name"])])
+	if say.is_empty():
+		return
+	room._field.gap(4, v)
+	room._words(v, "Better still with", 24, Side.soft(true))
+	var row: HBoxContainer = room._row(v, 44)
+	for o: Array in say:
+		Side.want(row, o[0], o[1], o[2], true, 72.0)
 
 
 func _light(slot: String) -> void:

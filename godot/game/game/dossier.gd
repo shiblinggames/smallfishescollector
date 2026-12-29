@@ -159,7 +159,7 @@ func _one(box: VBoxContainer, tex: Texture2D, name: String, kind: String, desc: 
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.alignment = BoxContainer.ALIGNMENT_CENTER
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	t.add_theme_constant_override("separation", -1)
+	t.add_theme_constant_override("separation", 1)
 	h.add_child(t)
 	var top: HBoxContainer = HBoxContainer.new()
 	top.add_theme_constant_override("separation", 12)

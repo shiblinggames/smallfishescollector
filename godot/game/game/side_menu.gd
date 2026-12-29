@@ -296,11 +296,12 @@ func _buy(v: Control, cost: float, nav: int, press: Callable, word: String = "Bu
 	var purse: float = Js.num(p.get("doubloons"))
 	if have < nav:
 		_button(v, "Opens at Navigation %d" % nav, press, true)
-		_words(v, "You are Navigation %d. It costs %s ⟡." % [have, Js.thousands(cost)], 22)
+		_field.gap(4, v)
+		Side.climb(v, "Navigation", have, nav)
 		return
 	_button(v, "%s for %s ⟡" % [word, Js.thousands(cost)], press, purse < cost)
 	if purse < cost:
-		_words(v, "You are %s ⟡ short." % Js.thousands(cost - purse), 22)
+		Side.climb(v, "Your purse", purse, cost, " ⟡")
 
 
 # ── Raid items ────────────────────────────────────────────────────────────────

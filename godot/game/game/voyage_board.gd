@@ -123,7 +123,7 @@ func _board(box: VBoxContainer, v: VBoxContainer, st: Dictionary) -> void:
 			_thing(g, 120.0, false, _thumb(who), str(who["name"]), "Captain" if k == 0 else "Level %d" % int(who["level"]), _light(float(who["id"])), press)
 	_field.gap(4, box)
 	var t: Dictionary = st["totals"]
-	_tally(box, [[int(t["power"]), "Power", "how it goes"], [int(t["dodge"]), "Navigation", "how fast"], [int(t["fortune"]), "Fortune", "how much comes home"]])
+	_tally(box, [[int(t["power"]), "Power", "for better hauls"], [int(t["dodge"]), "Navigation", "to be home sooner"], [int(t["fortune"]), "Fortune", "for a fuller hold"]])
 	_head(box, "Where to")
 	var routes: Array = st["routes"]
 	var first: String = str((st["history"] as Array)[0]["route"]) if not (st["history"] as Array).is_empty() else "coastal"
@@ -152,7 +152,7 @@ func _tally(box: VBoxContainer, each: Array) -> void:
 	_field.pad(0, box).add_child(h)
 	for o: Array in each:
 		var one: VBoxContainer = VBoxContainer.new()
-		one.add_theme_constant_override("separation", -3)
+		one.add_theme_constant_override("separation", 1)
 		h.add_child(one)
 		Side.word(one, str(o[0]), 42, Side.ink(true))
 		Side.word(one, str(o[1]), 23, Side.ink(true), false, "read")
@@ -266,24 +266,32 @@ func _route(v: VBoxContainer, r: Dictionary, st: Dictionary) -> void:
 	var key: String = r["key"]
 	_painting(v, key, not r["open"])
 	_title(v, str(r["name"]))
-	_words(v, str(r["tagline"]), 25)
 	if not r["open"]:
+		_words(v, str(r["tagline"]), 25)
 		_field.gap(20, v)
-		_words(v, "Opens at Navigation %d. You are Navigation %d." % [int(r["minLevel"]), int(st["navLevel"])], 28)
+		Side.climb(v, "Navigation", int(st["navLevel"]), int(r["minLevel"]))
 		_field.gap(90, v)
 		return
 	var e: Dictionary = r["expected"]
 	var ch: Dictionary = r["chances"]
-	Side.numbers(v, [["~%s ⟡" % Js.thousands(float(e["doubloons"])), "Doubloons"], ["~%s" % Js.thousands(float(e["xp"])), "Navigation XP"], ["~%s" % Js.thousands(float(e["crewXp"])), "XP for each hand"]], 46)
-	Side.numbers(v, [[Js.text(snappedf(float(r["durationMs"]) / SeaClock.CYCLE_MS, 0.1)), "Sea days"], ["%d%%" % int(round(float(ch["triumph"]) * 100.0)), "Goes well"], ["%d%%" % int(round(float(ch["setback"]) * 100.0)), "Goes badly"]], 46)
-	_field.gap(6, v)
+	# Three things in the order they matter: what comes home and when, how good
+	# the haul may be, and whether the crew is safe (Kong, 2026-12-28: six
+	# numbers side by side were "so hard to understand").
+	_words(v, "Home in %s with about" % _days(float(r["durationMs"])), 27)
+	Side.word(v, "%s ⟡" % Js.thousands(float(e["doubloons"])), 68, Paper.NIGHT_GOLD, true)
+	_field.gap(10, v)
+	var great: float = float(ch["triumph"])
+	var poor: float = float(ch["setback"])
+	Side.shares(v, [[great, "great haul"], [maxf(0.0, 1.0 - great - poor), "fair haul"], [poor, "poor haul"]])
+	_field.gap(8, v)
+	_words(v, "%s Navigation XP for you, %s XP for each hand." % [Js.thousands(float(e["xp"])), Js.thousands(float(e["crewXp"]))], 25)
 	var lost: float = float(r["lossChance"])
 	if float(r["baseCrewLossChance"]) <= 0.0 or st["safe"]:
-		_words(v, "No crew at risk", 26, GOOD)
+		_words(v, "Every hand comes home safe.", 26, GOOD)
 	elif lost > 0.0:
 		_words(v, "%d%% chance one hand is lost for good. Fortune %d makes it safe." % [int(round(lost * 100.0)), int(r["minLevel"])], 26, BAD)
 	else:
-		_words(v, "Your Fortune keeps the crew safe", 26, GOOD)
+		_words(v, "Your Fortune keeps every hand safe.", 26, GOOD)
 	_field.gap(10, v)
 	var short: bool = (st["hands"] as Array).size() < int(r["needCrew"])
 	_button(v, "Set sail" if not short else ("Seat a hand first" if int(r["needCrew"]) == 1 else "Needs %d hands aboard" % int(r["needCrew"])), func() -> void: _sail(key), short)

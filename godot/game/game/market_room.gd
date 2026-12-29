@@ -246,7 +246,7 @@ func _everything(held: Array, total: float, count: float) -> void:
 	if armed:
 		all.grab_focus.call_deferred()
 	var sum: VBoxContainer = VBoxContainer.new()
-	sum.add_theme_constant_override("separation", -2)
+	sum.add_theme_constant_override("separation", 1)
 	sum.alignment = BoxContainer.ALIGNMENT_CENTER
 	sum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sum)

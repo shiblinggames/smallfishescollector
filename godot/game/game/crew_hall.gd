@@ -535,14 +535,17 @@ func _notice_side(v: VBoxContainer) -> void:
 	_field.gap(18, v)
 	_title(v, str(d["name"]))
 	var odds: Array = []
-	for o: Array in [["Epic", 3], ["Legendary", 4]]:
+	for o: Array in [["posts bring an Epic", 3], ["bring a Legendary", 4]]:
 		var ch: float = Pull.board_chance(Js.list(d.get("weights")), int(o[1]), faces)
 		if ch > 0.0:
 			odds.append([Pull.one_in(ch), o[0]])
 	var within: int = int(Js.num(Js.obj(_state.get("pity")).get("within")))
-	if within > 0:
-		odds.append(["Now" if within == 1 else str(within), "Sure Epic" if within == 1 else "Posts to a sure Epic"])
 	Side.numbers(v, odds)
+	if within > 0:
+		_field.gap(4, v)
+		var of: int = int(Js.num(Js.obj(_state.get("pity")).get("after"))) + 1
+		Side.pips(v, of - within, of, true)
+		_words(v, "The next one is a sure Epic" if within == 1 else "The gold one is a sure Epic", 24)
 	_field.gap(16, v)
 	if n <= 0:
 		_words(v, "%s." % Pull.found_in(id), 25)
@@ -800,7 +803,7 @@ func _roster_room() -> void:
 		_says("Nobody aboard yet. Hire someone from Recruit.")
 		_pick = {}
 		return
-	_says("%d of %d aboard." % [roster.size(), int(Js.num(_state.get("capacity")))])
+	Side.along(_field.pad(0, _list), "Aboard", roster.size(), Js.num(_state.get("capacity")))
 	_pick_first(["roster"], "roster", roster[0])
 	for c: Dictionary in roster:
 		_hand_line(c, "roster")
@@ -812,8 +815,11 @@ func _hand_words(v: VBoxContainer, c: Dictionary, tall: float, against: Dictiona
 	_picture(v, str(c.get("filename", "")), tall, _worn(c) if c.has("xp") else {}, null, _shine_of(c))
 	_title(v, str(c.get("name", "")))
 	_words(v, line if line != "" else "%s, level %d" % [_kind_words(c), Crew.level(Js.num(c.get("xp")))], 26)
-	var st: Dictionary = Crew.leveled_stats({ "power": c.get("power"), "dodge": c.get("dodge"), "fortune": c.get("fortune"), "xp": c.get("xp", c.get("startXp", 0.0)), "effects": Js.list(c.get("effects")) })
-	_figures(v, st, against)
+	_figures(v, _stats_of(c), against)
+
+
+static func _stats_of(c: Dictionary) -> Dictionary:
+	return Crew.leveled_stats({ "power": c.get("power"), "dodge": c.get("dodge"), "fortune": c.get("fortune"), "xp": c.get("xp", c.get("startXp", 0.0)), "effects": Js.list(c.get("effects")) })
 
 
 func _roster_side(v: VBoxContainer) -> void:
@@ -965,7 +971,8 @@ func _book_entry(cd: Dictionary) -> Dictionary:
 func _book_room() -> void:
 	var all: Array = book_cards()
 	var signed_n: int = all.filter(func(cd: Dictionary) -> bool: return Js.list(_state.get("crewSigned")).has(float(cd["id"]))).size()
-	_says("Every crewmate you have met. %d of %d so far, %d hired." % [_book_met(), all.size(), signed_n])
+	Side.along(_field.pad(0, _list), "Met", _book_met(), all.size())
+	Side.along(_field.pad(0, _list), "Hired", signed_n, all.size())
 	for cd: Dictionary in all:
 		var e: Dictionary = _book_entry(cd)
 		var met: bool = e["met"] == true
@@ -1050,8 +1057,9 @@ func _voucher_side(v: VBoxContainer) -> void:
 	for tier: String in Skins.ROLLS:
 		if float(w.get(tier, 0.0)) > 0.0:
 			var pc: float = float(w[tier])
-			odds.append(["%s%%" % (str(int(pc)) if pc == floorf(pc) else str(pc)), TIER_NAMES[tier]])
-	Side.numbers(v, odds)
+			odds.push_front([pc / 100.0, TIER_NAMES[tier]])
+	_field.gap(6, v)
+	Side.shares(v, odds)
 	_words(v, "1 Legendary in %d is a chase skin, one that moves." % int(round(1.0 / maxf(0.01, Skins.chase_share()))), 22)
 	_field.gap(16, v)
 	if n <= 0:
@@ -1172,10 +1180,10 @@ func _board_side(v: VBoxContainer) -> void:
 	var c: Dictionary = _pick
 	var cmp: Dictionary = _compare(c)
 	var best: Dictionary = Js.obj(cmp.get("best"))
-	_hand_words(v, c, 0.42, Js.obj(cmp.get("best_st")), _kind_words(c))
-	if not cmp.is_empty():
-		var cname: String = str((cmp["cls"] as Dictionary).get("name", ""))
-		_words(v, "Your first %s." % cname if best.is_empty() else "Beside %s, your best %s." % [str(best.get("name", "")), cname], 23)
+	var line: String = _kind_words(c)
+	if not cmp.is_empty() and best.is_empty():
+		line += "\nYour first %s" % str((cmp["cls"] as Dictionary).get("name", ""))
+	_hand_words(v, c, 0.42, cmp if not best.is_empty() else {}, line)
 	_trait_words(v, c)
 	_field.gap(14, v)
 	if c.get("recruited") == true:
@@ -1217,14 +1225,16 @@ func _words(v: VBoxContainer, t: String, px: int) -> void:
 ## POWER, DODGE, FORTUNE; against: under each, how much more or less than that
 ## hand's.
 func _figures(v: VBoxContainer, st: Dictionary, against: Dictionary) -> void:
-	var each: Array = []
-	for s2: Array in [["power", "Power"], ["dodge", "Dodge"], ["fortune", "Fortune"]]:
-		var one: Array = [int(st[s2[0]]), s2[1]]
-		if not against.is_empty():
-			var d: int = int(float(st[s2[0]]) - float(against[s2[0]]))
-			one.append_array(["Same" if d == 0 else "%d %s" % [absi(d), "more" if d > 0 else "less"], Side.ink(true) if d == 0 else (UP if d > 0 else DOWN)])
-		each.append(one)
-	Side.numbers(v, each)
+	var three: Array = [["power", "Power"], ["dodge", "Dodge"], ["fortune", "Fortune"]]
+	if against.is_empty():
+		Side.numbers(v, three.map(func(s2: Array) -> Array: return [int(st[s2[0]]), s2[1]]))
+		return
+	# Beside the best you have of their kind: bars, and a mark for each.
+	var b: Side.Beside = Side.Beside.new()
+	b.each = three.map(func(s2: Array) -> Array: return [s2[1], float(st[s2[0]]), float((against["best_st"] as Dictionary)[s2[0]])])
+	b.face = _thumb(str((against["best"] as Dictionary).get("filename", "")))
+	b.who = "%s, your best %s" % [str((against["best"] as Dictionary).get("name", "")), str((against["cls"] as Dictionary).get("name", ""))]
+	v.add_child(b)
 
 
 # ── Kept for other menus ───────────────────────────────────────────────────────

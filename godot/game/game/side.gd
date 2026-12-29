@@ -48,8 +48,15 @@ static func bar(night: bool) -> Color:
 	return paper(false) if night else Paper.tone(Paper.NIGHT_PAPER)
 
 
+## The smallest words on the sea.
+const SEA_LEAST: int = 24
+
+
 ## Lettering: face "title" (Sansita) or "read" (Alegreya Sans).
 static func word(parent: Node, t: String, px: int, col: Color, on_sea: bool = false, face: String = "title", wrap: bool = false) -> Label:
+	# Nothing to read on the sea is smaller than this.
+	if on_sea and face == "read":
+		px = maxi(px, SEA_LEAST)
 	var l: Label = Label.new()
 	l.text = t
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -59,8 +66,17 @@ static func word(parent: Node, t: String, px: int, col: Color, on_sea: bool = fa
 	if px >= 40:
 		l.add_theme_constant_override("line_spacing", -6)
 	if on_sea:
-		l.add_theme_constant_override("outline_size", clampi(int(px * 0.2), 6, 14))
-		l.add_theme_color_override("font_outline_color", OUTLINE)
+		# A soft dark breath behind the letters, never a hard line round small
+		# ones (Kong, 2026-12-28: "hard to read and not very pleasing").
+		if face == "title":
+			l.add_theme_constant_override("outline_size", clampi(int(px * 0.12), 4, 9))
+			l.add_theme_color_override("font_outline_color", OUTLINE)
+		else:
+			l.add_theme_constant_override("line_spacing", 4)
+		l.add_theme_color_override("font_shadow_color", Color(OUTLINE, 0.4))
+		l.add_theme_constant_override("shadow_offset_x", 0)
+		l.add_theme_constant_override("shadow_offset_y", 2)
+		l.add_theme_constant_override("shadow_outline_size", 7)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -69,6 +85,19 @@ static func word(parent: Node, t: String, px: int, col: Color, on_sea: bool = fa
 	if parent != null:
 		parent.add_child(l)
 	return l
+
+
+## Lettering over the open sea itself, neither softened nor dimmed (the catch):
+## there it does need its edge.
+static func bare(l: Label) -> Label:
+	l.add_theme_constant_override("outline_size", 7)
+	l.add_theme_color_override("font_outline_color", OUTLINE)
+	return l
+
+
+## The same soft breath for words drawn by hand.
+static func breath(on: CanvasItem, f: Font, at: Vector2, t: String, px: int) -> void:
+	on.draw_string_outline(f, at + Vector2(0, 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Color(OUTLINE, 0.4))
 
 
 ## A one-line label made small enough for `w`.
@@ -182,10 +211,29 @@ static func show_col(right: Control) -> VBoxContainer:
 	v.offset_left = 26
 	v.offset_right = -44
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 4)
+	v.add_theme_constant_override("separation", 9)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	right.add_child(v)
+	v.minimum_size_changed.connect(func() -> void: _give_way.call_deferred(v))
 	return v
+
+
+## More to say than there is height for: the picture gives way, never the
+## words or the button under them.
+static func _give_way(v: VBoxContainer) -> void:
+	if not is_instance_valid(v) or not v.is_inside_tree():
+		return
+	var room: float = v.get_parent_control().size.y + v.offset_top * -1.0 + v.offset_bottom
+	var over: float = v.get_combined_minimum_size().y - room
+	if over <= 0.5 or room < 200.0:
+		return
+	var big: Control = null
+	for c: Node in v.get_children():
+		if c is Control and (c as Control).visible and not c is Label and (big == null or (c as Control).custom_minimum_size.y > big.custom_minimum_size.y):
+			big = c
+	if big == null or big.custom_minimum_size.y <= 150.0:
+		return
+	big.custom_minimum_size.y = maxf(150.0, big.custom_minimum_size.y - over)
 
 
 ## A line of a list: a picture, a name with a few words under it, and a word
@@ -201,7 +249,7 @@ static func line(f: Field, box: Control, h: float, on: bool, tex: Texture2D, nam
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.alignment = BoxContainer.ALIGNMENT_CENTER
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.add_theme_constant_override("separation", -3)
+	t.add_theme_constant_override("separation", 1)
 	hb.add_child(t)
 	give(word(t, name, px, r.ink()))
 	if sub != "":
@@ -219,7 +267,7 @@ static func tile(f: Field, box: Control, w: float, h: float, on: bool, tex: Text
 	var v: VBoxContainer = VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_theme_constant_override("separation", -2)
+	v.add_theme_constant_override("separation", 1)
 	r.add_child(v)
 	var p: TextureRect = picture(v, tex, 0.0)
 	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -240,13 +288,83 @@ static func numbers(v: Control, each: Array, px: int = 54) -> void:
 	v.add_child(row)
 	for o: Array in each:
 		var one: VBoxContainer = VBoxContainer.new()
-		one.add_theme_constant_override("separation", -6)
+		one.add_theme_constant_override("separation", 2)
 		one.custom_minimum_size = Vector2(96, 0)
+		# (The doubloon stands taller than a figure: the feet are level.)
+		if o.size() <= 2:
+			one.alignment = BoxContainer.ALIGNMENT_END
 		row.add_child(one)
 		word(one, str(o[0]), px, ink(true), true)
 		word(one, str(o[1]), 23, ink(true), true, "read")
 		if o.size() > 2:
 			word(one, str(o[2]), 21, o[3], true, "read")
+
+
+## CHANCES AS ONE BAR in parts, each with its share and what it is under it
+## (Kong, 2026-12-28: loose percentages were hard to follow). parts: [share
+## of 1, words], the best first.
+static func shares(v: Control, parts: Array) -> void:
+	var b: Shares = Shares.new()
+	b.parts = parts
+	v.add_child(b)
+
+
+## HOW FAR ALONG, to be seen and not read (Kong, 2026-12-28: "you are
+## Fishing 19" is a bar a third full, not a sentence): what it is over the
+## left end, what is wanted over the right, and where you are under the gold.
+static func climb(v: Control, what: String, have: float, want: float, unit: String = "", on_dark: bool = true, wide: float = 480.0) -> Climb:
+	var c: Climb = Climb.new()
+	c.what = what
+	c.have = have
+	c.want = want
+	c.unit = unit
+	c.night = on_dark
+	# (Done, there is no number to stand under it.)
+	c.custom_minimum_size = Vector2(wide, 56 if have >= want else 88)
+	v.add_child(c)
+	return c
+
+
+## The same down a list, from its left edge.
+static func along(v: Control, what: String, have: float, all: float, on_dark: bool = true) -> void:
+	climb(v, what, have, all, "", on_dark, 400.0).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+
+
+## A PICTURE OF WHAT IS WANTED, or what would come: dim until it is had, with
+## a word or two under it. In a row of its kind.
+static func want(row: Control, tex: Texture2D, big: String, words: String, had: bool = true, tall: float = 92.0, wide: float = 170.0) -> void:
+	var one: VBoxContainer = VBoxContainer.new()
+	one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	one.add_theme_constant_override("separation", 3)
+	row.add_child(one)
+	if tex != null:
+		var p: TextureRect = picture(one, tex, tall, wide)
+		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if not had:
+			p.modulate = Color(0.5, 0.58, 0.62, 0.75)
+	if big != "":
+		word(one, big, 34, ink(true), true)
+	if words != "":
+		word(one, words, 24, soft(true), true, "read")
+
+
+## ONE SMALL MARK FOR EACH, so many of them filled; the last in gold when it
+## is the one being counted to.
+static func pips(v: Control, filled: int, of: int, prize: bool = false, on_dark: bool = true) -> Control:
+	var c: Control = Control.new()
+	c.custom_minimum_size = Vector2(of * 34.0, 30)
+	c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func() -> void:
+		for i: int in of:
+			var last: bool = prize and i == of - 1
+			var x: float = i * 34.0
+			var t: float = 0.0 if last else 5.0
+			var full: bool = i < filled
+			var col: Color = Paper.NIGHT_GOLD if last else ink(on_dark)
+			slip(c, PackedVector2Array([Vector2(x + 3, t + 1), Vector2(x + 28, t), Vector2(x + 27, 30 - t), Vector2(x + 2, 29 - t)]), col if full or last else Color(col, 0.24)))
+	v.add_child(c)
+	return c
 
 
 ## A place to write a word or two, flat.
@@ -315,6 +433,123 @@ static func shine(pic: Control, key: String, on_cream: bool = false, big: bool =
 ## and embers of their colour rising past. No disc, ring or wheel of rays (he
 ## turned those down on the voucher, 2026-10-05). back: the shafts and the
 ## embers behind; else the few that pass in front.
+class Shares:
+	extends Control
+	var parts: Array = []
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(620, 62)
+		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var f: Font = Kit.font("read", 700)
+		var n: int = parts.size()
+		var cols: Array = [Paper.NIGHT_GOLD, Side.ink(true), Color(0.5, 0.58, 0.6), Color(0.34, 0.42, 0.45)]
+		var x: float = 0.0
+		for i: int in n:
+			var w: float = size.x * float(parts[i][0])
+			if w > 4.0:
+				Side.slip(self, PackedVector2Array([Vector2(x, 1), Vector2(x + w - 4.0, 0), Vector2(x + w - 4.0, 18), Vector2(x, 19)]), cols[i])
+			x += w
+			# (The words are spread evenly from the left end to the right: a
+			# small part is narrower than its own words.)
+			var pc: float = float(parts[i][0]) * 100.0
+			var t: String = "%s%% %s" % [str(int(round(pc))) if pc >= 1.0 or pc == 0.0 else str(snappedf(pc, 0.1)), parts[i][1]]
+			var tw: float = f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
+			var at: Vector2 = Vector2((size.x - tw) * (float(i) / maxf(1.0, n - 1.0)), 50)
+			Side.breath(self, f, at, t, 25)
+			draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, cols[i] if i < 2 else Side.soft(true))
+
+
+class Climb:
+	extends Control
+	var what: String = ""
+	var have: float = 0.0
+	var want: float = 1.0
+	var unit: String = ""
+	var night: bool = true
+
+	func _init() -> void:
+		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _say(f: Font, t: String, at: Vector2, px: int, c: Color) -> void:
+		if night:
+			Side.breath(self, f, at, t, px)
+		draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
+
+	func _draw() -> void:
+		var f: Font = Kit.font("read", 700)
+		var big: Font = Kit.font("title", 800)
+		var gold: Color = Paper.NIGHT_GOLD if night else Paper.MONEY
+		var share: float = clampf(have / maxf(1.0, want), 0.0, 1.0)
+		var done: bool = have >= want
+		_say(f, what, Vector2(0, 24), 25, Side.ink(night))
+		var goal: String = Js.thousands(want) + unit
+		var gw: float = big.get_string_size(goal, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
+		_say(big, goal, Vector2(size.x - gw, 24), 27, gold if done else Side.ink(night))
+		var y: float = 35.0
+		Side.slip(self, PackedVector2Array([Vector2(0, y + 1), Vector2(size.x, y), Vector2(size.x - 2, y + 17), Vector2(1, y + 18)]), Color(Side.ink(night), 0.2))
+		var w: float = maxf(5.0, size.x * share)
+		Side.slip(self, PackedVector2Array([Vector2(0, y + 1), Vector2(w, y), Vector2(w - 2, y + 17), Vector2(1, y + 18)]), gold)
+		if done:
+			return
+		# Where you are, under the end of the gold.
+		var t: String = Js.thousands(have) + unit
+		var tw: float = big.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
+		_say(big, t, Vector2(clampf(w - tw / 2.0, 0.0, size.x - tw), y + 46), 27, gold)
+
+
+## ONE HAND BESIDE ANOTHER: a bar for each of the three, and a mark where the
+## other stands, their face at the head of the marks.
+class Beside:
+	extends Control
+	var each: Array = []   # [name, theirs, the other's]
+	var face: Texture2D = null
+	var who: String = ""
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(560, 176)
+		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _say(f: Font, t: String, at: Vector2, px: int, c: Color) -> void:
+		Side.breath(self, f, at, t, px)
+		draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
+
+	func _draw() -> void:
+		var f: Font = Kit.font("read", 700)
+		var big: Font = Kit.font("title", 800)
+		var x0: float = 110.0
+		var wide: float = size.x - x0 - 66.0
+		var top: float = 1.0
+		for o: Array in each:
+			top = maxf(top, maxf(float(o[1]), float(o[2])))
+		for i: int in each.size():
+			var o: Array = each[i]
+			var y: float = 12.0 + i * 38.0
+			_say(f, str(o[0]), Vector2(0, y + 18), 25, Side.ink(true))
+			Side.slip(self, PackedVector2Array([Vector2(x0, y + 1), Vector2(x0 + wide, y), Vector2(x0 + wide - 2, y + 17), Vector2(x0 + 1, y + 18)]), Color(Side.ink(true), 0.16))
+			var w: float = maxf(4.0, wide * float(o[1]) / top)
+			Side.slip(self, PackedVector2Array([Vector2(x0, y + 1), Vector2(x0 + w, y), Vector2(x0 + w - 2, y + 17), Vector2(x0 + 1, y + 18)]), Paper.NIGHT_GOLD if float(o[1]) >= float(o[2]) else Color(0.62, 0.7, 0.71))
+			var m: float = x0 + wide * float(o[2]) / top
+			draw_line(Vector2(m, y - 5), Vector2(m, y + 23), Side.OUTLINE, 8.0, true)
+			draw_line(Vector2(m, y - 4), Vector2(m, y + 22), Side.ink(true), 4.0, true)
+			_say(big, str(int(o[1])), Vector2(x0 + wide + 18, y + 20), 29, Side.ink(true))
+		# Whose marks they are.
+		var ly: float = 128.0
+		var t: String = who
+		var tw: float = f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		var x: float = (size.x - tw - 72.0) / 2.0
+		draw_line(Vector2(x, ly + 6), Vector2(x, ly + 32), Side.ink(true), 4.0, true)
+		if face != null:
+			var h: float = 46.0
+			var fw: float = h * face.get_width() / maxf(1.0, face.get_height())
+			draw_texture_rect(face, Rect2(x + 38.0 - fw / 2.0, ly - 4.0, fw, h), false)
+		_say(f, t, Vector2(x + 72.0, ly + 28), 24, Side.soft(true))
+
+
 class Splendor:
 	extends Control
 	var col: Color
