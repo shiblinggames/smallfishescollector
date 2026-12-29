@@ -261,7 +261,7 @@ func _menagerie(box: VBoxContainer, v: VBoxContainer) -> void:
 func _room_boost(slot: String) -> Array:
 	if HomeBoosts.cfg().is_empty():
 		return []
-	return [["+%d%%" % int(round(HomeBoosts.strength(session.store, session.uid, slot) * 100.0)), "%s, as a boost" % HomeBoosts.kinds()[slot]["short"]]]
+	return [[HomeBoosts.figure(HomeBoosts.strength(session.store, session.uid, slot)), "%s, as a boost" % HomeBoosts.kinds()[slot]["short"]]]
 
 
 ## A pet, cut out of its mostly empty picture.

@@ -78,10 +78,10 @@ static func seat_for(db: CaptainStore, uid: String, name: String = "") -> Dictio
 	for hb: Dictionary in HomeBoosts.active(db, "raid"):
 		seat["boost"] = { "slot": hb["slot"], "n": hb["n"] }
 		if hb["slot"] == "hearth":
-			seat["max"] = float(Js.round(max_hp * (1.0 + float(hb["n"]))))
+			seat["max"] = max_hp + HomeBoosts.amount("hearth", float(hb["n"]), max_hp)
 			seat["hp"] = seat["max"]
 		elif hb["slot"] == "mount":
-			seat["dmgMult"] = float(seat["dmgMult"]) * (1.0 + float(hb["n"]))
+			seat["boostDmg"] = HomeBoosts.amount("mount", float(hb["n"]), float(Battle.shot_range(float(seat["shipMin"]), float(seat["power"]))["pmax"]))
 	if HomeWorks.spare_kit(db, uid):
 		seat["kitSpare"] = true
 	return seat

@@ -4936,14 +4936,21 @@ Rules in `core/home_boosts.gd`, numbers in port_rules `homeBoosts`, the page in
 
 - One raid boost and one fishing boost at a time. Setting one going takes five fish from the hold,
   the plainest first. In a Charter one captain sets it going for everyone.
-- **How strong** comes from the furniture: hearth (hull +4 to 12%), over the fire (damage +3 to
-  10%), right corner (Navigation XP +5 to 20%), floor (Fishing XP +5 to 20%), left corner (5 to 20%
-  to keep the bait). The bigger houses' rooms have their own: gallery (crew XP, by badges on the
-  rail), menagerie (sailing speed, by pets), trophy room (raid doubloons, by giants landed).
+- **How strong** comes from the furniture: hearth (hull +3, +5, then 8 to 12%), over the fire (gun
+  damage +1, then 3 to 7%), right corner (Navigation XP +5 to 20%), floor (Fishing XP +5 to 20%),
+  left corner (10 to 30% to keep the bait). Plain numbers early and shares later is Kong's call: a
+  share of a small ship rounds away to nothing. The bigger houses' rooms have their own: gallery (crew XP, by badges on the
+  rail), menagerie (sailing speed, by pets), trophy room (10 to 30% better odds on
+  the items in crates and chests, by giants landed; it was doubloons, too small to matter).
 - **How long** comes from the house: 20, 30, 40, 50, 60 minutes. The clock stops while nobody plays.
 - A raid or dive takes the raid boost aboard as it starts and keeps it to the end (profile
   `run_boost`), though the time runs out on the way.
 - Shown on the sea and while fishing (top left), in fights (top bar), and on the raid and dive entry
   screens, which say where to get one when none is on. The free hearth of the lean-to gives every
   new captain a first boost; each house and furnishing says what it adds before it is bought.
-- Fishing boosts never touch the dial. The damage boost is the one to watch for balance.
+- Fishing boosts never touch the dial.
+- **The damage boost is added after everything else has multiplied** (seat `boostDmg`, a share of the
+  plain guns' best hit), because late damage stacks so high (Kong). A late captain hitting for 150
+  gets +2 to +4 a shot.
+- Checked with `tests/boost_balance_sim.gd` (bots, raids they win about half the time): hull +12% is
+  worth about 20 more wins in a hundred, the damage boost about 5 to 20, least on stacked ships.

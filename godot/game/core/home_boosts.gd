@@ -31,9 +31,32 @@ static func now() -> float:
 	return Clock.now_ms() - skew
 
 
-## "+8% hull"
+## A boost's n is a plain number from 1 up ("+3 hull": what the early pieces
+## give, so a small ship feels them) and a share below 1 ("+8% hull").
 static func words(slot: String, n: float) -> String:
-	return str(kinds()[slot]["effect"]) % int(round(n * 100.0))
+	return str(kinds()[slot]["flat"]) % int(n) if n >= 1.0 else str(kinds()[slot]["effect"]) % int(round(n * 100.0))
+
+
+## "+3", or "+8%"
+static func figure(n: float) -> String:
+	return "+%d" % int(n) if n >= 1.0 else "+%d%%" % int(round(n * 100.0))
+
+
+## What it comes to on a ship: a share of base, never less than the last plain
+## number before it, so a better piece is never worse.
+static func amount(slot: String, n: float, base: float) -> float:
+	if n >= 1.0 or n <= 0.0:
+		return maxf(0.0, n)
+	var least: float = 0.0
+	for x: float in kinds()[slot]["n"]:
+		if x >= 1.0:
+			least = maxf(least, x)
+	return maxf(least, ceil(base * n - 0.001) if slot == "mount" else float(Js.round(base * n)))
+
+
+## A crate's tier with the odds on its items lifted (Big talk; mult 1.1 to 1.3).
+static func lift(tier: Dictionary, mult: float) -> Dictionary:
+	return tier if mult <= 1.0 else tier.merged({ "rarityMult": float(Js.nz(tier.get("rarityMult"), 1.0)) * mult }, true)
 
 
 ## What one furnishing gives (0 for an empty slot).

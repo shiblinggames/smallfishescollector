@@ -2651,150 +2651,152 @@
   },
   "_homeBoosts": "Boosts set going at the Homestead (Kong, 2026-12-28; core/home_boosts.gd): one for raids and one for fishing at a time. minutes: by house. n: by which piece of furniture stands there, in order, or for a room by how many badges, pets or giants are in it. fish: what setting one going takes from the hold.",
   "homeBoosts": {
-   "minutes": [
-    20,
-    30,
-    40,
-    50,
-    60
-   ],
-   "fish": 5,
-   "kinds": {
-    "hearth": {
-     "side": "raid",
-     "name": "Hot stew",
-     "effect": "+%d%% hull",
-     "short": "Hull",
-     "image": "boost_stew.png",
-     "text": "Your ship starts every fight with more hull.",
-     "n": [
-      0.04,
-      0.06,
-      0.08,
-      0.1,
-      0.12
-     ]
-    },
-    "mount": {
-     "side": "raid",
-     "name": "Sharp blades",
-     "effect": "+%d%% damage",
-     "short": "Damage",
-     "image": "boost_blade.png",
-     "text": "Everything you fire hits harder.",
-     "n": [
-      0,
-      0.03,
-      0.05,
-      0.07,
-      0.1
-     ]
-    },
-    "cornerR": {
-     "side": "raid",
-     "name": "Charts laid out",
-     "effect": "+%d%% Navigation XP",
-     "short": "Navigation XP",
-     "image": "boost_chart.png",
-     "text": "More Navigation XP from raids and dives.",
-     "n": [
-      0,
-      0.05,
-      0.1,
-      0.15,
-      0.2
-     ]
-    },
-    "gallery": {
-     "side": "raid",
-     "room": "gallery",
-     "name": "A toast to the crew",
-     "effect": "+%d%% crew XP",
-     "short": "Crew XP",
-     "image": "boost_toast.png",
-     "text": "Your crew learn more from raids and dives.",
-     "more": "One more badge on the rail",
-     "none": "Needs a badge on the gallery's rail",
-     "n": [
-      0,
-      0.05,
-      0.08,
-      0.11,
-      0.14,
-      0.17,
-      0.2
-     ]
-    },
-    "trophy": {
-     "side": "raid",
-     "room": "trophy",
-     "name": "Big talk",
-     "effect": "+%d%% raid doubloons",
-     "short": "Doubloons",
-     "image": "boost_purse.png",
-     "text": "More doubloons from raids and dives.",
-     "more": "One more giant landed",
-     "none": "Needs a giant in the trophy room",
-     "n": [
-      0,
-      0.05,
-      0.07,
-      0.09,
-      0.11,
-      0.13,
-      0.15
-     ]
-    },
-    "floor": {
-     "side": "fishing",
-     "name": "A good rest",
-     "effect": "+%d%% Fishing XP",
-     "short": "Fishing XP",
-     "image": "boost_rest.png",
-     "text": "More Fishing XP from every catch.",
-     "n": [
-      0.05,
-      0.08,
-      0.12,
-      0.16,
-      0.2
-     ]
-    },
-    "cornerL": {
-     "side": "fishing",
-     "name": "A tidy tackle box",
-     "effect": "%d%% to keep your bait",
-     "short": "To keep your bait",
-     "image": "boost_tackle.png",
-     "text": "A chance that a catch does not use up your bait.",
-     "n": [
-      0,
-      0.05,
-      0.1,
-      0.15,
-      0.2
-     ]
-    },
-    "menagerie": {
-     "side": "fishing",
-     "room": "menagerie",
-     "name": "Fair wind",
-     "effect": "+%d%% sailing speed",
-     "short": "Sailing speed",
-     "image": "boost_wind.png",
-     "text": "You sail faster on the open sea.",
-     "more": "One more pet taken in",
-     "none": "Needs a pet in the menagerie",
-     "n": [
-      0,
-      0.05,
-      0.07,
-      0.09,
-      0.11,
-      0.13,
-      0.15
-     ]
+    "minutes": [
+      20,
+      30,
+      40,
+      50,
+      60
+    ],
+    "fish": 5,
+    "kinds": {
+      "hearth": {
+        "side": "raid",
+        "name": "Hot stew",
+        "effect": "+%d%% hull",
+        "short": "Hull",
+        "image": "boost_stew.png",
+        "text": "Your ship starts every fight with more hull.",
+        "n": [
+          3,
+          5,
+          0.08,
+          0.1,
+          0.12
+        ],
+        "flat": "+%d hull"
+      },
+      "mount": {
+        "side": "raid",
+        "name": "Sharp blades",
+        "effect": "+%d%% gun damage",
+        "short": "Gun damage",
+        "image": "boost_blade.png",
+        "text": "Every shot that lands hits a little harder. It counts your guns alone, so nothing else multiplies it.",
+        "n": [
+          0,
+          1,
+          0.03,
+          0.05,
+          0.07
+        ],
+        "flat": "+%d gun damage"
+      },
+      "cornerR": {
+        "side": "raid",
+        "name": "Charts laid out",
+        "effect": "+%d%% Navigation XP",
+        "short": "Navigation XP",
+        "image": "boost_chart.png",
+        "text": "More Navigation XP from raids and dives.",
+        "n": [
+          0,
+          0.05,
+          0.1,
+          0.15,
+          0.2
+        ]
+      },
+      "gallery": {
+        "side": "raid",
+        "room": "gallery",
+        "name": "A toast to the crew",
+        "effect": "+%d%% crew XP",
+        "short": "Crew XP",
+        "image": "boost_toast.png",
+        "text": "Your crew learn more from raids and dives.",
+        "more": "One more badge on the rail",
+        "none": "Needs a badge on the gallery's rail",
+        "n": [
+          0,
+          0.05,
+          0.08,
+          0.11,
+          0.14,
+          0.17,
+          0.2
+        ]
+      },
+      "trophy": {
+        "side": "raid",
+        "room": "trophy",
+        "name": "Big talk",
+        "effect": "%d%% better odds on items",
+        "short": "Better odds on items",
+        "image": "boost_purse.png",
+        "text": "Raid crates and dive chests are more likely to hold an item. A 10% chance becomes 13% at the best.",
+        "more": "One more giant landed",
+        "none": "Needs a giant in the trophy room",
+        "n": [
+          0,
+          0.1,
+          0.14,
+          0.18,
+          0.22,
+          0.26,
+          0.3
+        ]
+      },
+      "floor": {
+        "side": "fishing",
+        "name": "A good rest",
+        "effect": "+%d%% Fishing XP",
+        "short": "Fishing XP",
+        "image": "boost_rest.png",
+        "text": "More Fishing XP from every catch.",
+        "n": [
+          0.05,
+          0.08,
+          0.12,
+          0.16,
+          0.2
+        ]
+      },
+      "cornerL": {
+        "side": "fishing",
+        "name": "A tidy tackle box",
+        "effect": "%d%% to keep your bait",
+        "short": "To keep your bait",
+        "image": "boost_tackle.png",
+        "text": "A chance that a catch does not use up your bait.",
+        "n": [
+          0,
+          0.1,
+          0.15,
+          0.2,
+          0.3
+        ]
+      },
+      "menagerie": {
+        "side": "fishing",
+        "room": "menagerie",
+        "name": "Fair wind",
+        "effect": "+%d%% sailing speed",
+        "short": "Sailing speed",
+        "image": "boost_wind.png",
+        "text": "You sail faster on the open sea.",
+        "more": "One more pet taken in",
+        "none": "Needs a pet in the menagerie",
+        "n": [
+          0,
+          0.05,
+          0.07,
+          0.09,
+          0.11,
+          0.13,
+          0.15
+        ]
+      }
     }
-   }
   }
 }

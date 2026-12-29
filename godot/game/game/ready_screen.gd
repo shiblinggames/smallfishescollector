@@ -163,7 +163,7 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 			r.modulate.a = 0.55
 		if shut.begins_with("Each"):
 			r.tooltip_text = "Every captain in the line must clear this raid on Co-op first."
-	_crate(box, RaidRun.crate_odds(raid, Js.num(mine.get("fortune")), tc, Js.list(mine.get("ownedSkins")), 2.0 if Gauntlet.owns(sea.session.profile(), "dg_kingpin_cut") else 1.0), tier, tc)
+	_crate(box, RaidRun.crate_odds(raid, Js.num(mine.get("fortune")), HomeBoosts.lift(tc, 1.0 + HomeBoosts.on(sea.session.store, "trophy")), Js.list(mine.get("ownedSkins")), 2.0 if Gauntlet.owns(sea.session.profile(), "dg_kingpin_cut") else 1.0), tier, tc)
 	# On the sea.
 	var boss: Dictionary = Js.obj(Js.obj(raid.get("enemies")).get(raid.get("bossId")))
 	var p: TextureRect = Side.picture(v, NodeSheet._portrait(boss), get_viewport_rect().size.y * (0.36 if table == null else 0.29), get_viewport_rect().size.x - wide - 130.0)

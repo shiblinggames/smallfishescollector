@@ -50,7 +50,7 @@ func _init() -> void:
 	s.profile()["doubloons"] = 9000000.0
 
 	# ── The lean-to's hearth, for nothing but fish ──
-	check(HomeBoosts.strength(db, s.uid, "hearth") == 0.04, "the free hearth gives 4%%")
+	check(HomeBoosts.strength(db, s.uid, "hearth") == 3.0, "the free hearth gives 3 hull")
 	check(HomeBoosts.strength(db, s.uid, "floor") == 0.0, "the floor waits for a cottage")
 	check((await s.act("homeBoost", ["hearth"])).has("error"), "no fish, no stew")
 	fish(s, 12.0)
@@ -59,7 +59,7 @@ func _init() -> void:
 	check((await s.act("homeBoost", ["nonsense"])).has("error"), "no such boost")
 	check((await s.act("homeBoost", ["hearth"])).get("ok") == true and db.hold_stacks(s.uid)[0]["quantity"] == 7.0, "five fish make the stew")
 	var fed: Dictionary = Battle.seat_for(db, s.uid)
-	check(float(fed["max"]) == float(Js.round(float(plain["max"]) * 1.04)) and fed["hp"] == fed["max"], "4%% more hull (%s, %s)" % [plain["max"], fed["max"]])
+	check(float(fed["max"]) == float(plain["max"]) + 3.0 and fed["hp"] == fed["max"], "3 more hull (%s, %s)" % [plain["max"], fed["max"]])
 	check(fed["dmgMult"] == plain["dmgMult"], "and nothing else")
 	check(HomeBoosts.active(db)[0]["left"] == 20.0 * 60000.0, "twenty minutes in the lean-to")
 
@@ -93,12 +93,14 @@ func _init() -> void:
 		check(not Homestead.furnishing(id).is_empty(), "%s is a furnishing" % id)
 	for slot: String in ["mount", "cornerL", "cornerR", "floor", "hearth"]:
 		var opts: Array = Homestead.slot_def(slot)["options"]
-		var last: float = -1.0
+		var least: Dictionary = {}
 		for o: Dictionary in opts:
-			check(HomeBoosts.of_item(o["id"]) > last, "each %s is stronger than the last" % slot)
-			last = HomeBoosts.of_item(o["id"])
+			for base: float in [35.0, 52.0, 400.0]:
+				var got: float = HomeBoosts.amount(slot, HomeBoosts.of_item(o["id"]), base)
+				check(got >= float(least.get(base, 0.0)), "each %s is no weaker than the last on %d" % [slot, base])
+				least[base] = got
 		check((await s.act("homesteadFurnish", [opts[2]["id"]])).has("ok"), "a %s is bought" % opts[2]["name"])
-	check(HomeBoosts.strength(db, s.uid, "mount") == 0.05 and HomeBoosts.strength(db, s.uid, "gallery") == 0.0, "the wall gives 5%%, the empty gallery nothing")
+	check(HomeBoosts.strength(db, s.uid, "mount") == 0.03 and HomeBoosts.strength(db, s.uid, "gallery") == 0.0, "the wall gives 3%%, the empty gallery nothing")
 
 	# ── One on each side ──
 	fish(s, 500.0)
@@ -107,7 +109,8 @@ func _init() -> void:
 	await s.act("homeBoost", ["mount"])
 	var on: Array = HomeBoosts.active(db).map(func(b: Dictionary) -> String: return b["slot"])
 	check(on == ["mount", "floor"], "blades take the stew's place, the rest stays (%s)" % [on])
-	check(is_equal_approx(float(Battle.seat_for(db, s.uid)["dmgMult"]), float(plain["dmgMult"]) * 1.05), "5%% harder")
+	var armed: Dictionary = Battle.seat_for(db, s.uid)
+	check(armed["dmgMult"] == plain["dmgMult"] and armed["boostDmg"] == 1.0, "one more on every shot, and nothing multiplies it (%s)" % [armed.get("boostDmg")])
 
 	# ── Raids: XP, crew XP and coin, held to the raid's end ──
 	var raid: Dictionary = Battle.raid_def("corsairs_reckoning")
@@ -123,10 +126,15 @@ func _init() -> void:
 	HomeBoosts.aboard(db, s.uid)
 	check(RaidRun.award_kill(db, s.uid, raid, foe, false)["xp"] == p0["xp"], "the next raid does not")
 	s.profile()["ancient_catches"] = [143.0, 144.0]
-	check(HomeBoosts.strength(db, s.uid, "trophy") == 0.07, "two giants, 7%%")
+	check(HomeBoosts.strength(db, s.uid, "trophy") == 0.14, "two giants, 14%%")
 	await s.act("homeBoost", ["trophy"])
 	HomeBoosts.aboard(db, s.uid)
-	check(RaidRun.award_kill(db, s.uid, raid, foe, false)["doubloons"] == float(Js.round(float(p0["doubloons"]) * 1.07)), "and 7%% more coin")
+	check(RaidRun.award_kill(db, s.uid, raid, foe, false)["doubloons"] == p0["doubloons"], "and no more coin")
+	var c0: Dictionary = RaidRun.crate_odds(raid, 0.0, {}, [])
+	var c1: Dictionary = RaidRun.crate_odds(raid, 0.0, HomeBoosts.lift({}, HomeBoosts.run_mult(db, s.uid, "trophy")), [])
+	check(not (c0["items"] as Array).is_empty() and c1["coinMax"] == c0["coinMax"], "the crate's coin is as it was")
+	for i: int in (c0["items"] as Array).size():
+		check(is_equal_approx(float(c1["items"][i]["chance"]), float(c0["items"][i]["chance"]) * 1.14), "each item 14%% likelier")
 
 	# ── Fishing ──
 	check(land(s, 0.0, 1.0)["baitSaved"] == false and land(s, 1.0, 1.0)["baitSaved"] == true, "the tackle box keeps bait")
@@ -189,7 +197,7 @@ func _init() -> void:
 	c.set_sail()
 	fish(a, 9.0)
 	check((await c.run(a, "homeBoost", ["hearth"])).has("ok"), "Anna makes a stew")
-	check(HomeBoosts.on(b2.store, "hearth") == 0.04 and Battle.seat_for(b2.store, b2.uid).has("boost"), "Ben has it too")
+	check(HomeBoosts.on(b2.store, "hearth") == 3.0 and Battle.seat_for(b2.store, b2.uid).has("boost"), "Ben has it too")
 	check((await c.run(b2, "homeBoost", ["hearth"])).has("error"), "Ben has no fish for another")
 	c.close()
 	Clock.install(Callable())

@@ -41,7 +41,6 @@ static func award_kill(db: CaptainStore, uid: String, raid: Dictionary, enemy_id
 	if not tier.is_empty():
 		gold = float(Js.round(gold * float(tier["coin"]) * share))
 	# Home boosts: the crew learn from the plain XP, before the captain's own.
-	gold = float(Js.round(gold * HomeBoosts.run_mult(db, uid, "trophy")))
 	command *= HomeBoosts.run_mult(db, uid, "gallery")
 	var plain: float = xp
 	xp = float(Js.round(xp * HomeBoosts.run_mult(db, uid, "cornerR")))
@@ -70,7 +69,7 @@ static func open_crate(db: CaptainStore, uid: String, raid: Dictionary, fortune:
 	coin = float(Js.round(coin * float(Campaign.class_effects(prof.get("ship_classes"))["doubloonMult"])))
 	if not tier.is_empty():
 		coin = float(Js.round(coin * float(tier["coin"])))
-	coin = float(Js.round(coin * HomeBoosts.run_mult(db, uid, "trophy")))
+	tier = HomeBoosts.lift(tier, HomeBoosts.run_mult(db, uid, "trophy"))
 	var rolls: int = 1 + int(Js.num(tier.get("extraRolls")))
 	var items: Array = []
 	var owned: Array = Js.list(prof.get("owned_ship_skins"))

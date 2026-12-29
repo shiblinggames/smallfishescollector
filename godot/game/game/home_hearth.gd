@@ -56,7 +56,7 @@ func _one(v: VBoxContainer, slot: String) -> void:
 	room._title(v, str(k["name"]))
 	room._words(v, str(k["text"]), 26)
 	if n > 0.0:
-		Side.numbers(v, [["+%d%%" % int(round(n * 100.0)), str(k["short"])], ["%d min" % HomeBoosts.minutes(t), "Lasts"]], 58)
+		Side.numbers(v, [[HomeBoosts.figure(n), str(k["short"])], ["%d min" % HomeBoosts.minutes(t), "Lasts"]], 58)
 	else:
 		room._words(v, _wants(slot) + ".", 28)
 	if t >= HomeBoosts.house_for(slot):
@@ -93,12 +93,12 @@ func _better(v: VBoxContainer, slot: String, t: int) -> void:
 	if k.has("room"):
 		var at_n: int = HomeBoosts.count(_db(), room.session.uid, slot)
 		if t >= HomeBoosts.house_for(slot) and at_n + 1 < (k["n"] as Array).size():
-			say.append("%s: +%d%%." % [k["more"], int(round(float(k["n"][at_n + 1]) * 100.0))])
+			say.append("%s: %s." % [k["more"], HomeBoosts.figure(float(k["n"][at_n + 1]))])
 	elif Homestead.open_slots(room._home).has(slot):
 		var opts: Array = Homestead.slot_def(slot)["options"]
 		var at: int = opts.find(Homestead.in_slot(room._home, slot))
 		if at + 1 < opts.size():
-			say.append("%s: +%d%%." % [opts[at + 1]["name"], int(round(HomeBoosts.of_item(opts[at + 1]["id"]) * 100.0))])
+			say.append("%s: %s." % [opts[at + 1]["name"], HomeBoosts.figure(HomeBoosts.of_item(opts[at + 1]["id"]))])
 	if t + 1 < 5:
 		say.append("%s: %d minutes." % [Homestead.data()["house"][t + 1]["name"], HomeBoosts.minutes(t + 1)])
 	if not say.is_empty():

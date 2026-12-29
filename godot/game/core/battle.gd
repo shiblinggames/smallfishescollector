@@ -1086,6 +1086,10 @@ static func _seat_act(b: Dictionary, si: int, plan: Dictionary, e_act: String, e
 				rmult *= 1.0 + float(Js.obj(s.get("cls")).get("crit", 0.0))
 			var mult: float = base_mult * float(s["dmgMult"]) * (1.0 + float(s["vBuff"])) * float(mods(s["statuses"])["dealt"]) * float(e_mods["taken"]) * tmult * imult * xf * rmult
 			var dmg: float = floor(roll_shot(res, float(s["shipMin"]), float(s["power"])) * mult)
+			# Sharp blades (a boost from home): a little on every shot that lands,
+			# from the guns' plain damage, so nothing multiplies it.
+			if dmg > 0.0:
+				dmg += Js.num(s.get("boostDmg"))
 			var out: Dictionary = { "t": "shot", "seat": si, "action": act, "aim": res, "raw": dmg, "mega": mega.get("id") }
 			if xf > 1.0:
 				out["crossfire"] = xf

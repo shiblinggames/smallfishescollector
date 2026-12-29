@@ -38,11 +38,11 @@ static func pay(t: GauntletTable, key: String, s: Session, cleared: int, offer: 
 	var cd: int = cleared + int(run["skip"])
 	var ren: Dictionary = Js.obj(p.get("nav_renown_alloc"))
 	var mults: Dictionary = {
-		"shipClass": float(Campaign.class_effects(p.get("ship_classes"))["doubloonMult"]) * HomeBoosts.run_mult(s.store, s.uid, "trophy"),
+		"shipClass": float(Campaign.class_effects(p.get("ship_classes"))["doubloonMult"]),
 		"renown": 1.0 + maxf(0.0, floor(Js.num(ren.get("plunder")))) * 0.015,
 		"haul": Gauntlet.haul_mult(c["ups"]), "xp": Gauntlet.xp_mult(c["ups"]) * HomeBoosts.run_mult(s.store, s.uid, "cornerR"), "fathoms": Gauntlet.fathoms_mult(c["ups"]),
 		"crewXp": (1.0 + maxf(0.0, floor(Js.num(ren.get("command")))) * 0.02) * HomeBoosts.run_mult(s.store, s.uid, "gallery"),
-		"fortune": t._fortune(key),
+		"fortune": t._fortune(key) * HomeBoosts.run_mult(s.store, s.uid, "trophy"),
 	}
 	var h: Dictionary = Gauntlet.haul(cleared, cd, v, float(run["pot"]), false, 0.0, Js.list(p.get("owned_ship_skins")), mults, offer, float(c["fenceSpent"]))
 	var db: CaptainStore = s.store
