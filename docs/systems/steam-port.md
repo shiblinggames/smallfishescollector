@@ -5210,3 +5210,11 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   goes on. An item takes the place that was pressed, not the last one. Crew who are training, trawling or at sea
   come last, dimmed, with the reason. Test: `yard_menus_check`. Photos:
   `campaign` with GW_TAB=ship, GW_TIER, GW_FULL, GW_EMPTY, GW_OPEN=crew=0, GW_HOT=1.
+- **THE CREW HALL'S LINE (Kong, 2026-12-29: what else "looks like menu but shouldn't").** The Recruit room
+  has no list (game/crew_line.gd): the day's three stand behind a quay wall (`crew/quay.png`), which hides
+  that crew pictures end at the waist. Press one: they step up, the others step back and dim, and below the
+  wall is how they stand against your best of their kind, and Hire. Hired, they hop and walk off along the
+  quay, leaving "Aboard" where they stood. The notices hang at the right, picked and posted the same way; the
+  pull and the full-roster question are unchanged. The hall's other rooms keep their lists.
+  tests/crew_line_check.gd. The test for which screens get this: you go there to DO something, not to look
+  something up. Next in his agreed order: the forge, the bounty board, the voyage board, the tavern.

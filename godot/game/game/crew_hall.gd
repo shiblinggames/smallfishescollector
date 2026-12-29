@@ -4,11 +4,11 @@ extends Control
 ## with no panel (game/side.gd; Kong, 2026-12-28): a dark field down the left
 ## with the rooms as plain words and the open room as a list; whoever or
 ## whatever is picked stands large on the sea, with the one thing to do.
-##   RECRUIT  who is looking for work, and the notices held. A recruit picked
-##            shows how they stand against your best of their class, and Hire;
-##            hired, they fly to the word Roster. Posting a notice is a moment
-##            of its own (game/crew_pull.gd): the field goes, three sealed cards
-##            turn on the open sea, and the list comes back with them in it.
+##   RECRUIT  who is looking for work, in a line at the quay wall, and the
+##            notices held: no list (game/crew_line.gd). Hired, they walk off
+##            to your ship. Posting a notice is a moment of its own
+##            (game/crew_pull.gd): three sealed cards turn on the open sea,
+##            and the line comes back with them in it.
 ##   ROSTER   your crew, highest level first: their skins, a name (once),
 ##            Dismiss.
 ##   HALL     the building: every tier built, and the next with its price.
@@ -57,6 +57,9 @@ var _status: Label
 ## The picture standing on the sea (it flies when a recruit is hired).
 var _art: Control
 var _roster_tab: Side.Say
+## Recruit, which has no list: the three in their line (game/crew_line.gd).
+var _stand: CrewLine
+var _come_up: bool = true
 ## Where each room's list was scrolled to (a redraw keeps it).
 var _keep: Dictionary = {}
 var _drawn: String = ""
@@ -162,12 +165,29 @@ func _draw_room() -> void:
 		for c: Node in holder.get_children():
 			holder.remove_child(c)
 			c.queue_free()
+	var keys: bool = get_viewport().gui_get_focus_owner() != null
+	if _stand != null:
+		remove_child(_stand)
+		_stand.queue_free()
+		_stand = null
 	_art = null
 	_count_label = null
 	_next_btn = null
 	_scroll = null
 	if room in ["hall", "bunks"] and not at_hall:
 		room = "recruit"
+	if room == "recruit" and _ask.is_empty():
+		_list = null
+		_field.visible = false
+		_status_bar()
+		_recruit_room()
+		if keys and _next_btn == null:
+			_stand.focus_pick()
+		_refocus = false
+		return
+	if not _pulling and _stage == null:
+		_field.visible = true
+	_come_up = true
 	var top: VBoxContainer = _field.pad(4)
 	Side.word(top, "Crew Hall", 66, Side.ink(true))
 	_room_words(top)
@@ -176,12 +196,7 @@ func _draw_room() -> void:
 	_list = l["box"]
 	_scroll = l["scroll"]
 	_drawn = room + str(_ask.get("kind", ""))
-	_status = Side.give(Side.word(null, "", 21, UP, true, "read"))
-	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_status.modulate.a = 0.0
-	var bar: HBoxContainer = Side.top_bar(_right, close)
-	bar.add_child(_status)
-	bar.move_child(_status, 0)
+	_status_bar()
 	match str(_ask.get("kind", "")):
 		"release":
 			_release_list()
@@ -189,8 +204,6 @@ func _draw_room() -> void:
 			_bunks().train_list()
 		_:
 			match room:
-				"recruit":
-					_recruit_room()
 				"roster":
 					_roster_room()
 				"trunk":
@@ -204,6 +217,16 @@ func _draw_room() -> void:
 	_scroll.set_deferred("scroll_vertical", int(_keep.get(_drawn, 0)))
 	_show_pick()
 	_refocus = false
+
+
+## Along the top of the sea: what was just said, and the way out.
+func _status_bar() -> void:
+	_status = Side.give(Side.word(null, "", 21, UP, true, "read"))
+	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_status.modulate.a = 0.0
+	var bar: HBoxContainer = Side.top_bar(_right, close)
+	bar.add_child(_status)
+	bar.move_child(_status, 0)
 
 
 ## The rooms, as words; the one open is underlined, one with something waiting
@@ -327,16 +350,14 @@ func _recruit_room() -> void:
 	if every > 0.0:
 		var off: float = Js.num(Crew.port().get("boardOffsetMs"))
 		_next_board_at = off + (floor((Clock.now_ms() - off) / every) + 1.0) * every
-	_count_label = _says("")
+	_stand = CrewLine.new(self)
+	add_child(_stand)
+	move_child(_stand, _right.get_index())
+	if _come_up:
+		_stand.come_up()
+		_come_up = false
 	_count_label.set_meta("lead", ["Nobody left looking for work.", "One hand looking for work.", "Two hands looking for work.", "Three hands looking for work."][clampi(open.size(), 0, 3)])
 	_tick_countdown()
-	for c: Dictionary in board:
-		var gone: bool = c.get("recruited") == true
-		var r: Side.Row = _line(100.0, "board", c, _picked("board", "id", c.get("id")), _thumb(str(c.get("filename", ""))), str(c.get("name", "")), _kind_words(c), "Aboard" if gone else ("New face" if c.get("isNew") == true else ""), "" if gone else rare_name(c))
-		if gone:
-			(r.get_meta("pic") as Control).modulate.a = 0.4
-	_notices()
-	_post_all_bar()
 	_reveal(board)
 
 
@@ -365,7 +386,7 @@ func _reveal(board: Array) -> void:
 		cd.dress(c.get("isNew") == true, Crew.quip(str(c.get("slug", ""))))
 		_stage.add_card(cd)
 	_place_stage()
-	_field.visible = false
+	_stand.visible = false
 	_right.visible = false
 	_pulling = true
 	_stage.finished.connect(func() -> void:
@@ -406,10 +427,9 @@ func _settle() -> void:
 			best = c
 	_pick = best
 	_pick_kind = "board"
-	_field.visible = true
 	_right.visible = true
+	_come_up = true
 	_draw_room()
-	_field.come_in()
 	_right.modulate.a = 0.0
 	Motion.ease_fade(_right.create_tween(), _right, "modulate:a", 1.0, 0.25)
 	if _next_btn != null and is_instance_valid(_next_btn):
@@ -494,91 +514,6 @@ func _input(event: InputEvent) -> void:
 		_settle()
 
 
-## THE NOTICES (port rules, core/crew.gd): a line for each kind, held or not.
-func _notices() -> void:
-	var defs: Dictionary = Crew.notice_defs()
-	if defs.is_empty():
-		return
-	_heading("Post a notice")
-	var held: Dictionary = Js.obj(_state.get("notices"))
-	var total: int = 0
-	for id: Variant in defs:
-		var n: int = int(Js.num(held.get(id)))
-		total += maxi(0, n)
-		var r: Side.Row = _line(84.0, "notice", { "id": id }, _picked("notice", "id", id), null, str(defs[id]["name"]), "", "×%d" % n if n > 0 else "None")
-		var fan: Pull.Fan = Pull.Fan.new(str(id), false)
-		fan.custom_minimum_size = Vector2(86, 0)
-		r.get_child(0).add_child(fan)
-		r.get_child(0).move_child(fan, 0)
-		if n <= 0:
-			r.modulate.a = 0.6
-	# POST ALL: three or more held, and no run already on.
-	if total >= 3 and _queue.is_empty():
-		_field.gap(8, _list)
-		var pa: Side.Say = Side.Say.new("Post all %d, one after another" % total, 21, Side.ink(true), Side.ink(true))
-		pa.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		pa.pressed.connect(_post_all)
-		_field.pad(0, _list).add_child(pa)
-
-
-## A notice on the sea: its three sealed cards, and the odds in numbers.
-func _notice_side(v: VBoxContainer) -> void:
-	var id: String = str(_pick["id"])
-	var d: Dictionary = Crew.notice_defs()[id]
-	var n: int = int(Js.num(Js.obj(_state.get("notices")).get(id)))
-	var faces: int = int(Crew.t()["dailyRecruits"])
-	var h: float = get_viewport_rect().size.y * 0.42
-	var fan: Pull.Fan = Pull.Fan.new(id, true)
-	fan.custom_minimum_size = Vector2(h * 1.3, h)
-	fan.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(fan)
-	_field.gap(18, v)
-	_title(v, str(d["name"]))
-	var odds: Array = []
-	for o: Array in [["posts bring an Epic", 3], ["bring a Legendary", 4]]:
-		var ch: float = Pull.board_chance(Js.list(d.get("weights")), int(o[1]), faces)
-		if ch > 0.0:
-			odds.append([Pull.one_in(ch), o[0]])
-	var within: int = int(Js.num(Js.obj(_state.get("pity")).get("within")))
-	Side.numbers(v, odds)
-	if within > 0:
-		_field.gap(4, v)
-		var of: int = int(Js.num(Js.obj(_state.get("pity")).get("after"))) + 1
-		Side.pips(v, of - within, of, true)
-		_words(v, "The next one is a sure Epic" if within == 1 else "The gold one is a sure Epic", 24)
-	_field.gap(16, v)
-	if n <= 0:
-		_words(v, "%s." % Pull.found_in(id), 25)
-		return
-	var b: Side.Tag = Side.Tag.new("Post it")
-	b.pressed.connect(func() -> void:
-		_queue = []
-		_queue_total = 0
-		_pull(id))
-	v.add_child(b)
-
-
-## POST ALL, while a run is on: which board this is, Next board, Stop.
-func _post_all_bar() -> void:
-	if _queue.is_empty():
-		return
-	var row: HBoxContainer = _field.foot()
-	var nb: Side.Tag = Side.Tag.new("Next board, %d left" % _queue.size(), true, true)
-	nb.pressed.connect(func() -> void:
-		if _pulling or _busy or _queue.is_empty():
-			return
-		_pull(str(_queue.pop_front())))
-	row.add_child(nb)
-	_next_btn = nb
-	var stop: Side.Tag = Side.Tag.new("Stop here", true, true, true)
-	stop.pressed.connect(func() -> void:
-		_queue = []
-		_queue_total = 0
-		_draw_room())
-	row.add_child(stop)
-	Side.give(Side.word(row, "Board %d of %d" % [_queue_total - _queue.size(), _queue_total], 21, Side.soft(true), false, "read")).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-
-
 ## Every notice held, in the order the rules list them, one board after
 ## another (the rules are unchanged: each is one postNotice).
 func _post_all() -> void:
@@ -613,18 +548,17 @@ func _pull(id: String, before_reveal: Callable = Callable()) -> void:
 		off = _stage.tear_down()
 	else:
 		off = create_tween().set_parallel()
-		Motion.ease_exit(off, _field, "position:x", -_field.w - 60.0, 0.24)
+		if _stand != null:
+			Motion.ease_exit(off, _stand, "modulate:a", 0.0, 0.2)
 		Motion.ease_exit(off, _right, "modulate:a", 0.0, 0.18)
 		Sound.whoosh()
 	var r: Dictionary = await _act("postNotice", [id])
 	if off.is_running():
 		await off.finished
 	_drop_stage()
-	_field.position.x = 0.0
 	_right.modulate.a = 1.0
 	if not r.has("state"):
 		_pulling = false
-		_field.visible = true
 		_right.visible = true
 		_draw_room()
 		if r.has("error"):
@@ -640,8 +574,8 @@ func _pull(id: String, before_reveal: Callable = Callable()) -> void:
 	_draw_room()
 
 
-## HIRE: the rules sign them, then the moment: the painting on the sea lifts
-## and flies to the word Roster.
+## HIRE: the rules sign them, then the moment: they walk off along the quay to
+## your ship (CrewLine.walk_off), and the word Roster pops.
 func _sign(c: Dictionary) -> void:
 	if _pulling or _busy or _flying:
 		return
@@ -655,49 +589,19 @@ func _sign(c: Dictionary) -> void:
 		return
 	if not r.has("state"):
 		return
-	if room == "recruit" and _ask.is_empty() and _picked("board", "id", c.get("id")) and _art != null and _roster_tab != null and _roster_tab.is_inside_tree():
-		_fly_aboard(_art)
+	if room == "recruit" and _ask.is_empty() and _stand != null:
+		_flying = true
+		_stand.walk_off(c.get("id"), _landed)
 		return
 	_sign_on_moment(str(c.get("name", "")), rarity_color(clampi(int(Js.num(c.get("rarity"))), 1, 4)))
 	_pick = {}
 	_draw_room()
 
 
-## The painting goes aboard: a small lift, then along an arc, shrinking, into
-## the word Roster, which pops as they land.
-func _fly_aboard(art: Control) -> void:
-	_flying = true
-	var g: Rect2 = art.get_global_rect()
-	art.get_parent().remove_child(art)
-	_right.visible = false
-	add_child(art)
-	art.global_position = g.position
-	art.size = g.size
-	art.pivot_offset = g.size / 2.0
-	Sound.chest(false)
-	Rumble.buzz([0, 30, 40, 70])
-	var from: Vector2 = art.position + Vector2(0, -18)
-	var to: Vector2 = art.position + _roster_tab.get_global_rect().get_center() - g.get_center()
-	var bend: Vector2 = (from + to) / 2.0 + Vector2(0, -120)
-	var tw: Tween = art.create_tween()
-	Motion.ease_rise(tw, art, "position", from, 0.18)
-	Motion.ease_rise(tw.parallel(), art, "scale", Vector2.ONE * 1.06, 0.18)
-	tw.tween_interval(0.12)
-	tw.tween_method(func(u: float) -> void:
-		art.position = from.lerp(bend, u).lerp(bend.lerp(to, u), u), 0.0, 1.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	tw.parallel().tween_property(art, "scale", Vector2.ONE * 0.08, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(art, "modulate:a", 0.0, 0.14).set_delay(0.42)
-	tw.parallel().tween_callback(func() -> void: Sound.whoosh()).set_delay(0.05)
-	tw.tween_callback(func() -> void:
-		art.queue_free()
-		_landed())
-
-
 ## Landed: the next one looking for work stands up, and the word Roster pops.
 func _landed() -> void:
 	_flying = false
 	_pick = {}
-	_right.visible = true
 	_draw_room()
 	_note("%d of %d aboard." % [Js.list(_state.get("roster")).size(), int(Js.num(_state.get("capacity")))], true)
 	Sound.plip()
@@ -1153,14 +1057,10 @@ func _show_pick() -> void:
 		return
 	var v: VBoxContainer = Side.show_col(_right)
 	match _pick_kind:
-		"board":
-			_board_side(v)
 		"roster":
 			_roster_side(v)
 		"release":
 			_release_side(v)
-		"notice":
-			_notice_side(v)
 		"tier":
 			_tier_side(v)
 		"skin":
@@ -1173,27 +1073,6 @@ func _show_pick() -> void:
 			for hb: Node in _list.get_children():
 				if hb is HallBunks:
 					(hb as HallBunks).side(v)
-
-
-## A RECRUIT: how they stand beside your best of their class, and Hire.
-func _board_side(v: VBoxContainer) -> void:
-	var c: Dictionary = _pick
-	var cmp: Dictionary = _compare(c)
-	var best: Dictionary = Js.obj(cmp.get("best"))
-	var line: String = _kind_words(c)
-	if not cmp.is_empty() and best.is_empty():
-		line += "\nYour first %s" % str((cmp["cls"] as Dictionary).get("name", ""))
-	_hand_words(v, c, 0.42, cmp if not best.is_empty() else {}, line)
-	_trait_words(v, c)
-	_field.gap(14, v)
-	if c.get("recruited") == true:
-		_words(v, "Already aboard.", 27)
-		return
-	var b: Side.Tag = Side.Tag.new("Hire %s" % str(c.get("name", "")))
-	b.pressed.connect(func() -> void: _sign(c))
-	v.add_child(b)
-	if _roster_full():
-		_words(v, "Your roster is full. You will choose who to let go.", 21)
 
 
 func _trait_words(v: VBoxContainer, c: Dictionary) -> void:
