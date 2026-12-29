@@ -12,6 +12,9 @@ extends CanvasLayer
 
 const NAVY: Color = Color("061020")
 const CLIP: String = "res://art/studio/studio-mark.ogv"
+## Its sound, mixed to the clip: a wooden piece set down and a note for each
+## snap, and a warm chord as the last lands (1.1s).
+const TUNE: String = "res://art/studio/studio-mark.ogg"
 const SHOWN: float = 2.8
 const WIDE: float = 720.0
 ## The clip's shape (1408 x 608: Godot smears a clip whose sides are not a multiple
@@ -27,6 +30,7 @@ void fragment() {
 
 var _ground: ColorRect
 var _mark: VideoStreamPlayer
+var _tune: AudioStreamPlayer
 var _leaving: bool = false
 
 
@@ -46,6 +50,11 @@ func _ready() -> void:
 	m.shader.code = CLEAR
 	_mark.material = m
 	add_child(_mark)
+	_tune = AudioStreamPlayer.new()
+	_tune.stream = load(TUNE) if ResourceLoader.exists(TUNE) else null
+	_tune.bus = "SFX"
+	_tune.volume_db = -4.0
+	add_child(_tune)
 	var put: Callable = func() -> void:
 		var w: float = minf(WIDE, _ground.size.x * 0.7)
 		_mark.size = Vector2(w, w / SHAPE)
@@ -58,7 +67,11 @@ func _ready() -> void:
 	# The title is built in these first moments; the clip waits for it.
 	for f: int in 3:
 		await get_tree().process_frame
+	if _leaving:
+		return
 	_mark.play()
+	if _tune.stream != null:
+		_tune.play()
 	await get_tree().create_timer(SHOWN).timeout
 	leave()
 
@@ -74,6 +87,8 @@ func leave() -> void:
 		return
 	_leaving = true
 	_mark.paused = true
+	# (Its own tween: the ground must not wait on the sound.)
+	create_tween().tween_property(_tune, "volume_db", -50.0, 0.8).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	var t: Tween = create_tween()
 	t.set_parallel()
 	t.tween_property(_mark, "modulate:a", 0.0, 0.42).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
