@@ -25,6 +25,8 @@ uniform float aspect = 1.0;
 uniform float phase = 0.0;
 uniform float ref = 1.0;
 uniform float strength = 1.0;
+// The curve of a small boat's waterline, as fx/waterline.gdshader.
+uniform float arc = 0.0;
 // Where the thing is at the water, left and right, as fractions of its width
 // (measured once on the CPU: Skipper.collar_of).
 uniform vec2 span = vec2(0.2, 0.8);
@@ -53,6 +55,10 @@ void fragment() {
 	float hw = max(span.y - span.x, 0.001) * 0.5;
 	float cx = (span.x + span.y) * 0.5;
 	float cut_here = bowed > 0.5 ? texture(foot, vec2(clamp(UV.x, 0.0, 1.0), 0.5)).r - cut : cut + tilt * (UV.x - 0.5);
+	if (arc > 0.0) {
+		float e = (UV.x - cx) / hw;
+		cut_here -= arc * min(e * e, 1.6);
+	}
 	float dy = (UV.y - cut_here) / depth;
 	// The lip: a thin lens heaped against her at the water, thickest
 	// amidships, running a little past bow and stern, thinner below.

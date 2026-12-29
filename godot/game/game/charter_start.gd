@@ -3,9 +3,9 @@ extends RefCounted
 ## pieces a Charter's crew see as they start something together.
 ##
 ##   LookCard   a new crewmate's first step after the founder answers: the
-##              Found form's name-and-colour captain card (portrait, the free
-##              starting colours), before the harbour. A known berth skips it.
-##   Stamp      a small ink stamp that thumps on (READY on a berth or a seat,
+##              title's own name and colors (their captain large in the boat),
+##              before the harbor. A known berth skips it.
+##   Stamp      a small slip that thumps on (READY on a berth or a seat,
 ##              SAILS and CLOSED as the harbour casts off), with a few specks
 ##              of ink flying off it, drawn in code.
 ##   CountDial  the 3, 2, 1 in a muster's footer (a raid's or a dive's), a
@@ -15,8 +15,7 @@ extends RefCounted
 ##              the water as it casts off.
 ##
 ## No class_name (main.gd, harbour_lobby.gd, ready_screen.gd and
-## gauntlet_entry.gd preload it). Crew menus are on the night paper: flat, no
-## wood, brass or coloured rims.
+## gauntlet_entry.gd preload it).
 
 const Cards = preload("res://game/charter_cards.gd")
 ## This file, for its inner classes to reach the helpers above them.
@@ -27,49 +26,43 @@ const STAMP_LAND: float = 0.16
 const SPECKS: float = 0.36
 
 
-## A stamp drawn on any canvas item: `word` in Cinzel capitals in a thin
-## rectangle, tilted a little, in `ink`. `age` is seconds since it was
-## pressed (it lands from larger and fainter, and throws a few specks); a big
-## age is simply there.
-static func draw_stamp(ci: CanvasItem, c: Vector2, word: String, ink: Color, age: float, fs: int = 15, tilt: float = -0.09) -> void:
+## A stamp drawn on any canvas item: `word` on a flat slip of `ink`, cut a
+## little askew. `age` is seconds since it was pressed (it lands from larger
+## and fainter, and throws a few specks); a big age is simply there.
+static func draw_stamp(ci: CanvasItem, c: Vector2, word: String, ink: Color, age: float, fs: int = 24, tilt: float = -0.06) -> void:
 	var k: float = clampf(age / STAMP_LAND, 0.0, 1.0)
-	var e: float = 1.0 - pow(1.0 - k, 3.0)
-	var sc: float = lerpf(1.7, 1.0, e)
-	var a: float = k
-	var f: Font = Kit.font("cinzel", 700)
+	var sc: float = lerpf(1.7, 1.0, 1.0 - pow(1.0 - k, 3.0))
+	var f: Font = Kit.font("title", 800)
 	var tw: float = f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var box: Vector2 = Vector2(tw + 18.0, fs + 12.0)
+	var h: Vector2 = Vector2(tw + 34.0, fs + 18.0) / 2.0
 	ci.draw_set_transform(c, tilt, Vector2(sc, sc))
-	var r: Rect2 = Rect2(-box / 2.0, box)
-	ci.draw_rect(r, Color(ink, 0.08 * a), true)
-	ci.draw_rect(r, Color(ink, 0.9 * a), false, 2.0, true)
-	ci.draw_string(f, Vector2(-tw / 2.0, fs * 0.36), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(ink, a))
+	Side.slip(ci, PackedVector2Array([Vector2(-h.x, -h.y + 3), Vector2(h.x - 5, -h.y), Vector2(h.x, h.y - 3), Vector2(-h.x + 6, h.y)]), Color(ink, k))
+	ci.draw_string(f, Vector2(-tw / 2.0, fs * 0.34), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(Paper.INK, k))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# The specks: a few drops of ink thrown off as it lands, gone in a moment.
+	# The specks: a few drops thrown off as it lands, gone in a moment.
 	if age >= STAMP_LAND * 0.6 and age < SPECKS:
 		var u: float = (age - STAMP_LAND * 0.6) / (SPECKS - STAMP_LAND * 0.6)
 		for i: int in 7:
 			var ang: float = i * 0.9 + 0.4
-			var dir: Vector2 = Vector2(cos(ang), sin(ang) * 0.6)
-			var p: Vector2 = c + dir * (box.x * 0.45 + u * 22.0)
-			ci.draw_circle(p, 1.6 * (1.0 - u) + 0.4, Color(ink, 0.7 * (1.0 - u)))
+			var p: Vector2 = c + Vector2(cos(ang), sin(ang) * 0.6) * (h.x * 0.9 + u * 26.0)
+			ci.draw_circle(p, 2.4 * (1.0 - u) + 0.4, Color(ink, 0.7 * (1.0 - u)))
 
 
 # ── A stamp ───────────────────────────────────────────────────────────────────
 
-## A stamp as its own small Control (the harbour's rows).
+## A stamp as its own small Control (over a boat in the harbor).
 class Stamp:
 	extends Control
 
-	var word: String = "READY"
-	var ink: Color = Paper.NIGHT_GREEN
-	var fs: int = 15
+	var word: String = "Ready"
+	var ink: Color = Side.paper(false)
+	var fs: int = 24
 	## When it was pressed (msec): long ago means it is just there.
 	var pressed_ms: int = -100000
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(104, 40)
+		custom_minimum_size = Vector2(150, 52)
 		set_process(false)
 
 	## Pressed now: it lands with a soft thump.
@@ -159,10 +152,10 @@ static func count_start(st: Dictionary, seen: Dictionary) -> int:
 
 # ── The crewmate's look ───────────────────────────────────────────────────────
 
-## THE CREWMATE'S LOOK: the name-and-colour captain card the founder's Found
-## form has, as a new crewmate's first step (the walkthrough: every crewmate
-## sailed default green, and a blank name became "crew_f9f08"). Come aboard
-## sends it and opens the harbour; Leave (Esc, asked once) goes back to port.
+## THE CREWMATE'S LOOK: the title's name and colors, as a new crewmate's first
+## step (the walkthrough: every crewmate sailed default green, and a blank name
+## became "crew_f9f08"). Come aboard sends it and opens the harbor; Leave (Esc,
+## asked once) goes back to port.
 class LookCard:
 	extends Control
 
@@ -175,106 +168,57 @@ class LookCard:
 	var _color: String = "default"
 	var _name: LineEdit
 	var _pic_box: Control
-	var _tiles: HBoxContainer
+	var _faces: HBoxContainer
 	var _why: Label
-	var _foot: HBoxContainer
+	var _out: Side.Tag
 	var _asking: bool = false
 
 	func _ready() -> void:
-		Cards.backdrop(self)
-		var v: VBoxContainer = Cards.card(self, 660)
-		Kit.text(v, "Joining %s" % charter_name if charter_name != "" else "Joining a Charter", "eyebrow", Color(Paper.CHOSEN, 0.85))
-		Kit.text(v, "Your Charter captain", "display_sm", Paper.NIGHT_INK)
-		var whose: String = "%s's Charter" % founder if founder != "" else "This Charter"
-		Kit.text(v, "%s keeps its own captains. Name yours and choose their colours before you come aboard." % whose, "note", Paper.NIGHT_INK_SOFT, true)
-		Paper.rule(v, true)
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 18)
-		v.add_child(row)
+		var v: VBoxContainer = Cards.page(self)
 		_pic_box = Control.new()
-		_pic_box.custom_minimum_size = Vector2(190, 148)
-		_pic_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(_pic_box)
-		var col: VBoxContainer = VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 8)
-		row.add_child(col)
-		Kit.text(col, "Their name", "label", Paper.NIGHT_INK_SOFT)
-		_name = Paper.night_field(24)
-		_name.text = captain
-		_name.placeholder_text = "Your captain's name"
-		_name.custom_minimum_size = Vector2(0, 40)
+		_pic_box.custom_minimum_size = Vector2(380, 340)
+		_pic_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_pic_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(_pic_box)
+		Cards.title(v, "Welcome to %s" % (charter_name if charter_name != "" else "the Charter"), 64)
+		Cards.say(v, "%s keeps its own captains. Name yours and pick a color." % ("%s's Charter" % founder if founder != "" else "This Charter"))
+		Cards.gap(v, 10)
+		_name = Title.write_in(v, captain, "Your captain's name", func(_t: String) -> void: _why.text = "")
 		_name.text_submitted.connect(func(_t: String) -> void: _go())
-		col.add_child(_name)
-		Kit.text(col, "Their colours", "label", Paper.NIGHT_INK_SOFT)
-		_tiles = HBoxContainer.new()
-		_tiles.add_theme_constant_override("separation", 6)
-		col.add_child(_tiles)
-		Kit.text(col, "More colours are earned as you play.", "note", Paper.NIGHT_INK_SOFT)
+		Cards.gap(v, 4)
+		_faces = Cards.row(v, 8)
+		Cards.say(v, "You earn more colors as you play.", 21)
 		# Why it did not go (a blank name), in a line kept for it.
-		_why = Kit.text(v, "", "body_strong", Paper.NIGHT_RED)
-		_why.custom_minimum_size = Vector2(0, 20)
-		_foot = HBoxContainer.new()
-		_foot.alignment = BoxContainer.ALIGNMENT_END
-		_foot.add_theme_constant_override("separation", 10)
-		v.add_child(_foot)
+		_why = Cards.say(v, "", 25, Cards.BAD)
+		_why.custom_minimum_size = Vector2(0, 34)
+		Cards.button(v, "Come aboard", _go)
+		_out = Cards.way_out(self, "Leave", func() -> void: leave.emit())
 		_paint_look()
-		_foot_buttons()
 		_name.grab_focus.call_deferred()
 
-	## The name and colour as they stand (main.gd sends them if the crew sail
+	## The name and color as they stand (main.gd sends them if the crew sail
 	## while this is still open).
 	func current() -> Array:
 		var n: String = _name.text.strip_edges() if _name != null else ""
 		return [n if n != "" else captain, _color]
 
 	func _paint_look() -> void:
-		for c: Node in _pic_box.get_children():
-			c.queue_free()
-		var pic: Control = Cards.portrait({ "color": _color }, Vector2(190, 148))
-		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_pic_box.add_child(pic)
-		for c2: Node in _tiles.get_children():
-			_tiles.remove_child(c2)
-			c2.queue_free()
-		for id: String in Title.STARTING:
-			var nm: String = id
-			for cc: Dictionary in Rules.data()["characterColors"]:
-				if cc["id"] == id:
-					nm = cc["name"]
-			var t: Paper.Tile = Paper.Tile.new()
-			t.on = id == _color
-			t.label = nm
-			t.art = Skipper.look_art(id)
-			t.pigment = Cards.SEA_DYE
-			t.custom_minimum_size = Vector2(80, 86)
-			var pick: String = id
-			t.pressed.connect(func() -> void:
-				if _color == pick:
+		for holder: Control in [_pic_box, _faces]:
+			for c: Node in holder.get_children():
+				holder.remove_child(c)
+				c.queue_free()
+		Cards.afloat(_pic_box, { "color": _color }, 340.0)
+		for r: Title.Face in Title.faces(_faces, _color):
+			r.pressed.connect(func() -> void:
+				if r.on:
 					return
-				_color = pick
+				_color = str(r.get_meta("key"))
 				Sound.plip()
 				_paint_look()
 				# The pad keeps its place on the row.
-				for tt: Node in _tiles.get_children():
-					if (tt as Paper.Tile).label == nm:
-						(tt as Control).grab_focus.call_deferred())
-			_tiles.add_child(t)
-
-	func _foot_buttons() -> void:
-		for c: Node in _foot.get_children():
-			_foot.remove_child(c)
-			c.queue_free()
-		var out: Pane.PaneButton = Paper.button("Leave the Charter?" if _asking else "Leave", false, true)
-		out.tooltip_text = "Esc"
-		out.pressed.connect(func() -> void: leave.emit())
-		_foot.add_child(out)
-		var go: Pane.PaneButton = Paper.primary("Come aboard", true)
-		go.custom_minimum_size = Vector2(190, 46)
-		go.pressed.connect(_go)
-		_foot.add_child(go)
-		if _asking:
-			out.grab_focus.call_deferred()
+				for f: Node in _faces.get_children():
+					if (f as Title.Face).on:
+						(f as Control).grab_focus.call_deferred())
 
 	func _go() -> void:
 		# A blank name is refused here, as in the join form.
@@ -295,7 +239,8 @@ class LookCard:
 			return
 		_asking = true
 		Sound.plip()
-		_foot_buttons()
+		_out.text = "Leave the Charter?"
+		_out.grab_focus()
 
 
 # ── Sets sail ─────────────────────────────────────────────────────────────────

@@ -29,7 +29,7 @@ func _init() -> void:
 	var out: String = args[0] if args.size() > 0 else "user://shot.png"
 	var night: bool = args.has("night")
 	var what: String = "dial"
-	for w: String in ["dial", "card", "crate", "golden", "level", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories"]:
+	for w: String in ["dial", "card", "crate", "golden", "level", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor"]:
 		if args.has(w):
 			what = w
 	var cycle: float = SeaClock.CYCLE_MS
@@ -39,6 +39,9 @@ func _init() -> void:
 	if OS.get_environment("SHOT_T") != "":
 		at = base + cycle * float(OS.get_environment("SHOT_T"))
 	Clock.install(func() -> float: return at)
+	if what == "harbor":
+		await _harbor(out)
+		return
 	Main.straight_to_sea = what != "title" and what != "titlenew"
 	var title_ch: Charter = null
 	if what == "title" or what == "titlenew":
@@ -2528,3 +2531,79 @@ func _locker_to(sea: Sea) -> void:
 		Locker.LockerLoadout.try_on(lk, Locker.LockerLoadout.options(sea.session, lk.slot)[int(OS.get_environment("LOCK_TRY"))])
 	for f: int in 70:
 		await process_frame
+
+
+## A Charter's screens before and after the sea. HARB: host, crew, cast, look,
+## hail, rejoin, closed, lost, handed or ending.
+func _harbor(out: String) -> void:
+	Charter.dir_override = "user://shot_harbor/charters"
+	var kind: String = OS.get_environment("HARB")
+	const CC = preload("res://game/charter_cards.gd")
+	const CS = preload("res://game/charter_start.gd")
+	var looks: Array = [{ "color": "default" }, { "color": "blue", "hat": "golden" }, { "color": "ruby" }, { "color": "pink" }]
+	# HARB_BOATS: four boats by id, to see each at the water.
+	var hulls: PackedStringArray = OS.get_environment("HARB_BOATS").split(",", false)
+	for i: int in mini(4, hulls.size()):
+		looks[i]["boat"] = hulls[i]
+	var c: Control
+	if kind == "endsea":
+		Main.straight_to_sea = true
+		var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
+		root.add_child(main)
+		await create_timer(1.0).timeout
+		CC.sink_on_sea(main.get_child(main.get_child_count() - 1), { "name": "The Salt Ledger", "days": 3, "crew": [{ "name": "Anna", "look": looks[0], "level": 12, "raids": 1 }, { "name": "Ben", "look": looks[1], "level": 9 }], "log": [{ "by": "Ben", "what": "Sunk by Captain Krust", "left": 0 }] }, func() -> void: pass)
+		await create_timer(5.5).timeout
+		root.get_texture().get_image().save_png(out)
+		quit()
+		return
+	Charter.remember("shot-ch", { "name": "The Salt Ledger", "founder": "Anna", "captain": "Ben", "look": looks[1], "addr": "192.168.1.39" })
+	match kind:
+		"look":
+			c = CS.LookCard.new()
+			for o: Array in [["charter_name", "The Salt Ledger"], ["founder", "Anna"], ["captain", "Ben"], ["_color", "blue"]]:
+				c.set(o[0], o[1])
+		"hail", "rejoin":
+			c = CC.Hailing.new()
+			c.set("address", "192.168.1.39:24651")
+			if kind == "rejoin":
+				for o: Array in [["charter_name", "The Salt Ledger"], ["founder", "Anna"], ["captain", "Ben"]]:
+					c.set(o[0], o[1])
+		"closed", "lost", "handed":
+			c = CC.Parted.new()
+			c.set("info", { "id": "shot-ch", "kind": kind, "charter": "The Salt Ledger", "founder": "Anna", "to": "Cal" })
+			c.set("can_rejoin", kind != "handed")
+		"ending":
+			c = CC.Ending.new()
+			c.set("standalone", true)
+			var crew: Array = []
+			for o: Array in [["Anna", 41, "Bluefin Tuna", 96.0, 12, 5], ["Ben_the_Bold", 38, "Swordfish", 121.0, 0, 4], ["Cal", 22, "Mahi-Mahi", 40.0, 7, 1], ["Dot", 9, "", 0.0, 0, 0]]:
+				crew.append({ "name": o[0], "look": looks[crew.size()], "level": o[1], "big": o[2], "big_len": o[3], "deepest": o[4], "raids": o[5] })
+			c.set("summary", { "name": "The Salt Ledger", "days": 12, "crew": crew, "log": [{ "by": "Cal", "what": "Sunk by Captain Krust", "left": 4 }, { "by": "Anna", "what": "Lost in Davy's gauntlet at depth 12", "left": 3 }, { "by": "Dot", "what": "Sunk by Gill Bates", "left": 2 }, { "by": "Cal", "what": "Sunk by Gill Bates", "left": 1 }, { "by": "Ben_the_Bold", "what": "Sunk by the Don", "left": 0 }] })
+		_:
+			var net: CrewNet = CrewNet.new()
+			root.add_child(net)
+			var lobby: HarbourLobby = HarbourLobby.new()
+			lobby.net = net
+			lobby.info = { "name": "The Salt Ledger", "hardcore": kind != "crew" }
+			net.last_roster = [
+				{ "key": "a", "name": "Anna", "aboard": true, "founder": true, "ready": true, "look": looks[0] },
+				{ "key": "b", "name": "Ben_the_Bold", "aboard": true, "ready": true, "look": looks[1] },
+				{ "key": "c", "name": "Cal", "aboard": kind != "host", "ready": false, "look": looks[2] }]
+			net.key = "c" if kind == "crew" else "a"
+			net.port = 24651
+			net.hosting = kind != "crew"
+			root.add_child(lobby)
+			await process_frame
+			lobby._shown_once = true
+			lobby._show(net.last_roster)
+			if kind == "cast":
+				lobby._on_casting()
+			c = lobby
+	if c.get_parent() == null:
+		root.add_child(c)
+	var until: int = Time.get_ticks_msec() + 2300
+	while Time.get_ticks_msec() < until:
+		await process_frame
+	root.get_texture().get_image().save_png(out)
+	print("  saved ", out)
+	quit()

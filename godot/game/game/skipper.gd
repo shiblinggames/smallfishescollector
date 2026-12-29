@@ -41,6 +41,8 @@ const MIRROR_ALPHA: float = 0.26
 const MIRROR_SHEAR: float = 0.021
 const MIRROR_RATE: float = 0.78
 const SINK: float = 0.04
+## How much of that depth the water rises at her bow and stern.
+const ARC: float = 1.0
 static var _bands: Dictionary = {}
 static var _shadow_mat: ShaderMaterial
 static var _mirror_mat: ShaderMaterial
@@ -363,6 +365,14 @@ func _water_fx(origin: Vector2, h: float, hull: Sprite2D) -> void:
 	var hcx: float = (hull.transform * hr.get_center()).x
 	var hw: float = hr.size.x * absf(hull.scale.x)
 	var slope: float = keel_tilt(hull.texture) * hh / maxf(1.0, hw) * (-1.0 if hull.flip_h else 1.0)
+	# Where she is at the water, bow to stern, and how much higher the water
+	# meets her at either end than amidships.
+	var sp: Vector2 = span_at(hull.texture, (waterline - top_y) / hh - (keel - waterline) / hh * 0.35)
+	if hull.flip_h:
+		sp = Vector2(1.0 - sp.y, 1.0 - sp.x)
+	var mid_x: float = hcx + ((sp.x + sp.y) * 0.5 - 0.5) * hw
+	var half: float = maxf(1.0, (sp.y - sp.x) * 0.5 * hw)
+	var arc: float = (keel - waterline) * ARC
 	for c: Sprite2D in parts:
 		if c.rotation != 0.0 or not c.centered:
 			continue
@@ -375,8 +385,12 @@ func _water_fx(origin: Vector2, h: float, hull: Sprite2D) -> void:
 			continue
 		c.material = afloat_mat("res://game/fx/waterline.gdshader", c, (wl - ctop) / ch, (keel - waterline) / ch, _phase)
 		(c.material as ShaderMaterial).set_shader_parameter("tilt", slope * cw / ch * (-1.0 if c.flip_h else 1.0))
+		var at: float = (mid_x - pcx) / cw * (-1.0 if c.flip_h else 1.0) + 0.5
+		for o: Array in [["arc", arc / ch], ["mid", at], ["half_w", half / cw]]:
+			(c.material as ShaderMaterial).set_shader_parameter(o[0], o[1])
 	var collar: Sprite2D = collar_of(hull, (waterline - top_y) / hh, (keel - waterline) / hh, _phase)
 	(collar.material as ShaderMaterial).set_shader_parameter("tilt", slope * hw / hh * (-1.0 if hull.flip_h else 1.0))
+	(collar.material as ShaderMaterial).set_shader_parameter("arc", arc / hh)
 	add_child(collar)
 	move_child(collar, _mirror.get_index() + 1)
 

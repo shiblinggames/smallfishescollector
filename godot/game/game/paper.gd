@@ -338,27 +338,6 @@ static func header(parent: Control, title: String, eyebrow: String = "", on_clos
 	return { "head": head, "titles": titles, "title": tl, "right": right, "close": x, "tabs": tab_row, "rule": ru }
 
 
-## A text field on the night paper: a dark well, a faint cream hairline,
-## cream ink. THE one style for typing on the night paper (the Crew Hall's
-## rename, the Gunwharf's ship name).
-static func night_field(max_len: int) -> LineEdit:
-	var field: LineEdit = LineEdit.new()
-	field.max_length = max_len
-	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var fsb: StyleBoxFlat = StyleBoxFlat.new()
-	fsb.bg_color = tone(Color(0.13, 0.105, 0.09))
-	fsb.border_color = Color(NIGHT_INK, 0.35)
-	fsb.set_border_width_all(1)
-	fsb.set_corner_radius_all(6)
-	fsb.content_margin_left = 10
-	fsb.content_margin_right = 10
-	for st: String in ["normal", "focus"]:
-		field.add_theme_stylebox_override(st, fsb)
-	field.add_theme_color_override("font_color", NIGHT_INK)
-	field.add_theme_color_override("font_placeholder_color", NIGHT_INK_FAINT)
-	return field
-
-
 ## THE FEEDBACK LINE: an 18px line reserved under the header (so a message
 ## never pushes the list down). Paper.say puts words on it.
 static func status_line(parent: Control) -> Label:

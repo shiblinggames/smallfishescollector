@@ -9,31 +9,32 @@ extends Control
 ## STARTING TOGETHER (Kong, 2026-10-11; it was plain text rows on the title's
 ## day paper, a card that jumped as crew came, the lock-in note shown to the
 ## founder alone, and Set Sail a one-frame cut):
-##   THE BERTHS  four rows of one fixed height on the night paper: each
-##               captain's portrait as they look on their boat, their name, a
-##               quiet "you" on your own row, where they are (Founder, Aboard,
-##               Ashore, Choosing a look). An empty berth is a quiet open seat.
-##               A new arrival slides in with a soft plip. The card never
-##               changes height.
-##   READY       each crewmate has a Ready toggle on their own row; everyone
-##               else sees a READY stamp thump onto it. The founder's button
-##               reads "Set Sail (2 of 3 ready)" and is pressable whenever two
-##               berths are filled: the founder sails with whoever is aboard,
-##               ready or not (the roster locks for every berth, as it did).
-##               The "locks the crew for good" note is shown to everyone.
-##   CASTING OFF Set Sail starts CrewNet.CAST_OFF seconds of "Casting off" on
-##               every harbour card: the berths seal one by one with a small
-##               stamp (SAILS, or CLOSED on an open one), a hairline fills,
-##               and the card fades into the night; the sea then fades in
-##               with the Charter's name on the water (charter_start.gd).
+##   THE BERTHS  four boats side by side on the title's daylight sea (no card
+##               since 2026-12-28), each captain as they look, their name, and
+##               where they are (Founder, Aboard, Ashore, Choosing a look). An
+##               open berth is an empty boat. A new arrival sails in with a
+##               soft plip. Nothing else on the screen moves for it.
+##   READY       each crewmate has a Ready button under their own boat;
+##               everyone else sees a Ready slip thump onto it. The founder's
+##               button reads "Set Sail (2 of 3 ready)" and is pressable
+##               whenever two berths are filled: the founder sails with whoever
+##               is aboard, ready or not (the roster locks for every berth, as
+##               it did). That it locks is said to everyone.
+##   CASTING OFF Set Sail starts CrewNet.CAST_OFF seconds of "Casting off" in
+##               every harbor: the berths seal one by one with a small slip
+##               (Sails, or Closed on an open one), a bar fills, and it all
+##               fades into the night; the sea then fades in with the
+##               Charter's name on the water (charter_start.gd).
 
 signal set_sail
 signal leave
 
 const Cards = preload("res://game/charter_cards.gd")
 const Start = preload("res://game/charter_start.gd")
-## One berth row's height: fixed, so the card never jumps as crew arrive.
-const ROW_H: float = 78.0
+## One berth's room: fixed, so nothing jumps as crew arrive.
+const BERTH: Vector2 = Vector2(330, 426)
+const BOAT: float = 270.0
+const SOFT: float = 0.78
 ## When each berth seals while casting off (seconds in), and when the card
 ## starts to fade into the night.
 const SEAL_AT: float = 0.45
@@ -46,11 +47,10 @@ var _slots: Array[Control] = []
 ## What each slot shows now (a row is rebuilt only when this changes).
 var _sigs: Array[String] = ["", "", "", ""]
 var _stamps: Array = [null, null, null, null]
-var _sail: Pane.PaneButton = null
-var _ready_btn: Pane.PaneButton = null
+var _sail: Side.Tag = null
+var _ready_btn: Side.Tag = null
 var _line: Label = null
-var _foot: HBoxContainer
-var _pane: Control
+var _out: Side.Tag
 var _list: Array = []
 ## Who was aboard and who was ready when last shown (an arrival slides in, a
 ## new Ready thumps on); nothing animates on the first showing.
@@ -60,84 +60,49 @@ var _shown_once: bool = false
 ## Escape asked once: the next Escape (or the button) leaves.
 var _asking: bool = false
 ## Casting off: seconds since Set Sail (-1 until then), how many berths have
-## sealed, the hairline and the night the card fades into.
+## sealed, the bar that fills and the night it all fades into.
 var _cast_t: float = -1.0
 var _sealed: int = 0
-var _hair: Control
+var _hair: Side.Level
 var _night: ColorRect
 
 
 func _ready() -> void:
-	Cards.backdrop(self)
-	var v: VBoxContainer = Cards.card(self, 640)
-	_pane = v.get_parent()
-	var head: HBoxContainer = HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	v.add_child(head)
-	var mark: Title.Emblem = Title.Emblem.new()
-	mark.kind = "fleet"
-	mark.custom_minimum_size = Vector2(58, 48)
-	head.add_child(mark)
-	var tv: VBoxContainer = VBoxContainer.new()
-	tv.add_theme_constant_override("separation", 0)
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(tv)
-	Kit.text(tv, "In harbour", "eyebrow", Color(Paper.CHOSEN, 0.85))
-	var nr: HBoxContainer = HBoxContainer.new()
-	nr.add_theme_constant_override("separation", 10)
-	tv.add_child(nr)
-	Kit.text(nr, str(info.get("name", "The Charter")), "display_sm", Paper.NIGHT_INK)
-	if info.get("hardcore", false):
-		Kit.chip(nr, "Hardcore", Paper.NIGHT_RED)
-	Kit.text(v, "The crew gathers here before the Charter sails.", "note", Paper.NIGHT_INK_SOFT, true)
-	Paper.rule(v, true)
-	var berths: VBoxContainer = VBoxContainer.new()
-	berths.add_theme_constant_override("separation", 8)
-	v.add_child(berths)
-	for i: int in Charter.BERTHS:
-		var slot: Control = Control.new()
-		slot.custom_minimum_size = Vector2(0, ROW_H)
-		berths.add_child(slot)
-		_slots.append(slot)
-	# The casting off's hairline, filling over CAST_OFF (empty until then).
-	_hair = Control.new()
-	_hair.custom_minimum_size = Vector2(0, 6)
-	_hair.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hair.draw.connect(func() -> void:
-		var y: float = 3.0
-		_hair.draw_line(Vector2(0, y), Vector2(_hair.size.x, y), Paper.NIGHT_HAIR, 1.0)
-		if _cast_t >= 0.0:
-			var k: float = clampf(_cast_t / CrewNet.CAST_OFF, 0.0, 1.0)
-			_hair.draw_line(Vector2(0, y), Vector2(_hair.size.x * k, y), Color(Paper.NIGHT_GOLD, 0.85), 2.0, true))
-	v.add_child(_hair)
+	var v: VBoxContainer = Cards.page(self)
+	Cards.title(v, str(info.get("name", "The Charter")), 84)
+	Cards.say(v, "Hardcore. The crew gathers here before the Charter sails." if info.get("hardcore", false) else "The crew gathers here before the Charter sails.", 26)
 	if net.hosting:
 		if SteamLayer.up:
-			var inv: Pane.PaneButton = Paper.button("Invite friends", false, true)
-			inv.pressed.connect(net.invite)
-			v.add_child(inv)
+			Cards.gap(v, 8)
+			Cards.button(v, "Invite friends", net.invite, true)
 		else:
 			# With its port (hosting takes the first free one of a few), so a
 			# crewmate types exactly this.
-			var at: String = _address() if net.port == 0 else "%s:%d" % [_address(), net.port]
-			Kit.text(v, "Crewmates join from their title screen at %s." % at, "small", Paper.NIGHT_INK_SOFT, true)
+			Cards.say(v, "Friends join from their title screen at %s" % (_address() if net.port == 0 else "%s:%d" % [_address(), net.port]), 26)
+	Cards.gap(v, 16)
+	var berths: HBoxContainer = Cards.row(v, 10)
+	for i: int in Charter.BERTHS:
+		var slot: Control = Control.new()
+		slot.custom_minimum_size = BERTH
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		berths.add_child(slot)
+		_slots.append(slot)
 	# One line that says where things stand (who is ready, what Set Sail
 	# does now, casting off), on both sides. Its text changes; its height not.
-	_line = Kit.text(v, "", "body_strong", Paper.NIGHT_INK)
-	_line.custom_minimum_size = Vector2(0, 22)
-	# Shown to everyone (it was the founder's alone).
-	Kit.text(v, "Set Sail locks the crew for good: nobody joins afterwards. A crewmate who stops playing keeps their berth.", "note", Paper.NIGHT_INK_SOFT, true)
+	_line = Cards.say(v, "", 28)
+	_line.custom_minimum_size = Vector2(0, 38)
+	# The casting off's bar, filling over CAST_OFF (unseen until then).
+	_hair = Side.Level.on(v, 0.0)
+	_hair.modulate.a = 0.0
 	if net.hosting:
-		_sail = Paper.primary("Set Sail", true)
-		_sail.custom_minimum_size = Vector2(0, 50)
-		_sail.pressed.connect(func() -> void:
+		_sail = Cards.button(v, "Set Sail", func() -> void:
 			if _cast_t < 0.0:
 				set_sail.emit())
-		v.add_child(_sail)
-	_foot = HBoxContainer.new()
-	_foot.alignment = BoxContainer.ALIGNMENT_END
-	v.add_child(_foot)
-	_leave_button()
-	# The night the card fades into as the crew cast off.
+		Cards.gap(v, 8)
+	# Shown to everyone (it was the founder's alone).
+	Cards.say(v, "Setting sail locks the crew for good. Nobody joins afterwards, and a crewmate who stops playing keeps their berth.", 22)
+	_out = Cards.way_out(self, "Leave", func() -> void: leave.emit())
+	# The night it fades into as the crew cast off.
 	_night = ColorRect.new()
 	_night.color = Color(0.02, 0.035, 0.05, 0.0)
 	_night.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -152,19 +117,6 @@ func _ready() -> void:
 		_sail.grab_focus.call_deferred()
 
 
-## Leave (quiet), or, once Escape has asked, "Leave the harbour?".
-func _leave_button() -> void:
-	for c: Node in _foot.get_children():
-		_foot.remove_child(c)
-		c.queue_free()
-	var out: Pane.PaneButton = Paper.button("Leave the harbour?" if _asking else "Leave", false, true)
-	out.tooltip_text = "Esc"
-	out.pressed.connect(func() -> void: leave.emit())
-	_foot.add_child(out)
-	if _asking:
-		out.grab_focus.call_deferred()
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("fish_back"):
 		return
@@ -174,7 +126,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	_asking = true
 	Sound.plip()
-	_leave_button()
+	_out.text = "Leave the harbor?"
+	_out.grab_focus()
 
 
 func _address() -> String:
@@ -215,7 +168,7 @@ func _show(list: Array) -> void:
 	_say()
 
 
-## One berth: the captain's row, or a quiet open seat.
+## One berth: the captain in their boat, or an empty one.
 func _fill(i: int, m: Dictionary, me: bool, arrived: bool, readied: bool) -> void:
 	var slot: Control = _slots[i]
 	for c: Node in slot.get_children():
@@ -225,79 +178,51 @@ func _fill(i: int, m: Dictionary, me: bool, arrived: bool, readied: bool) -> voi
 	if me:
 		_ready_btn = null
 	var filled: bool = not m.is_empty()
-	var row: Pane = Kit.pane(slot, { "radius": Kit.R_LARGE, "fill": [Paper.NIGHT_PAPER_HI.lightened(0.04) if filled else Color(0, 0, 0, 0)], "border": [1, Color(Paper.NIGHT_INK, 0.12 if filled else 0.07)], "pad": [8, 6, 14, 6], "night": true })
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var h: HBoxContainer = HBoxContainer.new()
-	h.add_theme_constant_override("separation", 14)
-	row.add_child(h)
-	if not filled:
-		# A quiet open seat: a hollow where a portrait would be, two words.
-		var hollow: Control = Control.new()
-		hollow.custom_minimum_size = Vector2(100, 66)
-		hollow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hollow.draw.connect(func() -> void:
-			hollow.draw_arc(hollow.size / 2.0, 22.0, 0.0, TAU, 40, Color(Paper.NIGHT_INK, 0.14), 1.0, true))
-		h.add_child(hollow)
-		var ov: VBoxContainer = VBoxContainer.new()
-		ov.alignment = BoxContainer.ALIGNMENT_CENTER
-		ov.add_theme_constant_override("separation", 0)
-		h.add_child(ov)
-		Kit.text(ov, "Open berth", "body_strong", Paper.NIGHT_INK_FAINT)
-		Kit.text(ov, "Waiting for a crewmate", "note", Color(Paper.NIGHT_INK_FAINT, 0.8))
-		_end_mark(i, h, false)
-		return
 	var aboard: bool = m.get("aboard", false) == true
-	var pic: Control = Cards.portrait(Js.obj(m.get("look")), Vector2(100, 66))
-	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var col: VBoxContainer = VBoxContainer.new()
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", -2)
+	slot.add_child(col)
+	var pic: Control = Cards.afloat(col, Js.obj(m.get("look")) if filled else { "color": "default", "boat": "mahogany", "empty": true }, BOAT)
 	if not aboard:
-		pic.modulate = Color(1, 1, 1, 0.45)
-	h.add_child(pic)
-	var nv: VBoxContainer = VBoxContainer.new()
-	nv.alignment = BoxContainer.ALIGNMENT_CENTER
-	nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nv.add_theme_constant_override("separation", 0)
-	h.add_child(nv)
-	var nr: HBoxContainer = HBoxContainer.new()
-	nr.add_theme_constant_override("separation", 8)
-	nv.add_child(nr)
-	Kit.text(nr, str(m.get("name", "")), "title", Paper.NIGHT_INK if aboard else Paper.NIGHT_INK_SOFT)
-	if me:
-		# Quiet: your own row, in a word.
-		var you: Label = Kit.text(nr, "you", "label", Paper.NIGHT_INK_FAINT)
-		you.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pic.modulate.a = 0.5
+	if not filled:
+		Side.word(col, "Open", 32, Color(Side.ink(true), SOFT), true)
+		Side.word(col, "Waiting for a friend", 23, Color(Side.ink(true), SOFT), true, "read")
+		_end_mark(i, slot, false)
+		return
+	Side.fit(Side.word(col, str(m.get("name", "")), 36, Side.ink(true), true), BERTH.x - 20.0, 36, 20)
 	var where: String = "Founder" if m.get("founder", false) else ("Choosing a look" if m.get("fresh", false) else ("Aboard" if aboard else "Ashore"))
-	Kit.text(nv, where, "small", Paper.NIGHT_GREEN if aboard and not m.get("fresh", false) else Paper.NIGHT_INK_FAINT)
-	# The right end: your own Ready toggle, or the READY stamp others see.
+	Side.word(col, where + (", and you" if me else ""), 23, Side.ink(true), true, "read")
+	# Your own Ready button, or the slip others see.
 	if me and not m.get("founder", false):
 		var on: bool = m.get("ready", false) == true
-		_ready_btn = Paper.button("Ready" if on else "Ready up", on, true)
-		_ready_btn.custom_minimum_size = Vector2(118, 38)
-		_ready_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_ready_btn.tooltip_text = "Press again to stand down." if on else "Tell %s you are ready to sail." % net.founder_name()
-		_ready_btn.disabled = _cast_t >= 0.0
-		_ready_btn.pressed.connect(func() -> void:
+		Cards.gap(col, 8)
+		_ready_btn = Cards.button(col, "Ready!" if on else "Ready up", func() -> void:
 			if _cast_t >= 0.0:
 				return
 			Sound.plip()
-			net.harbour_ready(not on))
-		h.add_child(_ready_btn)
+			net.harbour_ready(not on), on)
+		_ready_btn.tooltip_text = "Press again to stand down." if on else "Tell %s you are ready to sail." % net.founder_name()
+		_ready_btn.disabled = _cast_t >= 0.0
 		if _sail == null:
 			_ready_btn.grab_focus.call_deferred()
 	else:
-		_end_mark(i, h, m.get("ready", false) == true and not m.get("founder", false), readied)
+		_end_mark(i, slot, m.get("ready", false) == true and not m.get("founder", false), readied)
 	if arrived:
-		_slide_in(row)
+		_slide_in(col)
 
 
-## The row's right end: a READY stamp (thumping on if `fresh`), else room for
-## the casting off's seal.
-func _end_mark(i: int, h: HBoxContainer, ready: bool, fresh: bool = false) -> void:
+## Over the boat: a Ready slip (thumping on if `fresh`), else room for the
+## casting off's seal.
+func _end_mark(i: int, slot: Control, ready: bool, fresh: bool = false) -> void:
 	var st: Start.Stamp = Start.Stamp.new()
-	st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	st.word = "READY"
-	st.ink = Paper.NIGHT_GREEN
+	st.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	st.offset_top = BOAT * 0.68
+	st.offset_bottom = st.offset_top + 52.0
 	st.visible = ready
-	h.add_child(st)
+	slot.add_child(st)
 	_stamps[i] = st
 	if ready and fresh:
 		st.thump()
@@ -305,7 +230,7 @@ func _end_mark(i: int, h: HBoxContainer, ready: bool, fresh: bool = false) -> vo
 		_seal_stamp(i, true)
 
 
-## A new arrival slides in from the right with a soft plip.
+## A new arrival sails in from the right with a soft plip.
 func _slide_in(row: Control) -> void:
 	row.modulate.a = 0.0
 	Sound.plip()
@@ -313,9 +238,9 @@ func _slide_in(row: Control) -> void:
 	if not is_instance_valid(row):
 		return
 	var goal: float = row.position.x
-	row.position.x = goal + 44.0
+	row.position.x = goal + 90.0
 	var tw: Tween = row.create_tween().set_parallel(true)
-	Motion.ease_rise(tw, row, "position:x", goal, 0.32)
+	Motion.ease_rise(tw, row, "position:x", goal, 0.6)
 	Motion.ease_fade(tw, row, "modulate:a", 1.0, 0.22)
 
 
@@ -344,7 +269,7 @@ func _say() -> void:
 				unready.append("you" if str(m.get("key", "")) == net.key else str(m.get("name", "")))
 		if str(m.get("key", "")) == net.key:
 			me_ready = m.get("ready", false) == true
-	_line.add_theme_color_override("font_color", Paper.NIGHT_INK)
+	_line.add_theme_color_override("font_color", Side.ink(true))
 	if net.hosting:
 		if _sail != null:
 			_sail.text = "Set Sail (%d of %d ready)" % [ready, aboard]
@@ -356,7 +281,7 @@ func _say() -> void:
 			_line.text = "Everyone aboard is ready."
 		else:
 			var who: String = BattleLook.join_names(unready)
-			_line.text = "%s %s not ready. You can sail anyway: everyone with a berth sails." % [who.left(1).to_upper() + who.substr(1), "is" if unready.size() == 1 else "are"]
+			_line.text = "%s %s not ready. You can sail anyway, and everyone with a berth sails." % [who.left(1).to_upper() + who.substr(1), "is" if unready.size() == 1 else "are"]
 	else:
 		_line.text = ("Ready. Waiting on %s to set sail." % founder) if me_ready else ("Waiting on %s to set sail. Ready up when you are." % founder)
 
@@ -369,7 +294,7 @@ func _on_casting() -> void:
 	_cast_t = 0.0
 	_sealed = 0
 	if _sail != null:
-		_sail.text = "CASTING OFF"
+		_sail.text = "Casting off"
 		_sail.disabled = true
 		_sail.release_focus()
 	if _ready_btn != null and is_instance_valid(_ready_btn):
@@ -382,7 +307,8 @@ func _process(delta: float) -> void:
 	if _cast_t < 0.0:
 		return
 	_cast_t += delta
-	_hair.queue_redraw()
+	_hair.modulate.a = 1.0
+	_hair.set_to(_cast_t / CrewNet.CAST_OFF)
 	# The berths seal one by one, a small stamp each.
 	while _sealed < Charter.BERTHS and _cast_t >= SEAL_AT + SEAL_STEP * _sealed:
 		_seal_stamp(_sealed, false)
@@ -392,31 +318,24 @@ func _process(delta: float) -> void:
 		tw.tween_property(_night, "color:a", 1.0, CrewNet.CAST_OFF - FADE_AT + 0.15).set_trans(Tween.TRANS_SINE)
 
 
-## Berth i seals: SAILS on a filled one (ready or not, it sails), CLOSED on
-## an open one, which goes quiet.
+## Berth i seals: Sails on a filled one (ready or not, it sails), Closed on an
+## open one, which goes quiet.
 func _seal_stamp(i: int, quiet: bool) -> void:
-	var st: Variant = _stamps[i]
 	var filled: bool = i < _list.size()
-	if st == null or not is_instance_valid(st):
-		# Your own row (its Ready toggle): the seal goes over the toggle.
+	if _stamps[i] == null or not is_instance_valid(_stamps[i]):
+		# Your own boat (its Ready button): the button gives way to the seal.
 		if _ready_btn != null and is_instance_valid(_ready_btn) and filled and str(_list[i].get("key", "")) == net.key:
-			var s2: Start.Stamp = Start.Stamp.new()
-			s2.word = "SAILS"
-			s2.ink = Paper.NIGHT_GOLD
-			s2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var par: Node = _ready_btn.get_parent()
-			par.remove_child(_ready_btn)
-			_ready_btn.queue_free()
-			_ready_btn = null
-			par.add_child(s2)
-			_stamps[i] = s2
-			s2.thump(quiet)
-		return
-	var stamp: Start.Stamp = st
+			_ready_btn.visible = false
+		var s2: Start.Stamp = Start.Stamp.new()
+		s2.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		s2.offset_top = BOAT * 0.68
+		s2.offset_bottom = s2.offset_top + 52.0
+		_slots[i].add_child(s2)
+		_stamps[i] = s2
+	var stamp: Start.Stamp = _stamps[i]
 	stamp.visible = true
-	stamp.word = "SAILS" if filled else "CLOSED"
-	stamp.ink = Paper.NIGHT_GOLD if filled else Paper.NIGHT_INK_FAINT
-	stamp.fs = 15 if filled else 13
+	stamp.word = "Sails" if filled else "Closed"
+	stamp.ink = Paper.NIGHT_GOLD if filled else Side.soft(true)
 	if quiet:
 		stamp.queue_redraw()
 	else:

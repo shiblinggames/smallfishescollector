@@ -19,7 +19,6 @@ signal join(address: String, captain_name: String)
 signal rejoin(charter_id: String)
 
 const STARTING: Array = ["default", "gray", "blue", "pink"]
-const SEA_DYE: Color = Color(0.36, 0.6, 0.58)
 const ROW_H: float = 96.0
 const TOWN: Array = [["sea/port-mainland.webp", Vector2(0, 0)], ["sea/mainland-town.png", Vector2(0, -0.075)]]
 
@@ -69,11 +68,13 @@ func _ready() -> void:
 	# The store game: playtest captains and Charters set aside (Playtest).
 	Playtest.sweep()
 	super()
-	_far_town(get_child(0) as Control)
+	daylight(get_child(0) as Control, wide)
 
 
-## The Mainland, off in the distance: over the water, under what softens it.
-func _far_town(layer: Control) -> void:
+## A fair day on the water with the Mainland off in the distance, over the
+## water and under what softens it. layer: Side.sea's; left: where the open
+## side begins. The harbor and a Charter's screens stand on it too.
+static func daylight(layer: Control, left: float) -> void:
 	var far: Control = Control.new()
 	far.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	far.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -92,11 +93,11 @@ func _far_town(layer: Control) -> void:
 		p.stretch_mode = TextureRect.STRETCH_SCALE
 		pics.append([p, o[1]])
 	var put: Callable = func() -> void:
-		var w: float = (far.size.x - wide) * 0.56
+		var w: float = minf(620.0, (far.size.x - left) * 0.56)
 		for o: Array in pics:
 			var p: TextureRect = o[0]
 			p.size = Vector2(w, w * p.texture.get_height() / p.texture.get_width())
-			p.position = Vector2(wide + (far.size.x - wide) * 0.72 - w / 2.0, -w * 0.13) + (o[1] as Vector2) * w
+			p.position = Vector2(left + (far.size.x - left) * (0.72 if left > 0.0 else 0.82) - w / 2.0, -w * 0.13) + (o[1] as Vector2) * w
 	far.resized.connect(put)
 	put.call()
 
@@ -188,7 +189,7 @@ func _entry(box: VBoxContainer, key: String, on: bool, looks: Array, tex: Textur
 		for i: int in n:
 			var tall: float = 122.0 if n == 1 else 84.0
 			var at: float = 0.5 if n == 1 else 0.24 + 0.52 * i / (n - 1)
-			_boat(pic, looks[i], tall, Vector2(124.0 * at, ROW_H * (0.55 if n == 1 else 0.44 + 0.16 * (i % 2))))
+			boat(pic, looks[i], tall, Vector2(124.0 * at, ROW_H * (0.55 if n == 1 else 0.44 + 0.16 * (i % 2))))
 	var h: Control = r.get_child(0)
 	h.add_child(pic)
 	h.move_child(pic, 0)
@@ -196,7 +197,7 @@ func _entry(box: VBoxContainer, key: String, on: bool, looks: Array, tex: Textur
 
 
 ## A captain in their boat, `tall` high, the middle of the boat at `at`.
-static func _boat(on: Control, look: Dictionary, tall: float, at: Vector2, afloat: bool = false) -> Skipper:
+static func boat(on: Control, look: Dictionary, tall: float, at: Vector2, afloat: bool = false) -> Skipper:
 	var sk: Skipper = Skipper.new()
 	sk.box_scale = tall / 140.0
 	sk.position = at + Vector2(tall * 0.1, 0)
@@ -224,7 +225,7 @@ func _fleet(v: Control, looks: Array, tall: float) -> Array:
 		stand.custom_minimum_size = Vector2(tall * 1.12, tall)
 		stand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(stand)
-		_boat(stand, look, tall, Vector2(tall * 0.56, tall * 0.5), true)
+		boat(stand, look, tall, Vector2(tall * 0.56, tall * 0.5), true)
 		out.append(c)
 	return out
 
@@ -326,29 +327,35 @@ func _new_captain(v: VBoxContainer) -> void:
 
 ## Their name, and which of the four starting colors.
 func _name_and_colors(v: VBoxContainer, send: Callable) -> LineEdit:
-	var nm: LineEdit = _write(v, _name_draft if _name_draft != "" else SteamLayer.suggested_name(), "Your captain's name", func(t: String) -> void: _name_draft = t)
+	var nm: LineEdit = write_in(v, _name_draft if _name_draft != "" else SteamLayer.suggested_name(), "Your captain's name", func(t: String) -> void: _name_draft = t)
 	nm.text_submitted.connect(func(_t: String) -> void: send.call())
 	_field.gap(4, v)
-	var row: HBoxContainer = _row(v, 8)
-	for id: String in STARTING:
-		var name: String = id
-		for cc: Dictionary in Rules.data()["characterColors"]:
-			if cc["id"] == id:
-				name = cc["name"]
-		var r: Face = Face.new(_field, 104.0, id == _color, false, 104.0)
-		r.set_meta("key", id)
-		r.tooltip_text = name
-		row.add_child(r)
-		# Just the captain: a color is a look, not a boat.
-		Side.picture(r, Skipper.look_art(id), 0.0).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-		_pressing(r, id == _color, func() -> void:
-			_color = id
+	for r: Face in faces(_row(v, 8), _color):
+		_pressing(r, r.on, func() -> void:
+			_color = str(r.get_meta("key"))
 			_paint())
 	_words(v, "You earn more colors as you play.", 21)
 	return nm
 
 
-func _write(v: Control, value: String, hint: String, typed: Callable, long: int = 24) -> LineEdit:
+## The four starting colors to pick from (meta "key"), in a row.
+static func faces(row: Control, chosen: String) -> Array[Face]:
+	var out: Array[Face] = []
+	for id: String in STARTING:
+		var r: Face = Face.new(null, 104.0, id == chosen, false, 104.0)
+		r.set_meta("key", id)
+		for cc: Dictionary in Rules.data()["characterColors"]:
+			if cc["id"] == id:
+				r.tooltip_text = cc["name"]
+		row.add_child(r)
+		# Just the captain: a color is a look, not a boat.
+		Side.picture(r, Skipper.look_art(id), 0.0).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+		out.append(r)
+	return out
+
+
+## A box to write in, on the sea.
+static func write_in(v: Control, value: String, hint: String, typed: Callable, long: int = 24) -> LineEdit:
 	var e: LineEdit = Side.write(long, hint)
 	e.text = value
 	e.custom_minimum_size = Vector2(440, 0)
@@ -524,7 +531,7 @@ func _found_form(v: VBoxContainer) -> void:
 	_fleet(v, [{ "color": _color }], get_viewport_rect().size.y * 0.24)
 	_title(v, "Start a Charter")
 	_field.gap(4, v)
-	var cn: LineEdit = _write(v, _charter_draft, "The Charter's name", func(t: String) -> void: _charter_draft = t)
+	var cn: LineEdit = write_in(v, _charter_draft, "The Charter's name", func(t: String) -> void: _charter_draft = t)
 	var modes: HBoxContainer = _row(v, 34)
 	for hard: bool in [false, true]:
 		var b: Side.Say = Side.Say.new("Hardcore" if hard else "Normal", 27, Side.ink(true) if hard == _hardcore else Color(Side.ink(true), 0.7), Side.ink(true))
@@ -563,8 +570,8 @@ func _join_form(v: VBoxContainer) -> void:
 	# The address and name are kept across a failed join; a new form starts on
 	# the address last hailed.
 	var last: String = Charter.last_address()
-	var addr: LineEdit = _write(v, _addr_draft if _addr_draft != "" else (last if last != "" else "127.0.0.1"), "Their address", func(t: String) -> void: _addr_draft = t, 64)
-	var who: LineEdit = _write(v, _who_draft if _who_draft != "" else SteamLayer.suggested_name(), "Your captain's name", func(t: String) -> void: _who_draft = t)
+	var addr: LineEdit = write_in(v, _addr_draft if _addr_draft != "" else (last if last != "" else "127.0.0.1"), "Their address", func(t: String) -> void: _addr_draft = t, 64)
+	var who: LineEdit = write_in(v, _who_draft if _who_draft != "" else SteamLayer.suggested_name(), "Your captain's name", func(t: String) -> void: _who_draft = t)
 	# A berth this game already has at that address: no name to give (the
 	# founder keeps the captain), so the box gives way to who sails.
 	var known: Label = Side.word(v, "", 24, Side.ink(true), true, "read", true)
@@ -652,25 +659,3 @@ class Face:
 			Side.slip(self, PackedVector2Array([Vector2(0, 3), Vector2(size.x - 4, 0), Vector2(size.x, size.y - 3), Vector2(4, size.y)]), c)
 		if has_focus():
 			draw_line(Vector2(6, size.y + 5), Vector2(size.x - 6, size.y + 4), Side.ink(true), 3.0, true)
-
-
-## A Charter's mark in its harbor, drawn in ink: one boat (alone) or three (a fleet).
-class Emblem:
-	extends Control
-
-	var kind: String = "one"
-
-	func _draw() -> void:
-		var ink: Color = Kit.PAPER_INK
-		var c: Vector2 = size / 2.0
-		var boats: Array = [[Vector2(0, 0), 1.0]] if kind == "one" else [[Vector2(-15, 4), 0.7], [Vector2(15, 4), 0.7], [Vector2(0, -2), 0.85]]
-		draw_circle(c, minf(size.x, size.y) / 2.0, Color(ink, 0.06))
-		for b: Array in boats:
-			var o: Vector2 = c + (b[0] as Vector2)
-			var k: float = b[1]
-			var hull: PackedVector2Array = PackedVector2Array([o + Vector2(-14, 6) * k, o + Vector2(14, 6) * k, o + Vector2(9, 13) * k, o + Vector2(-9, 13) * k])
-			draw_colored_polygon(hull, Color(0.45, 0.28, 0.15))
-			draw_line(o + Vector2(0, 6) * k, o + Vector2(0, -16) * k, ink, 1.5, true)
-			draw_colored_polygon(PackedVector2Array([o + Vector2(1, -15) * k, o + Vector2(12, 3) * k, o + Vector2(1, 3) * k]), Color(0.93, 0.88, 0.76))
-			draw_polyline(PackedVector2Array([o + Vector2(1, -15) * k, o + Vector2(12, 3) * k, o + Vector2(1, 3) * k, o + Vector2(1, -15) * k]), Color(ink, 0.6), 1.0, true)
-		draw_arc(c + Vector2(0, 16), 22.0, 0.2, PI - 0.2, 16, Color(SEA_DYE.darkened(0.3), 0.6), 1.5, true)

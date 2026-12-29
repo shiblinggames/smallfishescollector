@@ -25,6 +25,14 @@ uniform float lean = 0.0;
 uniform float way = 0.0;
 uniform vec2 ends = vec2(0.1, 0.9);
 uniform float depth = 0.05;
+// A SMALL BOAT (Kong, 2026-12-28: "the water line looks weird on the fishing
+// boat"; even little teeth on a straight cut): the water meets her along a
+// curve, rising by arc toward her bow and stern, since her bottom is round and
+// seen from a little above. mid and half_w: her middle and half her length at
+// the water, in this picture. 0 is off.
+uniform float arc = 0.0;
+uniform float mid = 0.5;
+uniform float half_w = 0.4;
 uniform float aspect = 1.0;
 uniform float phase = 0.0;
 // This picture's height against the captain's sheet, so the lapping is the
@@ -58,6 +66,12 @@ void vertex() {
 void fragment() {
 	float x = UV.x * aspect * ref;
 	float lap = (sin(x * 34.0 + TIME * 2.0 + phase) * 0.6 + sin(x * 67.0 - TIME * 2.7 + phase * 1.7) * 0.4) * depth * 0.16 * lap_amp;
+	float e = (UV.x - mid) / max(half_w, 0.001);
+	if (arc > 0.0) {
+		// Two long slow swells along her, never the same twice: the same few on
+		// her however large she is drawn.
+		lap = (sin(e * 4.3 + TIME * 1.1 + phase) * 0.6 + sin(e * 7.7 - TIME * 1.6 + phase * 1.7) * 0.4) * depth * 0.09 - arc * min(e * e, 1.6);
+	}
 	float below = UV.y - ((bowed > 0.5 ? texture(foot, vec2(UV.x, 0.5)).r - cut - heave - lean * (UV.x - (ends.x + ends.y) * 0.5) : cut + tilt * (UV.x - 0.5)) + lap);
 	float sub = clamp(below / max(depth, 0.0001), 0.0, 1.0);
 	vec2 uv = UV;
@@ -68,12 +82,23 @@ void fragment() {
 	// Wet just above the water.
 	float wet = (1.0 - smoothstep(0.0, depth * 0.7, -below)) * step(below, 0.0);
 	c.rgb *= 1.0 - wet * 0.2;
-	if (below > 0.0) {
+	if (arc > 0.0) {
+		// Her own planks through the water: darker, greener, soon gone. The
+		// edge is eased over a pixel or two, so it is never a staircase.
+		float px = max(fwidth(below), 0.00001);
+		float under = smoothstep(-px, px, below);
+		c.rgb *= mix(vec3(1.0), mix(vec3(0.5, 0.66, 0.7), vec3(0.2, 0.42, 0.48), sub), under);
+		c.a *= mix(1.0, 0.62 * (1.0 - smoothstep(0.0, 0.85, sub)), under);
+	} else if (below > 0.0) {
 		c.rgb = mix(c.rgb, sea.rgb, 0.4 + 0.45 * sub);
 		c.a *= mix(0.72, 0.0, smoothstep(0.0, 1.0, sub));
 	}
 	// The lip: where the water climbs the side, catching the light.
 	float lip = exp(-pow(below / (depth * 0.14), 2.0));
+	if (arc > 0.0) {
+		// Broken, so it is water catching light and not a drawn outline.
+		lip *= smoothstep(-0.2, 0.7, sin(e * 6.3 + TIME * 0.7 + phase) * 0.6 + sin(e * 11.0 - TIME * 0.45 + phase * 2.3) * 0.4);
+	}
 	c.rgb = mix(c.rgb, foam.rgb, lip * 0.3);
 	if (bowed > 0.5) {
 		// White water climbing her side: heaped at the cutwater, thinning aft.

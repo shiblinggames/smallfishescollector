@@ -330,8 +330,26 @@ Mainland's own pictures softened in the distance; the old harbour painting is of
 Charter's crew are their boats in a row, an open berth an empty boat. New captain, Start a Charter and
 Join a friend are filled in on the sea. Retire, Release and Forget ask once in their own words. Pressed
 through by `tests/title_check.gd`; photographs: `title` with `TITLE_PICK` (new, found, join, ch, re),
-`TITLE_HARD`, `TITLE_ASK`. Still in the older look: the harbour lobby, the crewmate's look card, and
-the hailing, parted and ending cards (`harbour_lobby.gd`, `charter_start.gd`, `charter_cards.gd`).
+`TITLE_HARD`, `TITLE_ASK`.
+
+### A small boat at the water (2026-12-28)
+
+Kong: "the water line looks weird on the fishing boat". It was a straight cut with even little teeth.
+The water now meets her along a curve that rises toward bow and stern (`Skipper.ARC`, `arc` in
+`fx/waterline.gdshader` and `fx/water_collar.gdshader`), laps in two long slow swells whatever size she
+is drawn, and her planks darken and go under it instead of a gray band. Ships, rocks and finds keep
+their own. Look at a waterline up close, at the size it is really drawn, before calling it done.
+
+### The harbor and a Charter's other screens (2026-12-28)
+
+No field: `charter_cards.gd page()` is the title's daylight sea edge to edge (`Title.daylight`) with one
+centred column. The harbor is four boats side by side, an open berth an empty one; Ready, Sails and
+Closed are cut slips that land on the boats (`charter_start.gd draw_stamp`). A new crewmate's look uses
+the title's own name box and colors. Hailing is the painted lantern swinging, its light in soft rings
+flat on the water; the founder gone shows your captain safe in their boat; a lost Charter shows each
+captain with their biggest catch, then every life. Pressed through by `tests/charter_screens_check.gd`;
+photographs: `harbor` with `HARB` (host, crew, cast, look, hail, rejoin, closed, lost, handed, ending,
+endsea).
 
 ### Settings and the Esc menu (2026-12-28)
 
