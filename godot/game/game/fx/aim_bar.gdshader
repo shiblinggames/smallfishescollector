@@ -2,8 +2,8 @@ shader_type canvas_item;
 render_mode unshaded;
 // THE AIM BAR (Godot over the web, 2026-10-04): flat, in the game's own clean
 // UI (Kong: "more flat looking to still match our overall aesthetic"; earlier,
-// not the fishing dial's look). A dark lacquer panel with a hairline edge
-// round a darker track; the bands solid and flat (a muted amber graze, the
+// not the fishing dial's look). A dark lacquer slip cut on the slant round
+// a darker track; the bands solid and flat (a muted amber graze, the
 // hit green, the crit a solid gold seam), the one under the needle at full
 // strength and the rest held back; plain range ticks; a lock flashes the band
 // it hit. No bevels, no gloss, no glow. game/aim_bar.gd draws the needle, the
@@ -41,15 +41,16 @@ void fragment() {
 	vec2 p = UV * u_size;
 	vec2 tc = u_track.xy + u_track.zw * 0.5;
 	vec2 th = u_track.zw * 0.5;
-	float d_track = sd_box(p, tc, th, 6.0);
-	float d_body = sd_box(p, tc, th + vec2(8.0, 8.0), 12.0);
+	float d_track = sd_box(p, tc, th, 0.0);
+	// The panel is a slip cut on the slant, as the plates and the menus are.
+	vec2 ps = p + vec2((p.y - tc.y) * 0.16, (p.x - tc.x) * 0.004);
+	float d_body = sd_box(ps, tc, th + vec2(14.0, 9.0), 0.0);
 	vec4 col = vec4(0.0);
 
-	// THE PANEL: flat lacquer, a hairline edge.
+	// THE PANEL: flat lacquer, no edge.
 	if (d_body < 0.5) {
 		vec3 c = PANEL;
-		c = mix(c, vec3(1.0), 0.09 * (1.0 - smoothstep(0.0, 1.2, abs(d_body + 0.6))));
-		col = vec4(c, 0.96 * (1.0 - smoothstep(-0.5, 0.5, d_body)));
+		col = vec4(c, 0.86 * (1.0 - smoothstep(-0.5, 0.5, d_body)));
 	}
 
 	// The crit seam stands proud of the track, top and bottom.
@@ -75,20 +76,18 @@ void fragment() {
 		float dc = abs(u - u_crit_c) * px_u;
 		float yy = p.y - tc.y;
 		// THE ZONE, redrawn (Kong, 2026-10-05: the blocks "look really ugly"):
-		// the graze a faint wash fading at its ends; the hit an inset, rounded
-		// capsule with a fine light rim; the crit a crisp gold seam.
+		// the graze a faint wash fading at its ends; the hit an inset flat
+		// piece with its corners just eased; the crit a crisp gold seam.
 		float gw = (u_hit + u_graze) * px_u;
 		if (dz < gw) {
 			float fade = 1.0 - smoothstep(gw - 14.0, gw, dz);
 			c = mix(c, u_graze_col, (u_lit == 1 ? 0.42 : 0.22) * fade);
 		}
 		float hw = u_hit * px_u;
-		float d_hit = sd_box(vec2(abs(u - u_zone) * px_u, yy), vec2(0.0), vec2(hw, th.y - 5.0), th.y - 5.0);
+		float d_hit = sd_box(vec2(abs(u - u_zone) * px_u, yy), vec2(0.0), vec2(hw, th.y - 4.0), 3.0);
 		if (d_hit < 0.5) {
 			float inside = 1.0 - smoothstep(-0.5, 0.5, d_hit);
-			float rim = 1.0 - smoothstep(0.0, 1.4, abs(d_hit + 0.8));
-			vec3 hc = mix(TRACK, u_hit_col, u_lit == 2 ? 0.92 : 0.6);
-			hc = mix(hc, vec3(0.86, 1.0, 0.9), rim * 0.55);
+			vec3 hc = mix(TRACK, u_hit_col, u_lit == 2 ? 1.0 : 0.72);
 			c = mix(c, hc, inside);
 		}
 		float cw = max(1.6, u_crit * px_u);

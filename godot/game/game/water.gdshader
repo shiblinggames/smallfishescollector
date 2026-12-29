@@ -166,7 +166,10 @@ void fragment() {
 	// (finer than a pixel, they would only crawl).
 	vec2 m = world * PAINT;
 	vec2 b = vec2(dot(m, BRUSH), dot(m, vec2(-BRUSH.y, BRUSH.x))) + vec2(swell * 14.0 + TIME * -5.0, swell * 9.0) + fg * 60.0;
-	float bris = (vnoise(b * vec2(0.03, 0.42)) * 0.6 + vnoise(b * vec2(0.07, 0.90) + 5.0) * 0.4 - 0.5) * smoothstep(0.22, 0.5, u_zoom);
+	// (The bristles keep to their own lines: pushed by the stirred water they
+	// tore into teeth round every strong ring.)
+	vec2 bs = b - fg * 60.0;
+	float bris = (vnoise(bs * vec2(0.03, 0.42)) * 0.6 + vnoise(bs * vec2(0.07, 0.90) + 5.0) * 0.4 - 0.5) * smoothstep(0.22, 0.5, u_zoom);
 	float rough = u_swell + storm * 1.2;
 	// Washes: clearer far off, deeper toward you, never even.
 	float g = uv.y * 0.9 + (vnoise(m * vec2(0.0016, 0.0024)) * 0.66 + vnoise(m * vec2(0.0036, 0.0054) + 3.0) * 0.34 - 0.5) * 1.1;
@@ -196,7 +199,7 @@ void fragment() {
 	}
 	// The stirred water: its slope lit on one side and shaded on the other, in
 	// two tones like everything else.
-	float lean = dot(fg, normalize(u_light)) + bris * 0.02;
+	float lean = dot(fg, normalize(u_light)) + bris * 0.008;
 	col *= 1.0 + dot(fg, normalize(u_light)) * 0.35;
 	col = mix(col, c_lite, smoothstep(0.035, 0.075, lean) * 0.45);
 	col = mix(col, c_deep, smoothstep(0.035, 0.075, -lean) * 0.45);

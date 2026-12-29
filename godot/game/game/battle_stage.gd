@@ -52,7 +52,7 @@ const BAR: float = 74.0
 const GAP: float = 900.0
 const FROM_MARK: Vector2 = Vector2(-GAP, 250)
 ## A ship's plate: how wide and how tall.
-const PLATE: Vector2 = Vector2(290, 74)
+const PLATE: Vector2 = Vector2(318, 80)
 ## The fight's shared colours come from BattleLook (aliases of the Kit and
 ## Paper tokens); one-off tints for single effects are typed where they are used.
 
@@ -81,7 +81,7 @@ var _deck_bg: Array = []
 ## The deck: orders on the left, the log's last lines on the right.
 const DECK_W: float = 1280.0
 ## How far the crew's cards stand up above the deck's top edge.
-const CREW_LIFT: float = 160.0
+const CREW_LIFT: float = 174.0
 const LOG_W: float = 400.0
 var _deck_log: Control
 var _strip: Array = []
@@ -696,21 +696,28 @@ func _wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
 
 
+## A row of the rising words and figures, on the screen.
+const NUM_ROW: float = 46.0
+
+
 ## Words or a figure rising off the water. crit: a critical (gold, the glow,
-## CRITICAL over it), set only where the event says so; word: a small source
+## "Critical" over it), set only where the event says so; word: a small source
 ## word over the figure ("Burning", "Raked"), in word_col.
 func _num(world_p: Vector2, text: String, col: Color, big: bool = false, crit: bool = false, word: String = "", word_col: Color = BattleLook.MUTED) -> void:
 	# A vertical queue (the walkthrough, 2026-10-11: "18" landed through
 	# RELOADS; DODGING, CROSSFIRE and 15! piled on one spot): each figure
-	# takes the lowest row free of those still rising near it (rows 40px
-	# apart, counted from its own spot), so they stack instead of overprint.
-	var used: Dictionary = {}
+	# takes the lowest row free of those still rising near it, measured on the
+	# screen as they are drawn, so they stack instead of overprint.
+	var stack: int = 0
+	# (Down from the hull where the plates stand over the ships, up where not.)
+	var step: float = -NUM_ROW if _frames_mode() else NUM_ROW
+	var rows: Array = []
 	for n: Dictionary in _numbers:
 		var q: Vector2 = n["p"]
 		if float(n["t"]) < 1.05 and absf(q.x - world_p.x) < 170.0 and absf(q.y - world_p.y) < 150.0:
-			used[int(n.get("k", 0)) - int(round((q.y - world_p.y) / 40.0))] = true
-	var stack: int = 0
-	while used.has(stack):
+			rows.append(_screen(q).y + step * float(n.get("k", 0)))
+	var y0: float = _screen(world_p).y
+	while rows.any(func(ry: float) -> bool: return absf(y0 + step * stack - ry) < NUM_ROW * 0.92):
 		stack += 1
 	_numbers.append({ "p": world_p, "text": text, "col": col, "big": big, "crit": crit, "word": word, "wcol": word_col, "t": 0.0, "k": stack, "dx": randf_range(-12.0, 12.0) })
 
@@ -769,10 +776,10 @@ func _won() -> void:
 	# A tide turns after some kills; the Throne offers a reprieve before its don.
 	var tide: Dictionary = Battle.tide_due(b)
 	if not tide.is_empty():
-		await BattleStagePlayback._tide(self, tide, "A TIDE TURNS")
+		await BattleStagePlayback._tide(self, tide, "A tide turns")
 	var rp: Dictionary = Battle.reprieve_due(b)
 	if not rp.is_empty():
-		await BattleStagePlayback._tide(self, rp, "A REPRIEVE")
+		await BattleStagePlayback._tide(self, rp, "A reprieve")
 	var nx: Dictionary = Battle.next_fight(b)
 	if nx["done"]:
 		await _crate()
@@ -814,7 +821,7 @@ func _crew_gains(grants: Array) -> void:
 		var g: Dictionary = by_id.get(str(c["id"]), {})
 		var card: BattleLook.CrewCard = BattleStageDeck._order_card(self, s, c, ci) as BattleLook.CrewCard
 		card.disabled = true
-		card.state = str(Js.obj(Js.obj(Crew.t().get("classes")).get(c["cls"])).get("shortLabel", "")).to_upper()
+		card.state = str(Js.obj(Js.obj(Crew.t().get("classes")).get(c["cls"])).get("shortLabel", ""))
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_crew_row.add_child(card)
 		if g.is_empty():
@@ -1024,7 +1031,7 @@ func _pre_fight_words() -> void:
 		if what != "":
 			var card: TitleCard = TitleCard.new()
 			card.chapter = false
-			card.eyebrow = what.to_upper()
+			card.eyebrow = what
 			card.title = str(Js.obj(_raid["enemies"][_raid["bossId"]]).get("name", ""))
 			add_child(card)
 			await card.finished
@@ -1188,7 +1195,7 @@ func _z() -> float:
 
 ## How far above a hull's keel its plate sits: clear of the masthead.
 func _plate_lift(who: int) -> float:
-	return -(_tall(who) * _z() + 88.0)
+	return -(_tall(who) * _z() + 98.0)
 
 
 ## How tall a ship stands: a seat's (0 up), or an enemy's (-1 down).

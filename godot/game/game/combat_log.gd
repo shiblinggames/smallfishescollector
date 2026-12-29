@@ -107,7 +107,7 @@ func _ready() -> void:
 	col.add_child(head)
 	var title: Label = Kit.text(head, "Log", "small", SYS)
 	title.add_theme_font_override("font", Kit.font("karla", 800))
-	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_font_size_override("font_size", 22)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chip = _link_button("All", func() -> void: _next_filter())
 	_chip.tooltip_text = "Which lines to show (click to change)"
@@ -132,9 +132,6 @@ func _ready() -> void:
 	_tip = PanelContainer.new()
 	var tsb: StyleBoxFlat = StyleBoxFlat.new()
 	tsb.bg_color = Color(0.05, 0.04, 0.035, 0.97)
-	tsb.border_color = Color(1, 1, 1, 0.12)
-	tsb.set_border_width_all(1)
-	tsb.set_corner_radius_all(10)
 	tsb.set_content_margin_all(10)
 	_tip.add_theme_stylebox_override("panel", tsb)
 	_tip.visible = false
@@ -145,8 +142,8 @@ func _ready() -> void:
 	_tip_label.custom_minimum_size = Vector2(320, 0)
 	_tip_label.add_theme_font_override("normal_font", Kit.font("karla", 500))
 	_tip_label.add_theme_font_override("bold_font", Kit.font("karla", 800))
-	_tip_label.add_theme_font_size_override("normal_font_size", 17)
-	_tip_label.add_theme_font_size_override("bold_font_size", 18)
+	_tip_label.add_theme_font_size_override("normal_font_size", 22)
+	_tip_label.add_theme_font_size_override("bold_font_size", 23)
 	_tip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip.add_child(_tip_label)
 	add_child(_tip)
@@ -164,10 +161,10 @@ func _build_mini() -> void:
 	mini.add_child(head)
 	var title: Label = Kit.text(head, "Log", "small", SYS)
 	title.add_theme_font_override("font", Kit.font("karla", 800))
-	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_font_size_override("font_size", 22)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_link_button("Recap", func() -> void: _show_recap()))
-	var full: Button = _link_button("Full log  L", func() -> void: toggle())
+	var full: Button = _link_button("Full log (L)", func() -> void: toggle())
 	full.tooltip_text = "The whole log down the right edge"
 	head.add_child(full)
 	_mini_rows = VBoxContainer.new()
@@ -180,7 +177,7 @@ func _build_mini() -> void:
 func _mini_add(e: Dictionary) -> void:
 	if _mini_rows == null:
 		return
-	_mini_rows.add_child(_row(e, 17))
+	_mini_rows.add_child(_row(e, 21))
 	while _mini_rows.get_child_count() > MINI:
 		var old: Node = _mini_rows.get_child(0)
 		_mini_rows.remove_child(old)
@@ -198,13 +195,12 @@ func _link_button(t: String, f: Callable) -> Button:
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", Kit.font("karla", 800))
-	b.add_theme_font_size_override("font_size", 17)
+	b.add_theme_font_size_override("font_size", 21)
 	b.add_theme_color_override("font_color", SYS)
 	b.add_theme_color_override("font_hover_color", INK)
 	b.add_theme_color_override("font_pressed_color", INK)
 	var s: StyleBoxFlat = StyleBoxFlat.new()
 	s.bg_color = Color(1, 1, 1, 0.0)
-	s.set_corner_radius_all(6)
 	s.content_margin_left = 7
 	s.content_margin_right = 7
 	s.content_margin_top = 2
@@ -394,7 +390,7 @@ func _write(e: Dictionary) -> void:
 		_rows.add_child(tr)
 		var tl: Label = Kit.text(tr, str(_shown_turn), "small", Color(0.6, 0.55, 0.48))
 		tl.add_theme_font_override("font", Kit.font("karla", 800))
-		tl.add_theme_font_size_override("font_size", 15)
+		tl.add_theme_font_size_override("font_size", 20)
 		var hair: ColorRect = ColorRect.new()
 		hair.color = Color(1, 1, 1, 0.06)
 		hair.custom_minimum_size = Vector2(0, 1)
@@ -945,7 +941,7 @@ class CombatRecap:
 		for h: String in ["Captain", "Damage", "Taken", "Healed", "Given", "Crits", "Best hit", "Assists"]:
 			var l: Label = Kit.text(grid, h, "small", BattleLook.MUTED)
 			l.add_theme_font_override("font", Kit.font("karla", 800))
-			l.add_theme_font_size_override("font_size", 17)
+			l.add_theme_font_size_override("font_size", 22)
 		var keys: Array = stats.keys()
 		keys.sort_custom(func(a: Variant, b2: Variant) -> bool: return float(stats[a]["dealt"]) > float(stats[b2]["dealt"]))
 		var top: float = 1.0

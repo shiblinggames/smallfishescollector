@@ -1282,7 +1282,7 @@ func _init() -> void:
 					"stamp":
 						bst._stamp("coop", true, "You have not heard the last of me.")
 					"tide":
-						bst._tide(Rules.data()["tides"]["pool"][int(OS.get_environment("TIDE_I")) if OS.get_environment("TIDE_I") != "" else 0], "A TIDE TURNS")
+						bst._tide(Rules.data()["tides"]["pool"][int(OS.get_environment("TIDE_I")) if OS.get_environment("TIDE_I") != "" else 0], "A tide turns")
 					"aim":
 						bst.b["seats"][0]["charges"] = 3.0
 						var ak: String = OS.get_environment("AIM_KIND") if OS.get_environment("AIM_KIND") != "" else "decoys"

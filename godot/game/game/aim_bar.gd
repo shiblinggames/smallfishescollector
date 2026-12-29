@@ -374,7 +374,7 @@ func _draw() -> void:
 	if _ring >= 0.0:
 		var ru: float = _ring / 0.6
 		var rr: float = 16.0 + ru * 120.0
-		draw_arc(Vector2(px.call(_burst_x), rail.get_center().y), rr, 0.0, TAU, 48, Color(_burst_col, 0.6 * (1.0 - ru)), 2.0, true)
+		FxSheet.brush_ring(self, Vector2(px.call(_burst_x), rail.get_center().y), rr, 9.0 * (1.0 - ru) + 2.0, Color(_burst_col, 0.8 * (1.0 - ru)), 3.0)
 	# The embers of a lock.
 	if true:
 		for em: Dictionary in _embers:
@@ -384,11 +384,11 @@ func _draw() -> void:
 			draw_circle(em["p"], er * 0.6, Color(Color(em["c"]).lightened(0.4), 1.0 - eu))
 	var f: Font = Kit.font("cinzel", 800)
 	if _flash != "":
-		var word: String = { "critical": "CRITICAL!", "hit": "HIT", "graze": "GRAZE", "miss": "MISS", "fumble": "FALSE COLORS!" }[_flash]
+		var word: String = { "critical": "Critical!", "hit": "Hit", "graze": "Graze", "miss": "Miss", "fumble": "False colors!" }[_flash]
 		var c2: Color = { "critical": LIT_COL[3], "hit": LIT_COL[2], "graze": LIT_COL[1] }.get(_flash, MISS_COL)
 		# A fixed size, popped by scale (whole-pixel size steps jumped).
 		var u: float = clampf(_flash_t / 0.5, 0.0, 1.0)
-		var fs: int = 30
+		var fs: int = 40
 		var tw: float = f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var sc: float = lerpf(1.25, 1.0, 1.0 - pow(1.0 - u, 3.0))
 		draw_set_transform(Vector2(nx, rail.position.y - 22), 0.0, Vector2.ONE * sc)
@@ -398,29 +398,28 @@ func _draw() -> void:
 	else:
 		# The order in the deck key's own words (Cinzel), its key drawn as the
 		# deck's keys are, and what the enemy is doing to the bar under them.
-		var word: String = "VOLLEY" if volley else "FIRE"
+		var word: String = "Volley" if volley else "Fire"
 		var wf: Font = Kit.font("cinzel", 700)
-		var fs2: int = 22
+		var fs2: int = 34
 		var ww: float = wf.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
-		var kw: float = maxf(19.0, Kit.font("karla", 800).get_string_size("Space", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10.0)
+		var kw: float = Kit.font("karla", 800).get_string_size("Space", HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 14.0
 		var x0: float = w / 2.0 - (ww + 12.0 + kw) / 2.0
 		var by: float = rail.end.y + 50.0
 		BattleLook.say(self, wf, x0 + ww / 2.0, by, word, fs2, BattleLook.CREAM, 5)
-		BattleLook.keycap(self, Vector2(x0 + ww + 12.0 + kw / 2.0, by - 7.0), "Space")
+		BattleLook.keycap(self, Vector2(x0 + ww + 12.0 + kw / 2.0, by - 10.0), "Space")
 		var hint: String = ""
 		if blind > 0.0:
-			hint = "BLINDED  ·  YOU SEE ONLY NEAR THE NEEDLE"
+			hint = "Blinded: you see only near the needle"
 		elif narrow < 0.99:
-			hint = "NARROWED  ·  A SMALLER MARK TO HIT"
+			hint = "Narrowed: a smaller mark to hit"
 		if afflict == "hardened" and not _cracked:
-			hint = "IRON SHUTTERS  ·  KNOCK ONCE TO CRACK THEM"
+			hint = "Iron shutters: knock once to crack them"
 		elif afflict == "decoys":
-			hint = "A FALSE COURT  ·  ONLY THE GREEN ZONE IS REAL"
+			hint = "A false court: only the green zone is real"
 		elif afflict == "squall":
-			hint = "A SQUALL  ·  THE NEEDLE PITCHES WITH THE GUSTS"
+			hint = "A squall: the needle pitches with the gusts"
 		if hint != "":
-			var hw: float = Kit.font("karla", 700).get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-			draw_string(Kit.font("karla", 700), Vector2(w / 2.0 - hw / 2.0, by + 20.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.95, 0.75, 0.6, 0.85))
+			BattleLook.say(self, Kit.font("karla", 700), w / 2.0, by + 30.0, hint, 22, Color(0.98, 0.8, 0.66), 5)
 
 
 static var _gt: Texture2D

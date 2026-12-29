@@ -64,26 +64,35 @@ static func draw_box(ci: CanvasItem, r: Rect2, s: StyleBoxFlat) -> void:
 	s.draw(ci.get_canvas_item(), r)
 
 
-## A flat panel: one fill, one hairline, a soft shadow. Lit (the one acting),
-## its hairline turns gold.
+## A flat dark slip, cut on the slant as every slip in the game is: no
+## hairline, no round corners, no shadow. Lit (the one acting), it is more
+## solid and a gold stroke runs under it.
 static func panel(ci: CanvasItem, r: Rect2, radius: float = 12.0, alpha: float = 1.0, glow: float = 0.0, glow_col: Color = GOLD) -> void:
-	var rim: Color = Color(glow_col, 0.55 + 0.4 * glow) if glow > 0.0 else Color(HAIR, HAIR.a * alpha)
-	draw_box(ci, r, box(Color(Paper.tone(LACQUER), 0.93 * alpha), rim, 2 if glow > 0.0 else 1, radius, 10.0, Color(0, 0, 0, 0.35 * alpha)))
+	var cut: float = minf(radius, 9.0)
+	ci.draw_colored_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x + cut * 0.5, -2.0), r.end + Vector2(-cut * 0.5, 0.0), Vector2(r.position.x + cut * 0.5, r.end.y + 2.0)]), Color(Paper.tone(LACQUER), (0.95 if glow > 0.0 else 0.8) * alpha))
+	if glow > 0.0:
+		FxSheet.stroke(ci, Vector2(r.position.x + cut, r.end.y + 6.0), Vector2(r.end.x - cut, r.end.y + 4.0), 6.0, Color(glow_col, (0.6 + 0.4 * glow) * alpha), true)
 
 
 ## A health bar: a flat trough, the pale trail where hull was just lost (it
 ## drains after the hit), the fill, and a shield as a thin bar along the top.
 static func bar(ci: CanvasItem, r: Rect2, frac: float, trail: float, shield: float, hi: Color, _lo: Color, alpha: float = 1.0) -> void:
-	var rad: float = r.size.y / 2.0
-	draw_box(ci, r, box(Color(0, 0, 0, 0.45 * alpha), Color(0, 0, 0, 0), 0, rad))
+	slab(ci, r, Color(0, 0, 0, 0.5 * alpha))
 	frac = clampf(frac, 0.0, 1.0)
 	trail = clampf(trail, 0.0, 1.0)
 	if trail > frac + 0.002:
-		draw_box(ci, Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * trail), r.size.y)), box(Color(CREAM, 0.6 * alpha), Color(0, 0, 0, 0), 0, rad))
+		slab(ci, Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * trail), r.size.y)), Color(CREAM, 0.6 * alpha))
 	if frac > 0.0:
-		draw_box(ci, Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * frac), r.size.y)), box(Color(hi, alpha), Color(0, 0, 0, 0), 0, rad))
+		slab(ci, Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * frac), r.size.y)), Color(hi, alpha))
 	if shield > 0.0:
-		draw_box(ci, Rect2(r.position + Vector2(0, -5), Vector2(maxf(6.0, r.size.x * clampf(shield, 0.0, 1.0)), 3.0)), box(Color(SHIELD, alpha), Color(0, 0, 0, 0), 0, 1.5))
+		slab(ci, Rect2(r.position + Vector2(0, -7), Vector2(maxf(6.0, r.size.x * clampf(shield, 0.0, 1.0)), 5.0)), Color(SHIELD, alpha))
+
+
+## A flat piece cut on the slant (a bar, a tag, a key): nothing in a fight is
+## round-cornered or outlined.
+static func slab(ci: CanvasItem, r: Rect2, col: Color) -> void:
+	var c: float = clampf(r.size.y * 0.16, 1.0, 5.0)
+	ci.draw_colored_polygon(PackedVector2Array([r.position, Vector2(r.end.x + c, r.position.y), Vector2(r.end.x - c, r.end.y), Vector2(r.position.x + c * 0.6, r.end.y)]), col)
 
 
 ## A cannonball: a flat dark disc with a faint ring; empty, the ring alone.
@@ -95,14 +104,12 @@ static func ball(ci: CanvasItem, c: Vector2, rad: float, full: bool, alpha: floa
 	if full:
 		var r: float = rad * (1.0 + 0.55 * pop * pop)
 		if pop > 0.0:
-			ci.draw_arc(c, rad + 7.0 * (1.0 - pop), 0.0, TAU, 24, Color(CREAM, 0.7 * pop * alpha), 1.5, true)
+			ci.draw_texture_rect(FxSheet.glow(), Rect2(c - Vector2(rad, rad) * 3.0, Vector2(rad, rad) * 6.0), false, Color(CREAM, 0.8 * pop * alpha))
 		ci.draw_circle(c, r, Color(0.5, 0.51, 0.55, alpha).lerp(Color(CREAM, alpha), 0.5 * pop))
 		ci.draw_circle(c + Vector2(r * 0.18, r * 0.2), r * 0.72, Color(0.24, 0.25, 0.28, 0.6 * alpha))
 		ci.draw_circle(c + Vector2(-r * 0.34, -r * 0.34), r * 0.34, Color(0.9, 0.92, 0.95, 0.85 * alpha))
-		ci.draw_arc(c, r, 0.0, TAU, 24, Color(0.0, 0.0, 0.0, 0.55 * alpha), 1.0, true)
 	else:
-		ci.draw_circle(c, rad - 0.5, Color(1, 1, 1, 0.05 * alpha))
-		ci.draw_arc(c, rad - 0.5, 0.0, TAU, 24, Color(1, 1, 1, 0.22 * alpha), 1.0, true)
+		ci.draw_circle(c, rad * 0.8, Color(1, 1, 1, 0.16 * alpha))
 
 
 static func _head(ci: CanvasItem, tip: Vector2, dir: Vector2, s: float, col: Color) -> void:
@@ -220,7 +227,7 @@ const FACE_AT: Dictionary = {
 
 
 ## A round portrait: a captain's avatar or an enemy's face cropped round
-## (uv_c, uv_r across), on a disc of its colour, with a thin ring of it. No
+## (uv_c, uv_r across), with no ring round it. No
 ## texture: the first letter of the name.
 static func medallion(ci: CanvasItem, c: Vector2, rad: float, tex: Texture2D, col: Color, letter: String, alpha: float = 1.0, uv_c: Vector2 = Vector2(0.5, 0.34), uv_r: float = 0.3) -> void:
 	ci.draw_circle(c, rad, Color(Paper.tone(LACQUER_LO), alpha))
@@ -244,7 +251,6 @@ static func medallion(ci: CanvasItem, c: Vector2, rad: float, tex: Texture2D, co
 		var fs: int = int(rad * 1.0)
 		var w: float = f.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		ci.draw_string(f, Vector2(c.x - w / 2.0, c.y + fs * 0.36), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(CREAM, alpha))
-	ci.draw_arc(c, rad, 0.0, TAU, 48, Color(col, 0.9 * alpha), 2.0, true)
 
 
 ## Words drawn centred on x, sitting on the baseline y.
@@ -288,7 +294,7 @@ static func under(ci: CanvasItem, right: Vector2, room: float, ids: Array, alpha
 static func pill(ci: CanvasItem, left: Vector2, s: String, tone: Color, alpha: float = 1.0) -> float:
 	var t: String = s.capitalize()
 	var w: float = pill_w(t)
-	draw_box(ci, Rect2(left, Vector2(w, 21)), box(Color(tone, 0.2 * alpha), Color(0, 0, 0, 0), 0, 10.5))
+	slab(ci, Rect2(left, Vector2(w, 21)), Color(tone.darkened(0.45), alpha))
 	ci.draw_string(tag_font(), left + Vector2(7, 15.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(tone.lightened(0.3), alpha))
 	return w
 
@@ -345,9 +351,10 @@ static func night_button(text: String, wide: float = 0.0) -> Button:
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", Kit.font("karla", 800))
-	b.add_theme_font_size_override("font_size", 14)
+	b.add_theme_font_size_override("font_size", 23)
 	for st: Array in [["normal", 0.0], ["hover", 0.1], ["pressed", -0.05], ["disabled", 0.0], ["focus", 0.0]]:
-		var sb: StyleBoxFlat = box(Paper.tone(LACQUER_HI).lightened(float(st[1])) if float(st[1]) >= 0.0 else Paper.tone(LACQUER_HI).darkened(-float(st[1])), Color(GOLD, 0.7), 1, 10)
+		var sb: StyleBoxFlat = box(Paper.tone(LACQUER_HI).lightened(float(st[1])) if float(st[1]) >= 0.0 else Paper.tone(LACQUER_HI).darkened(-float(st[1])), Color(0, 0, 0, 0), 0, 0).duplicate() as StyleBoxFlat
+		sb.skew = Vector2(0.08, 0.0)
 		sb.content_margin_left = 16
 		sb.content_margin_right = 16
 		sb.content_margin_top = 6
@@ -359,6 +366,11 @@ static func night_button(text: String, wide: float = 0.0) -> Button:
 		b.custom_minimum_size = Vector2(wide, 0)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	return b
+
+
+## An action's word on the deck, and the recommended one's.
+const WORD_PX: int = 31
+const WORD_BIG: int = 36
 
 
 ## A dot on the fight track.
@@ -389,16 +401,14 @@ static func wrap(f: Font, text: String, fs: int, w: float) -> Array:
 	return out
 
 
-## A keyboard key, drawn as one: a small rounded cap with a deeper bottom lip
-## and its letter, so a shortcut reads as a key and not as a count or a rank.
+## A keyboard key: a cream slip with its letter, as the sailing screen's, so a shortcut reads as a key and not as a count or a rank.
 ## Centred on c; returns its width.
 static func keycap(ci: CanvasItem, c: Vector2, key: String, a: float = 1.0) -> float:
 	var f: Font = Kit.font("karla", 800)
-	var w: float = maxf(22.0, f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 11.0)
-	var r: Rect2 = Rect2(c - Vector2(w * 0.5, 11.0), Vector2(w, 22.0))
-	draw_box(ci, Rect2(r.position + Vector2(0, 2), r.size), box(Color(0, 0, 0, 0.45 * a), Color(0, 0, 0, 0), 0, 5))
-	draw_box(ci, r, box(Color(Paper.tone(LACQUER_LO), 0.85 * a), Color(CREAM, 0.55 * a), 1, 5))
-	say(ci, f, c.x, r.end.y - 5.5, key, 15, Color(CREAM, a))
+	var w: float = maxf(28.0, f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 14.0)
+	var r: Rect2 = Rect2(c - Vector2(w * 0.5, 13.0), Vector2(w, 26.0))
+	slab(ci, r, Color(Side.paper(false), 0.92 * a))
+	say(ci, f, c.x, r.end.y - 6.5, key, 19, Color(Side.ink(false), a))
 	return w
 
 
@@ -447,26 +457,29 @@ class ActionKey:
 		if primary and not disabled:
 			# The main action carries a little light of its own.
 			draw_texture_rect(FxSheet.glow(), r.grow(14.0), false, Color(accent, 0.12 + 0.1 * _hover))
-		BattleLook.draw_box(self, r, BattleLook.box(Color(bg, a), Color(rim, rim.a * a), 2 if chosen or (primary and not disabled) else 1, 10))
+		# Chosen, it is a cream slip with dark words, as every chosen thing is.
+		if chosen:
+			bg = Side.paper(false)
+		BattleLook.slab(self, r, Color(bg, a))
 		var tx: float = r.position.x + 14.0
-		var ink: Color = Color(BattleLook.CREAM, a)
+		var ink: Color = Color(Side.ink(false) if chosen else BattleLook.CREAM, a)
 		if kind != "":
 			var ic: float = 13.0 if size.y >= 50.0 else 11.0
 			BattleLook.icon(self, kind, Vector2(r.position.x + 14.0 + ic, r.get_center().y), ic, Color(accent if not disabled else BattleLook.CREAM, a))
 			tx = r.position.x + 22.0 + ic * 2.0
 		var f: Font = Kit.font("karla", 800)
-		var fs: int = 17 if size.y >= 50.0 else 15
+		var fs: int = 23
 		var avail: float = r.end.x - tx - (26.0 if key_hint != "" else 8.0)
 		while fs > 11 and f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > avail:
 			fs -= 1
 		var cy: float = r.get_center().y
-		draw_string(f, Vector2(tx, cy + (0.0 if sub != "" else 5.0)), label, HORIZONTAL_ALIGNMENT_LEFT, avail, fs, ink)
+		draw_string(f, Vector2(tx, cy + (-2.0 if sub != "" else 7.0)), label, HORIZONTAL_ALIGNMENT_LEFT, avail, fs, ink)
 		if sub != "":
-			draw_string(Kit.font("karla", 600), Vector2(tx, cy + 15.0), sub, HORIZONTAL_ALIGNMENT_LEFT, avail + 20.0, 11, Color(BattleLook.MUTED, a))
+			draw_string(Kit.font("karla", 600), Vector2(tx, cy + 20.0), sub, HORIZONTAL_ALIGNMENT_LEFT, avail + 20.0, 19, Color(Side.soft(false) if chosen else BattleLook.MUTED, a))
 		if key_hint != "":
 			var kw: float = maxf(15.0, Kit.font("karla", 800).get_string_size(key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 8.0)
 			var kr: Rect2 = Rect2(Vector2(r.end.x - 7.0 - kw, r.position.y + 7 if sub != "" else r.get_center().y - 7.5), Vector2(kw, 15))
-			BattleLook.draw_box(self, kr, BattleLook.box(Color(1, 1, 1, 0.08 * a), Color(0, 0, 0, 0), 0, 4))
+			BattleLook.slab(self, kr, Color(1, 1, 1, 0.08 * a))
 			BattleLook.say(self, Kit.font("karla", 800), kr.get_center().x, kr.end.y - 4.0, key_hint, 10, Color(BattleLook.MUTED, a))
 
 
@@ -474,11 +487,11 @@ class ActionKey:
 	## Cinzel with a soft shadow, Fire larger and in gold, the key small under,
 	## Fire's shot as balls under it. Hover lifts and brightens; spent fades.
 	func _draw_disc() -> void:
-		var a: float = 0.3 if disabled else 1.0
+		var a: float = 0.45 if disabled else 1.0
 		var lift: float = 3.0 * _hover
 		var f: Font = Kit.font("cinzel", 700)
-		var fs: int = 30 if big else 22
-		var word: String = label.to_upper() if big else label
+		var fs: int = BattleLook.WORD_BIG if big else BattleLook.WORD_PX
+		var word: String = label
 		var gold: bool = big and not disabled
 		var col: Color = BattleLook.GOLD.lerp(Color(1.0, 0.9, 0.6), 0.25 * _hover) if gold else BattleLook.CREAM.lerp(Color.WHITE, 0.4 * _hover)
 		if chosen:
@@ -490,12 +503,12 @@ class ActionKey:
 		if gold:
 			draw_texture_rect(FxSheet.glow(), Rect2(Vector2(cx - size.x * 0.5, y - 36.0), Vector2(size.x, 56.0)), false, Color(BattleLook.GOLD, 0.1 + 0.1 * _hover))
 		BattleLook.say(self, f, cx, y, word, fs, Color(col, a), 6)
-		var y2: float = y + 18.0
+		var y2: float = y + 20.0
 		if sub != "":
-			BattleLook.say(self, Kit.font("karla", 800), cx, y2 + 6.0, sub, 15, Color(BattleLook.MUTED, 0.9 * a), 3)
-			y2 += 17.0
+			BattleLook.say(self, Kit.font("karla", 800), cx, y2 + 6.0, sub, 20, Color(BattleLook.CREAM, 0.85 * a), 5)
+			y2 += 22.0
 		if key_hint != "":
-			BattleLook.keycap(self, Vector2(cx, y2 + 8.0), key_hint, 0.9 * a)
+			BattleLook.keycap(self, Vector2(cx, y2 + 8.0), key_hint, (1.0 if not disabled else 0.35))
 
 
 ## A CREW HAND STANDING UP OUT OF THE DECK (Kong, 2026-10-05: the orders were
@@ -535,7 +548,7 @@ class CrewCard:
 		flat = true
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		custom_minimum_size = Vector2(116, 172)
+		custom_minimum_size = Vector2(138, 186)
 
 	func _process(delta: float) -> void:
 		_t += delta
@@ -553,7 +566,7 @@ class CrewCard:
 	func _draw() -> void:
 		var w: float = size.x
 		var grey: bool = disabled
-		var floor_y: float = size.y - 44.0
+		var floor_y: float = size.y - 58.0
 		var g: Texture2D = FxSheet.glow()
 		var breath: float = Motion.pulse(_t, Motion.PULSE_BREATH)
 		# The light behind them (none when spent).
@@ -573,20 +586,21 @@ class CrewCard:
 			var tint: Color = Color(0.38, 0.38, 0.42, 0.6) if grey else Color.WHITE.lerp(Color(1.08, 1.04, 0.96), _on)
 			draw_texture_rect(tex, Rect2(at, dw), false, tint)
 		# Their key (drawn as a key), their name; their order under.
-		var f: Font = Kit.font("karla", 800)
-		var fs: int = 18
-		var cap_w: float = 0.0 if key_hint == "" or grey else 28.0
-		while fs > 13 and f.get_string_size(hand, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w - 8.0 - cap_w:
+		var f: Font = Kit.font("cinzel", 800)
+		var fs: int = 24
+		var cap_w: float = 0.0 if key_hint == "" or grey else 36.0
+		while fs > 17 and f.get_string_size(hand, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w - 8.0 - cap_w:
 			fs -= 1
 		var nw: float = f.get_string_size(hand, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var x0: float = w * 0.5 - (nw + cap_w) * 0.5
 		if cap_w > 0.0:
-			BattleLook.keycap(self, Vector2(x0 + 11.0, floor_y + 14.0), key_hint)
-		BattleLook.say(self, f, x0 + cap_w + nw * 0.5, floor_y + 20.0, hand, fs, Color(BattleLook.CREAM, 0.5 if grey else 1.0), 4)
-		var ss: int = 15
-		while ss > 12 and f.get_string_size(state, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x > w - 4.0:
+			BattleLook.keycap(self, Vector2(x0 + 14.0, floor_y + 15.0), key_hint)
+		BattleLook.say(self, f, x0 + cap_w + nw * 0.5, floor_y + 23.0, hand, fs, Color(BattleLook.CREAM, 0.6 if grey else 1.0), 6)
+		f = Kit.font("karla", 800)
+		var ss: int = 21
+		while ss > 16 and f.get_string_size(state, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x > w - 4.0:
 			ss -= 1
-		BattleLook.say(self, f, w * 0.5, floor_y + 39.0, state, ss, Color(BattleLook.GOLD, 1.0) if chosen else Color(BattleLook.MUTED, 0.6 if grey else 1.0), 3)
+		BattleLook.say(self, f, w * 0.5, floor_y + 47.0, state, ss, Color(BattleLook.GOLD, 1.0) if chosen else Color(BattleLook.CREAM, 0.6 if grey else 0.85), 5)
 		if _cap > 0.01:
 			_draw_caption(floor_y)
 		if gain != "" and _gt >= 0.0:
@@ -616,22 +630,22 @@ class CrewCard:
 	## with how to give it from the keyboard (or, spent, why not).
 	func _draw_caption(floor_y: float) -> void:
 		var a: float = _cap
-		var cw: float = 320.0
+		var cw: float = 400.0
 		var cx: float = size.x * 0.5
 		var body: Font = Kit.font("karla", 600)
-		var lines: Array = BattleLook.wrap(body, desc, 18, cw)
-		var h: float = 32.0 + 23.0 * lines.size() + (28.0 if key_hint != "" and not disabled else 0.0)
-		var top: float = floor_y - 128.0 - _lift - h
+		var lines: Array = BattleLook.wrap(body, desc, 23, cw)
+		var h: float = 36.0 + 28.0 * lines.size() + (28.0 if key_hint != "" and not disabled else 0.0)
+		var top: float = floor_y - 138.0 - _lift - h
 		draw_texture_rect(FxSheet.glow(), Rect2(Vector2(cx - cw * 0.75, top - 26.0), Vector2(cw * 1.5, h + 52.0)), false, Color(0, 0, 0, 0.75 * a))
-		BattleLook.say(self, Kit.font("cinzel", 700), cx, top + 18.0, title, 23, Color(BattleLook.CREAM, a), 5)
-		var y: float = top + 44.0
+		BattleLook.say(self, Kit.font("cinzel", 700), cx, top + 18.0, title, 30, Color(BattleLook.CREAM, a), 5)
+		var y: float = top + 50.0
 		for ln: String in lines:
-			BattleLook.say(self, body, cx, y, ln, 18, Color(BattleLook.CREAM, 0.9 * a), 4)
-			y += 23.0
+			BattleLook.say(self, body, cx, y, ln, 23, Color(BattleLook.CREAM, a), 6)
+			y += 28.0
 		if key_hint != "" and not disabled:
-			var pw: float = Kit.font("karla", 800).get_string_size("Press", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			BattleLook.say(self, Kit.font("karla", 800), cx - 12.0 - pw * 0.5 + 6.0, y + 9.0, "Press", 16, Color(BattleLook.MUTED, a), 3)
-			BattleLook.keycap(self, Vector2(cx + 24.0, y + 4.0), key_hint, a)
+			var pw: float = Kit.font("karla", 800).get_string_size("Press", HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+			BattleLook.say(self, Kit.font("karla", 800), cx - 12.0 - pw * 0.5 + 6.0, y + 9.0, "Press", 21, Color(BattleLook.CREAM, 0.85 * a), 5)
+			BattleLook.keycap(self, Vector2(cx + 32.0, y + 3.0), key_hint, a)
 
 
 ## THE DAB a painted picture sits on in the dives' dark menus (Kong,

@@ -285,7 +285,7 @@ static func _phase(bs: BattleStage, cur: Dictionary) -> void:
 			if _alive_me(bs) and not Js.obj(cur.get("tidePicks")).has(bs.my_key):
 				var tide: Dictionary = Js.obj(cur.get("tide"))
 				var rp: Variant = Js.obj(Rules.data().get("tides")).get("reprieve")
-				await BattleStagePlayback._tide(bs, tide, "A REPRIEVE" if tide == rp else "A TIDE TURNS")
+				await BattleStagePlayback._tide(bs, tide, "A reprieve" if tide == rp else "A tide turns")
 			_waiting(bs)
 		"curse", "draft", "shrine", "fence", "contract", "jobResult", "marks", "breather", "haul", "dead", "held":
 			bs.b = (cur["b"] as Dictionary).duplicate(true)

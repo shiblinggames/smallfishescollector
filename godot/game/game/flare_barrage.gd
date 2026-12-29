@@ -132,51 +132,60 @@ func _gui_input(e: InputEvent) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.07, 0.35 * _dim))
-	var f0: Font = Kit.font("cinzel", 800)
-	var head: String = title.to_upper()
-	var hw: float = f0.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
-	draw_string_outline(f0, Vector2(size.x / 2.0 - hw / 2.0, 130), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, 8, Color(0, 0, 0, 0.7))
-	draw_string(f0, Vector2(size.x / 2.0 - hw / 2.0, 130), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1.0, 0.75, 0.4))
-	var sub: String = "Swat every flare before its fuse runs out" + ("  ·  leave the iron shells alone" if feint_chance > 0.0 else "")
-	var f1: Font = Kit.font("karla", 700)
-	var sw: float = f1.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	draw_string(f1, Vector2(size.x / 2.0 - sw / 2.0, 156), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.9, 0.8, 0.85))
+	BattleLook.say(self, Kit.font("cinzel", 800), size.x / 2.0, 138.0, title, 48, Color(BattleLook.CREAM, _dim), 9)
+	var sub: String = "Swat every flare before its ring runs out" + (". Leave the iron shells alone." if feint_chance > 0.0 else "")
+	BattleLook.say(self, Kit.font("karla", 700), size.x / 2.0, 176.0, sub, 26, Color(BattleLook.CREAM, 0.95 * _dim), 7)
+	var g: Texture2D = FxSheet.glow()
 	for f: Dictionary in _flares:
 		var st: String = f["state"]
 		var p: Vector2 = _pos(f)
 		if st == "climb":
 			var u: float = clampf((_t - float(f["appear"])) / 0.28, 0.0, 1.0)
 			var q: Vector2 = source.lerp(p, u) + Vector2(0, -sin(u * PI) * 80.0)
-			draw_line(source.lerp(p, maxf(0.0, u - 0.25)), q, Color(1.0, 0.8, 0.5, 0.4), 3.0, true)
-			draw_circle(q, 6.0, Color(1.0, 0.85, 0.5))
+			var u0: float = maxf(0.0, u - 0.3)
+			FxSheet.stroke(self, q, source.lerp(p, u0) + Vector2(0, -sin(u0 * PI) * 80.0), 9.0, Color(1.0, 0.8, 0.5, 0.7))
+			draw_texture_rect(g, Rect2(q - Vector2(18, 18), Vector2(36, 36)), false, Color(1.0, 0.85, 0.5))
 		elif st == "lit":
 			var life: float = clampf((_t - float(f["appear"]) - 0.28) / float(f["fuse"]), 0.0, 1.0)
 			if f["feint"]:
 				# A live shell: dark iron, a fuse sizzling.
-				draw_circle(p, 22.0, Color(0.13, 0.13, 0.15))
-				draw_circle(p + Vector2(-6, -6), 6.0, Color(0.4, 0.4, 0.45, 0.6))
-				draw_line(p + Vector2(10, -16), p + Vector2(18, -28), Color(0.5, 0.4, 0.3), 3.0, true)
+				BattleLook.ball(self, p, 24.0, true, 1.0, 0.0)
+				FxSheet.stroke(self, p + Vector2(12, -18), p + Vector2(20, -34), 7.0, Color(0.62, 0.5, 0.36))
 				for k: int in 4:
-					draw_circle(p + Vector2(18, -28) + Vector2(randf_range(-6, 6), randf_range(-6, 6)), 2.0, Color(1.0, 0.8, 0.3, randf()))
-				draw_arc(p, 30.0, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - life), 40, Color(0.9, 0.35, 0.25, 0.8), 3.0, true)
+					FxSheet.stroke(self, p + Vector2(19, -30), p + Vector2(19, -30) + Vector2.from_angle(randf() * TAU) * randf_range(8, 16), 4.0, Color(1.0, 0.8, 0.3, randf()))
+				_fuse(p, 38.0, 1.0 - life, Color(1.0, 0.42, 0.32, 0.9))
 			else:
 				var fl: float = 0.85 + 0.15 * sin(_t * 30.0 + float(f["id"]))
-				for k: int in 4:
-					draw_circle(p, (34.0 - k * 7.0) * fl, Color(1.0, 0.45 + k * 0.12, 0.2, 0.12 + k * 0.12))
-				draw_circle(p, 9.0, Color(1.0, 0.95, 0.75))
-				draw_arc(p, 40.0, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - life), 48, Color(1.0, 0.85, 0.45, 0.95), 4.0, true)
+				for lay: Array in [[58.0, Color(1.0, 0.45, 0.18, 0.75)], [36.0, Color(1.0, 0.75, 0.3, 0.95)], [18.0, Color(1.0, 0.98, 0.85)]]:
+					var lr: float = float(lay[0]) * fl
+					draw_texture_rect(g, Rect2(p - Vector2(lr, lr), Vector2(lr, lr) * 2.0), false, lay[1])
+				_fuse(p, 44.0, 1.0 - life, Color(1.0, 0.88, 0.55))
 		elif st == "drop":
 			var u2: float = clampf((_t - float(f["dropAt"])) / 0.35, 0.0, 1.0)
 			var q2: Vector2 = p.lerp(target, u2 * u2)
-			draw_line(p.lerp(target, maxf(0.0, u2 * u2 - 0.2)), q2, Color(1.0, 0.5, 0.25, 0.6), 4.0, true)
-			draw_circle(q2, 8.0, Color(1.0, 0.7, 0.35))
+			FxSheet.stroke(self, q2, p.lerp(target, maxf(0.0, u2 * u2 - 0.25)), 12.0, Color(1.0, 0.5, 0.25, 0.8))
+			draw_texture_rect(g, Rect2(q2 - Vector2(22, 22), Vector2(44, 44)), false, Color(1.0, 0.7, 0.35))
 	for pp: Dictionary in _pops:
 		var u3: float = float(pp["t"]) / 0.7
 		var c: Color = Color(1.0, 0.35, 0.2) if pp["bad"] else Color(1.0, 0.95, 0.8)
-		draw_arc(pp["p"], 20.0 + 50.0 * u3, 0.0, TAU, 32, Color(c, 1.0 - u3), 3.0, true)
+		FxSheet.brush_ring(self, pp["p"], 20.0 + 50.0 * u3, 9.0, Color(c, 1.0 - u3), 4.0)
 		for k: int in 8:
 			var a: float = k * TAU / 8.0
-			draw_line(pp["p"] + Vector2.from_angle(a) * (14.0 + 40.0 * u3), pp["p"] + Vector2.from_angle(a) * (22.0 + 56.0 * u3), Color(c, 1.0 - u3), 2.0, true)
+			FxSheet.stroke(self, pp["p"] + Vector2.from_angle(a) * (26.0 + 62.0 * u3), pp["p"] + Vector2.from_angle(a) * (10.0 + 40.0 * u3), 5.0, Color(c, 1.0 - u3))
 	var left: int = count - _resolved
 	var lt: String = "%d left" % left
-	draw_string(f1, Vector2(size.x / 2.0 - 30, size.y - 210), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.9, 0.8, 0.8))
+	BattleLook.say(self, Kit.font("karla", 800), size.x / 2.0, 212.0, lt, 26, Color(BattleLook.GOLD, _dim), 7)
+
+
+## A flare's fuse: a brushed ring running down from the top.
+func _fuse(p: Vector2, r: float, left: float, c: Color) -> void:
+	if left <= 0.01:
+		return
+	var pts: PackedVector2Array = PackedVector2Array()
+	var ws: PackedFloat32Array = PackedFloat32Array()
+	var n: int = maxi(4, int(36.0 * left))
+	for k: int in n + 1:
+		var f: float = float(k) / n
+		pts.append(p + Vector2.from_angle(-PI / 2.0 + TAU * left * f) * r)
+		ws.append(8.0 * minf(1.0, (1.0 - f) * 6.0 + 0.15))
+	FxSheet.ribbon(self, pts, ws, c)

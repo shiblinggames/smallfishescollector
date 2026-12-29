@@ -65,6 +65,7 @@ func _ready() -> void:
 	_add.material = m
 	_add.draw.connect(_draw_light)
 	add_child(_add)
+	FxSheet.puff(0)
 
 
 ## One particle. `at` is un-squashed (BattleFx.up of a World point,
@@ -106,9 +107,9 @@ func _process(delta: float) -> void:
 		# Smoke left along the flight.
 		if float(b["t"]) > 0.0 and float(b["t"]) < float(b["dur"]):
 			b["smoke"] = float(b.get("smoke", 0.0)) + delta
-			if float(b["smoke"]) > 0.016:
+			if float(b["smoke"]) > 0.034 and not b.get("quiet", false):
 				b["smoke"] = 0.0
-				_puffs.append({ "p": _ball_at(b), "v": Vector2(randf_range(-4, 4), randf_range(-10, -3)), "t": 0.0, "life": 0.45 + randf() * 0.25, "r": (3.0 if not b["big"] else 4.5) + randf() * 1.5, "c": Color(0.82, 0.8, 0.76), "world": false, "a": 0.22 })
+				_puffs.append({ "p": _ball_at(b), "v": Vector2(randf_range(-4, 4), randf_range(-10, -3)), "t": 0.0, "life": 0.4 + randf() * 0.25, "r": (4.0 if not b["big"] else 6.0) + randf() * 2.0, "c": Color(0.86, 0.85, 0.82), "world": false, "a": 0.4 })
 	_balls = _balls.filter(func(b: Dictionary) -> bool: return float(b["t"]) < float(b["dur"]) + 0.05)
 	for p: Dictionary in _bits:
 		p["t"] = float(p["t"]) + delta
@@ -156,15 +157,18 @@ func _wait(s: float) -> void:
 ## A shot: `n` balls from `from` to `to` (World points at the waterline);
 ## `landing` is "hit", "crit", "miss" or "dodge". A volley's guns go off down
 ## the hull one after another. on_fire(k) as each gun fires (the hull's
-## recoil), on_land(k) as each ball comes down. Returns when the last lands.
-func shot(from: Vector2, to: Vector2, landing: String, n: int = 1, big: bool = false, on_fire: Callable = Callable(), on_land: Callable = Callable()) -> void:
+## recoil), on_land(k) as each ball comes down (a dodge a touch before it, so
+## she is seen to get out of its way). Returns when the last lands. `box` and
+## `box_to` are the lengths of the two hulls: the guns go off at the firing
+## ship's own ports, and a ball that misses drops clear of the other's side.
+func shot(from: Vector2, to: Vector2, landing: String, n: int = 1, big: bool = false, on_fire: Callable = Callable(), on_land: Callable = Callable(), box: float = HULL, box_to: float = HULL) -> void:
 	var dir: float = signf(to.x - from.x) if to.x != from.x else 1.0
-	var dur: float = clampf(from.distance_to(to) / 1250.0, 0.42, 0.72)
-	var gap: float = 0.13 if n > 1 else 0.0
+	var dur: float = flight(from, to)
+	var gap: float = GUN_GAP if n > 1 else 0.0
 	for k: int in n:
 		# Guns down the length of the hull, stern to bow.
-		var port: Vector2 = from + Vector2((k - (n - 1) / 2.0) * 46.0 * dir, 0)
-		muzzle(port, dir > 0.0, big or n > 1)
+		var at_port: Vector2 = port(from, dir, box, float(n - 1 - k) * 0.15)
+		muzzle(at_port, dir, big or n > 1, box)
 		# The broadside's take has three guns in it; any more speak for themselves.
 		if n > 1 and k == 0:
 			Sound.broadside()
@@ -174,17 +178,43 @@ func shot(from: Vector2, to: Vector2, landing: String, n: int = 1, big: bool = f
 			on_fire.call(k)
 		var aim: Vector2 = to + (Vector2(randf_range(-30, 30), randf_range(-14, 14)) if n > 1 else Vector2.ZERO)
 		if landing == "miss" or landing == "dodge":
-			aim += Vector2(randf_range(-110, -60) * dir, randf_range(30, 70) * (1.0 if randf() < 0.5 else -1.0))
-		_balls.append({ "a": port + Vector2(0, -30), "b": aim, "t": 0.0, "dur": dur, "h": 150.0 + from.distance_to(to) * 0.13, "big": big, "land": landing, "k": k })
+			aim += Vector2(-(box_to * 0.5 + randf_range(20, 60)) * dir, randf_range(20, 60) * (1.0 if randf() < 0.5 else -1.0))
+		else:
+			aim.x -= box_to * 0.1 * dir
+		var side: Vector2 = Vector2.ZERO if landing in ["miss", "dodge"] else Vector2(0, -30.0 / GROUND)
+		# Low enough to pass under the ships' plates.
+		_balls.append({ "a": at_port, "b": aim + side, "t": 0.0, "dur": dur, "h": 60.0 + from.distance_to(to) * 0.085, "big": big, "land": landing, "k": k })
 		_land_later(aim, landing, dur, k, on_land)
 		if gap > 0.0 and k < n - 1:
 			await _wait(gap)
 	await _wait(dur + 0.02)
 
 
+const HULL: float = 300.0
+const GUN_GAP: float = 0.13
+const DODGE_LEAD: float = 0.16
+
+
+## How long a ball is in the air, and a gun's port on a hull `box` long (World,
+## at the gun's own height; `back` of her length astern of the bow gun).
+static func flight(from: Vector2, to: Vector2) -> float:
+	return clampf(from.distance_to(to) / 1450.0, 0.36, 0.62)
+
+
+static func port(from: Vector2, dir: float, box: float, back: float = 0.0) -> Vector2:
+	return from + Vector2(box * (0.34 - back) * dir, -box * 0.12 / GROUND)
+
+
 func _land_later(at: Vector2, landing: String, dur: float, k: int, on_land: Callable) -> void:
+	if landing == "dodge":
+		await _wait(dur - DODGE_LEAD)
+		if on_land.is_valid():
+			on_land.call(k)
+		await _wait(DODGE_LEAD)
+		splash(at)
+		return
 	await _wait(dur)
-	if landing == "miss" or landing == "dodge":
+	if landing == "miss":
 		splash(at)
 	else:
 		burst(at, landing == "crit")
@@ -194,8 +224,10 @@ func _land_later(at: Vector2, landing: String, dur: float, k: int, on_land: Call
 
 ## THE RAILGUN: light gathering at the muzzle, then the lance across the
 ## water, wavering and burning out; a pierce flare through the target.
-func beam(from: Vector2, to: Vector2, col: Color, grazed: bool) -> void:
-	var mz: Vector2 = up(from) + Vector2(56, -36)
+func beam(from: Vector2, to: Vector2, col: Color, grazed: bool, box: float = HULL) -> void:
+	var dir: float = signf(to.x - from.x) if to.x != from.x else 1.0
+	var gun: Vector2 = port(from, dir, box)
+	var mz: Vector2 = up(gun)
 	# The gather: motes drawn in to the muzzle, a growing glow.
 	for k: int in 26:
 		var a: float = randf() * TAU
@@ -205,9 +237,9 @@ func beam(from: Vector2, to: Vector2, col: Color, grazed: bool) -> void:
 	Sound.charge()
 	await _wait(0.45)
 	Sound.cannon(true)
-	muzzle(from, to.x > from.x, true)
+	muzzle(gun, dir, true, box)
 	var end: Vector2 = to + (Vector2(-70, 34) if grazed else Vector2.ZERO)
-	_beams.append({ "a": from + Vector2(50, -34), "b": end, "t": 0.0, "c": col, "life": 0.85 })
+	_beams.append({ "a": gun, "b": end, "t": 0.0, "c": col, "life": 0.85 })
 	await _wait(0.08)
 	burst(end, not grazed)
 	# The pierce: a flare straight on through and out the far side.
@@ -220,27 +252,29 @@ func beam(from: Vector2, to: Vector2, col: Color, grazed: bool) -> void:
 
 
 ## THE BARRAGE: four heavy shells in a rolling rhythm.
-func barrage(from: Vector2, to: Vector2, landing: String, on_fire: Callable = Callable(), on_land: Callable = Callable()) -> void:
+func barrage(from: Vector2, to: Vector2, landing: String, on_fire: Callable = Callable(), on_land: Callable = Callable(), box: float = HULL, box_to: float = HULL) -> void:
 	for k: int in 4:
-		shot(from + Vector2(0, randf_range(-8, 8)), to + Vector2(randf_range(-50, 50), randf_range(-18, 18)), landing, 1, true, on_fire, on_land)
+		shot(from + Vector2(0, randf_range(-8, 8)), to + Vector2(randf_range(-50, 50), randf_range(-18, 18)), landing, 1, true, on_fire, on_land, box, box_to)
 		await _wait(0.16)
-	await _wait(0.7)
+	await _wait(flight(from, to) - 0.1)
 
 
 ## THE NUKE: one shell lobbed high and slow, then the flash, the mushroom
 ## and the shockwave.
-func nuke(from: Vector2, to: Vector2, lands: bool, on_fire: Callable = Callable()) -> void:
-	muzzle(from, to.x > from.x, true)
+func nuke(from: Vector2, to: Vector2, lands: bool, on_fire: Callable = Callable(), box: float = HULL, box_to: float = HULL) -> void:
+	var dir: float = signf(to.x - from.x) if to.x != from.x else 1.0
+	var gun: Vector2 = port(from, dir, box)
+	muzzle(gun, dir, true, box)
 	Sound.cannon(true)
 	if on_fire.is_valid():
 		on_fire.call(0)
-	var b: Dictionary = { "a": from + Vector2(0, -30), "b": to, "t": 0.0, "dur": 1.05, "h": 520.0, "big": true, "glow": true }
+	var b: Dictionary = { "a": gun, "b": to if lands else to + Vector2(-(box_to * 0.5 + 40.0) * dir, 50), "t": 0.0, "dur": 1.05, "h": 520.0, "big": true, "glow": true }
 	_balls.append(b)
 	await _wait(1.05)
 	if lands:
 		blast(to)
 	else:
-		splash(to + Vector2(-90, 50))
+		splash(to + Vector2(-(box_to * 0.5 + 40.0) * dir, 50))
 	await _wait(0.5)
 
 
@@ -270,13 +304,14 @@ func blast(at: Vector2) -> void:
 
 ## A gun going off: the flash cone, a bank of smoke rolling out along the
 ## line of fire, sparks, a ring on the water at the port.
-func muzzle(at: Vector2, right: bool, big: bool = false) -> void:
-	var d: float = 1.0 if right else -1.0
-	var mz: Vector2 = up(at) + Vector2(56.0 * d, -30)
+func muzzle(gun: Vector2, d: float, big: bool = false, box: float = HULL) -> void:
+	var mz: Vector2 = up(gun)
+	var at: Vector2 = gun + Vector2(0, box * 0.12 / GROUND)
 	_cones.append({ "p": mz, "d": d, "t": 0.0, "life": 0.16 if not big else 0.2, "len": 96.0 if big else 72.0 })
 	_puffs.append({ "p": mz + Vector2(10.0 * d, 0), "v": Vector2.ZERO, "t": 0.0, "life": 0.18, "r": 30.0 if big else 24.0, "c": Color(1.0, 0.8, 0.4), "flash": true, "world": false })
-	for k: int in (14 if big else 10):
-		_puffs.append({ "p": mz + Vector2(randf_range(0, 18) * d, randf_range(-8, 8)), "v": Vector2(randf_range(120, 320) * d, randf_range(-50, 14)), "t": 0.0, "life": 1.3 + randf() * 0.8, "r": 13.0 + randf() * 14.0, "c": Color(0.88, 0.87, 0.84), "world": false, "drag": 3.2, "a": 0.55 })
+	# The bank: small and thick at the gun, billowing out along the shot.
+	for k: int in (9 if big else 7):
+		_puffs.append({ "p": mz + Vector2(randf_range(0, 14) * d, randf_range(-5, 5)), "v": Vector2(randf_range(60, 420) * d, randf_range(-60, 10)), "t": -k * 0.012, "life": 0.9 + randf() * 0.7, "r": 9.0 + randf() * 9.0, "c": Color(0.93, 0.92, 0.88), "world": false, "drag": 3.6, "a": 0.9 })
 	for k: int in 6:
 		_sparks.append({ "kind": "streak", "a": mz, "v": Vector2(randf_range(380, 620) * d, randf_range(-160, 120)), "t": 0.0, "life": 0.18 + randf() * 0.1, "c": Color(1.0, 0.8, 0.4) })
 	if field != null:
@@ -287,15 +322,13 @@ func muzzle(at: Vector2, right: bool, big: bool = false) -> void:
 func splash(at: Vector2) -> void:
 	if field != null:
 		field.ring(at, 120.0, 1.3, 0.9)
-	_rings.append({ "p": at, "t": 0.0, "life": 1.1, "r": 70.0 })
-	_rings.append({ "p": at, "t": -0.12, "life": 1.0, "r": 45.0 })
+	_rings.append({ "p": at, "t": 0.0, "life": 1.0, "r": 60.0 })
 	var u: Vector2 = up(at)
-	paint("splash", u + Vector2(0, -40), Vector2.ZERO, 0.75, 70.0, 120.0, Color(0.95, 0.98, 1.0, 0.95), { "rot": 0.0, "spin": 0.0, "fade": 0.4 })
 	for k: int in 22:
 		var a: float = -PI / 2.0 + randf_range(-0.32, 0.32)
 		_bits.append({ "p": u, "v": Vector2.from_angle(a) * randf_range(260, 520), "t": 0.0, "life": 0.95, "r": randf_range(2.5, 5.0), "c": Color(0.9, 0.96, 1.0, 0.9), "g": 900.0 })
 	for k: int in 6:
-		_puffs.append({ "p": u + Vector2(randf_range(-10, 10), -10), "v": Vector2(randf_range(-20, 20), randf_range(-240, -140)), "t": 0.0, "life": 0.8, "r": 12.0 + randf() * 8.0, "c": Color(0.92, 0.97, 1.0), "world": false, "drag": 3.5, "a": 0.55 })
+		_puffs.append({ "p": u + Vector2(randf_range(-10, 10), -10), "v": Vector2(randf_range(-20, 20), randf_range(-240, -140)), "t": 0.0, "life": 0.8, "r": 8.0 + randf() * 7.0, "c": Color(0.93, 0.98, 1.0), "world": false, "drag": 3.5, "a": 0.85 })
 	Sound.ball_splash()
 
 
@@ -310,7 +343,7 @@ func burst(at: Vector2, crit: bool) -> void:
 	for k: int in (10 if crit else 5):
 		_bits.append({ "p": u, "v": Vector2.from_angle(randf_range(-PI, 0.0)) * randf_range(120, 300), "t": 0.0, "life": 0.7, "r": randf_range(1.5, 2.8), "c": Color(1.0, 0.72, 0.3), "g": 200.0, "ember": true, "rot": randf() * TAU })
 	for k: int in (8 if crit else 5):
-		_puffs.append({ "p": u + Vector2(randf_range(-20, 20), randf_range(-10, 10)), "v": Vector2(randf_range(-30, 30), randf_range(-70, -30)), "t": 0.0, "life": 1.5 + randf() * 0.7, "r": 15.0 + randf() * 12.0, "c": Color(0.33, 0.31, 0.3), "world": false, "drag": 1.6, "a": 0.55 })
+		_puffs.append({ "p": u + Vector2(randf_range(-20, 20), randf_range(-10, 10)), "v": Vector2(randf_range(-30, 30), randf_range(-70, -30)), "t": 0.0, "life": 1.5 + randf() * 0.7, "r": 11.0 + randf() * 9.0, "c": Color(0.42, 0.39, 0.38), "world": false, "drag": 1.6, "a": 0.8 })
 	_puffs.append({ "p": u, "v": Vector2.ZERO, "t": 0.0, "life": 0.2 if not crit else 0.3, "r": 50.0 if crit else 32.0, "c": Color(1.0, 0.78, 0.35), "flash": true, "world": false })
 	paint("flame", u + Vector2(0, -6), Vector2(0, -40), 0.45, 40.0 if not crit else 60.0, 80.0 if not crit else 120.0, Color(1.0, 0.75, 0.45), { "spin": 0.0, "rot": 0.0, "fade": 0.3 })
 	if crit:
@@ -331,7 +364,7 @@ func reload(at: Vector2, right: bool) -> void:
 	_balls.append({ "a": at + Vector2(-10.0 * d, -10), "b": at + Vector2(40.0 * d, 0), "t": 0.0, "dur": 0.34, "h": 46.0, "big": false, "quiet": true })
 	await _wait(0.34)
 	for k: int in 5:
-		_puffs.append({ "p": port + Vector2(randf_range(-6, 6), randf_range(-4, 4)), "v": Vector2(randf_range(20, 60) * d, randf_range(-30, -10)), "t": 0.0, "life": 0.7, "r": 6.0 + randf() * 5.0, "c": Color(0.86, 0.85, 0.82), "world": false, "drag": 3.0, "a": 0.45 })
+		_puffs.append({ "p": port + Vector2(randf_range(-6, 6), randf_range(-4, 4)), "v": Vector2(randf_range(20, 60) * d, randf_range(-30, -10)), "t": 0.0, "life": 0.7, "r": 6.0 + randf() * 5.0, "c": Color(0.9, 0.89, 0.86), "world": false, "drag": 3.0, "a": 0.8 })
 	_sparks.append({ "kind": "glint", "a": port, "t": 0.0, "life": 0.3, "c": Color(1.0, 0.9, 0.6) })
 	Sound.load_ball()
 
@@ -355,25 +388,21 @@ func _draw() -> void:
 			continue
 		var u: float = float(r["t"]) / float(r["life"])
 		var col: Color = Color(1.0, 0.85, 0.4, 0.8 * (1.0 - u)) if r.get("gold", false) else Color(1, 1, 1, (0.45 if r.get("foam", false) else 0.6) * (1.0 - u))
-		draw_arc(r["p"], float(r["r"]) * (0.4 + u), 0.0, TAU, 40, col, (4.0 if r.get("gold", false) else 3.0) * (1.0 - u * 0.5), true)
+		FxSheet.brush_ring(self, r["p"], float(r["r"]) * (0.4 + u), (11.0 if r.get("gold", false) else 8.0) * (1.0 - u * 0.6), col, _seed(r))
 	for w: Dictionary in _waves:
 		if float(w["t"]) < 0.0:
 			continue
 		var u2: float = float(w["t"]) / float(w["life"])
-		draw_arc(w["p"], float(w["r"]) * (0.1 + u2), 0.0, TAU, 72, Color(1.0, 0.88, 0.65, 0.75 * (1.0 - u2)), 9.0 * (1.0 - u2) + 1.0, true)
-	# A summon's sigil on the water: two rune rings turning opposite ways.
+		FxSheet.brush_ring(self, w["p"], float(w["r"]) * (0.1 + u2), 22.0 * (1.0 - u2) + 3.0, Color(1.0, 0.92, 0.76, 0.75 * (1.0 - u2)), _seed(w))
+	# A summon's sigil on the water: two brushed rings turning opposite ways.
 	for mk: Dictionary in _marks:
 		if str(mk["kind"]) != "sigil" or float(mk["t"]) < 0.0:
 			continue
 		var su: float = float(mk["t"]) / float(mk["life"])
 		var sa: float = minf(1.0, su * 6.0) * (1.0 - smoothstep(0.7, 1.0, su))
 		var sr: float = 150.0 * float(mk["big"]) * (0.7 + 0.3 * minf(1.0, su * 4.0))
-		for ring: Array in [[sr, 1.2, 40], [sr * 0.72, -1.6, 28]]:
-			for k: int in int(ring[2]):
-				var an: float = float(mk["t"]) * float(ring[1]) + TAU * k / float(ring[2])
-				var on: bool = k % 5 == 0
-				draw_circle(mk["p"] + Vector2(cos(an), sin(an)) * float(ring[0]), 4.0 if on else 2.0, Color(mk["c"], sa * (0.95 if on else 0.55)))
-		draw_arc(mk["p"], sr * 1.08, 0.0, TAU, 64, Color(mk["c"], sa * 0.35), 2.0, true)
+		FxSheet.brush_ring(self, mk["p"], sr, 13.0, Color(mk["c"], sa * 0.8), 2.0, float(mk["t"]) * 1.2)
+		FxSheet.brush_ring(self, mk["p"], sr * 0.72, 9.0, Color(mk["c"], sa * 0.55), 5.0, float(mk["t"]) * -1.6)
 	# Standing up: everything else, drawn un-squashed.
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 1.0 / GROUND))
 	for bm: Dictionary in _beams:
@@ -386,16 +415,21 @@ func _draw() -> void:
 		for k: int in 17:
 			var f: float = k / 16.0
 			pts.append(a2.lerp(b2, f) + Vector2(0, sin(f * 18.0 + _t * 40.0) * 3.0 * (1.0 - u3)))
-		draw_polyline(pts, Color(c, 0.22 * (1.0 - u3)), wid * 2.4, true)
-		draw_polyline(pts, Color(c.lightened(0.4), 0.85 * (1.0 - u3)), wid, true)
-		draw_line(a2, b2, Color(1, 1, 1, 1.0 - u3), maxf(1.0, wid * 0.28), true)
+		for lay: Array in [[2.6, Color(c, 0.25 * (1.0 - u3))], [1.1, Color(c.lightened(0.35), 0.85 * (1.0 - u3))], [0.45, Color(1, 1, 1, 1.0 - u3)]]:
+			var ws: PackedFloat32Array = PackedFloat32Array()
+			for k: int in 17:
+				var f2: float = k / 16.0
+				ws.append(maxf(1.0, wid * float(lay[0])) * minf(1.0, minf(f2 * 9.0, (1.0 - f2) * 9.0) + 0.1))
+			FxSheet.ribbon(self, pts, ws, lay[1])
 	for c2: Dictionary in _cones:
 		var uc: float = float(c2["t"]) / float(c2["life"])
 		var p0: Vector2 = c2["p"]
 		var d: float = c2["d"]
 		var ln: float = float(c2["len"]) * (0.6 + 0.4 * uc)
-		draw_colored_polygon(PackedVector2Array([p0 + Vector2(0, -14), p0 + Vector2(ln * 0.55 * d, -9), p0 + Vector2(ln * d, 0), p0 + Vector2(ln * 0.55 * d, 9), p0 + Vector2(0, 14)]), Color(1.0, 0.7, 0.3, 0.8 * (1.0 - uc)))
-		draw_colored_polygon(PackedVector2Array([p0 + Vector2(0, -7), p0 + Vector2(ln * 0.75 * d, 0), p0 + Vector2(0, 7)]), Color(1.0, 0.97, 0.82, 1.0 - uc))
+		# Three tongues of it, the middle one longest, hot at the heart.
+		for tg: Array in [[-0.3, 0.6, 14.0], [0.26, 0.55, 13.0], [-0.02, 1.0, 24.0]]:
+			FxSheet.stroke(self, p0, p0 + Vector2(cos(float(tg[0])) * d, sin(float(tg[0]))) * ln * float(tg[1]), float(tg[2]), Color(1.0, 0.68, 0.28, 0.9 * (1.0 - uc)))
+		FxSheet.stroke(self, p0, p0 + Vector2(ln * 0.7 * d, 0), 12.0, Color(1.0, 0.97, 0.82, 1.0 - uc))
 	for p: Dictionary in _puffs:
 		if float(p["t"]) < 0.0:
 			continue
@@ -403,10 +437,10 @@ func _draw() -> void:
 		var pos: Vector2 = (p["p"] as Vector2) if p.get("world", true) == false else up(p["p"])
 		if p.get("flash", false):
 			continue
-		# A soft puff: denser at its heart, falling off at the edge.
-		var rr2: float = float(p["r"]) * (0.6 + 0.9 * u) * 1.3
-		var sc: Color = (p["c"] as Color).darkened(0.28)
-		draw_texture_rect(_glow, Rect2(pos - Vector2(rr2, rr2), Vector2(rr2, rr2) * 2.0), false, Color(sc, float(p.get("a", 0.45)) * 1.15 * pow(1.0 - u, 1.4) * minf(1.0, u * 10.0 + 0.3)))
+		# A painted billow (FxSheet.puff), swelling fast and then hanging; it
+		# holds its body and goes at the end, as smoke does.
+		var rr2: float = float(p["r"]) * (0.55 + 1.25 * (1.0 - pow(1.0 - u, 2.6)))
+		draw_texture_rect(FxSheet.puff(int(_seed(p) * 3.0)), Rect2(pos - Vector2(rr2, rr2), Vector2(rr2, rr2) * 2.0), false, Color(p["c"], float(p.get("a", 0.6)) * (1.0 - smoothstep(0.25, 1.0, u))))
 	for sp: Dictionary in _sparks:
 		if float(sp["t"]) < 0.0:
 			continue
@@ -414,26 +448,33 @@ func _draw() -> void:
 		match str(sp["kind"]):
 			"streak":
 				var a3: Vector2 = (sp["a"] as Vector2) + (sp["v"] as Vector2) * float(sp["t"])
-				draw_line(a3, a3 - (sp["v"] as Vector2) * 0.035, Color(sp["c"], 1.0 - us), 2.0, true)
+				FxSheet.stroke(self, a3, a3 - (sp["v"] as Vector2) * 0.045, 4.0, Color(sp["c"], 1.0 - us))
 			"gather":
 				var g: Vector2 = (sp["a"] as Vector2).lerp(sp["b"], smoothstep(0.0, 1.0, us))
 				draw_circle(g, 2.6, Color(sp["c"], us))
 			"glint":
 				var s: float = 10.0 * (1.0 - us)
-				draw_line(sp["a"] + Vector2(-s, 0), sp["a"] + Vector2(s, 0), Color(sp["c"], 1.0 - us), 2.0, true)
-				draw_line(sp["a"] + Vector2(0, -s), sp["a"] + Vector2(0, s), Color(sp["c"], 1.0 - us), 2.0, true)
+				FxSheet.stroke(self, sp["a"] + Vector2(-s, 0), sp["a"] + Vector2(s, 0), 4.0, Color(sp["c"], 1.0 - us), true)
+				FxSheet.stroke(self, sp["a"] + Vector2(0, -s), sp["a"] + Vector2(0, s), 4.0, Color(sp["c"], 1.0 - us), true)
 	for b: Dictionary in _balls:
 		var t: float = float(b["t"])
 		if t < 0.0:
 			continue
 		var p: Vector2 = _ball_at(b)
 		var u4: float = clampf(t / float(b["dur"]), 0.0, 1.0)
-		var prev: Vector2 = up(b["a"]).lerp(up(b["b"]), maxf(0.0, u4 - 0.08)) + Vector2(0, -sin(maxf(0.0, u4 - 0.08) * PI) * float(b["h"]))
-		var r0: float = 9.0 if b["big"] else 7.0
+		var r0: float = 11.0 if b["big"] else 9.0
 		if b.get("glow", false):
-			draw_circle(p, r0 * 3.2, Color(1.0, 0.6, 0.25, 0.25))
+			draw_texture_rect(_glow, Rect2(p - Vector2(r0, r0) * 5.0, Vector2(r0, r0) * 10.0), false, Color(1.0, 0.6, 0.25, 0.7))
 		if not b.get("quiet", false):
-			draw_line(prev, p, Color(1.0, 0.92, 0.75, 0.35), r0 * 0.9, true)
+			# The streak behind it follows its arc and runs out to nothing.
+			var tp: PackedVector2Array = PackedVector2Array()
+			var tw: PackedFloat32Array = PackedFloat32Array()
+			for k: int in 7:
+				var ut: float = maxf(0.0, u4 - 0.025 * k)
+				tp.append(up(b["a"]).lerp(up(b["b"]), ut) + Vector2(0, -sin(ut * PI) * float(b["h"])))
+				tw.append(r0 * 1.7 * (1.0 - k / 6.0))
+			if tp[0].distance_to(tp[6]) > 6.0:
+				FxSheet.ribbon(self, tp, tw, Color(0.95, 0.93, 0.86, 0.5))
 		draw_circle(p, r0, Color(0.1, 0.1, 0.11))
 		draw_circle(p + Vector2(-1.6, -1.6), r0 * 0.36, Color(1, 1, 1, 0.4))
 	for q: Dictionary in _bits:
@@ -450,7 +491,9 @@ func _draw() -> void:
 		elif q.get("ember", false):
 			continue
 		else:
-			draw_circle(q["p"], float(q["r"]) * (1.0 - u5 * 0.5), col)
+			# A drop: a flick of the brush along its flight.
+			var dv: Vector2 = q["v"]
+			FxSheet.stroke(self, q["p"], (q["p"] as Vector2) - dv.normalized() * clampf(dv.length() * 0.05, 5.0, 20.0), float(q["r"]) * 2.0 * (1.0 - u5 * 0.5), col)
 	# A combo's link between its two hulls: amber motes running along a sag.
 	for ln: Array in links:
 		var a0: Vector2 = up(ln[0]) + Vector2(0, -70)
@@ -503,32 +546,26 @@ func _draw_marks() -> void:
 		var p: Vector2 = up(mk["p"]) + Vector2(0, -70)
 		match str(mk["kind"]):
 			"aureole":
-				# Rays of gilded light turning round the ship.
-				var n: int = 16 if mk["big"] > 1.0 else 12
-				for k: int in n:
-					var an: float = float(mk["t"]) * 0.6 + TAU * k / n
-					var l: float = (150.0 + 30.0 * sin(float(mk["t"]) * 4.0 + k)) * float(mk["big"])
-					_add.draw_colored_polygon(PackedVector2Array([p + Vector2.from_angle(an) * 40.0, p + Vector2.from_angle(an - 0.06) * l, p + Vector2.from_angle(an + 0.06) * l]), Color(c, 0.35 * a))
-				_add.draw_texture_rect(_glow, Rect2(p - Vector2(90, 90), Vector2(180, 180)), false, Color(c, 0.5 * a))
+				# Gilded light standing up off the water round the ship.
+				for k: int in 9:
+					var ax: float = (k - 4) * 34.0 * float(mk["big"])
+					var l: float = (150.0 + 40.0 * sin(float(mk["t"]) * 3.0 + k * 2.1)) * float(mk["big"]) * minf(1.0, u * 5.0)
+					var foot: Vector2 = up(mk["p"]) + Vector2(ax, 6.0 * cos(k * 1.7))
+					FxSheet.stroke(_add, foot, foot + Vector2(0, -l), 12.0, Color(c, 0.45 * a))
+				_add.draw_texture_rect(_glow, Rect2(p - Vector2(130, 100), Vector2(260, 200)), false, Color(c, 0.5 * a))
 			"glyphs":
-				# Two glyph rings turning opposite ways over the ship.
-				for ring: Array in [[110.0, 1.0, 24], [76.0, -1.4, 16]]:
-					for k: int in int(ring[2]):
-						var an: float = float(mk["t"]) * float(ring[1]) + TAU * k / float(ring[2])
-						var q: Vector2 = p + Vector2.from_angle(an) * float(ring[0]) * float(mk["big"])
-						if k % 3 == 0:
-							_add.draw_line(q - Vector2.from_angle(an) * 6.0, q + Vector2.from_angle(an) * 6.0, Color(c, a), 2.0, true)
-						else:
-							_add.draw_circle(q, 2.0, Color(c, 0.7 * a))
-				_add.draw_arc(p, 24.0 * (1.0 + 0.1 * sin(float(mk["t"]) * 6.0)), 0.0, TAU, 32, Color(c, a), 2.0, true)
+				# Two brushed rings turning opposite ways over the ship.
+				FxSheet.brush_ring(_add, p, 110.0 * float(mk["big"]), 9.0, Color(c, 0.8 * a), 4.0, float(mk["t"]))
+				FxSheet.brush_ring(_add, p, 74.0 * float(mk["big"]), 7.0, Color(c, 0.6 * a), 9.0, float(mk["t"]) * -1.4)
+				_add.draw_texture_rect(_glow, Rect2(p - Vector2(44, 44), Vector2(88, 88)), false, Color(c, 0.6 * a))
 			"reticle":
 				# A crosshair closing on the ship, then holding.
 				var r: float = lerpf(200.0, 54.0, smoothstep(0.0, 0.35, u)) * float(mk["big"])
-				_add.draw_arc(p, r, 0.0, TAU, 48, Color(c, a), 3.0, true)
+				FxSheet.brush_ring(_add, p, r, 9.0, Color(c, a), 6.0, float(mk["t"]) * 0.4)
 				for k: int in 4:
 					var an: float = TAU * k / 4.0 + float(mk["t"]) * 0.8
-					_add.draw_line(p + Vector2.from_angle(an) * (r - 14.0), p + Vector2.from_angle(an) * (r + 18.0), Color(c, a), 4.0, true)
-				_add.draw_circle(p, 4.0, Color(c, a))
+					FxSheet.stroke(_add, p + Vector2.from_angle(an) * (r + 20.0), p + Vector2.from_angle(an) * (r - 20.0), 9.0, Color(c, a), true)
+				_add.draw_texture_rect(_glow, Rect2(p - Vector2(12, 12), Vector2(24, 24)), false, Color(c, a))
 			"bolt":
 				# A bolt of lightning from the sky, flickering.
 				var pts: PackedVector2Array = mk["pts"]
@@ -540,8 +577,19 @@ func _draw_marks() -> void:
 				for k: int in 3:
 					var rr: float = lerpf(170.0, 70.0 + k * 14.0, smoothstep(0.0, 0.4, u))
 					var hb: Vector2 = up(mk["p"]) + Vector2(0, -30.0 - k * 22.0)
-					_add.draw_arc(hb, rr, 0.0, TAU, 48, Color(c, a * (0.9 - k * 0.2)), 3.0, true)
+					# Lying round her as a rope does, not standing up in front.
+					var flat: Transform2D = gt * Transform2D(0.0, Vector2(1.0, 0.34), 0.0, hb)
+					_add.draw_set_transform_matrix(flat)
+					FxSheet.brush_ring(_add, Vector2.ZERO, rr, 12.0, Color(c, a * (0.95 - k * 0.2)), 2.0 + k, float(mk["t"]) * (0.8 if k % 2 else -0.8))
+				_add.draw_set_transform_matrix(gt)
 	_add.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## A particle's own number, 0 to 1, kept as long as it lives.
+func _seed(d: Dictionary) -> float:
+	if not d.has("sd"):
+		d["sd"] = randf()
+	return float(d["sd"])
 
 
 func _paint_one(on: CanvasItem, pp: Dictionary) -> void:

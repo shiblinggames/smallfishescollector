@@ -100,17 +100,17 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 				match mid:
 					"railgun":
 						_react(bs, ss, "brace")
-						await bs._fx.beam(bs._seat_at(ss), bs._enemy_at, col, x.get("grazed", false))
+						await bs._fx.beam(bs._seat_at(ss), bs._enemy_at, col, x.get("grazed", false), _box(bs, ss))
 						_react(bs, ss, "recoil")
 						_landed(bs, -1 - fj, "crit" if not x.get("grazed", false) else "hit", 0)
 					"barrage":
-						await bs._fx.barrage(bs._seat_at(ss) + Vector2(40, 0), bs._enemy_at, land, fire_cb, land_cb)
+						await bs._fx.barrage(bs._seat_at(ss), bs._enemy_at, land, fire_cb, land_cb, _box(bs, ss), _box(bs, -1 - fj))
 					_:
-						await bs._fx.nuke(bs._seat_at(ss) + Vector2(40, 0), bs._enemy_at, land not in ["miss", "dodge"], fire_cb)
+						await bs._fx.nuke(bs._seat_at(ss), bs._enemy_at, land not in ["miss", "dodge"], fire_cb, _box(bs, ss), _box(bs, -1 - fj))
 						if land not in ["miss", "dodge"]:
 							_landed(bs, -1 - fj, "crit", 0)
 			else:
-				await bs._fx.shot(bs._seat_at(ss) + Vector2(40, 0), bs._enemy_at, land, 3 if x["action"] == "volley" else 1, x["action"] == "volley", fire_cb, land_cb)
+				await bs._fx.shot(bs._seat_at(ss), bs._enemy_at, land, 3 if x["action"] == "volley" else 1, x["action"] == "volley", fire_cb, land_cb, _box(bs, ss), _box(bs, -1 - fj))
 			if x.get("dodged", false):
 				bs._num(bs._enemy_at, "Dodged!", BattleLook.MUTED)
 			elif float(x["dmg"]) > 0.0 or x["aim"] != "miss":
@@ -148,9 +148,9 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 			var ti: int = int(x["target"])
 			var fj2: int = bs._cur
 			var land2: String = "dodge" if x.get("dodged", false) else ("crit" if x["crit"] else "hit")
-			await bs._fx.shot(bs._enemy_at + Vector2(-40, 0), bs._seat_at(ti), land2, 3 if x["action"] == "volley" else 1, x["action"] != "fire",
+			await bs._fx.shot(bs._enemy_at, bs._seat_at(ti), land2, 3 if x["action"] == "volley" else 1, x["action"] != "fire",
 				func(_k: int) -> void: _react(bs, -1 - fj2, "recoil"),
-				func(k: int) -> void: _landed(bs, ti, land2, k))
+				func(k: int) -> void: _landed(bs, ti, land2, k), _box(bs, -1 - fj2), _box(bs, ti))
 			if x.get("fog", false):
 				bs._num(bs._seat_at(ti), "Lost in the fog", BattleLook.WORD)
 			elif x.get("dodged", false):
@@ -543,11 +543,15 @@ static func _broadside(bs: BattleStage, x: Dictionary, group: Array) -> void:
 	await bs._wait(0.35)
 	_react(bs, -1 - bs._cur, "recoil")
 	_react(bs, -1 - bs._cur, "recoil")
+	var air: float = 0.0
 	for g: Dictionary in group:
 		var ti: int = int(g["target"])
 		var land: String = "dodge" if g.get("dodged", false) else ("crit" if g["crit"] else "hit")
-		bs._fx.shot(bs._enemy_at + Vector2(-40, 0), bs._seat_at(ti), land, 2 if x["action"] == "volley" else 3, true, Callable(), func(k: int) -> void: _landed(bs, ti, land, k))
-	await bs._wait(0.65)
+		var guns: int = 2 if x["action"] == "volley" else 3
+		bs._fx.shot(bs._enemy_at, bs._seat_at(ti), land, guns, true, Callable(), func(k: int) -> void: _landed(bs, ti, land, k), _box(bs, -1 - bs._cur), _box(bs, ti))
+		air = maxf(air, BattleFx.flight(bs._enemy_at, bs._seat_at(ti)) + BattleFx.GUN_GAP * (guns - 1))
+	# The numbers come up as the last ball does.
+	await bs._wait(air)
 	for g: Dictionary in group:
 		var ti2: int = int(g["target"])
 		if g.get("dodged", false):
@@ -624,10 +628,20 @@ static func _ability_card(bs: BattleStage, x: Dictionary) -> void:
 			for h: Variant in hits:
 				if chase == "mako_tempest":
 					bs._fx.lightning(bs._enemy_at, col)
+					bs._dmg(bs._enemy_at, int(Js.num(h)), false)
 				else:
-					bs._fx.shot(bs._seat_at(si), bs._enemy_at + Vector2(randf_range(-40, 40), 0), "hit")
-				bs._dmg(bs._enemy_at + Vector2(randf_range(-40, 40), -20), int(Js.num(h)), false)
+					# Each ball's number comes up as that ball lands.
+					var fj3: int = bs._cur
+					var foe_at: Vector2 = bs._enemy_at
+					var hurt: int = int(Js.num(h))
+					var landed: Callable = func(_k: int) -> void:
+						_landed(bs, -1 - fj3, "hit", 1)
+						bs._dmg(foe_at, hurt, false)
+					bs._fx.shot(bs._seat_at(si), foe_at + Vector2(randf_range(-40, 40), 0), "hit", 1, false,
+						func(_k: int) -> void: _react(bs, si, "recoil"), landed, _box(bs, si), _box(bs, -1 - fj3))
 				await bs._wait(0.16)
+			if chase != "mako_tempest" and not hits.is_empty():
+				await bs._wait(BattleFx.flight(bs._seat_at(si), bs._enemy_at) - 0.1)
 		"foresight":
 			bs._fx.mark("glyphs", bs._enemy_at, col, 1.8, big)
 		"vengeance":
@@ -886,6 +900,16 @@ static func _hull_of(bs: BattleStage, who: int) -> Object:
 	if who == bs.me:
 		return bs.sea._boat
 	return bs._mate_of(who)
+
+
+## How long that hull is (the guns and the misses are placed by it).
+static func _box(bs: BattleStage, who: int) -> float:
+	var r: HullRig = null
+	if who >= 0:
+		r = _rig_of(bs, who)
+	elif -1 - who < bs._foe_nodes.size() and is_instance_valid(bs._foe_nodes[-1 - who]):
+		r = bs._foe_nodes[-1 - who] as HullRig
+	return r.box if r != null else BattleFx.HULL
 
 
 ## How a hull answers: a hit (leans and is shoved away from the guns, flushes

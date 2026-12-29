@@ -11,7 +11,7 @@ signal chosen(choice_id: String)
 const Rewards = preload("res://game/rewards.gd")
 
 var tide: Dictionary = {}
-var eyebrow: String = "A TIDE TURNS"
+var eyebrow: String = "A tide turns"
 var _picked: bool = false
 
 

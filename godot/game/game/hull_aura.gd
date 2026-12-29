@@ -182,12 +182,11 @@ func _draw() -> void:
 		for k: int in 3:
 			var rr: float = width * (0.55 + k * 0.12)
 			var a0: float = _t * (0.6 - k * 0.25) * (1.0 if k % 2 == 0 else -1.0)
-			for j: int in 8:
-				var a: float = a0 + j * TAU / 8.0
-				draw_arc(Vector2.ZERO, rr, a, a + 0.42, 10, Color(0.62, 0.35, 0.85, 0.55 * _ward_a), 3.0, true)
+			FxSheet.brush_ring(self, Vector2.ZERO, rr, 9.0, Color(0.62, 0.35, 0.85, 0.6 * _ward_a), 3.0 * k, a0)
 	if _surge_a > 0.02:
 		for k: int in 4:
-			draw_circle(Vector2.ZERO, width * (0.5 + k * 0.1) * (1.0 + 0.04 * sin(_t * 6.0 + k)), Color(0.85, 0.15, 0.1, 0.06 * _surge_a))
+			var sg: float = width * (0.7 + k * 0.14) * (1.0 + 0.04 * sin(_t * 6.0 + k))
+			draw_texture_rect(FxSheet.glow(), Rect2(-sg, -sg, sg * 2.0, sg * 2.0), false, Color(0.85, 0.15, 0.1, 0.12 * _surge_a))
 	draw_set_transform(Vector2.ZERO, 0.0, up)
 	var top: float = -tall
 	# The shield: a bubble over the hull, rim shimmering.
@@ -202,15 +201,25 @@ func _draw() -> void:
 			var a: float = PI + PI * j / 32.0
 			dome.append(c + Vector2(cos(a) * rx, sin(a) * ry))
 		draw_colored_polygon(dome, Color(0.55, 0.8, 1.0, 0.06 * _sh_a))
-		draw_polyline(dome, Color(0.75, 0.92, 1.0, (0.28 + 0.2 * shim) * _sh_a), 2.0, true)
+		var dw: PackedFloat32Array = PackedFloat32Array()
+		for j: int in 33:
+			dw.append(1.5 + 6.0 * sin(PI * j / 32.0))
+		FxSheet.ribbon(self, dome, dw, Color(0.75, 0.92, 1.0, (0.4 + 0.2 * shim) * _sh_a))
 		var sweep: float = fposmod(_t * 0.35, 1.0)
 		var a1: float = PI + PI * sweep
-		draw_arc(c, rx * 0.98, a1, minf(TAU, a1 + 0.5), 12, Color(1, 1, 1, 0.45 * _sh_a), 2.0, true)
+		var gl: PackedVector2Array = PackedVector2Array()
+		var gw: PackedFloat32Array = PackedFloat32Array()
+		for j: int in 9:
+			var ga: float = minf(TAU, a1 + 0.5 * j / 8.0)
+			gl.append(c + Vector2(cos(ga) * rx, sin(ga) * ry) * 0.96)
+			gw.append(7.0 * sin(PI * j / 8.0))
+		FxSheet.ribbon(self, gl, gw, Color(1, 1, 1, 0.5 * _sh_a))
 	var rest: Transform2D = Transform2D(0.0, up, 0.0, Vector2.ZERO)
 	# Fire on the deck (the flames themselves are light: _draw_light).
 	for m: Dictionary in _smoke:
 		var u: float = float(m["t"]) / float(m["life"])
-		draw_circle(m["p"], float(m["r"]) * (0.6 + u), Color(0.2, 0.19, 0.2, 0.32 * (1.0 - u) * _burn_a))
+		var mr: float = float(m["r"]) * (0.6 + u)
+		draw_texture_rect(FxSheet.puff(int(float(m["life"]) * 97.0)), Rect2((m["p"] as Vector2) - Vector2(mr, mr), Vector2(mr, mr) * 2.0), false, Color(0.36, 0.34, 0.35, 0.7 * (1.0 - u) * _burn_a))
 	# Ice: shards along the waterline, mist.
 	if _ice_a > 0.02:
 		for s: Dictionary in _shards:
@@ -221,14 +230,15 @@ func _draw() -> void:
 			draw_line(b, tip, Color(1, 1, 1, 0.6 * _ice_a), 1.5, true)
 		for k: int in 5:
 			var mx: float = (float(k) / 4.0 - 0.5) * width * 0.8 + sin(_t * 0.7 + k) * 10.0
-			draw_circle(Vector2(mx, -16 - 8.0 * sin(_t + k)), 26.0, Color(0.85, 0.95, 1.0, 0.07 * _ice_a))
+			draw_texture_rect(FxSheet.glow(), Rect2(mx - 44.0, -46.0 - 8.0 * sin(_t + k), 88.0, 60.0), false, Color(0.85, 0.95, 1.0, 0.22 * _ice_a))
 	_draw_wear(rest)
 	# Foresight: an eye opening over the masthead.
 	if _eye_a > 0.02:
 		var ec: Vector2 = Vector2(0, top - 70.0)
 		var open: float = _eye_a * (0.8 + 0.2 * sin(_t * 3.0))
 		for k: int in 4:
-			draw_circle(ec, 34.0 + k * 10.0, Color(0.7, 0.6, 1.0, 0.05 * _eye_a))
+			var er: float = 46.0 + k * 12.0
+			draw_texture_rect(FxSheet.glow(), Rect2(ec - Vector2(er, er), Vector2(er, er) * 2.0), false, Color(0.7, 0.6, 1.0, 0.12 * _eye_a))
 		var lid: PackedVector2Array = PackedVector2Array()
 		for j: int in 25:
 			var a: float = PI * j / 24.0
@@ -283,7 +293,8 @@ func _draw() -> void:
 		for k2: int in 9:
 			var fa: float = (float(k2) / 8.0 - 0.5) * 1.8
 			var fx: float = face * width * 0.62 + sin(fa) * width * 0.27
-			draw_circle(Vector2(fx + sin(_t * 2.0 + k2) * 4.0, 8.0), 9.0 + 3.0 * sin(_t * 3.0 + k2 * 1.3), Color(0.9, 0.95, 1.0, 0.18 * rise))
+			var fr: float = 13.0 + 3.0 * sin(_t * 3.0 + k2 * 1.3)
+			draw_texture_rect(FxSheet.puff(k2), Rect2(fx + sin(_t * 2.0 + k2) * 4.0 - fr, 8.0 - fr * 0.5, fr * 2.0, fr), false, Color(0.9, 0.95, 1.0, 0.6 * rise))
 	# Sparks: iron shards off the wall (the fire's embers are light).
 	for s: Dictionary in _sparks:
 		var u: float = float(s["t"]) / float(s["life"])

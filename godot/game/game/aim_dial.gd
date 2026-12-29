@@ -178,7 +178,7 @@ func _draw() -> void:
 	# A lock's shockwave out from the tip.
 	if _ring >= 0.0:
 		var ru: float = _ring / 0.6
-		draw_arc(c + Vector2.from_angle(_ang(_burst_x)) * BAND_R, 14.0 + ru * 110.0, 0.0, TAU, 48, Color(_burst_col, 0.6 * (1.0 - ru)), 2.0, true)
+		FxSheet.brush_ring(self, c + Vector2.from_angle(_ang(_burst_x)) * BAND_R, 14.0 + ru * 110.0, 9.0 * (1.0 - ru) + 2.0, Color(_burst_col, 0.8 * (1.0 - ru)), 3.0)
 	for sp: Dictionary in _sparks:
 		draw_circle(sp["p"], 2.0, Color(1.0, 0.75, 0.35, 1.0 - float(sp["t"]) / 0.6))
 	for em: Dictionary in _embers:
@@ -193,42 +193,36 @@ func _draw() -> void:
 	# The word: the result over the dial, or the order and its key under it.
 	var f: Font = Kit.font("cinzel", 800)
 	if _flash != "":
-		var word: String = { "critical": "CRITICAL!", "hit": "HIT", "graze": "GRAZE", "miss": "MISS", "fumble": "FALSE COLORS!" }[_flash]
+		var word: String = { "critical": "Critical!", "hit": "Hit", "graze": "Graze", "miss": "Miss", "fumble": "False colors!" }[_flash]
 		var c2: Color = { "critical": Color(1, 0.85, 0.35), "hit": Color(0.55, 0.9, 0.6), "graze": Color(0.95, 0.88, 0.62), "miss": Color(0.9, 0.5, 0.45), "fumble": Color(0.95, 0.5, 0.35) }[_flash]
 		var u2: float = clampf(_flash_t / 0.5, 0.0, 1.0)
-		var fs: int = int(lerpf(34.0, 26.0, u2))
+		var fs: int = int(lerpf(46.0, 38.0, u2))
 		var tw: float = f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string_outline(f, Vector2(c.x - tw / 2.0, c.y + 12.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.75))
 		draw_string(f, Vector2(c.x - tw / 2.0, c.y + 12.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c2)
 	var by: float = c.y + R + 46.0
-	var word2: String = "VOLLEY" if volley else "FIRE"
-	var wf: Font = Kit.font("karla", 800)
-	var fs2: int = 24
-	var ww: float = wf.get_string_size(word2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x + 3.0 * word2.length()
-	var kw: float = wf.get_string_size("SPACE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 18.0
+	var word2: String = "Volley" if volley else "Fire"
+	var wf: Font = Kit.font("cinzel", 700)
+	var fs2: int = 34
+	var ww: float = wf.get_string_size(word2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
+	var kw: float = Kit.font("karla", 800).get_string_size("Space", HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 14.0
 	var x0: float = size.x / 2.0 - (ww + 12.0 + kw) / 2.0
 	if _flash == "":
-		var cx: float = x0
-		for ch: String in word2:
-			draw_string(wf, Vector2(cx, by), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(1, 0.97, 0.9))
-			cx += wf.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x + 3.0
-		var kr: Rect2 = Rect2(x0 + ww + 12.0, by - 18.0, kw, 20.0)
-		BattleLook.draw_box(self, kr, BattleLook.box(Color(1, 1, 1, 0.12), Color(1, 1, 1, 0.3), 1, 10))
-		draw_string(wf, Vector2(kr.position.x + 9.0, kr.position.y + 14.5), "SPACE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.9))
+		BattleLook.say(self, wf, x0 + ww / 2.0, by, word2, fs2, BattleLook.CREAM, 6)
+		BattleLook.keycap(self, Vector2(x0 + ww + 12.0 + kw / 2.0, by - 10.0), "Space")
 	# The streak, and what the enemy is doing to the dial.
 	var lines: Array = []
 	if streak_per > 0.0 and streak >= 1.0:
-		var line: String = "%s %d  ·  CRITS +%d%%" % [streak_label.to_upper(), int(streak), int(round(streak_per * streak * 100.0))]
+		var line: String = "%s %d, crits +%d%%" % [streak_label, int(streak), int(round(streak_per * streak * 100.0))]
 		if pierce_at > 0.0 and streak >= pierce_at:
-			line += "  ·  THROUGH HIS PLATE"
+			line += ", through his plate"
 		lines.append([line, Color(CRIT_C, 0.95)])
 	else:
-		lines.append(["GOLD IS A CRITICAL  ·  CRITS IN A ROW BUILD A STREAK" if streak_per > 0.0 else "GOLD IS A CRITICAL", Color(1, 1, 1, 0.55)])
+		lines.append(["Gold is a critical. Crits in a row build a streak" if streak_per > 0.0 else "Gold is a critical", Color(BattleLook.CREAM, 0.85)])
 	if blind > 0.0:
-		lines.append(["BLINDED  ·  YOU SEE ONLY NEAR THE NEEDLE", Color(0.95, 0.75, 0.6, 0.85)])
+		lines.append(["Blinded: you see only near the needle", Color(0.95, 0.75, 0.6, 0.85)])
 	elif narrow < 0.99:
-		lines.append(["NARROWED  ·  A SMALLER MARK TO HIT", Color(0.95, 0.75, 0.6, 0.85)])
+		lines.append(["Narrowed: a smaller mark to hit", Color(0.95, 0.75, 0.6, 0.85)])
 	var hf: Font = Kit.font("karla", 700)
 	for k: int in lines.size():
-		var hw: float = hf.get_string_size(lines[k][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		draw_string(hf, Vector2(size.x / 2.0 - hw / 2.0, by + 22.0 + k * 16.0), lines[k][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, lines[k][1])
+		BattleLook.say(self, hf, size.x / 2.0, by + 32.0 + k * 26.0, lines[k][0], 22, lines[k][1], 5)

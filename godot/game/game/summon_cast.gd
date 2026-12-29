@@ -7,10 +7,8 @@ extends Control
 ##            (their class's, or their equipped skin's); motes are drawn in to
 ##            the middle and a ring of light tightens.
 ##   ARRIVE   a white flash, and the crew blooms out of it (big, settling with
-##            a little overshoot), light rays turning behind them and two rune
-##            rings turning opposite ways; a burst of sparks out from them; the
-##            name lands in Cinzel, its letters drawing together, the order's
-##            name over it.
+##            a little overshoot) on a soft bloom of their colour; a burst of
+##            sparks out from them; the name under them, and the order under it.
 ##   HOLD     the crew stands there a beat, breathing, embers rising.
 ##   DEPART   they swell a little and come apart into motes drifting up as the
 ##            dark lifts.
@@ -33,7 +31,6 @@ var _pic: TextureRect
 var _hold: Control
 var _name: Label
 var _eyebrow: Label
-var _var: FontVariation
 var _light: Node2D
 var _parts: Array = []
 var _glow: Texture2D
@@ -85,30 +82,16 @@ void fragment() {
 	_hold.modulate.a = 0.0
 	_hold.scale = Vector2(1.6, 1.6)
 	# The names.
-	_eyebrow = Kit.text(self, order.to_upper(), "small", col.lightened(0.35))
-	_eyebrow.add_theme_font_override("font", Kit.font("karla", 800))
-	_eyebrow.add_theme_font_size_override("font_size", 14)
-	_eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_eyebrow.size = Vector2(size.x, 20)
-	_eyebrow.position = Vector2(0, _hold.position.y + h + 18.0)
-	_eyebrow.modulate.a = 0.0
-	_var = FontVariation.new()
-	_var.base_font = Kit.font("cinzel", 800)
-	_var.spacing_glyph = 16
-	_name = Label.new()
-	_name.text = crew_name.to_upper()
-	_name.add_theme_font_override("font", _var)
-	_name.add_theme_font_size_override("font_size", 40)
-	_name.add_theme_color_override("font_color", Color.WHITE)
-	_name.add_theme_color_override("font_shadow_color", Color(col, 0.9))
-	_name.add_theme_constant_override("shadow_outline_size", 18)
-	_name.add_theme_constant_override("shadow_offset_x", 0)
-	_name.add_theme_constant_override("shadow_offset_y", 0)
+	_name = Side.word(self, crew_name, 64, Side.ink(true), true)
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name.size = Vector2(size.x, 50)
-	_name.position = Vector2(0, _hold.position.y + h + 38.0)
+	_name.size = Vector2(size.x, 76)
+	_name.position = Vector2(0, _hold.position.y + h + 4.0)
 	_name.modulate.a = 0.0
-	add_child(_name)
+	_eyebrow = Side.word(self, order, 28, col.lightened(0.45), true, "read")
+	_eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_eyebrow.size = Vector2(size.x, 36)
+	_eyebrow.position = Vector2(0, _hold.position.y + h + 78.0)
+	_eyebrow.modulate.a = 0.0
 	# The light: added over the dark, under the portrait.
 	_light = Node2D.new()
 	var m: CanvasItemMaterial = CanvasItemMaterial.new()
@@ -161,7 +144,6 @@ func _run() -> void:
 	tw.tween_property(_hold, "modulate:a", 1.0, 0.18)
 	tw.tween_property(_hold, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_name, "modulate:a", 1.0, 0.2).set_delay(0.12)
-	tw.tween_property(_var, "spacing_glyph", 3, 0.42).set_delay(0.12).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_eyebrow, "modulate:a", 1.0, 0.3).set_delay(0.22)
 	# HOLD: the crew breathes; embers rise.
 	var held: float = 0.0
@@ -223,23 +205,6 @@ func _draw_light() -> void:
 		# The bloom behind the crew.
 		var br: float = _hold.size.x * (0.75 if _chase() else 0.6)
 		_light.draw_texture_rect(_glow, Rect2(c - Vector2(br, br), Vector2(br, br) * 2.0), false, Color(col, 0.55 * a))
-		# Light rays turning slowly.
-		var n: int = 18 if _chase() else 12
-		for k: int in n:
-			var an: float = _t * 0.25 + TAU * k / n
-			var l: float = _hold.size.x * (0.9 + 0.12 * sin(_t * 2.0 + k)) * big
-			# Thin, bright at the crew and fading out along its length.
-			var w: float = 0.022 + 0.01 * sin(_t * 3.0 + k * 1.7)
-			var rc: Color = col.lightened(0.3)
-			_light.draw_polygon(PackedVector2Array([c, c + Vector2.from_angle(an - w) * l, c + Vector2.from_angle(an + w) * l]),
-				PackedColorArray([Color(rc, 0.2 * a), Color(rc, 0.0), Color(rc, 0.0)]))
-		# Two rune rings turning opposite ways.
-		for ring: Array in [[_hold.size.x * 0.56, 1.0, 36], [_hold.size.x * 0.66, -0.7, 48]]:
-			for k2: int in int(ring[2]):
-				var an2: float = _t * float(ring[1]) + TAU * k2 / float(ring[2])
-				var pr: Vector2 = c + Vector2.from_angle(an2) * float(ring[0])
-				var on: bool = k2 % 4 == 0
-				_light.draw_circle(pr, 3.2 if on else 1.6, Color(col.lightened(0.5), (0.9 if on else 0.5) * a))
 	for p: Dictionary in _parts:
 		var u: float = clampf(float(p["t"]) / float(p["life"]), 0.0, 1.0)
 		if float(p["t"]) < 0.0:
@@ -248,7 +213,6 @@ func _draw_light() -> void:
 			"gather":
 				var g: Vector2 = (p["a"] as Vector2).lerp(p["b"], smoothstep(0.0, 1.0, u))
 				_light.draw_texture_rect(_glow, Rect2(g - Vector2(9, 9), Vector2(18, 18)), false, Color(p["c"], 0.8 * u))
-				_light.draw_circle(g, float(p["r"]), Color(p["c"], u))
 			"flash":
 				var fr: float = float(p["r"]) * (0.4 + u)
 				_light.draw_texture_rect(_glow, Rect2(p["p"] - Vector2(fr, fr), Vector2(fr, fr) * 2.0), false, Color(p["c"], (1.0 - u) * (0.35 if GameSettings.calm() else 1.0)))

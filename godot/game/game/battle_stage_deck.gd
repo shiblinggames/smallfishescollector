@@ -132,6 +132,7 @@ static func _paint_actions(bs: BattleStage) -> void:
 	var top: HBoxContainer = HBoxContainer.new()
 	top.add_theme_constant_override("separation", 22)
 	bs._deck_box.add_child(top)
+	top.add_theme_constant_override("separation", 14)
 	match bs._menu:
 		"fire":
 			# Fire's chooser: the single shot, the volley, the Mega.
@@ -152,7 +153,7 @@ static func _paint_actions(bs: BattleStage) -> void:
 					bs._menu = ""
 					_choose(bs, "repair"), "special")
 				kk.sub = why
-				kk.custom_minimum_size = Vector2(maxf(kk.custom_minimum_size.x, 220.0), 82)
+				kk.custom_minimum_size = Vector2(maxf(kk.custom_minimum_size.x, 300.0), 104)
 				top.add_child(kk)
 			# The captain's class order (core/captain_class.gd): once, back at
 			# the rest, a turn spent (Powder Keg with Quick Fuse rides beside an
@@ -163,7 +164,7 @@ static func _paint_actions(bs: BattleStage) -> void:
 				var armed: bool = bs._plan.get("keg", false) == true
 				var ok_k: BattleLook.ActionKey = _word_key(bs, str(CaptainClass.ORDER_NAME.get(cf["order"], "Order")), "2", why2 == "" and not armed, false, CaptainClass.order_line(cf), BattleLook.GOLD, func() -> void: _press_order(bs), "special")
 				ok_k.sub = "Armed: your next attack" if armed else (why2 if why2 != "" else ("No turn spent" if cf.get("kegFree", false) and cf["order"] == "powder_keg" else "Takes your turn"))
-				ok_k.custom_minimum_size = Vector2(maxf(ok_k.custom_minimum_size.x, 240.0), 82)
+				ok_k.custom_minimum_size = Vector2(maxf(ok_k.custom_minimum_size.x, 260.0), 104)
 				top.add_child(ok_k)
 			top.add_child(_word_key(bs, "Back", "Esc", true, false, "", BattleLook.MUTED, func() -> void: _close_menu(bs), "back"))
 		"surgery":
@@ -249,8 +250,8 @@ static func _word_key(bs: BattleStage, word: String, key: String, on: bool, prim
 	k.tooltip_text = tip
 	var w: float = Kit.font("karla", 800).get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 44.0 + Kit.font("karla", 800).get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + (30.0 if icon != "" else 0.0)
 	var big: bool = primary
-	var ww: float = Kit.font("cinzel", 700).get_string_size(word.to_upper() if big else word, HORIZONTAL_ALIGNMENT_LEFT, -1, 30 if big else 22).x
-	k.custom_minimum_size = Vector2(maxf(96.0, ww + 34.0), 82)
+	var ww: float = Kit.font("cinzel", 700).get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, BattleLook.WORD_BIG if big else BattleLook.WORD_PX).x
+	k.custom_minimum_size = Vector2(maxf(104.0, ww + 26.0), 88)
 	k.pressed.connect(f)
 	return k
 
@@ -271,7 +272,7 @@ static func _order_card(bs: BattleStage, s: Dictionary, c: Dictionary, i: int = 
 	bt.title = str(cls.get("shortLabel", cls.get("name", "")))
 	bt.desc = str(Js.obj(c["ms"]).get("desc", "")) if why == "" else why
 	if (s["crew"] as Array).size() > 5:
-		bt.custom_minimum_size = Vector2(100, 168)
+		bt.custom_minimum_size = Vector2(118, 180)
 	bt.pressed.connect(func() -> void: _toggle_order(bs, c))
 	return bt
 
@@ -359,12 +360,11 @@ static func _order_preview(bs: BattleStage) -> void:
 	var z: float = bs._z()
 	var k: float = 0.5 + 0.5 * sin(bs._t * 3.2)
 	bs.draw_set_transform(at + Vector2(0, 8.0 * z), 0.0, Vector2(1.0, 0.3))
-	bs.draw_arc(Vector2.ZERO, (128.0 + 10.0 * k) * z, 0.0, TAU, 64, Color(col, 0.3 + 0.35 * k), 3.0, true)
-	bs.draw_arc(Vector2.ZERO, 104.0 * z, 0.0, TAU, 64, Color(col, 0.16), 2.0, true)
+	FxSheet.brush_ring(bs, Vector2.ZERO, (128.0 + 10.0 * k) * z, 9.0, Color(col, 0.4 + 0.35 * k), 3.0, bs._t * 0.2)
 	bs.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var f_big: Font = Kit.font("cinzel", 800)
-	var lw: float = f_big.get_string_size(_order_label(bs, c), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	Kit.sea_string(bs, f_big, Vector2(at.x - lw / 2.0, at.y + 62.0 * z), _order_label(bs, c), 22, Color(col, 0.75 + 0.25 * k))
+	var lw: float = f_big.get_string_size(_order_label(bs, c), HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	Kit.sea_string(bs, f_big, Vector2(at.x - lw / 2.0, at.y + 62.0 * z), _order_label(bs, c), 30, Color(col, 0.75 + 0.25 * k))
 	# Beside the crew: who, what, and when it goes.
 	if bs._crew_row != null and is_instance_valid(bs._crew_row):
 		var cr: Rect2 = bs._crew_row.get_global_rect()
@@ -389,7 +389,7 @@ static func _target_row(bs: BattleStage) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	bs._deck_box.add_child(row)
-	Kit.text(row, "ORDER FOR", "eyebrow", BattleLook.MUTED).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Side.word(row, "For", 26, Side.ink(true), true).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for i: int in (bs.b["seats"] as Array).size():
 		var st: Dictionary = bs.b["seats"][i]
 		if not Battle.alive(bs.b).has(st):
@@ -398,7 +398,7 @@ static func _target_row(bs: BattleStage) -> void:
 		bt.label = "Your ship" if i == bs.me else str(st["name"])
 		bt.sub = "%d / %d hull" % [int(st["hp"]), int(st["max"])]
 		bt.chosen = int(ab.get("target", bs.me)) == i
-		bt.custom_minimum_size = Vector2(150, 48)
+		bt.custom_minimum_size = Vector2(190, 58)
 		var at: int = i
 		bt.pressed.connect(func() -> void:
 			bs._plan["ability"]["target"] = at
@@ -645,7 +645,7 @@ static func _show_flee(bs: BattleStage, x: Dictionary, need: int) -> void:
 	row.add_child(die)
 	var v: VBoxContainer = VBoxContainer.new()
 	row.add_child(v)
-	Paper.text(v, "MAKING A RUN FOR IT", "eyebrow", Paper.ink_soft())
+	Paper.text(v, "Making a run for it", "heading", Paper.ink_soft())
 	Paper.text(v, "Need %d or better  ·  a 20 always gets away, a 1 never does" % need, "body_strong", Paper.ink())
 	var said: Label = Paper.text(v, "", "display", Paper.ink())
 	# Read while the night paper is set: Caught in its red, Away in the heal.
@@ -660,7 +660,7 @@ static func _show_flee(bs: BattleStage, x: Dictionary, need: int) -> void:
 		said.text = "Caught!"
 		said.add_theme_color_override("font_color", caught_col)
 		await bs._wait(0.4)
-		bs._fx.shot(bs._enemy_at + Vector2(-40, 0), bs._seat_at(bs.me), "hit")
+		bs._fx.shot(bs._enemy_at, bs._seat_at(bs.me), "hit", 1, false, Callable(), Callable(), BattleStagePlayback._box(bs, -1 - bs._cur), BattleStagePlayback._box(bs, bs.me))
 		await bs._wait(0.5)
 		bs._dmg(bs._seat_at(bs.me), int(x.get("dmg", 0)), true, false, "Parting shot", BattleLook.FOE)
 		bs._shown_hp[bs.me] = float(x.get("hp", bs.b["seats"][bs.me]["hp"]))

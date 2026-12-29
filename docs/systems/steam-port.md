@@ -5090,3 +5090,14 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   Chart, which counts what is new and opens all of it by kind (N, RB; `game/news_sheet.gd`; this sitting
   only, not saved). Settings, Play, News: "Only count it" shows no notes. New things to tell go through
   `news()`. Photos: mode `news` with NEWS=note or open, NEWS_KIND.
+- **A fight in one hand** (Kong, 2026-12-29: "make sure fights are tight and all the visuals match", "the UI
+  for fights doesn't seem to match our style either"). EFFECTS: every line of light is `FxSheet.ribbon`,
+  `stroke` or `brush_ring` (soft edged, thick to thin, rings in broken strokes), smoke is `FxSheet.puff`;
+  never `draw_arc` or a flat circle for an effect. Guns fire from the hull's own ports (`BattleFx.port`, by
+  the rig's `box`), balls 0.13 s apart, 0.36 to 0.62 s in the air, a dodge starts 0.16 s before the ball
+  lands, and a number shows only when its ball has landed. No rays or rune rings behind a crew's summon. In
+  `water.gdshader` stirred water no longer moves the bristles (it tore them into teeth round strong rings).
+  UI: `BattleLook.slab` is the one shape (bars, tags, keys), `panel` a flat dark slip with a gold stroke
+  under the ship acting, portraits have no ring, keys are the sailing screen's cream slips, sentence case
+  throughout. With plates over the ships, figures stand BESIDE the hull and stack downwards; with a field's
+  frames at the sides they rise over it. Photos: `battle` with BATTLE_SHOW=fx, FX_EV, FX_S.
