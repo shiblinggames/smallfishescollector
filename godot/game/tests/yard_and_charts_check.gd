@@ -34,15 +34,17 @@ func _init() -> void:
 	yd.session = s
 	sea._room_layer.add_child(yd)
 	await _wait()
-	await _press(yd, "Lantern")
-	await _press(yd, "Refit for")
-	check(Js.num(p.get("lantern_tier")) == 0.0 and _says(yd, "cannot be undone"), "the first press only asks")
+	check(ShipyardRoom.LADDERS.all(func(l: Array) -> bool: return _says(yd, l[2]) and _says(yd, ShipyardRoom._value(l[0], 0))), "all five stand there with what they give")
+	_fit(yd, "lantern").pressed.emit()
+	await _wait()
+	check(_has(yd, "Pay ") and Js.num(p.get("lantern_tier")) == 0.0 and _says(yd, "cannot be undone"), "the first press only asks")
 	await _press(yd, "Not yet")
-	check(_has(yd, "Refit for") and not _has(yd, "Pay "), "Not yet goes back")
+	check(_fit(yd, "lantern") != null and not _has(yd, "Pay "), "Not yet goes back")
 	for t: int in 4:
-		await _press(yd, "Refit for")
+		_fit(yd, "lantern").pressed.emit()
+		await _wait()
 		await _press(yd, "Pay ")
-	check(Js.num(s.profile().get("lantern_tier")) == 4.0 and _says(yd, "as far as she goes"), "every lantern is fitted, and it says so")
+	check(Js.num(s.profile().get("lantern_tier")) == 4.0 and _says(yd, "As far as she goes"), "every lantern is fitted, and it says so")
 	check(yd._error == "", "no refit was refused (%s)" % yd._error)
 	await _press(yd, "Your rig")
 	await _press(yd, "Hat")
@@ -166,3 +168,11 @@ func _says(menu: Node, words: String) -> bool:
 		if (l as Label).text.contains(words):
 			return true
 	return menu.find_children("", "Button", true, false).any(func(b: Node) -> bool: return (b as Button).text.contains(words))
+
+
+## The button in a refit's own row.
+func _fit(yd: Node, key: String) -> Button:
+	for b: Node in yd.find_children("", "Button", true, false):
+		if b.get_meta("key", "") == "fit/" + key:
+			return b
+	return null

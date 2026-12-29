@@ -1,7 +1,7 @@
 class_name DiveLocker
 ## THE LOCKER on the dive's entry screen (game/gauntlet_entry.gd): this
 ## descent's perks as pictures, bought with Fathoms (one purse for both
-## descents), the ones for your dives switchable for the next dive, and Davy's
+## descents), the ones for your dives each with its own switch for the next dive, and Davy's
 ## lures by the bundle. A perk that comes in steps (I, II, III) is one picture:
 ## what you hold of it, and the next step to buy.
 
@@ -69,7 +69,14 @@ static func fill(m: SideMenu, box: VBoxContainer, v: VBoxContainer, sea: Sea, va
 				sub = "Yours" if sec[1] == always else ("Off" if off.has(held[-1]["id"]) else "On")
 				if f.size() > 1:
 					sub += ", %d of %d" % [held.size(), f.size()]
-			var r: Side.Row = m._thing(g, 158.0, at == key, tex_of(key), str(f[0]["name"]), sub, "", func() -> void: m._choose(key))
+			var r: Side.Row = m._thing(g, 158.0 if sec[1] == always else 192.0, at == key, tex_of(key), str(f[0]["name"]), sub, "", func() -> void: m._choose(key))
+			# What is on for the next dive is switched where it stands.
+			if sec[1] == run:
+				for w: Node in r.get_children():
+					if w is Control:
+						(w as Control).offset_bottom -= 34.0
+			if sec[1] == run and not held.is_empty():
+				_switch(m, r, key, held, off)
 			# What is not yours yet stands back a little.
 			(r.get_meta("pic") as Control).modulate.a = 1.0 if not held.is_empty() or at == key else 0.62
 		if at in sec[1].map(func(f: Array) -> String: return stem(str(f[0]["id"]))):
@@ -85,6 +92,38 @@ static func fill(m: SideMenu, box: VBoxContainer, v: VBoxContainer, sea: Sea, va
 			_lure(m, v, b)
 
 
+## Every step of a perk goes the same way.
+static func _flip(m: SideMenu, held: Array, off: Array) -> void:
+	var is_off: bool = off.has((held[-1] as Dictionary)["id"])
+	for one: Dictionary in held:
+		if off.has(one["id"]) == is_off:
+			await m.session.act("toggleGauntletUpgrade", [one["id"]])
+	if m.is_inside_tree():
+		m._paint()
+
+
+## A perk's own switch, under its name.
+static func _switch(m: SideMenu, r: Side.Row, key: String, held: Array, off: Array) -> void:
+	var sw: SettingsSheet.Switch = SettingsSheet.Switch.new(m.night != r.on, not off.has((held[-1] as Dictionary)["id"]))
+	# Drawn at its own size and made smaller, to fit under the words.
+	sw.scale = Vector2(0.62, 0.62)
+	sw.tooltip_text = "On for your next dive, or off"
+	sw.set_meta("key", "switch/" + key)
+	r.add_child(sw)
+	var stand: Callable = func() -> void: sw.position = Vector2((r.size.x - sw.size.x * sw.scale.x) / 2.0, r.size.y - 36.0)
+	r.resized.connect(stand)
+	sw.resized.connect(stand)
+	stand.call()
+	sw.toggled.connect(func(_to: bool) -> void:
+		sw.disabled = true
+		Sound.plip()
+		m.set_meta("switched", key)
+		_flip(m, held, off))
+	if m.get_meta("switched", "") == key:
+		m.remove_meta("switched")
+		sw.grab_focus.call_deferred()
+
+
 ## A perk on the sea: what you hold of it and its switch, then its next step.
 static func _perk(m: SideMenu, v: VBoxContainer, sea: Sea, f: Array, own: Array, off: Array, deep: float) -> void:
 	var held: Array = f.filter(func(u: Dictionary) -> bool: return own.has(u["id"]))
@@ -97,12 +136,7 @@ static func _perk(m: SideMenu, v: VBoxContainer, sea: Sea, f: Array, own: Array,
 		m._field.gap(12, v)
 		if str(u.get("scope", "")) == "gauntlet":
 			var is_off: bool = off.has(u["id"])
-			m._button(v, "Switch it on" if is_off else "Switch it off", func() -> void:
-				# Every step of it goes the same way.
-				for one: Dictionary in held:
-					if off.has(one["id"]) == is_off:
-						await m.session.act("toggleGauntletUpgrade", [one["id"]])
-				m._paint(), false, not is_off)
+			m._button(v, "Switch it on" if is_off else "Switch it off", func() -> void: _flip(m, held, off), false, not is_off)
 			m._words(v, "Off. Your next dive goes without it." if is_off else "On for your next dive.", 22)
 		else:
 			m._words(v, "Yours, always on.", 26, SideMenu.GOOD)

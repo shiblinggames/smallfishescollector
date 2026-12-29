@@ -4,21 +4,22 @@ extends SideMenu
 ## panel (game/side.gd): the fishing side's cream field at the left, your own
 ## boat large on the softened sea.
 ##
-## Two tabs. REFITS: five ladders, each a picture with what it gives you now,
-## read in units people use (top speed in m/s, turning in degrees a second,
-## pick-up in seconds to top speed, the hold in fish, the lantern in metres of
-## light). The one picked stands on the sea as now and next, and its whole
-## ladder as rising steps, each with its price; a refit cannot be undone, so
-## the button asks once. YOUR RIG: what you own, slot by slot, tried on the boat
-## as you point at it and worn with a press; the Tackle Shop ashore sells it.
+## Two tabs. REFITS: her stat sheet (Kong, 2026-12-29, after Renown's), all five
+## at once: what each gives now in units people use (top speed in m/s, turning
+## in degrees a second, pick-up in seconds to top speed, the hold in fish, the
+## lantern in metres of light), a mark for each step, and beside it the plus
+## with its price and what it would come to. A refit cannot be undone, so the
+## plus asks once, where it stands. YOUR RIG: what you own, slot by slot, tried
+## on the boat as you point at it and worn with a press; the Tackle Shop ashore
+## sells it.
 
 const LockerLoadout = preload("res://game/locker_loadout.gd")
 const LADDERS: Array = [
 	# key, picture, name, colour (the Locker's dots), what the number is, column
 	["hull", "refit_speed.png", "Speed", "#9fc9e8", "top speed", "hull_speed_tier"],
-	["handling", "refit_turning.png", "Turning", "#7dd3fc", "how fast she turns", "hull_handling_tier"],
-	["accel", "refit_pickup.png", "Pick-up", "#a7f3d0", "to reach top speed", "hull_accel_tier"],
-	["hold", "refit_hold.png", "Fish hold", "#f0c040", "before you have to sell", "fish_hold_tier"],
+	["handling", "refit_turning.png", "Turning", "#7dd3fc", "at full turn", "hull_handling_tier"],
+	["accel", "refit_pickup.png", "Pick-up", "#a7f3d0", "to top speed", "hull_accel_tier"],
+	["hold", "refit_hold.png", "Fish hold", "#f0c040", "aboard", "fish_hold_tier"],
 	["lantern", "refit_lantern.png", "Lantern", "#ffc07a", "of light after dark", "lantern_tier"],
 ]
 const EXPLAIN: Dictionary = {
@@ -31,19 +32,22 @@ const EXPLAIN: Dictionary = {
 const SLOTS: Array = [["rod", "Rod"], ["skin", "Look"], ["hat", "Hat"], ["boat", "Boat"], ["pet", "Pet"]]
 
 var _busy: bool = false
-var _asking: bool = false
+## The refit being asked about, and the one that takes the focus ("" for none).
+var _asking: String = ""
+var _at: String = ""
 var _error: String = ""
 var _slot: String = "rod"
 var _boat: Skipper
 var _stage: Control
-var _big: Label
+## Each refit's figure, to count it up.
+var _nums: Dictionary = {}
 var _worn_l: Label
 
 
 func _init() -> void:
 	heading = "The Shipyard"
 	night = false
-	wide = 640.0
+	wide = 920.0
 	_tab = "refit"
 
 
@@ -56,7 +60,7 @@ func _purses() -> Array:
 
 
 func _opened() -> void:
-	_asking = false
+	_asking = ""
 
 
 func _place() -> String:
@@ -64,8 +68,8 @@ func _place() -> String:
 
 
 func _step_back() -> bool:
-	if _asking:
-		_asking = false
+	if _asking != "":
+		_asking = ""
 		_paint()
 		return true
 	return false
@@ -194,74 +198,99 @@ func _your_boat(v: Control, tall: float, light: Color = LAMP) -> void:
 # ── Refits ─────────────────────────────────────────────────────────────────────
 
 func _refits(box: VBoxContainer, v: VBoxContainer) -> void:
-	var keys: Array = LADDERS.map(func(l: Array) -> String: return l[0])
-	var now: String = _picked(keys, "hull")
+	_nums.clear()
 	for l: Array in LADDERS:
-		var key: String = l[0]
-		var t: int = int(_tier(key))
-		var mx: int = _max(key)
-		_line(box, 112.0, key == now, Skipper.tex(l[1]), l[2], "%s %s" % [_value(key, t), l[4]], "Full" if t >= mx else "%d of %d" % [t, mx], func() -> void:
-			_asking = false
-			_choose(key))
-	_refit(v, _ladder(now))
+		_refit(box, l)
+	_your_boat(v, 0.5)
+	_words(v, "A refit cannot be undone or refunded.", 25)
 
 
-func _refit(v: VBoxContainer, l: Array) -> void:
+## One stat: its part of the boat, its steps, what it gives, and the next step.
+func _refit(box: VBoxContainer, l: Array) -> void:
 	var key: String = l[0]
 	var t: int = int(_tier(key))
 	var mx: int = _max(key)
-	_your_boat(v, 0.34, Color("#ffc07a") if key == "lantern" else LAMP)
-	_title(v, l[2])
-	_words(v, "A refit cannot be undone or refunded." if _asking else str(EXPLAIN[key]))
-	_field.gap(6, v)
-	var row: HBoxContainer = _row(v, 40)
-	_big = _number(row, _value(key, t), l[4] if t >= mx else "now", Side.ink(true))
-	if t < mx:
-		_number(row, _value(key, t + 1), "next", Paper.NIGHT_GOLD)
-	_field.gap(8, v)
-	var steps: Steps = Steps.new()
-	for i: int in mx + 1:
-		var free: int = _free_at(l, i)
-		var gate: int = _gate_at(l, i)
-		steps.each.append([_value(key, i), "" if i <= t else "%s ⟡" % Js.thousands(_cost(key, i)), "" if i <= t else ("free at Fishing %d" % free if free > 0 else ("Fishing %d" % gate if gate > 0 else ""))])
-	steps.at = t
-	steps.custom_minimum_size = Vector2(0, 172)
-	v.add_child(steps)
-	_field.gap(10, v)
+	var h: HBoxContainer = HBoxContainer.new()
+	h.add_theme_constant_override("separation", 16)
+	h.custom_minimum_size = Vector2(0, 128)
+	h.mouse_filter = Control.MOUSE_FILTER_STOP
+	h.tooltip_text = str(EXPLAIN[key])
+	_field.pad(0, box).add_child(h)
+	Side.picture(h, Skipper.tex(l[1]), 84.0, 80.0).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var a: VBoxContainer = _col_in(h, 0.0)
+	a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	a.add_theme_constant_override("separation", 6)
+	Side.word(a, l[2], 31, Side.ink(night))
+	var marks: Marks = Marks.new()
+	marks.at = t
+	marks.of = mx
+	marks.night = night
+	marks.custom_minimum_size = Vector2(mx * 23.0, 20)
+	a.add_child(marks)
+	var b: VBoxContainer = _col_in(h, 170.0)
+	b.add_theme_constant_override("separation", -5)
+	_nums[key] = Side.word(b, _value(key, t), 40, Side.ink(night))
+	Side.word(b, l[4], 22, Side.soft(night), false, "read")
+	for w: Node in b.get_children():
+		(w as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var c: VBoxContainer = _col_in(h, 250.0)
+	c.add_theme_constant_override("separation", 5)
 	if t >= mx:
-		_words(v, "This is as far as she goes.", 26)
+		_beside(c, "As far as she goes", 23, Side.soft(night))
+		return
+	if _asking == key:
+		var pay: Side.Tag = _plus(c, key, "Pay %s ⟡" % Js.thousands(_cost(key, t + 1)), false, func() -> void: _fit_out(l))
+		pay.grab_focus.call_deferred()
+		_plus(c, "", "Not yet", false, func() -> void:
+			_asking = ""
+			_at = key
+			_paint(), true)
 		return
 	var cost: float = _cost(key, t + 1)
-	var purse: float = Js.num(session.profile().get("doubloons"))
 	var need: int = _gate_at(l, t + 1)
-	if _busy:
-		_button(v, "Fitting her out", func() -> void: pass, true)
-	elif need > 0 and session.level() < need:
-		_button(v, "Opens at Fishing %d" % need, func() -> void: pass, true)
-		Side.climb(v, "Fishing", session.level(), need)
-	elif purse < cost:
-		_button(v, "Refit for %s ⟡" % Js.thousands(cost), func() -> void: pass, true)
-		Side.climb(v, "Your purse", purse, cost, " ⟡")
-	elif not _asking:
-		_button(v, "Refit for %s ⟡" % Js.thousands(cost), func() -> void:
-			_asking = true
-			_paint())
-	else:
-		var two: HBoxContainer = _row(v, 16)
-		_button(two, "Pay %s ⟡" % Js.thousands(cost), func() -> void: _fit_out(l)).grab_focus.call_deferred()
-		_button(two, "Not yet", func() -> void:
-			_asking = false
-			_paint(), false, true).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var shut: bool = need > 0 and session.level() < need
+	var short: bool = Js.num(session.profile().get("doubloons")) < cost
+	if shut:
+		_beside(c, "Opens at Fishing %d" % need, 24, Side.ink(night))
+		_beside(c, "%s ⟡ for %s" % [Js.thousands(cost), _value(key, t + 1)], 21, Side.soft(night))
+		if _free_at(l, t + 1) > 0:
+			_beside(c, "Free at Fishing %d" % _free_at(l, t + 1), 21, Side.soft(night))
+		return
+	var tag: Side.Tag = _plus(c, key, "+  %s ⟡" % Js.thousands(cost), short or _busy, func() -> void:
+		_asking = key
+		Sound.plip()
+		_paint())
+	if _at == key and not tag.disabled:
+		_at = ""
+		tag.grab_focus.call_deferred()
+	var free: int = _free_at(l, t + 1)
+	_beside(c, "for %s" % _value(key, t + 1), 24, Side.ink(night))
+	if free > 0:
+		_beside(c, "Free at Fishing %d" % free, 21, Side.soft(night))
 
 
-func _number(row: Control, t: String, under: String, c: Color) -> Label:
-	var one: VBoxContainer = VBoxContainer.new()
-	one.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	one.add_theme_constant_override("separation", 1)
-	row.add_child(one)
-	var l: Label = Side.word(one, t, 58, c, true)
-	Side.word(one, under, 23, Side.ink(true), true, "read")
-	return l
+func _col_in(h: Control, w: float) -> VBoxContainer:
+	var c: VBoxContainer = VBoxContainer.new()
+	c.alignment = BoxContainer.ALIGNMENT_CENTER
+	c.custom_minimum_size = Vector2(w, 0)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(c)
+	return c
+
+
+func _beside(c: Control, t: String, px: int, col: Color) -> void:
+	Side.word(c, t, px, col, false, "read").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+## The button in a stat's own row.
+func _plus(c: Control, key: String, t: String, off: bool, press: Callable, quiet: bool = false) -> Side.Tag:
+	var b: Side.Tag = Side.Tag.new(t, night, true, quiet)
+	b.add_theme_font_size_override("font_size", 24)
+	b.disabled = off
+	b.set_meta("key", "fit/" + key)
+	b.pressed.connect(press)
+	c.add_child(b)
+	return b
 
 
 ## Pay for the next rung.
@@ -270,7 +299,8 @@ func _fit_out(l: Array) -> void:
 		return
 	_busy = true
 	_error = ""
-	_asking = false
+	_asking = ""
+	_at = l[0]
 	var was: float = _figure(l[0], _tier(l[0]))
 	_paint()
 	var r: Variant
@@ -297,14 +327,15 @@ func _fit_out(l: Array) -> void:
 
 ## She is fitted: the boat settles on her new weight and the number counts up.
 func _fitted(key: String, was: float) -> void:
-	if _boat == null or _big == null or not is_instance_valid(_big):
+	var big: Label = _nums.get(key)
+	if _boat == null or big == null or not is_instance_valid(big):
 		return
 	var full: String = _value(key, _tier(key))
 	var unit: String = full.lstrip("0123456789.")
 	var places: String = "%.1f" if full.contains(".") else "%.0f"
-	Motion.count(_big, was, full.to_float(), func(x: float) -> void:
-		if is_instance_valid(_big):
-			_big.text = (places % x) + unit)
+	Motion.count(big, was, full.to_float(), func(x: float) -> void:
+		if is_instance_valid(big):
+			big.text = (places % x) + unit)
 	var y: float = _boat.position.y
 	var tw: Tween = _boat.create_tween()
 	tw.tween_property(_boat, "position:y", y + 12.0, 0.12).set_ease(Tween.EASE_OUT)
@@ -319,7 +350,7 @@ func _rig(box: VBoxContainer, v: VBoxContainer) -> void:
 		_paint(), 25)
 	_field.gap(12, box)
 	var worn: Variant = LockerLoadout.worn(session, _slot, "")
-	var g: GridContainer = _shelf(box, 3)
+	var g: GridContainer = _shelf(box, 4)
 	for o: Array in LockerLoadout.options(session, _slot):
 		var on: bool = (o[0] == null and worn == null) or (o[0] != null and worn != null and str(o[0]) == str(worn))
 		var r: Side.Row = _thing(g, 138.0, on, LockerLoadout.art_of(session, o), str(o[1]), "", "", func() -> void: _wear(o[0]))
@@ -357,39 +388,18 @@ func _wear(id: Variant) -> void:
 	_paint()
 
 
-## THE LADDER AS STEPS: a flat slip a tier, each taller than the last; what is
-## fitted in cream, the next in gold, the rest faint. Its number stands on it,
-## its price and the level it wants under it.
-class Steps:
+## A MARK FOR EACH STEP: what is fitted full, the rest faint.
+class Marks:
 	extends Control
-	## [[value, price, level], ...]
-	var each: Array = []
 	var at: int = 0
+	var of: int = 1
+	var night: bool = false
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func _words(f: Font, t: String, px: int, x: float, y: float, w: float, c: Color) -> void:
-		while px > 14 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > w:
-			px -= 1
-		var p: Vector2 = Vector2(x + (w - f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) / 2.0, y)
-		Side.breath(self, f, p, t, px)
-		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
-
 	func _draw() -> void:
-		var n: int = each.size()
-		if n == 0:
-			return
-		var w: float = minf(132.0, size.x / n)
-		var x0: float = (size.x - w * n) / 2.0
-		var foot: float = size.y - 50.0
-		var f: Font = Kit.font("read", 700)
-		for i: int in n:
-			var h: float = lerpf(16.0, foot - 30.0, float(i + 1) / n)
-			var x: float = x0 + w * i
-			var c: Color = Side.paper(false) if i <= at else (Paper.NIGHT_GOLD if i == at + 1 else Color(Side.ink(true), 0.22))
-			Side.slip(self, PackedVector2Array([Vector2(x + 5, foot - h + 3), Vector2(x + w - 6, foot - h), Vector2(x + w - 4, foot), Vector2(x + 4, foot)]), c)
-			var ink: Color = Color(Side.ink(true), 1.0 if i <= at + 1 else 0.75)
-			_words(f, str(each[i][0]), 21, x, foot - h - 8.0, w - 4.0, ink)
-			_words(f, str(each[i][1]), 20, x, foot + 21.0, w - 4.0, Color(Paper.NIGHT_GOLD, ink.a))
-			_words(f, str(each[i][2]), 18, x, foot + 42.0, w - 4.0, ink)
+		for i: int in of:
+			var x: float = i * 23.0
+			var c: Color = Side.ink(night) if i < at else Color(Side.ink(night), 0.2)
+			Side.slip(self, PackedVector2Array([Vector2(x + 2, 2), Vector2(x + 18, 0), Vector2(x + 17, 18), Vector2(x, 20)]), c)

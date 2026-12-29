@@ -1996,6 +1996,10 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   you're adding stats"): game/renown_board.gd, Fishing on the paper and Navigation on the sea. Every
   stat has its gain in large figures and its own minus and plus; points are pencilled in and only
   spent when kept, all at once (op commitRenown). What is kept comes back only with a token.
+  THE SHIPYARD'S REFITS the same way (his yes, the same day): five stats at once, a mark a step, the
+  plus with its price and what it comes to in the stat's own row, asking once there. The Gauntlet
+  Locker's perks each have their own switch for the next dive; buying stays a page to read. Leave
+  alone what is one choice at a time (Homestead, Forge, bunks, Gunwharf).
   THE ESC MENU (game/pause_menu.gd): Esc or B with nothing else to close, at sea:
   Resume, Settings, Captains (or Leave the Charter), Quit to Desktop (saved); nothing pauses (a
   Charter's crew sail on). Closing the window saves the captain at sea. The title screen shows the

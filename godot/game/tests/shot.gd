@@ -232,9 +232,8 @@ func _init() -> void:
 			sea._spot_t = 99.0
 		"shipyard":
 			p["hull_speed_tier"] = 2.0
-			# YARD_TAB: rig; YARD_SLOT: its slot; YARD_PICK: a refit
-			# (lantern, hold...); YARD_ASK: the button pressed once;
-			# YARD_BUY: that refit paid for.
+			# YARD_TAB: rig; YARD_SLOT: its slot; YARD_ASK: a refit
+			# (lantern, hold...) pressed once; YARD_BUY: one paid for.
 			p["unlocked_hats"] = ["golden", "bandana_blue", "straw"]
 			p["unlocked_boats"] = ["fire"]
 			sea._enter_room("shipyard")
@@ -245,12 +244,10 @@ func _init() -> void:
 				yd._slot = OS.get_environment("YARD_SLOT")
 			if OS.get_environment("YARD_TAB") != "":
 				yd._tab = OS.get_environment("YARD_TAB")
-			yd._asking = OS.get_environment("YARD_ASK") != ""
-			if OS.get_environment("YARD_PICK") != "":
-				yd._choose(OS.get_environment("YARD_PICK"))
+			yd._asking = OS.get_environment("YARD_ASK")
 			yd._paint()
 			if OS.get_environment("YARD_BUY") != "":
-				await yd._fit_out(ShipyardRoom._ladder(OS.get_environment("YARD_PICK")))
+				await yd._fit_out(ShipyardRoom._ladder(OS.get_environment("YARD_BUY")))
 			for f: int in 40:
 				await process_frame
 		"yardport":

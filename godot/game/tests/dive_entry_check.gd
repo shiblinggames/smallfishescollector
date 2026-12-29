@@ -97,6 +97,12 @@ func _init() -> void:
 	check(Js.list(p["dons_gauntlet_upgrades"]).has("dg_hp_2") and _says(e, "On, 2 of 3"), "the next step is bought")
 	await _tag(e, "Switch it off")
 	check(Js.list(p["dons_gauntlet_upgrades_off"]).size() == 2, "all its steps switch off together")
+	for b: Node in e.find_children("", "Button", true, false):
+		if b.get_meta("key", "") == "switch/dg_hp":
+			(b as Button).button_pressed = true
+			break
+	await _wait()
+	check(Js.list(p["dons_gauntlet_upgrades_off"]).is_empty() and _says(e, "On, 2 of 3"), "and its own switch turns them all on again")
 	await _tab(e, "Codex")
 	check(_says(e, "Thermal Shock") and _says(e, "Permafrost") and _says(e, "Wildfire"), "a synergy found shows its two halves")
 	await _tab(e, "Records")
