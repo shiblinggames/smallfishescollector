@@ -465,6 +465,9 @@ func _mark_picture(v: Control, m: Dictionary) -> void:
 		"regular", "buyer", "stranger", "salter", "mate":
 			Page.afloat(v, _look_of(m), 230.0)
 			return
+		"hotspot":
+			v.add_child(HotspotPatch.View.new(m["data"], 380.0))
+			return
 	if tex != null:
 		Side.picture(v, tex, 210.0, ROOM)
 
@@ -1091,10 +1094,7 @@ func _draw_marks() -> void:
 				if m["kind"] != "stranger" and (_scale > 0.05 or hot):
 					_name(small, at + Vector2(rr + 5, 6), str(m["name"]), 17, ink, false, hot)
 			"hotspot":
-				var hr: float = maxf(8.0, float(m["data"]["r"]) * _scale)
-				var pulse: float = 0.5 + 0.5 * sin(_t * 2.0)
-				_marks.draw_circle(at, hr, Color(c, 0.18 + 0.08 * pulse))
-				_marks.draw_arc(at, hr, 0.0, TAU, 40, Color(c, 0.85), 2.0, true)
+				var hr: float = HotspotPatch.mark(_marks, at, float(m["data"]["r"]) * _scale, str(m["data"]["kind"]), int(m["data"]["tier"]), c, _t)
 				var left: float = maxf(0.0, (float(m["data"]["endsAt"]) - now) / 60000.0)
 				_name(small, at + Vector2(hr + 4, 4), "%s  \u00b7  %dm" % [m["name"], int(ceil(left))], 17, ink, false, hot)
 			"dig":

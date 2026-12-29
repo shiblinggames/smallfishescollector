@@ -225,7 +225,13 @@ func _init() -> void:
 			if what == "landed":
 				await sea._land(isle)
 		"hotspot":
+			# SPOT: which of the three (shoal, trench, flotsam); SPOT_TIER.
 			var hs: Dictionary = Hotspots.at_time(at)[0]
+			for h0: Dictionary in Hotspots.at_time(at):
+				if h0["kind"] == OS.get_environment("SPOT"):
+					hs = h0
+			if OS.get_environment("SPOT_TIER") != "":
+				hs["tier"] = int(OS.get_environment("SPOT_TIER"))
 			sea._boat.position = Vector2(float(hs["x"]) - float(hs["r"]) * 0.5, float(hs["y"]))
 			for f: int in 3:
 				await process_frame

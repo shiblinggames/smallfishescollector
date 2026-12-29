@@ -5114,3 +5114,7 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   own color (`Dial._draw_deep`), no glow; ranks as flat paint (`BossFight.PAINT`), the snag the same red as on
   every dial; the water round and inside a turning or rocking ring in flat tones. One warning over it, the stages
   on the line under. Photos: `boss` with BOSS_ID and BOSS_RANK. THE MEDALS STAY AS THEY ARE, hands and all (Kong).
+  HOTSPOTS PAINTED (2026-12-29; `HotspotPatch`, fx/hotspot.gdshader): no glow and no drawn oval. A flat patch whose
+  edge is the sea's own level strokes in its color; a shoal has fish breaking the top, a trench steps down into the
+  dark, flotsam has planks adrift, more of each by tier. The chart marks each kind the same way (`HotspotPatch.mark`:
+  fish, rings going down, planks) and shows the patch itself beside it (`View`). Photos: `hotspot` with SPOT, SPOT_TIER.
