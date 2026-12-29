@@ -51,7 +51,7 @@ static func glide_next(o: Sea, before: String, then: Callable) -> void:
 	await o.get_tree().create_timer(1.1).timeout
 	var card: TitleCard = TitleCard.new()
 	card.chapter = false
-	card.eyebrow = "NEXT"
+	card.eyebrow = "Next"
 	card.title = str(Campaign.node(nid).get("label", ""))
 	card.hold = 1.6
 	o._hud_layer.add_child(card)
@@ -70,9 +70,9 @@ static func celebrate_chapter(o: Sea) -> void:
 	# A title over the water, the way the finale's is (TitleCard): what has
 	# closed, then the new chapter's name.
 	var card: TitleCard = TitleCard.new()
-	card.prelude = "CHAPTER %s COMPLETE" % str(prev.get("romanNumeral", ""))
+	card.prelude = "Chapter %s complete" % str(prev.get("romanNumeral", ""))
 	var num: String = str(ch.get("romanNumeral", ""))
-	card.eyebrow = ("CHAPTER %s" % num) if num != "" else "THE FINALE"
+	card.eyebrow = ("Chapter %s" % num) if num != "" else "The finale"
 	card.title = str(ch.get("title", ""))
 	card.subtitle = str(ch.get("subtitle", ""))
 	card.finished.connect(func() -> void:

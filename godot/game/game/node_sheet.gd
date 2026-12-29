@@ -847,7 +847,7 @@ func _previously() -> void:
 	if done.is_empty():
 		return
 	var card: TitleCard = TitleCard.new()
-	card.eyebrow = "PREVIOUSLY"
+	card.eyebrow = "Previously"
 	card.title = str(done.get("label", ""))
 	card.subtitle = str(done["bridge"])
 	add_child(card)

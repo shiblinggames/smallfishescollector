@@ -1115,6 +1115,12 @@ func _init() -> void:
 								while bst._busy:
 									await process_frame
 								bst._one(evs[OS.get_environment("ITEM")])
+							"title":
+								var tc: TitleCard = TitleCard.new()
+								tc.eyebrow = "Chapter II"
+								tc.title = "The Gullet"
+								tc.subtitle = "What this chapter is about, in a line long enough to run over onto a second row under the name."
+								bst.add_child(tc)
 							"dial":
 								var ad: AimDial = AimDial.new()
 								ad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
