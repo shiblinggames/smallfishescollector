@@ -5270,3 +5270,13 @@ Kong: "make sure across descriptions of things and menus that nothing sounds or 
 - **Left alone:** Finn's lines, the campaign scenes, and Matty, Dennis and Yoon (all Kong's own).
 - **A tide's description** still opens with what helps and ends with what it costs, each its own sentence (`TideCard.lines_of`).
 - **Test:** `tests/words_check.gd` fails if a left side stops matching or the old voice comes back.
+
+### One aim bar, a mark per boss (2026-12-29)
+
+Kong: "that yellow green rectangle looks a little jank ... too many variations of the aim bar can be a bit too distracting. Instead of changing the skin for each boss, change the aim target shape and style instead but maintain that green is a hit zone and yellow is the crit zone". This replaces the bar faces (`AimBar.FACES`) built earlier the same day.
+
+- **The bar** (`fx/aim_bar.gdshader`) is the same plain dark slip in every fight.
+- **The mark** (`game/aim_mark.gd`, `AimBar.MARKS`): roundel for anyone, arrows for the corsairs, shell for Krust, compass star for the Cartographer, jaws for the Gullet, coins for the Coffers, tally for the Quartermaster, chain for the Blockade, crown for the Don, eye for Davy's gauntlet.
+- **Colors mean one thing:** green hits, gold (a slim lozenge standing through the mark) is the critical, faint green is the graze (it was amber), and a false court's decoys are red copies of the mark (they were gold). Finn's dial uses the same colors.
+- **Honest edges:** a shape's outermost point is the hit zone's edge and the gold's widest point the critical's. No judging changed. A new shape must pass `tests/aim_mark_check.gd`.
+- **A good shot** breaks the mark into its own green or gold pieces.

@@ -8,15 +8,14 @@ extends Control
 ## crit (a Sharpshot widens it), green the hit, the pale fringe a graze.
 ## Emits locked(result) with "critical", "hit", "graze" or "miss".
 ##
-## ITS LOOK (Kong, 2026-10-04: flat; 2026-12-29: "the same UI and visual
-## upgrade" as the fishing dial and perfect catches): flat
-## (fx/aim_bar.gdshader): a card with the dial's ticks round a dark track, made
-## of something of the enemy's (FACES), the bands solid (a muted amber graze,
-## the hit green, a gold crit seam under the perfect's star), the one under the
-## needle at full strength. The needle is the dial's, hung from the card's edge;
-## a lock flashes its band, rings out once and throws embers and bits of the
-## card, a critical strokes of gold along the track. FIRE or VOLLEY bold under
-## it with its key. It floats free over the water.
+## ITS LOOK (Kong, 2026-12-29: "too many variations of the aim bar can be a bit
+## too distracting"): ONE plain dark bar in every fight, and the green mark on it
+## shaped after whose fight it is (AimMark, MARKS). The hit green, the critical a
+## slim gold lozenge standing through it, the graze a faint green round it; the
+## band under the needle at full strength. The needle is the fishing dial's, hung
+## from the bar's edge. A lock breaks the mark into its own green or gold pieces,
+## rings out once and throws embers; a critical strokes of gold along the track.
+## FIRE or VOLLEY bold under it with its key. It floats free over the water.
 ##
 ## WHAT THE ENEMY DOES TO IT (Battle.aim_for): the zone's speed stack (up to
 ## four times), a crit seam that drifts inside the zone (Rolling Plate), fog
@@ -31,21 +30,19 @@ extends Control
 ##              zone as the needle passes it.
 ##   NARROWED   every band (crit, hit, graze) smaller, judged the same.
 
-## WHOSE FIGHT IT IS (Kong, 2026-12-29: the look the fishing dial and perfect
-## catches got, for fights): each fleet has a face of its own, as each water has
-## a dial. card, track, ink; what the card is made of (aim_bar.gdshader); what a
-## good shot throws up, and its color. The bands keep their colors on them all.
-const FACES: Dictionary = {
-	"": [Color(0.12, 0.1, 0.085), Color(0.07, 0.06, 0.055), Color(0.9, 0.86, 0.76), 0, "chip", Color(0.8, 0.72, 0.58)],
-	"planks": [Color(0.42, 0.27, 0.16), Color(0.15, 0.09, 0.055), Color(0.1, 0.055, 0.03), 1, "chip", Color(0.72, 0.5, 0.3)],
-	"barnacle": [Color(0.27, 0.37, 0.36), Color(0.07, 0.12, 0.125), Color(0.66, 0.76, 0.7), 2, "shell", Color(0.8, 0.86, 0.79)],
-	"chart": [Color(0.85, 0.78, 0.62), Color(0.14, 0.2, 0.23), Color(0.34, 0.24, 0.16), 3, "scrap", Color(0.93, 0.87, 0.72)],
-	"gullet": [Color(0.36, 0.15, 0.19), Color(0.13, 0.045, 0.065), Color(0.84, 0.6, 0.55), 4, "drop", Color(0.86, 0.42, 0.42)],
-	"coffers": [Color(0.24, 0.19, 0.38), Color(0.08, 0.06, 0.14), Color(0.84, 0.72, 0.45), 5, "coin", Color(0.95, 0.78, 0.36)],
-	"ledger": [Color(0.72, 0.68, 0.6), Color(0.13, 0.12, 0.13), Color(0.42, 0.16, 0.13), 6, "scrap", Color(0.9, 0.87, 0.79)],
-	"mangrove": [Color(0.2, 0.27, 0.16), Color(0.06, 0.09, 0.055), Color(0.56, 0.52, 0.32), 7, "leaf", Color(0.52, 0.66, 0.32)],
-	"don": [Color(0.075, 0.075, 0.085), Color(0.025, 0.025, 0.03), Color(0.72, 0.68, 0.62), 8, "coin", Color(0.95, 0.78, 0.36)],
-	"deep": [Color(0.05, 0.16, 0.18), Color(0.015, 0.055, 0.07), Color(0.42, 0.78, 0.74), 9, "bubble", Color(0.68, 0.92, 0.9)],
+## Whose fight it is: the mark's shape, and the color of the bits their hull
+## throws up when a ball lands (BattleFx.burst).
+const MARKS: Dictionary = {
+	"": ["roundel", Color(0.8, 0.72, 0.58)],
+	"planks": ["arrows", Color(0.72, 0.5, 0.3)],
+	"barnacle": ["shell", Color(0.8, 0.86, 0.79)],
+	"chart": ["star", Color(0.93, 0.87, 0.72)],
+	"gullet": ["jaws", Color(0.86, 0.42, 0.42)],
+	"coffers": ["coins", Color(0.95, 0.78, 0.36)],
+	"ledger": ["tally", Color(0.9, 0.87, 0.79)],
+	"mangrove": ["chain", Color(0.52, 0.66, 0.32)],
+	"don": ["crown", Color(0.95, 0.78, 0.36)],
+	"deep": ["eye", Color(0.68, 0.92, 0.9)],
 }
 const FLEETS: Dictionary = { "reef_skirmish": "planks", "corsairs_reckoning": "planks", "captain_krust": "barnacle", "cartographer": "chart", "tollmasters_cut": "gullet", "coffers_fleet": "coffers", "the_quartermaster": "ledger", "the_quartermasters_ghost": "ledger", "the_blockade": "mangrove", "the_throne": "don" }
 var face: String = ""
@@ -62,8 +59,6 @@ func _draw_fire(rail: Rect2) -> void:
 		# Wide low down, a point at the head.
 		FxSheet.ribbon(self, PackedVector2Array([at + Vector2(0, 2), at.lerp(tip, 0.3), at.lerp(tip, 0.65), tip]), PackedFloat32Array([10.0, 13.0, 7.0, 0.0]), Color(0.93, 0.45, 0.18, 0.9))
 		FxSheet.ribbon(self, PackedVector2Array([at + Vector2(0, 2), at.lerp(tip, 0.2), at.lerp(tip, 0.6)]), PackedFloat32Array([5.0, 7.0, 0.0]), Color(LIT_COL[3], 0.95))
-
-
 
 
 ## The face for a fight: its raid's fleet, or whose gauntlet it is.
@@ -214,8 +209,7 @@ func _process(delta: float) -> void:
 	for bt: Dictionary in _bits:
 		bt["t"] = float(bt["t"]) + delta
 		bt["p"] = (bt["p"] as Vector2) + (bt["v"] as Vector2) * delta
-		# (Bubbles go up, the rest comes down.)
-		bt["v"] = (bt["v"] as Vector2) * (1.0 - delta * 1.6) + Vector2(0, (-220.0 if FACES[face][4] == "bubble" else 720.0) * delta)
+		bt["v"] = (bt["v"] as Vector2) * (1.0 - delta * 1.6) + Vector2(0, 720.0 * delta)
 		bt["a"] = float(bt["a"]) + float(bt["w"]) * delta
 	_bits = _bits.filter(func(bt: Dictionary) -> bool: return float(bt["t"]) < float(bt["life"]))
 	_embers = _embers.filter(func(em: Dictionary) -> bool: return float(em["t"]) < float(em["life"]))
@@ -238,7 +232,7 @@ func _needle_point() -> Vector2:
 
 ## The track, in the bar's own box.
 func _rail() -> Rect2:
-	return Rect2(30, 26, size.x - 60, 44)
+	return Rect2(30, 26, size.x - 60, 48)
 
 
 ## Which band the needle is over: 3 the crit, 2 the hit, 1 the graze, 0 none.
@@ -253,14 +247,12 @@ func _lit() -> int:
 	return 0
 
 
-## THE bar's one palette (none, graze, hit, crit): the needle, the embers, the
-## result word and the shader's bands all read it (fed as uniforms).
-const LIT_COL: Array = [BattleLook.CREAM, Color(0.92, 0.7, 0.38), BattleLook.ALLY, Kit.GOLD_HI]
+## THE bar's one palette (none, graze, hit, crit): the needle, the mark, the
+## pieces and the result word all read it. The graze is a pale green, not amber:
+## yellow means the critical and nothing else.
+const LIT_COL: Array = [BattleLook.CREAM, Color(0.68, 0.8, 0.7), BattleLook.ALLY, Kit.GOLD_HI]
 ## The result word for a miss or a fumble.
 const MISS_COL: Color = BattleLook.FOE
-
-
-var _fed_cols: bool = false
 
 
 func _feed() -> void:
@@ -270,24 +262,6 @@ func _feed() -> void:
 	var r: Rect2 = _rail()
 	m.set_shader_parameter("u_size", size)
 	m.set_shader_parameter("u_track", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
-	m.set_shader_parameter("u_zone", _zone)
-	m.set_shader_parameter("u_hit", hit_w * narrow)
-	m.set_shader_parameter("u_graze", graze_w * narrow)
-	m.set_shader_parameter("u_crit_c", _zone + _seam)
-	m.set_shader_parameter("u_crit", crit_w)
-	m.set_shader_parameter("u_lit", _lit() if blind <= 0.0 else 0)
-	m.set_shader_parameter("u_burst", _burst)
-	m.set_shader_parameter("u_burst_col", Vector3(_burst_col.r, _burst_col.g, _burst_col.b))
-	m.set_shader_parameter("u_burst_x", _burst_x)
-	m.set_shader_parameter("u_needle", _pos)
-	if not _fed_cols:
-		_fed_cols = true
-		for k: int in 3:
-			var lc: Color = LIT_COL[k + 1]
-			m.set_shader_parameter(["u_graze_col", "u_hit_col", "u_crit_col"][k], Vector3(lc.r, lc.g, lc.b))
-			var fc: Color = FACES[face][k]
-			m.set_shader_parameter(["u_card", "u_under", "u_ink"][k], Vector3(fc.r, fc.g, fc.b))
-		m.set_shader_parameter("u_kind", int(FACES[face][3]))
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -361,44 +335,60 @@ func _lock_burst(res: String) -> void:
 	_ring = 0.0
 
 
-## What a shot on the mark throws up: bits of whatever this fleet's bar is made
-## of (planks, shell, paper, coin, leaves, bubbles), more of them on a critical.
+## A good shot breaks the mark: its own green pieces, or gold on a critical.
 var _bits: Array = []
 
 
 func _throw(res: String, at: Vector2) -> void:
 	for k: int in int({ "critical": 20, "hit": 8 }.get(res, 0)):
-		_bits.append({ "p": at + Vector2(randf_range(-14, 14), 10), "v": Vector2.from_angle(randf_range(-PI * 0.92, -PI * 0.08)) * randf_range(150, 430 if res == "critical" else 270), "t": 0.0, "life": randf_range(0.6, 1.1), "a": randf() * TAU, "w": randf_range(-9, 9), "s": randf_range(5.0, 10.0) })
+		_bits.append({ "p": at + Vector2(randf_range(-14, 14), 10), "v": Vector2.from_angle(randf_range(-PI * 0.92, -PI * 0.08)) * randf_range(150, 430 if res == "critical" else 270), "t": 0.0, "life": randf_range(0.6, 1.1), "a": randf() * TAU, "w": randf_range(-9, 9), "s": randf_range(4.0, 8.0), "c": LIT_COL[3] if res == "critical" and k % 3 else LIT_COL[2] })
 
 
 func _draw_bits() -> void:
-	var kind: String = FACES[face][4]
 	for b: Dictionary in _bits:
 		var u: float = float(b["t"]) / float(b["life"])
-		var c: Color = Color(FACES[face][5], 1.0 - smoothstep(0.65, 1.0, u))
 		var s: float = b["s"]
-		var a: float = b["a"]
-		var flat: float = cos(a * 1.7)
-		draw_set_transform(b["p"], a, Vector2.ONE)
-		match kind:
-			"chip":
-				draw_colored_polygon(PackedVector2Array([Vector2(-s, -1.5), Vector2(s * 0.6, -2.5), Vector2(s * 1.2, 0.5), Vector2(-s * 0.7, 2.0)]), c)
-			"scrap":
-				draw_colored_polygon(PackedVector2Array([Vector2(-s, -s * 0.6), Vector2(s * 0.8, -s * 0.7), Vector2(s, s * 0.5), Vector2(-s * 0.7, s * 0.7)]), c.darkened(0.25 * absf(flat)))
-			"shell":
-				draw_circle(Vector2.ZERO, s * 0.55, c)
-				draw_circle(Vector2.ZERO, s * 0.22, c.darkened(0.55))
-			"coin":
-				draw_set_transform(b["p"], a * 0.3, Vector2(maxf(0.18, absf(flat)), 1.0))
-				draw_circle(Vector2.ZERO, s * 0.62, c)
-				draw_circle(Vector2.ZERO, s * 0.36, c.darkened(0.22))
-			"leaf":
-				draw_colored_polygon(PackedVector2Array([Vector2(-s, 0), Vector2(-s * 0.2, -s * 0.42), Vector2(s, 0), Vector2(-s * 0.2, s * 0.42)]), c.darkened(0.2 * absf(flat)))
-			"bubble":
-				draw_arc(Vector2.ZERO, s * 0.6, 0.0, TAU, 18, c, 1.8, true)
-			_:
-				draw_circle(Vector2.ZERO, s * 0.4, c)
+		draw_set_transform(b["p"], b["a"], Vector2(1.0, 0.35 + 0.65 * absf(cos(float(b["a"]) * 1.7))))
+		draw_colored_polygon(PackedVector2Array([Vector2(-s, s * 0.5), Vector2(-s * 0.2, -s), Vector2(s, -s * 0.1), Vector2(s * 0.3, s * 0.8)]), Color(b["c"], 1.0 - smoothstep(0.6, 1.0, u)))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+const UNDER: Color = Color(0.07, 0.06, 0.055)
+
+
+## The mark on the track: the faint graze, the green shape, the gold through it.
+## Struck, it flares, swells and is gone (its pieces are already in the air).
+func _draw_mark(rail: Rect2) -> void:
+	var lit: int = _lit() if blind <= 0.0 else 0
+	var y: float = rail.get_center().y
+	var at: Vector2 = Vector2(rail.position.x + rail.size.x * _zone, y)
+	var gold: Vector2 = Vector2(rail.position.x + rail.size.x * (_zone + _seam), y)
+	var hw: float = hit_w * narrow * rail.size.x
+	var gw: float = (hit_w + graze_w) * narrow * rail.size.x
+	var hh: float = rail.size.y / 2.0 - 4.0
+	var kind: String = MARKS[face][0]
+	var struck: bool = _flash == "hit" or _flash == "critical"
+	var u: float = 1.0 - _burst if struck else 0.0
+	var fade: float = 1.0 - smoothstep(0.15, 0.7, u)
+	AimMark.lozenge(self, at, gw, hh, 0.4, Color(LIT_COL[2], (0.34 if lit == 1 else 0.15) * fade))
+	if fade <= 0.0:
+		return
+	var g: Color = UNDER.lerp(LIT_COL[2], 1.0 if lit >= 2 else 0.8)
+	var c: Color = LIT_COL[3]
+	var grow: float = 1.0
+	if struck:
+		g = g.lerp(Color.WHITE, 0.7 * (1.0 - u))
+		c = c.lerp(Color.WHITE, 0.7 * (1.0 - u))
+		grow = 1.0 + 0.3 * u
+	elif _done:
+		g = UNDER.lerp(LIT_COL[2], 0.4)
+		c = UNDER.lerp(LIT_COL[3], 0.5)
+	AimMark.draw(self, kind, at, hw * grow, hh * grow, Color(g, fade), Color(UNDER, fade))
+	# The gold: a dark edge to stand it off the green, then itself.
+	var cw: float = maxf(4.0, crit_w * rail.size.x) * grow
+	var ch: float = (rail.size.y / 2.0 + 7.0) * grow
+	AimMark.lozenge(self, gold, cw + 3.0, ch + 5.0, 0.0, Color(UNDER, 0.9 * fade))
+	AimMark.lozenge(self, gold, cw, ch, 0.0, Color(c, fade))
 
 
 ## The needle, as the fishing dial's: a tapering stroke down across the track
@@ -435,12 +425,13 @@ func _draw() -> void:
 	var h: float = size.y
 	var rail: Rect2 = _rail()
 	var px: Callable = func(u: float) -> float: return rail.position.x + rail.size.x * u
-	# The false court: gilded bands that are not the zone.
+	_draw_mark(rail)
+	# The false court: hollow red marks of the same shape (yellow is only ever
+	# the critical).
 	for d: Dictionary in _decoys:
 		var dx: float = px.call(float(d["p"]))
 		var dw: float = rail.size.x * DECOY_HALF * 2.0
-		draw_rect(Rect2(dx - dw / 2.0, rail.position.y, dw, rail.size.y), Color(0.95, 0.8, 0.35, 0.55 + 0.15 * sin(_t * 5.0 + float(d["k"]))))
-		draw_rect(Rect2(dx - 1.5, rail.position.y - 3, 3, rail.size.y + 6), Color(1.0, 0.86, 0.4, 0.8))
+		AimMark.draw(self, MARKS[face][0], Vector2(dx, rail.get_center().y), dw / 2.0, rail.size.y / 2.0 - 6.0, UNDER.lerp(MISS_COL, 0.62 + 0.12 * sin(_t * 5.0 + float(d["k"]))), UNDER)
 	# Fog rolling over the rail.
 	if fog > 0.0:
 		# Banks of mist drifting along the rail, kept inside it.
@@ -490,9 +481,6 @@ func _draw() -> void:
 		draw_rect(Rect2(tx - 1.0, rail.position.y + 4, 2.0, rail.size.y - 8), Color(ncol, 0.12 * (1.0 - float(k) / _trail.size())))
 	if hot and not _done:
 		_draw_fire(rail)
-	# The critical wears the perfect's star, until the shot is away.
-	if not _done and (blind <= 0.0 or absf(_pos - _zone - _seam) < blind):
-		_star(Vector2(px.call(_zone + _seam), rail.end.y + 13.0), 8.0, LIT_COL[3])
 	if _flash == "critical" and _burst > 0.0:
 		_draw_flare(nx, rail)
 	_draw_needle(nx, rail, ncol)
@@ -531,7 +519,7 @@ func _draw() -> void:
 		var ww: float = wf.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
 		var kw: float = Kit.font("karla", 800).get_string_size("Space", HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 14.0
 		var x0: float = w / 2.0 - (ww + 12.0 + kw) / 2.0
-		var by: float = rail.end.y + 54.0
+		var by: float = rail.end.y + 52.0
 		BattleLook.say(self, wf, x0 + ww / 2.0, by, word, fs2, BattleLook.CREAM, 5)
 		BattleLook.keycap(self, Vector2(x0 + ww + 12.0 + kw / 2.0, by - 10.0), "Space")
 		var hint: String = ""

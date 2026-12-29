@@ -334,8 +334,8 @@ func splash(at: Vector2) -> void:
 
 ## A hit: a flash, splinters as tumbling shards, embers, smoke; a crit a gold
 ## shockwave and a spray of sparks.
-## `theirs`: it struck the enemy, whose hull throws up what their bar is made
-## of (AimBar.FACES) among the splinters.
+## `theirs`: it struck the enemy, whose hull throws up bits of their
+## own color (AimBar.MARKS) among the splinters.
 var face: String = ""
 
 
@@ -344,7 +344,7 @@ func burst(at: Vector2, crit: bool, theirs: bool = false) -> void:
 	var n: int = 22 if crit else 13
 	for k: int in n:
 		var a: float = randf_range(-PI, 0.0)
-		_bits.append({ "p": u, "v": Vector2.from_angle(a) * randf_range(140, 360 if crit else 240), "t": 0.0, "life": 1.0, "r": randf_range(3.0, 6.0), "c": (Color(0.5, 0.34, 0.18) if k % 3 else Color(0.72, 0.52, 0.3)) if not theirs or k % 2 == 0 else (AimBar.FACES[face][5] as Color), "shard": true, "spin": randf_range(-14, 14), "rot": randf() * TAU })
+		_bits.append({ "p": u, "v": Vector2.from_angle(a) * randf_range(140, 360 if crit else 240), "t": 0.0, "life": 1.0, "r": randf_range(3.0, 6.0), "c": (Color(0.5, 0.34, 0.18) if k % 3 else Color(0.72, 0.52, 0.3)) if not theirs or k % 2 == 0 else (AimBar.MARKS[face][1] as Color), "shard": true, "spin": randf_range(-14, 14), "rot": randf() * TAU })
 	for k: int in (10 if crit else 5):
 		_bits.append({ "p": u, "v": Vector2.from_angle(randf_range(-PI, 0.0)) * randf_range(120, 300), "t": 0.0, "life": 0.7, "r": randf_range(1.5, 2.8), "c": Color(1.0, 0.72, 0.3), "g": 200.0, "ember": true, "rot": randf() * TAU })
 	for k: int in (8 if crit else 5):

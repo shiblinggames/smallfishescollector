@@ -8,7 +8,7 @@ extends AimBar
 ##
 ## ITS LOOK: the fishing dial's shape (a round face with rim ticks, the bands
 ## on a ring, a needle from the hub) in the aim bar's flat dress (a dark
-## lacquer face with a hairline edge, solid bands: a muted amber graze, the
+## lacquer face with a hairline edge, solid bands: a faint green graze, the
 ## hit green, a gold crit seam, the one under the needle at full strength; the
 ## needle a flat bar in its band's colour with brackets at its tip; a lock
 ## rings out and throws embers; FIRE with its key under it).
@@ -25,7 +25,7 @@ const MAX_HIT_BONUS: float = 0.055
 
 const PANEL: Color = Color(0.135, 0.11, 0.095)
 const TRACK: Color = Color(0.07, 0.06, 0.055)
-const GRAZE_C: Color = Color(0.86, 0.62, 0.3)
+const GRAZE_C: Color = HIT_C
 const HIT_C: Color = Color(0.4, 0.78, 0.52)
 const CRIT_C: Color = Color(0.98, 0.8, 0.32)
 
@@ -124,16 +124,16 @@ func _draw() -> void:
 	# THE BANDS, solid: the one under the needle at full strength.
 	var gz: float = (hit_w + graze_w) * narrow
 	var hz: float = hit_w * narrow
-	_arc(c, _zone - gz, _zone + gz, BAND_R, BAND_W, TRACK.lerp(GRAZE_C, 0.95 if lit == 1 else 0.5))
+	_arc(c, _zone - gz, _zone + gz, BAND_R, BAND_W, TRACK.lerp(GRAZE_C, 0.42 if lit == 1 else 0.24))
 	_arc(c, _zone - hz, _zone + hz, BAND_R, BAND_W, TRACK.lerp(HIT_C, 1.0 if lit == 2 else 0.62))
 	var cc: float = _zone + _seam
 	_arc(c, cc - crit_w, cc + crit_w, BAND_R, BAND_W, TRACK.lerp(CRIT_C, 1.0 if lit == 3 else 0.85))
 	# A lock flashes the band it hit.
 	if _burst > 0.0:
 		_arc(c, _burst_x - 0.045, _burst_x + 0.045, BAND_R, BAND_W, Color(_burst_col, _burst * 0.5))
-	# The false court's gilded bands.
+	# The false court's red bands.
 	for d: Dictionary in _decoys:
-		_arc(c, float(d["p"]) - DECOY_HALF, float(d["p"]) + DECOY_HALF, BAND_R, BAND_W - 8.0, Color(0.95, 0.8, 0.35, 0.55 + 0.15 * sin(_t * 5.0 + float(d["k"]))))
+		_arc(c, float(d["p"]) - DECOY_HALF, float(d["p"]) + DECOY_HALF, BAND_R, BAND_W - 8.0, Color(MISS_COL, 0.55 + 0.15 * sin(_t * 5.0 + float(d["k"]))))
 	# Fog drifting round the ring.
 	if fog > 0.0:
 		for k: int in 14:
@@ -200,7 +200,7 @@ func _draw() -> void:
 	var f: Font = Kit.font("cinzel", 800)
 	if _flash != "":
 		var word: String = { "critical": "Critical!", "hit": "Hit", "graze": "Graze", "miss": "Miss", "fumble": "False colors!" }[_flash]
-		var c2: Color = { "critical": Color(1, 0.85, 0.35), "hit": Color(0.55, 0.9, 0.6), "graze": Color(0.95, 0.88, 0.62), "miss": Color(0.9, 0.5, 0.45), "fumble": Color(0.95, 0.5, 0.35) }[_flash]
+		var c2: Color = { "critical": Color(1, 0.85, 0.35), "hit": Color(0.55, 0.9, 0.6), "graze": LIT_COL[1], "miss": Color(0.9, 0.5, 0.45), "fumble": Color(0.95, 0.5, 0.35) }[_flash]
 		var u2: float = clampf(_flash_t / 0.5, 0.0, 1.0)
 		var fs: int = int(lerpf(46.0, 38.0, u2))
 		var tw: float = f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
