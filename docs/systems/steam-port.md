@@ -5217,7 +5217,7 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   quay, leaving "Aboard" where they stood. The notices hang at the right, picked and posted the same way; the
   pull and the full-roster question are unchanged. The hall's other rooms keep their lists.
   tests/crew_line_check.gd. The test for which screens get this: you go there to DO something, not to look
-  something up. Next in his agreed order: the tavern.
+  something up. The tavern was the last in his agreed order.
 - **THE ANVIL (2026-12-29, the second of those).** The Forge's Anvil tab has no list (game/forge_anvil.gd): the
   anvil (`forge_anvil.png`, `forge_hammer.png`) stands large with the two items lying on it, what they would
   make is beside it, and everything you hold is a tray along the bottom (held over, it says what it does; with
@@ -5238,3 +5238,9 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   held over, the crew's three numbers write what they would turn into; pressed, they sit, and the tray goes
   on to the next empty seat. Away, a little ship is out on the line, and turns for home halfway. The haul and
   Past voyages keep the route's own painting.
+- **THE TAVERN'S FLOOR (2026-12-29, the last of those).** The Tavern is a room (game/tavern_floor.gd;
+  `tavern_room.png`, `tavern_table.png`), no tabs and no list. The nine regulars stand at the bar with how
+  they think of you on its front; three tables are talking (dots over the ones not heard yet), and the
+  fourth is your crew's, or just you. Press anyone and it is in the tray: the talk line by line with who is
+  saying it, where you stand with a regular and what they would love, or a crewmate's papers.
+  tests/home_menus_check.gd also raises the first two houses with goods now, as the game does.

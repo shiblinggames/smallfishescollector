@@ -47,9 +47,26 @@ func _init() -> void:
 	await _press(hr, "An abyssal firestone")
 	check(not _has(hr, "Buy for") and _says(hr, "Nobody sells this"), "a found piece is not for sale")
 	await _press(hr, "Build")
+	# The first two are raised with goods (tests/home_works_check.gd brings them).
+	for k: int in 2:
+		check(not _has(hr, "Raise it"), "house %d wants its goods first" % (k + 1))
+		var got: Dictionary = {}
+		for good: String in HomeWorks.plan(s.store)["goods"]:
+			got[good] = float(HomeWorks.need(s.store, good))
+		var kept: Dictionary = Homestead.of(s.store).duplicate(true)
+		kept["works"] = { "house": k + 1, "size": 1, "by": {}, "got": got }
+		Homestead._write(s.store, kept)
+		var f: Dictionary = Js.obj(HomeWorks.plan(s.store)["feat"])
+		if f.get("kind") == "isles":
+			s.store.save["discoveries"] = range(int(f["of"])).map(func(i: int) -> String: return "isle%d" % i)
+		elif f.get("kind") == "raid":
+			(s.store.save["clears"] as Array).append(f["raid"])
+		hr._paint()
+		await _wait()
+		await _press(hr, "Raise it")
 	await _press(hr, "The Estate")
-	check(_says(hr, "First a cottage"), "a house out of turn says what comes first")
-	for name: String in ["A cottage", "A longhouse", "A great hall", "The Estate"]:
+	check(_says(hr, "First a great hall"), "a house out of turn says what comes first")
+	for name: String in ["A great hall", "The Estate"]:
 		await _press(hr, name)
 		await _press(hr, "Build it for")
 	check(Homestead.tier(_home(s)) == 4, "every house built in turn (%d)" % Homestead.tier(_home(s)))
@@ -86,18 +103,19 @@ func _init() -> void:
 	sea._enter_room("tavern")
 	await _wait()
 	var tv: TavernRoom = sea._room_layer.get_child(sea._room_layer.get_child_count() - 1)
-	# By place: two tables can go by the same name.
+	var hear: Callable = func(key: Array) -> void:
+		(tv._floor._seats[str(key)] as Button).pressed.emit()
+		await _wait()
 	var talk: Array = Tavern.overheard(s.uid, Clock.now_ms())
 	for i: int in talk.size():
-		(tv._scroll.find_children("", "Button", true, false)[i] as Button).pressed.emit()
-		await _wait()
+		await hear.call(["talk", i])
 		check(_says(tv, str(talk[i]["say"][-1])), "table %d is overheard" % i)
-	await _press(tv, "The regulars")
-	check(_says(tv, str(f0["name"])) and _says(tv, "Good company"), "the regular who knows you best comes first")
 	for f: Dictionary in Folk.roster():
-		await _press(tv, str(f["short"]))
+		await hear.call(["folk", str(f["id"])])
 		check(_says(tv, str(f["name"])), "%s is shown" % f["short"])
-	await _press(tv, "Your crew")
+	await hear.call(["folk", str(f0["id"])])
+	check(_says(tv, "Good company"), "where you stand with a regular is said")
+	await hear.call(["crew", "you"])
 	check(_says(tv, "Just you"), "alone, it says so")
 	tv.close()
 	await _wait(20)
