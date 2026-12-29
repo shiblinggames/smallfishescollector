@@ -44,10 +44,10 @@ static func page(host: Control, live: bool = false) -> VBoxContainer:
 const READ: float = 800.0
 
 
-static func say(v: Control, t: String, px: int = 25, col: Color = Side.ink(true)) -> Label:
+static func say(v: Control, t: String, px: int = 25, col: Color = Side.ink(true), wide: float = READ) -> Label:
 	# Short lines, in the middle: long ones are hard to follow.
 	var l: Label = Side.word(v, t, maxi(px, 26), col, true, "read", true)
-	l.custom_minimum_size = Vector2(READ, 0)
+	l.custom_minimum_size = Vector2(wide, 0)
 	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	return l
 
@@ -322,10 +322,10 @@ class Ending:
 			each.add_child(col)
 			CharterCards_.afloat(col, Js.obj(c.get("look")), 190.0)
 			Side.fit(Side.word(col, str(c.get("name", "?")), 34, Side.ink(true), true), 300.0, 34, 20)
-			CharterCards_.say(col, "Fishing %d" % int(Js.num(c.get("level"))), 23)
+			CharterCards_.say(col, "Fishing %d" % int(Js.num(c.get("level"))), 26, Side.ink(true), 320.0)
 			var deep: int = int(Js.num(c.get("deepest")))
 			var raids: int = int(Js.num(c.get("raids")))
-			CharterCards_.say(col, "%s, %s" % [("%d raid" if raids == 1 else "%d raids") % raids if raids > 0 else "No raids", "dived to %d" % deep if deep > 0 else "no dives"], 23)
+			CharterCards_.say(col, "%s, %s" % [("%d raid" if raids == 1 else "%d raids") % raids if raids > 0 else "No raids", "dived to %d" % deep if deep > 0 else "no dives"], 26, Side.ink(true), 320.0)
 			# Their biggest catch, by its picture.
 			if str(c.get("big", "")) != "":
 				var h: HBoxContainer = CharterCards_.row(col, 10)
@@ -338,11 +338,18 @@ class Ending:
 				Side.word(bv, FishingHud.length_text(Js.num(c.get("big_len"))), 22, Side.ink(true), true, "read")
 			Motion.stagger(col, i)
 		CharterCards_.gap(v, 16)
-		# Every life, in the order they went.
+		# Every life, in the order they went: down one side, then the other.
+		var lives: GridContainer = GridContainer.new()
+		lives.columns = 2 if log.size() > 2 else 1
+		lives.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		lives.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lives.add_theme_constant_override("h_separation", 40)
+		lives.add_theme_constant_override("v_separation", 6)
+		v.add_child(lives)
 		for i: int in log.size():
 			var e: Dictionary = log[i]
 			var left: int = int(Js.num(e.get("left")))
-			var l: Label = CharterCards_.say(v, "%s. %s. %s" % [str(e.get("by", "A captain")), str(e.get("what", "Sunk")).trim_suffix("."), "The last life." if left <= 0 else ("%d life left." if left == 1 else "%d lives left.") % left], 23, CharterCards_.BAD if left <= 0 else Side.ink(true))
+			var l: Label = CharterCards_.say(lives, "%s. %s. %s" % [str(e.get("by", "A captain")), str(e.get("what", "Sunk")).trim_suffix("."), "The last life." if left <= 0 else ("%d life left." if left == 1 else "%d lives left.") % left], 24, CharterCards_.BAD if left <= 0 else Side.ink(true), 640.0)
 			Motion.stagger(l, crew.size() + i)
 		CharterCards_.gap(v, 18)
 		CharterCards_.button(v, "Back to port", func() -> void: back.emit()).grab_focus.call_deferred()
@@ -393,11 +400,11 @@ static func sink_on_sea(sea: Sea, summary: Dictionary, on_back: Callable) -> voi
 	words.add_theme_constant_override("separation", 4)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hush.add_child(words)
-	var head: Label = Kit.lift(Kit.text(words, "%s is lost" % str(summary.get("name", "The Charter")), "display", Kit.SEA_INK))
+	var head: Label = Side.word(words, "%s is lost" % str(summary.get("name", "The Charter")), 64, Side.ink(true), true)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var log: Array = Js.list(summary.get("log"))
 	var last: String = str(Js.obj(log.back()).get("by", "")) if not log.is_empty() else ""
-	var sub: Label = Kit.lift(Kit.text(words, "The last life went down with %s." % last if last != "" else "Its last life is spent.", "body_strong", Kit.SEA_INK))
+	var sub: Label = Side.word(words, "The last life went down with %s." % last if last != "" else "Its last life is spent.", 28, Side.ink(true), true, "read")
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Motion.rise_word(head)
 	Motion.rise_word(sub, 0.4)

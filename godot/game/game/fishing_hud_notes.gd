@@ -242,6 +242,12 @@ func _tr_bottom() -> float:
 	return h._tr.position.y + h._tr.get_combined_minimum_size().y
 
 
+## The column above has grown: a piece of news that is up moves down clear of it.
+func clear_corner() -> void:
+	if _badge_note != null and is_instance_valid(_badge_note):
+		_badge_note.position.y = maxf(_badge_note.position.y, _tr_bottom() + 12.0)
+
+
 ## Where the top-right lane is free from (the derby sits here): under the
 ## column, and under a corner note while one is up.
 func notes_bottom() -> float:
@@ -284,18 +290,21 @@ func toast(text: String, tone: String = "") -> void:
 	var l: Label
 	match tone:
 		"name":
-			l = Kit.text(_toasts, text, "heading", Kit.SEA_INK)
+			l = Side.word(_toasts, text, 30, Kit.SEA_INK, true)
 		"good":
-			l = Kit.text(_toasts, text, "body_strong", Kit.SEA_GOLD)
+			l = Side.word(_toasts, text, 25, Kit.SEA_GOLD, true, "read")
 		"danger":
-			l = Kit.text(_toasts, text, "body_strong", Kit.DANGER_INK)
+			l = Side.word(_toasts, text, 25, Kit.DANGER_INK, true, "read")
 		"dim":
-			l = Kit.text(_toasts, text, "body_strong", Kit.DIM)
+			l = Side.word(_toasts, text, 25, Kit.DIM, true, "read")
 		_:
-			l = Kit.text(_toasts, text, "body_strong", Kit.SEA_INK)
+			l = Side.word(_toasts, text, 25, Kit.SEA_INK, true, "read")
 	Kit.lift(l)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Clear of the news at the right.
+	l.custom_minimum_size.x = 500.0
+	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.set_meta("until", _now + Motion.NOTE_IN + Motion.NOTE_HOLD)
 	l.set_meta("born", _now)

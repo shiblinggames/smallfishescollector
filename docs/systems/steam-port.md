@@ -2000,6 +2000,13 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   plus with its price and what it comes to in the stat's own row, asking once there. The Gauntlet
   Locker's perks each have their own switch for the next dive; buying stays a page to read. Leave
   alone what is one choice at a time (Homestead, Forge, bunks, Gunwharf).
+- THE SAILING SCREEN'S WORDS (2026-12-29): no pills, borders or small capitals. Words on the water are
+  Side.word at 24 or more; the corners' buttons are FishingHud.SeaTag (a flat dark slip); what is in
+  reach is a cream slip with its key; the bottom row is one flat slip. The clock stands by the water's
+  name, and the next level's reward is in the level bar's tooltip. A chapter's card is one band of
+  cream across the screen, its painting large. CharterCards.say asks for READ (800) of width: in a
+  column pass a narrower `wide`, and never write over its custom_minimum_size.x (the harbor's line was
+  one letter wide and pushed Set Sail off the screen; the ending ran off the side with four aboard).
   THE ESC MENU (game/pause_menu.gd): Esc or B with nothing else to close, at sea:
   Resume, Settings, Captains (or Leave the Charter), Quit to Desktop (saved); nothing pauses (a
   Charter's crew sail on). Closing the window saves the captain at sea. The title screen shows the

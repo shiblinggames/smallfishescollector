@@ -78,8 +78,8 @@ func _cell(slot: String) -> Control:
 	row.add_child(v)
 	row.set_meta("time", Kit.lift(Kit.text(v, "", "number", Kit.INK)))
 	row.set_meta("does", Kit.lift(Kit.text(v, "", "small", Kit.INK_2)))
-	(row.get_meta("time") as Label).add_theme_font_size_override("font_size", 25)
-	(row.get_meta("does") as Label).add_theme_font_size_override("font_size", 17)
+	(row.get_meta("time") as Label).add_theme_font_size_override("font_size", 27)
+	(row.get_meta("does") as Label).add_theme_font_size_override("font_size", 22)
 	row.set_meta("pic", pic)
 	return row
 

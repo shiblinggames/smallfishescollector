@@ -32,7 +32,7 @@ func _paint_clues() -> void:
 		_clues_box.add_theme_constant_override("separation", 8)
 		_clues_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_clues_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		_clues_box.custom_minimum_size = Vector2(330, 0)
+		_clues_box.custom_minimum_size = Vector2(430, 0)
 		h._tl.add_child(_clues_box)
 	for c: Node in _clues_box.get_children():
 		c.queue_free()
@@ -43,12 +43,14 @@ func _paint_clues() -> void:
 		v.add_theme_constant_override("separation", 1)
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_clues_box.add_child(v)
-		var e: Label = Kit.lift(Kit.text(v, "%s  ·  STEP %d OF %d" % [str(Clues.TIER_NAME[th[0]]).to_upper(), int(h["step"]) + 1, (h["steps"] as Array).size()], "eyebrow", Kit.SEA_GOLD))
-		var t: Label = Kit.lift(Kit.text(v, str(s["text"]), "small", Kit.SEA_INK, true))
-		t.custom_minimum_size = Vector2(330, 0)
+		var e: Label = Side.word(v, "%s, step %d of %d" % [str(Clues.TIER_NAME[th[0]]), int(h["step"]) + 1, (h["steps"] as Array).size()], 21, Kit.SEA_GOLD, true)
+		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var t: Label = Side.word(v, str(s["text"]), 24, Side.ink(true), true, "read", true)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		t.custom_minimum_size = Vector2(430, 0)
 		if s.get("kind") == "trivia":
 			var tier: String = th[0]
-			var ab: Button = Kit.button("Answer the note", "accent", "small", Kit.SEA_GOLD)
+			var ab: Button = FishingHud.SeaTag.new("Answer the note")
 			ab.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			ab.mouse_filter = Control.MOUSE_FILTER_STOP
 			ab.pressed.connect(func() -> void: _clue_question(tier, str(s["qid"])))
@@ -77,7 +79,7 @@ func _clue_question(tier: String, qid: String) -> void:
 	var v: VBoxContainer = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	card.add_child(v)
-	Paper.text(v, "%s  ·  THE NOTE ASKS" % str(Clues.TIER_NAME[tier]).to_upper(), "eyebrow", Paper.RED)
+	Side.word(v, "%s: the note asks" % str(Clues.TIER_NAME[tier]), 24, Paper.INK_SOFT, false, "read")
 	Paper.text(v, str(q["question"]), "title", Paper.INK, true)
 	var close: Callable = func() -> void:
 		h._modal = null

@@ -34,7 +34,7 @@ var _swap: Tween
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(560, 40)
+	custom_minimum_size = Vector2(520, 40)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tooltip_text = "Every Fishing level and what it brings"
@@ -99,6 +99,7 @@ func _apply(lvl: int, frac: float, left: float, reward: String, is_milestone: bo
 	next_reward = reward
 	milestone = is_milestone
 	streak = run
+	tooltip_text = "%sEvery Fishing level and what it brings" % (reward + "\n" if reward != "" else "")
 	queue_redraw()
 
 
@@ -171,22 +172,18 @@ func _draw() -> void:
 	var glass: Color = Color(1.0, 0.82, 0.42) if top else (Color(0.98, 0.78, 0.5) if nav else Color(0.56, 0.9, 0.84))
 	var title: Font = Kit.font("cinzel", 800)
 	var body: Font = Kit.font("karla", 700)
-	var small: Font = Kit.tracked("karla", 800, 12, 0.2)
+	var small: Font = title
 	var cy: float = size.y / 2.0
-	var name: String = "NAVIGATION" if nav else "FISHING"
+	var name: String = "Navigation" if nav else "Fishing"
 	var ls: String = str(level)
 	var togo: String = ("%s xp to go" % Js.thousands(to_go)) if not top else "Top of the ladder"
-	var rw: String = ""
-	if not top and next_reward != "":
-		rw = next_reward
 	# Measure it all, so it sits centred whatever it says.
-	var w_name: float = small.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-	var w_num: float = title.get_string_size(ls, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
-	var bar_w: float = 200.0
-	var w_togo: float = body.get_string_size(togo, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	var w_rw: float = minf(240.0, body.get_string_size(rw, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) if rw != "" else 0.0
+	var w_name: float = small.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var w_num: float = title.get_string_size(ls, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+	var bar_w: float = 150.0
+	var w_togo: float = body.get_string_size(togo, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	var w_flame: float = 34.0 if streak >= 0 else 0.0
-	var total: float = w_name + 8.0 + w_num + 12.0 + bar_w + 14.0 + w_togo + (14.0 + w_rw if rw != "" else 0.0) + (16.0 + w_flame if w_flame > 0.0 else 0.0)
+	var total: float = w_name + 8.0 + w_num + 12.0 + bar_w + 14.0 + w_togo + (16.0 + w_flame if w_flame > 0.0 else 0.0)
 	var x: float = (size.x - total) / 2.0
 	# A soft dark pool behind the words, so they read over any water.
 	var sb: StyleBoxFlat = _box()
@@ -196,13 +193,13 @@ func _draw() -> void:
 		var grow: float = 4.0 + g * 6.0
 		sb.set_corner_radius_all(int(size.y / 2.0 + grow))
 		draw_style_box(sb, Rect2(Vector2(x - grow, cy - 14.0 - grow * 0.5), Vector2(total + grow * 2.0, 28.0 + grow)))
-	_ink(small, Vector2(x, cy + 5), name, 12, cream, shade)
+	_ink(small, Vector2(x, cy + 9), name, 24, cream, shade)
 	x += w_name + 8.0
 	if _crossing > 0:
 		ls = str(level_from)
 	if _flash > 0.0:
 		draw_circle(Vector2(x + w_num / 2.0, cy), 26.0 * (1.0 + (1.0 - _flash) * 0.6), Color(glass, 0.35 * _flash))
-	_ink(title, Vector2(x, cy + 10), ls, 28, cream.lerp(Kit.SEA_GOLD, _flash), shade)
+	_ink(title, Vector2(x, cy + 11), ls, 32, cream.lerp(Kit.SEA_GOLD, _flash), shade)
 	x += w_num + 12.0
 	# A thin line of light: the way to the next level.
 	var track: Rect2 = Rect2(x, cy - 2.0, bar_w, 4.0)
@@ -242,14 +239,11 @@ func _draw() -> void:
 	if _trip > 0.0 and since < 8.0:
 		var ta: float = 1.0 - smoothstep(5.0, 8.0, since)
 		var tt: String = "+%s XP this trip" % Js.thousands(_trip)
-		var ttw: float = body.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		Kit.sea_string(self, body, Vector2(track.position.x + bar_w / 2.0 - ttw / 2.0, size.y - 3.0), tt, 11, Color(line_c.lerp(cream, 0.4), 0.85), HORIZONTAL_ALIGNMENT_LEFT, -1.0, ta)
+		var ttw: float = body.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		Kit.sea_string(self, body, Vector2(track.position.x + bar_w / 2.0 - ttw / 2.0, size.y + 3.0), tt, 18, Color(line_c.lerp(cream, 0.4), 0.85), HORIZONTAL_ALIGNMENT_LEFT, -1.0, ta)
 	x += bar_w + 14.0
-	_ink(body, Vector2(x, cy + 5), togo, 13, Kit.SEA_GOLD if top else cream, shade)
-	x += w_togo + 14.0
-	if rw != "":
-		_ink(body, Vector2(x, cy + 5), rw, 12, Kit.SEA_GOLD if milestone else Color(cream, 0.85), shade, 240)
-		x += w_rw + 16.0
+	_ink(body, Vector2(x, cy + 7), togo, 20, Kit.SEA_GOLD if top else cream, shade)
+	x += w_togo + 16.0
 	# The streak, by its flame (fishing only).
 	if streak >= 0:
 		var on: bool = streak > 0
@@ -257,7 +251,7 @@ func _draw() -> void:
 		var fx: float = x + 6.0
 		var fy: float = cy
 		_flame(Vector2(fx, fy + 6.0), 9.0, on)
-		_ink(title, Vector2(fx + 10, fy + 6), str(streak), 15, fc, shade)
+		_ink(title, Vector2(fx + 10, fy + 6), str(streak), 20, fc, shade)
 
 
 ## THE STREAK'S FLAME: a smooth teardrop of fire in two layers (orange

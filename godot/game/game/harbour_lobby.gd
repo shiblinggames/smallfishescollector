@@ -79,7 +79,6 @@ func _ready() -> void:
 			# With its port (hosting takes the first free one of a few), so a
 			# crewmate types exactly this.
 			Cards.say(v, "Friends join from their title screen at %s" % net.address(), 26)
-	Cards.gap(v, 16)
 	var berths: HBoxContainer = Cards.row(v, 10)
 	for i: int in Charter.BERTHS:
 		var slot: Control = Control.new()
@@ -90,7 +89,7 @@ func _ready() -> void:
 	# One line that says where things stand (who is ready, what Set Sail
 	# does now, casting off), on both sides. Its text changes; its height not.
 	_line = Cards.say(v, "", 28)
-	_line.custom_minimum_size = Vector2(0, 38)
+	_line.custom_minimum_size.y = 38.0
 	# The casting off's bar, filling over CAST_OFF (unseen until then).
 	_hair = Side.Level.on(v, 0.0)
 	_hair.modulate.a = 0.0

@@ -190,7 +190,7 @@ class LookCard:
 		Cards.say(v, "You earn more colors as you play.", 21)
 		# Why it did not go (a blank name), in a line kept for it.
 		_why = Cards.say(v, "", 25, Cards.BAD)
-		_why.custom_minimum_size = Vector2(0, 34)
+		_why.custom_minimum_size.y = 34.0
 		Cards.button(v, "Come aboard", _go)
 		_out = Cards.way_out(self, "Leave", func() -> void: leave.emit())
 		_paint_look()

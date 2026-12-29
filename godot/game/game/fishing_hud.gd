@@ -85,7 +85,7 @@ var _spot_effect: Label
 var _spot: Dictionary = {}
 ## The hotspot after its first few seconds: a chip by the clock, not a block
 ## in the lane (Kong, 2026-10-16: the top was "incredibly busy").
-var _spot_pill: Pane
+var _spot_pill: Control
 var _spot_chip: Label
 const SPOT_BANNER_S: float = 6.0
 var _ledger_btn: Button
@@ -123,7 +123,7 @@ var _modal: Control
 ## What is in reach, and the pill that offers it.
 var _reach_text: String = ""
 var _reach_act: Callable = Callable()
-var _reach_btn: Pane.PaneButton
+var _reach_btn: Side.Tag
 ## WHAT THE WATER IS DOING TO HER (SeaMap.tsx's SeaCueChip): riding, against
 ## or crossing a current, full sail, in the kelp. Under the water's name.
 var _cues: HBoxContainer
@@ -209,7 +209,8 @@ func _ready() -> void:
 	var tl: VBoxContainer = _box(Vector2(20, 14), false, 580)
 	tl.add_theme_constant_override("separation", 6)
 	_tl = tl
-	_name = Kit.lift(Kit.text(tl, "", "title", INK))
+	_name = Side.word(tl, "", 30, Side.ink(true), true)
+	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# Your name opens the Captain's Log (game/captains_log.gd).
 	_name.mouse_filter = Control.MOUSE_FILTER_STOP
 	_name.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -219,23 +220,21 @@ func _ready() -> void:
 			open_log())
 	# The level bar: centred at the top, always there (game/xp_bar.gd).
 	_xp = XpBar.new()
-	_place(_xp, Vector2(0.5, 0.0), Vector2(-320, 12), Vector2(640, 40))
+	_place(_xp, Vector2(0.5, 0.0), Vector2(-260, 12), Vector2(520, 40))
 	add_child(_xp)
 	_xp.pressed.connect(open_guide)
 	var purse_row: HBoxContainer = HBoxContainer.new()
 	purse_row.add_theme_constant_override("separation", 10)
 	purse_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tl.add_child(purse_row)
-	_purse = Kit.lift(Kit.text(purse_row, "", "number", GOLD))
+	_purse = Side.word(purse_row, "", 26, GOLD, true)
 	# In a Charter the purse is the crew's: its ledger is a press away.
-	_ledger_btn = Kit.button("Charter", "accent", "small", GOLD)
-	_ledger_btn.focus_mode = Control.FOCUS_NONE
+	_ledger_btn = _water_button("Charter")
 	_ledger_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_ledger_btn.visible = session.save.has("charter")
 	_ledger_btn.pressed.connect(func() -> void: open_crew())
 	purse_row.add_child(_ledger_btn)
-	_chest_btn = Kit.button("Crew chest", "accent", "small", GOLD)
-	_chest_btn.focus_mode = Control.FOCUS_NONE
+	_chest_btn = _water_button("Crew chest")
 	_chest_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_chest_btn.visible = session.save.has("charter")
 	_chest_btn.pressed.connect(func() -> void: _crew_menu(CrewChest.new()))
@@ -247,14 +246,8 @@ func _ready() -> void:
 	session.changed.connect(func() -> void:
 		if is_inside_tree():
 			refresh())
-	_auto = Pane.PaneButton.new(Kit.water_pill([10, 4, 12, 4]), Kit.water_pill([10, 4, 12, 4], true))
-	_auto.custom_minimum_size = Vector2(0, 28)
+	_auto = _water_button("")
 	_auto.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_auto.add_theme_font_override("font", Kit.role_font("button_small"))
-	_auto.add_theme_font_size_override("font_size", Kit.role_px("button_small"))
-	_auto.icon = Skipper.tex("autocaster.png")
-	_auto.expand_icon = false
-	_auto.add_theme_constant_override("icon_max_width", 16)
 	_auto.pressed.connect(_toggle_auto)
 	tl.add_child(_auto)
 	# The story's tracker under them (The Long Cast; game/story_line.gd).
@@ -281,12 +274,19 @@ func _ready() -> void:
 	clock_row.add_theme_constant_override("separation", 6)
 	clock_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tr.add_child(clock_row)
-	_where = Kit.lift(Kit.text(tr, "", "title", INK))
-	_blurb = Kit.lift(Kit.text(tr, "", "small", Kit.INK_2))
+	# The time, and the water she is in.
+	var place: HBoxContainer = HBoxContainer.new()
+	place.alignment = BoxContainer.ALIGNMENT_END
+	place.add_theme_constant_override("separation", 20)
+	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.add_child(place)
+	_where = Side.word(place, "", 30, Side.ink(true), true)
+	_blurb = Side.word(tr, "", 24, Side.ink(true), true, "read")
 	# What is biting best here now (core/fish_bias.gd).
-	_stir = Kit.lift(Kit.text(tr, "", "small", Kit.SEA_GOLD))
+	_stir = Side.word(tr, "", 24, Kit.SEA_GOLD, true, "read")
 	_stir.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_stir.custom_minimum_size = Vector2(360, 0)
+	_stir.custom_minimum_size = Vector2(420, 0)
+	_stir.size_flags_horizontal = Control.SIZE_SHRINK_END
 	for l: Label in [_where, _blurb, _stir]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# THE FREE RECALL HOME, on the clock's row: ready, or the minutes left.
@@ -299,9 +299,9 @@ func _ready() -> void:
 		else:
 			toast("Bring the line in first"))
 	clock_row.add_child(_recall)
-	var chart: Button = _water_button("Chart  M")
+	var chart: Button = _water_button("Chart")
 	chart.focus_mode = Control.FOCUS_NONE
-	chart.tooltip_text = "The world chart: where everything is, and a course to anywhere"
+	chart.tooltip_text = "The world chart: where everything is, and a course to anywhere  (M)"
 	chart.pressed.connect(func() -> void: chart_pressed.emit())
 	clock_row.add_child(chart)
 	clock_row.move_child(chart, 0)
@@ -314,25 +314,24 @@ func _ready() -> void:
 	clock_row.move_child(_news_btn, 0)
 	# The hotspot, once its arrival has been read: a small chip by the clock
 	# (its effect on hover).
-	_spot_pill = Kit.pane(clock_row, Kit.water_pill())
+	_spot_pill = MarginContainer.new()
+	clock_row.add_child(_spot_pill)
 	_spot_pill.mouse_filter = Control.MOUSE_FILTER_STOP
 	_spot_pill.visible = false
-	_spot_chip = Kit.text(_spot_pill, "", "label", Kit.SEA_GOLD)
-	_spot_chip.add_theme_font_size_override("font_size", 12)
-	var clock_pill: Pane = Kit.pane(clock_row, Kit.water_pill())
-	clock_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spot_chip = Side.word(_spot_pill, "", 24, Kit.SEA_GOLD, true, "read")
 	var clock_in: HBoxContainer = HBoxContainer.new()
 	clock_in.add_theme_constant_override("separation", 6)
 	clock_in.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clock_pill.add_child(clock_in)
+	place.add_child(clock_in)
+	place.move_child(clock_in, 0)
 	_sky_arc = SkyArc.new()
 	clock_in.add_child(_sky_arc)
-	_clock = Kit.text(clock_in, "", "label", Color(0.82, 0.88, 0.93, 0.85))
-	_clock.custom_minimum_size = Vector2(62, 0)
+	_clock = Side.word(clock_in, "", 24, Side.ink(true), true, "read")
+	_clock.custom_minimum_size = Vector2(86, 0)
 	_clock.tooltip_text = "The time at sea. A day is 48 minutes: 32 of daylight, 16 of night."
 	var gear: Button = _water_button("")
 	gear.tooltip_text = "Settings, captains and quit  (Esc)"
-	gear.custom_minimum_size = Vector2(32, 28)
+	gear.custom_minimum_size = Vector2(42, 0)
 	var cog: Control = Control.new()
 	cog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -348,23 +347,25 @@ func _ready() -> void:
 	# ONE ROW (Kong, 2026-10-01): the bait on the line (a press opens the
 	# picker; Q for the wheel), the Locker (gear, hold, crates, log: I), and
 	# the hold (a press opens it in the Locker).
-	_place(bottom, Vector2(0.5, 1.0), Vector2(-400, -70), Vector2(800, 52))
+	_place(bottom, Vector2(0.5, 1.0), Vector2(-430, -84), Vector2(860, 64))
 	add_child(bottom)
 	_strip(bottom)
 	var bv: Array = _menu(bottom, "Bait", _toggle_bait_picker)
 	_m_bait = bv[0]
 	_bait_val = bv[1]
 	_m_bait.tooltip_text = "Choose the bait on your line (Q for the wheel)"
-	# The bait on the line, pictured, at the button's left.
+	# The bait on the line, pictured, at the button's left; its words clear of it.
+	(_bait_val.get_parent() as Control).offset_left = 48.0
 	_bait_icon = TextureRect.new()
 	_bait_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_bait_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_bait_icon.position = Vector2(8, 10)
-	_bait_icon.size = Vector2(32, 32)
+	_bait_icon.position = Vector2(8, 11)
+	_bait_icon.size = Vector2(42, 42)
 	_bait_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_m_bait.add_child(_bait_icon)
-	var lv: Array = _menu(bottom, "Locker  ·  I", _open_loadout)
+	var lv: Array = _menu(bottom, "Locker", _open_loadout)
 	_m_loadout = lv[0]
+	_m_loadout.tooltip_text = "Your gear, hold, crates and log  (I)"
 	_loadout_val = lv[1]
 	_action = DialButton.new(112.0)
 	# On the PRESS: a button fires on release by default, which held the
@@ -388,21 +389,19 @@ func _ready() -> void:
 	_orders_val = ov[1]
 	_bottom_fish = bottom
 	_build_expedition_row()
-	_blocked = Kit.lift(Kit.text(self, "", "small", Kit.DANGER_INK))
+	_blocked = Side.word(self, "", 24, Kit.DANGER_INK, true, "read")
 	_blocked.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_blocked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# Under the Cast lettering (150 to 202), not across it.
-	_place(_blocked, Vector2(0.5, 0.5), Vector2(-300, 208), Vector2(600, 28))
+	_place(_blocked, Vector2(0.5, 0.5), Vector2(-360, 208), Vector2(720, 34))
 
-	_status = Kit.lift(Kit.text(self, "", "heading", INK))
-	_status.add_theme_font_size_override("font_size", 21)
-	Kit.lift(_status)
+	_status = Side.word(self, "", 28, Side.ink(true), true)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_dots = Kit.lift(Kit.text(self, "", "heading", Color(Kit.SEA_INK, 0.9)))
 	_dots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_timer = Kit.lift(Kit.text(self, "", "small", Color(Kit.SEA_INK, 0.6)))
+	_timer = Side.word(self, "", 24, Side.ink(true), true, "read")
 	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_timer, Vector2(0.5, 0.5), Vector2(-150, 146), Vector2(300, 22))
+	_place(_timer, Vector2(0.5, 0.5), Vector2(-150, 146), Vector2(300, 32))
 	_loop._readouts(false)
 
 	_dial = Dial.new()
@@ -442,29 +441,15 @@ func _ready() -> void:
 	_course.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_course.visible = false
 	_lane.add_child(_course)
-	_reach_btn = Pane.PaneButton.new(Kit.water_pill(0), Kit.water_pill(0, true))
+	# The one thing in reach: a cream slip with its key.
+	_reach_btn = Side.Tag.new("", true)
 	_reach_btn.focus_mode = Control.FOCUS_NONE
 	_reach_btn.visible = false
 	_reach_btn.pressed.connect(_press_reach)
 	add_child(_reach_btn)
-	_reach_l = Label.new()
-	Kit.style(_reach_l, "heading", Kit.SEA_INK)
-	_reach_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_reach_btn.add_child(_reach_l)
-	var key: Label = Label.new()
+	_reach_l = Side.word(_reach_btn, "", 27, Side.ink(false))
+	var key: Label = SettingsSheet.Cap.new("E", false, 20)
 	key.name = "Key"
-	key.text = "E"
-	Kit.style(key, "chip", Kit.PAPER_INK)
-	key.add_theme_font_size_override("font_size", 11)
-	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var ks: StyleBoxFlat = StyleBoxFlat.new()
-	ks.bg_color = Color(Kit.PAPER_INK, 0.06)
-	ks.border_color = Color(Kit.PAPER_INK, 0.4)
-	ks.set_border_width_all(1)
-	ks.set_corner_radius_all(5)
-	key.add_theme_stylebox_override("normal", ks)
-	key.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reach_btn.add_child(key)
 
 	_notes.build()
@@ -496,23 +481,29 @@ static func _place(c: Control, anchor: Vector2, offset: Vector2, size_px: Vector
 func _strip(row: HBoxContainer, night: bool = false) -> void:
 	var n: Node2D = Node2D.new()
 	n.show_behind_parent = true
-	var p: Pane = Pane.new({ "radius": 12, "fill": [Kit.PAPER], "border": [1, Color(Kit.PAPER_INK, 0.85)], "shadow": [Color(0, 0, 0, 0.22), 9, Vector2(0, 3)], "pad": 0, "night": night, "paper": true })
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	n.add_child(p)
+	n.draw.connect(func() -> void:
+		var w: float = row.size.x
+		var h: float = row.size.y
+		Side.slip(n, PackedVector2Array([Vector2(-14, -2), Vector2(w + 10, -5), Vector2(w + 15, h + 3), Vector2(-9, h + 6)]), Side.paper(night)))
 	row.add_child(n, false, Node.INTERNAL_MODE_FRONT)
-	row.resized.connect(func() -> void:
-		p.position = Vector2(-8, -3)
-		p.size = row.size + Vector2(16, 8))
+	row.resized.connect(n.queue_redraw)
 
 
 ## A menu button: its name small above, its value below.
 func _menu(parent: Control, key: String, on_press: Callable, night: bool = false) -> Array:
-	# Words on the strip (_strip): the button itself is bare until pressed.
-	var ink: Color = Paper.NIGHT_INK if night else Kit.PAPER_INK
-	var b: Pane.PaneButton = Pane.PaneButton.new(
-		{ "radius": 9, "fill": [Color(ink, 0.0)], "pad": 0, "night": night, "paper": true, "bare": true },
-		{ "radius": 9, "fill": [Color(ink, 0.09)], "pad": 0, "night": night, "paper": true, "bare": true })
-	b.custom_minimum_size = Vector2(0, 54)
+	# Words on the strip (_strip): bare until it is pointed at.
+	var b: Button = Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for st: String in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	b.draw.connect(func() -> void:
+		if b.is_hovered():
+			Side.slip(b, PackedVector2Array([Vector2(2, 3), Vector2(b.size.x - 4, 1), Vector2(b.size.x, b.size.y - 3), Vector2(4, b.size.y - 1)]), Color(Side.ink(night), 0.09)))
+	b.mouse_entered.connect(b.queue_redraw)
+	b.mouse_exited.connect(b.queue_redraw)
+	b.custom_minimum_size = Vector2(0, 64)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Kit.tap(b)
 	b.pressed.connect(func() -> void:
@@ -525,9 +516,9 @@ func _menu(parent: Control, key: String, on_press: Callable, night: bool = false
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_theme_constant_override("separation", 0)
 	b.add_child(col)
-	var k: Label = Kit.text(col, key, "chip", Color(0.75, 0.83, 0.89, 0.5))
+	var k: Label = Side.word(col, key, 20, Side.soft(night), false, "read")
 	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var v: Label = Kit.text(col, "", "value", Color("#dfeaf2"))
+	var v: Label = Side.word(col, "", 23, Side.ink(night))
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.clip_text = true
 	return [b, v]
@@ -541,7 +532,7 @@ func _build_expedition_row() -> void:
 	_bottom_exp = HBoxContainer.new()
 	_bottom_exp.alignment = BoxContainer.ALIGNMENT_CENTER
 	_bottom_exp.add_theme_constant_override("separation", 8)
-	_place(_bottom_exp, Vector2(0.5, 1.0), Vector2(-270, -70), Vector2(540, 52))
+	_place(_bottom_exp, Vector2(0.5, 1.0), Vector2(-310, -84), Vector2(620, 64))
 	add_child(_bottom_exp)
 	_strip(_bottom_exp, true)
 	var cv: Array = _menu(_bottom_exp, "Crew", func() -> void: expedition_wanted.emit("crew"), true)
@@ -629,9 +620,7 @@ func side_banner(title: String, line: String) -> void:
 	rule.custom_minimum_size = Vector2(0, 2)
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mid.add_child(rule)
-	var l: Label = Kit.text(v, line, "eyebrow", Kit.SEA_GOLD)
-	l.add_theme_font_size_override("font_size", 14)
-	Kit.lift(l)
+	var l: Label = Side.word(v, line, 28, Kit.SEA_GOLD, true, "read")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.modulate.a = 0.0
 	v.position.y += 14.0
@@ -669,16 +658,31 @@ func _paint_expedition_row() -> void:
 	_ship_val.text = nm
 
 
-## A small button on the water, as the Auto Catcher's: the top corners' one look.
-func _water_button(t: String) -> Button:
-	var bt: Pane.PaneButton = Pane.PaneButton.new(Kit.water_pill([10, 4, 12, 4]), Kit.water_pill([10, 4, 12, 4], true))
-	bt.text = t
-	bt.custom_minimum_size = Vector2(0, 28)
-	bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bt.focus_mode = Control.FOCUS_NONE
-	bt.add_theme_font_override("font", Kit.role_font("button_small"))
-	bt.add_theme_font_size_override("font_size", Kit.role_px("button_small"))
-	return bt
+## A small button on the water: the corners' one look, a flat dark slip with
+## cream words.
+func _water_button(t: String) -> SeaTag:
+	return SeaTag.new(t)
+
+
+class SeaTag:
+	extends Side.Tag
+
+	func _init(t: String) -> void:
+		super(t, true, true, true)
+		for st: String in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+			var e: StyleBox = get_theme_stylebox(st)
+			e.content_margin_left = 15
+			e.content_margin_right = 15
+			e.content_margin_top = 4
+			e.content_margin_bottom = 5
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		focus_mode = Control.FOCUS_NONE
+
+	func _draw() -> void:
+		Side.slip(self, _shape(0.0), Color(Side.OUTLINE, 0.78 if is_hovered() else 0.5))
+		var f: Font = get_theme_font("font")
+		var px: int = get_theme_font_size("font_size")
+		draw_string(f, Vector2(0, (size.y - f.get_height(px)) / 2.0 + f.get_ascent(px) - 1.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, _words)
 
 
 ## The settings cog, drawn: a ring of eight teeth round a hollow hub.
@@ -711,7 +715,7 @@ func _new_dot(b: Control) -> Control:
 	d.draw.connect(func() -> void:
 		if d.get_meta("on", false):
 			var col: Color = Kit.CAUTION if Paper.is_night(d) else Kit.ink(Kit.CAUTION)
-			var p: Vector2 = Vector2(d.size.x / 2.0 + 40.0, 14.0)
+			var p: Vector2 = Vector2(d.size.x / 2.0 + 50.0, 17.0)
 			var k: float = Motion.pulse(Time.get_ticks_msec() / 1000.0)
 			d.draw_circle(p, 7.0 + k * 2.0, Color(col, 0.25))
 			d.draw_circle(p, 5.0, col))
@@ -728,17 +732,17 @@ func _build_spot() -> void:
 	_spot_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_spot_badge.visible = false
 	_lane.add_child(_spot_badge)
-	_spot_family = Kit.lift(Kit.text(_spot_badge, "", "eyebrow", Kit.SEA_GOLD))
+	_spot_family = Side.word(_spot_badge, "", 24, Kit.SEA_GOLD, true, "read")
 	_spot_family.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sh: HBoxContainer = HBoxContainer.new()
 	sh.alignment = BoxContainer.ALIGNMENT_CENTER
 	sh.add_theme_constant_override("separation", 10)
 	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_spot_badge.add_child(sh)
-	_spot_name = Kit.lift(Kit.text(sh, "", "heading", Kit.SEA_INK))
-	_spot_left = Kit.lift(Kit.text(sh, "", "small", Kit.INK_2))
+	_spot_name = Side.word(sh, "", 36, Side.ink(true), true)
+	_spot_left = Side.word(sh, "", 24, Side.ink(true), true, "read")
 	_spot_left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_spot_effect = Kit.lift(Kit.text(_spot_badge, "", "small", Kit.INK_2))
+	_spot_effect = Side.word(_spot_badge, "", 24, Side.ink(true), true, "read")
 	_spot_effect.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_spot_effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_spot_effect.custom_minimum_size = Vector2(LANE_W - 160.0, 0)
@@ -838,6 +842,7 @@ func set_stir(text: String) -> void:
 		_stir.text = text
 		if text != "":
 			Motion.rise_word(_stir)
+		_notes.clear_corner.call_deferred()
 
 
 func set_water(w: Dictionary) -> void:
@@ -845,6 +850,7 @@ func set_water(w: Dictionary) -> void:
 		return
 	water = w
 	_where.text = w.get("name", "Harbor approach")
+	_where.visible = _where.text != ""
 	_blurb.text = w.get("blurb", "Sail south to fish")
 	if not w.is_empty():
 		toast(w["name"], "name")
@@ -866,7 +872,7 @@ func set_spot(h: Dictionary) -> void:
 			var tier: int = clampi(int(h["tier"]), 1, 3)
 			# The family in its own colour (the ring on the water wears it);
 			# the tier in words, not discs.
-			_spot_family.text = "%s  ·  TIER %s" % [str(def["family"]).to_upper(), _ROMAN[tier - 1]]
+			_spot_family.text = "%s, tier %s" % [str(def["family"]).left(1).to_upper() + str(def["family"]).substr(1), _ROMAN[tier - 1]]
 			_spot_family.add_theme_color_override("font_color", Color(def["color"]).lerp(Kit.SEA_INK, 0.25))
 			_spot_name.text = def["tiers"][tier - 1][0]
 			_spot_effect.text = def["tiers"][tier - 1][1]
@@ -900,7 +906,7 @@ func set_spot(h: Dictionary) -> void:
 	if not h.is_empty():
 		var left: int = maxi(0, int((float(h["endsAt"]) - Clock.now_ms()) / 1000.0))
 		_spot_left.text = ("%dm left" % ceili(left / 60.0)) if left >= 60 else ("%ds" % left)
-		_spot_chip.text = "%s  ·  %s" % [_spot_name.text, ("%dm" % ceili(left / 60.0)) if left >= 60 else ("%ds" % left)]
+		_spot_chip.text = "%s, %s" % [_spot_name.text, ("%dm" % ceili(left / 60.0)) if left >= 60 else ("%ds" % left)]
 
 
 ## THE COURSE CHIP: {label, eta, autopilot}, or {} for none. Built once and
@@ -917,17 +923,13 @@ func set_course(info: Dictionary) -> void:
 			_course.visible = false
 		return
 	if _course_words == null:
-		var p: Pane = Kit.pane(_course, Kit.water_pill([14, 4, 6, 4]))
 		var row: HBoxContainer = HBoxContainer.new()
 		row.name = "Row"
 		row.add_theme_constant_override("separation", 10)
-		p.add_child(row)
-		# Inked: the pill is paper on the water, so its words are not lifted.
-		_course_words = Kit.text(row, "", "chip", Kit.GOLD)
-		_course_words.add_theme_font_size_override("font_size", 11)
+		_course.add_child(row)
+		_course_words = Side.word(row, "", 28, Side.ink(true), true)
 		_course_words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var x: Button = Kit.button("Clear", "secondary", "small")
-		x.focus_mode = Control.FOCUS_NONE
+		var x: Button = _water_button("Clear")
 		x.pressed.connect(func() -> void: course_clear.emit())
 		row.add_child(x)
 		_course_auto = not info.get("autopilot", false)
@@ -937,12 +939,13 @@ func set_course(info: Dictionary) -> void:
 		var row2: Node = _course_words.get_parent()
 		if _course_ap != null:
 			_course_ap.queue_free()
-		_course_ap = Kit.button("Autopilot on" if on else "Autopilot", "accent" if on else "secondary", "small", Kit.GOLD)
-		_course_ap.focus_mode = Control.FOCUS_NONE
+		_course_ap = _water_button("Autopilot on" if on else "Autopilot")
+		if on:
+			(_course_ap as SeaTag)._words = Kit.SEA_GOLD
 		_course_ap.pressed.connect(func() -> void: course_autopilot.emit())
 		row2.add_child(_course_ap)
 		row2.move_child(_course_ap, 1)
-	_course_words.text = "COURSE  ·  %s  ·  %s" % [info["label"], info["eta"]]
+	_course_words.text = "%s, %s" % [info["label"], info["eta"]]
 	if not _course.visible:
 		_course.visible = true
 		Motion.rise_word(_course)
@@ -982,11 +985,10 @@ func set_cues(c: Dictionary) -> void:
 	var at: int = 0
 	for i: int in want.size():
 		if i > 0:
-			var dot: Label = Kit.text(null, "·", "eyebrow", Color(Kit.SEA_INK, 0.45))
+			var dot: Label = Side.word(null, "·", 24, Side.soft(true), true, "read")
 			dot.set_meta("cue_sep", true)
 			dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			_cues.add_child(dot)
-			Kit.lift(dot)
 			_cues.move_child(dot, at)
 			at += 1
 		var text: String = want[i][0]
@@ -1003,9 +1005,7 @@ func set_cues(c: Dictionary) -> void:
 ## A cue is lettering on the water, not a panel (Kong, 2026-10-01): the words
 ## in their tint, in the one recipe for lettering on the water.
 func _cue_chip(text: String, col: Color) -> Label:
-	var l: Label = Kit.text(_cues, text, "eyebrow", col)
-	l.add_theme_font_size_override("font_size", 12)
-	Kit.lift(l)
+	var l: Label = Side.word(_cues, text, 26, col, true, "read")
 	Motion.rise_word(l)
 	return l
 
@@ -1030,11 +1030,12 @@ class SkyArc:
 	var moon: bool = false
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(28, 16)
+		custom_minimum_size = Vector2(34, 19)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		var ink: Color = Paper.ink(self)
+		var ink: Color = Side.ink(true)
 		var c: Vector2 = Vector2(size.x / 2.0, size.y - 2.0)
 		var r: float = minf(size.x / 2.0 - 2.0, size.y - 4.0)
 		draw_line(Vector2(0, c.y), Vector2(size.x, c.y), Color(ink, 0.35), 1.0, true)
@@ -1042,9 +1043,9 @@ class SkyArc:
 		# East is on the right: it rises there and sets on the left.
 		var at: Vector2 = c + Vector2.from_angle(-PI * u) * r
 		if moon:
-			draw_arc(at, 3.2, PI * 0.35, PI * 1.65, 14, Paper.ink_soft(self), 1.8, true)
+			draw_arc(at, 3.2, PI * 0.35, PI * 1.65, 14, ink, 1.8, true)
 		else:
-			draw_circle(at, 3.6, Paper.gold(self))
+			draw_circle(at, 4.0, Paper.NIGHT_GOLD)
 
 
 ## The recall's state: ready (0), or the milliseconds until it is.
@@ -1061,14 +1062,14 @@ func _update_action() -> void:
 	var teal: bool = true
 	match phase:
 		"hooked":
-			_action.text = "Reel In"
+			_action.text = "Reel in"
 			_action.disabled = false
 			teal = false
 		"waiting", "reeling":
 			_action.text = "…"
 			_action.disabled = true
 		_:
-			_action.text = "Cast Again" if phase == "result" else "Cast"
+			_action.text = "Cast again" if phase == "result" else "Cast"
 			_action.disabled = false
 			if water.is_empty():
 				_action.disabled = true
@@ -1081,15 +1082,14 @@ func _update_action() -> void:
 					_action.text = ("Needs Fishing %d" % int(need)) if session.level() < need else "Finn's story first"
 				elif session.store.hold_count(session.uid) >= float(HomeWorks.hold(session.store, p)):
 					_action.disabled = true
-					_action.text = "Hold Full"
+					_action.text = "Hold full"
 					_blocked.add_theme_color_override("font_color", Kit.DANGER_INK)
 					_blocked.text = "Your hold is full. Sell it to the buyer in this water, or sail it home to the market."
 				elif session.baits().is_empty():
 					_action.disabled = true
-					_action.text = "No Bait"
+					_action.text = "No bait"
 					_blocked.add_theme_color_override("font_color", Kit.WARN)
 					_blocked.text = "Out of bait. There are peddlers out here, and the shop ashore."
-	_action.text = _action.text.to_upper()
 	_action.accent = TEAL if teal else GOLD
 	_action.set_lit(not _action.disabled)
 	# No fishing here: the button steps aside (the reach pill takes its place).
@@ -1110,16 +1110,15 @@ func set_reach(text: String, act: Callable) -> void:
 	if not show:
 		return
 	_reach_l.text = text
-	var w: float = Kit.font("cinzel", 700).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-	var full: float = w + 22.0 + 10.0 + 26.0 + 22.0
-	# Just above the bottom row: Cast is lettered under the boat now.
-	var above: float = -72.0 - 12.0 - 56.0
-	_place(_reach_btn, Vector2(0.5, 1.0), Vector2(-full / 2.0, above), Vector2(full, 44))
-	_reach_l.position = Vector2(22, 10)
+	_reach_l.reset_size()
 	var key: Label = _reach_btn.get_node("Key")
-	key.position = Vector2(22 + w + 10, 10)
-	key.size = Vector2(26, 24)
-	_reach_btn.pivot_offset = Vector2(full / 2.0, 22)
+	key.reset_size()
+	var full: float = 28.0 + _reach_l.size.x + 14.0 + key.size.x + 26.0
+	# Just above the bottom row: Cast is lettered under the boat now.
+	_place(_reach_btn, Vector2(0.5, 1.0), Vector2(-full / 2.0, -158.0), Vector2(full, 54))
+	_reach_l.position = Vector2(28, (52.0 - _reach_l.size.y) / 2.0)
+	key.position = Vector2(28.0 + _reach_l.size.x + 14.0, (52.0 - key.size.y) / 2.0)
+	_reach_btn.pivot_offset = Vector2(full / 2.0, 27)
 	Motion.arrive(_reach_btn, "s")
 
 
@@ -1358,14 +1357,9 @@ func _auto_max_rarity() -> int:
 func _update_auto() -> void:
 	var tier: int = _auto_tier()
 	_auto.visible = tier > 0
-	_auto.text = "%s · %s" % ["AUTO CATCHER" if tier == 2 else "AUTO CASTER", "ON" if _auto_on else "OFF"]
-	# The pill is paper on the water: its words are inked, and OFF is said in
-	# the words (softer ink), not by fading the whole pill.
-	var day: Color = Kit.PAPER_INK if _auto_on else Kit.PAPER_INK_SOFT
-	var col: Color = Kit.night_ink(day) if Paper.is_night(self) else day
-	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		_auto.add_theme_color_override(st, col)
-	_auto.set_meta("day_font", day)
+	_auto.text = "%s %s" % ["Auto catcher" if tier == 2 else "Auto caster", "on" if _auto_on else "off"]
+	(_auto as SeaTag)._words = Kit.SEA_GOLD if _auto_on else Side.ink(true)
+	_auto.queue_redraw()
 
 
 func _toggle_auto() -> void:

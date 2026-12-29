@@ -35,7 +35,7 @@ extends Control
 ## road runs on the water toward it until you arrive. It never steers for you
 ## (the web's sail-to-mark was removed on purpose).
 
-const W: float = 820.0
+const W: float = 700.0
 const SPAN: float = PI
 const SLOTS: int = 5
 const CARDINAL: Array = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
@@ -341,7 +341,7 @@ func _draw() -> void:
 		var fade2: float = maxf(0.35, 1.0 - pow(absf(x) / half, 3.0))
 		if d % 45 == 0:
 			var t: String = CARDINAL[d / 45]
-			var px: int = 15 if d % 90 == 0 else 11
+			var px: int = 19 if d % 90 == 0 else 15
 			var tw: float = f_card.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 			_text(f_card, c + Vector2(x - tw / 2.0, -5), t, px, Color(INK, (0.9 if d % 90 == 0 else 0.6) * fade2 * a))
 		else:
@@ -387,9 +387,9 @@ func _draw() -> void:
 		var name: String = str(m2["name"])
 		var line2: String = _time(float(r[3]))
 		if str(m2["sub"]) != "":
-			line2 = "%s  ·  %s" % [m2["sub"], line2]
-		var nw: float = f_name.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		var sw: float = f_sub.get_string_size(line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			line2 = "%s, %s" % [m2["sub"], line2]
+		var nw: float = f_name.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		var sw: float = f_sub.get_string_size(line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 		var bw: float = maxf(nw, sw)
 		var bx: float = clampf(x3 - bw / 2.0, -half, half - bw)
 		# Stack down a row when it would sit on a label already placed.
@@ -399,16 +399,16 @@ func _draw() -> void:
 				row += 1
 		row = mini(row, 1)
 		placed.append([bx + bw / 2.0, bw, row])
-		var y: float = 22.0 + row * 34.0
+		var y: float = 20.0 + row * 48.0
 		# The tick on the line where it lies, in its colour.
 		draw_line(c + Vector2(x3, -6), c + Vector2(x3, 6), Color(col, k), 3.0 if pin else 2.0)
 		if pin:
 			draw_circle(c + Vector2(x3, 0), 5.0, Color(col, k))
-		_text(f_name, c + Vector2(bx + (bw - nw) / 2.0, y + 13), name, 14, Color(col, k))
-		_text(f_sub, c + Vector2(bx + (bw - sw) / 2.0, y + 28), line2, 12, Color(SOFT, 0.9 * k))
+		_text(f_name, c + Vector2(bx + (bw - nw) / 2.0, y + 19), name, 22, Color(col, k))
+		_text(f_sub, c + Vector2(bx + (bw - sw) / 2.0, y + 40), line2, 20, Color(INK, k))
 		if pin:
-			draw_line(c + Vector2(bx, y + 33), c + Vector2(bx + bw, y + 33), Color(col, 0.8 * k), 1.5)
-		_hits.append([Rect2(c + Vector2(bx - 6, y - 2), Vector2(bw + 12, 38)), m2["id"]])
+			draw_line(c + Vector2(bx, y + 46), c + Vector2(bx + bw, y + 46), Color(col, 0.8 * k), 1.5)
+		_hits.append([Rect2(c + Vector2(bx - 6, y - 2), Vector2(bw + 12, 50)), m2["id"]])
 
 
 ## Lettering on the water, in the one recipe (Kit.sea_string).

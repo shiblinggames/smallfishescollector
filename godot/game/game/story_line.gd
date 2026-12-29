@@ -45,19 +45,19 @@ func _ready() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
+	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 	col.resized.connect(func() -> void: custom_minimum_size = col.get_combined_minimum_size())
-	_eyebrow = Kit.lift(Kit.text(col, "", "eyebrow", Color(Kit.INK, 0.6)))
-	_eyebrow.add_theme_font_size_override("font_size", 12)
-	_text = Kit.lift(Kit.text(col, "", "label", Kit.INK))
-	_text.add_theme_font_size_override("font_size", 16)
+	_eyebrow = Side.word(col, "", 21, Side.soft(true), true)
+	_text = Side.word(col, "", 24, Side.ink(true), true, "read")
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(row)
-	_count = Kit.lift(Kit.text(row, "", "small", Color(Kit.INK, 0.75)))
+	_count = Side.word(row, "", 24, Side.ink(true), true, "read")
+	for l: Label in [_eyebrow, _text]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_bar = Control.new()
 	_bar.custom_minimum_size = Vector2(BAR_W + 26.0, 12)
 	_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -86,7 +86,7 @@ func apply(st: Dictionary) -> void:
 		var qv: Dictionary = q
 		var def: Dictionary = Finn.quest_by_id(qv["id"])
 		var ch: Dictionary = JobSlip.chapter_of(def)
-		_eyebrow.text = "THE LONG CAST  ·  CH %s" % str(ch.get("romanNumeral", ""))
+		_eyebrow.text = "The Long Cast, chapter %s" % str(ch.get("romanNumeral", ""))
 		var have: float = float(qv["have"])
 		var target: float = float(qv["target"])
 		var fresh: bool = qv["id"] != _id
@@ -97,7 +97,7 @@ func apply(st: Dictionary) -> void:
 			_text.text = "Back to Finn"
 			_text.add_theme_color_override("font_color", GOLD)
 			_count.text = str(qv["label"])
-			_count.add_theme_color_override("font_color", Color(Kit.INK, 0.75))
+			_count.add_theme_color_override("font_color", Side.ink(true))
 			if not _ready_state and not fresh:
 				_complete()
 			elif fresh:
@@ -108,10 +108,10 @@ func apply(st: Dictionary) -> void:
 			_ready_state = false
 			_seal_k = 0.0
 			_text.text = str(qv["label"])
-			_text.add_theme_color_override("font_color", Kit.INK)
+			_text.add_theme_color_override("font_color", Side.ink(true))
 			# Short: the job's words already say "in a row" or "raise".
 			_count.text = "" if def.get("type") == "catch_ancient" else "%d of %d" % [mini(int(have), int(target)), int(target)]
-			_count.add_theme_color_override("font_color", Color(Kit.INK, 0.7))
+			_count.add_theme_color_override("font_color", Side.ink(true))
 			var to: float = clampf(have / maxf(1.0, target), 0.0, 1.0)
 			if grew:
 				_tick(have, target)
@@ -129,7 +129,7 @@ func apply(st: Dictionary) -> void:
 	var nxt: Dictionary = Finn.next_quest(done, level)
 	if not nxt.is_empty():
 		var ch2: Dictionary = JobSlip.chapter_of(nxt)
-		_eyebrow.text = "THE LONG CAST  ·  CH %s" % str(ch2.get("romanNumeral", ""))
+		_eyebrow.text = "The Long Cast, chapter %s" % str(ch2.get("romanNumeral", ""))
 		_text.text = "Finn has work for you"
 		_text.add_theme_color_override("font_color", GOLD)
 		_count.text = ""
@@ -137,9 +137,9 @@ func apply(st: Dictionary) -> void:
 		return
 	var wait: Dictionary = Finn.waiting_on(done, level)
 	if not wait.is_empty():
-		_eyebrow.text = "THE LONG CAST"
+		_eyebrow.text = "The Long Cast"
 		_text.text = "Chapter %s opens at Fishing %d" % [str(wait["romanNumeral"]), int(wait["minLevel"])]
-		_text.add_theme_color_override("font_color", Color(Kit.INK, 0.7))
+		_text.add_theme_color_override("font_color", Side.ink(true))
 		_count.text = ""
 		visible = true
 		return
