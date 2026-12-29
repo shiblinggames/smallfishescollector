@@ -1,7 +1,8 @@
 """How the studio mark's sound was mixed (port_art/studio/studio-mark.ogg, 2026-12-29).
 Run beside k1.wav (ElevenLabs generation KARJ8uWk1Q0JnkN48KuS, the wooden piece), c1.wav
 (O9HBG1er0bXe5piZM76N, the chord) and c3.wav (Py3ZLXGHPwcXILGJ502V, the single note), each
-44.1 kHz mono. Writes mark_tune.wav (the one in the game) and mark_dice.wav (clicks and chord).
+44.1 kHz mono. Writes mark_dice.wav (the one in the game: clicks and the chord, Kong's pick) and
+mark_tune.wav (the same with a climbing note under each click).
 """
 import numpy as np, wave, subprocess
 R=44100

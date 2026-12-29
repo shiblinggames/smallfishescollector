@@ -12,8 +12,8 @@ extends CanvasLayer
 
 const NAVY: Color = Color("061020")
 const CLIP: String = "res://art/studio/studio-mark.ogv"
-## Its sound, mixed to the clip: a wooden piece set down and a note for each
-## snap, and a warm chord as the last lands (1.1s).
+## Its sound, mixed to the clip: a wooden piece set down for each snap, and
+## a warm chord as the last lands (1.1s).
 const TUNE: String = "res://art/studio/studio-mark.ogg"
 const SHOWN: float = 2.8
 const WIDE: float = 720.0

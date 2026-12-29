@@ -1600,8 +1600,9 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     -q:v 9 -g 1 -pix_fmt yuv420p`. Keep `-g 1` and the padding: without them Godot smears it. The
     window opens on the same navy (project.godot boot_splash).
     ITS SOUND is `studio-mark.ogg`, two ElevenLabs recordings (a wooden game piece set down; a kalimba
-    and marimba chord) mixed to the clip's snaps at 0.30, 0.47, 0.60, 0.77 and 0.93s, climbing in D
-    to the chord at 1.10s; on the effects volume, gone at once when skipped. Not shown when a test brings Main
+    and marimba chord) mixed to the clip's snaps at 0.30, 0.47, 0.60, 0.77 and 0.93s,
+    with the chord at 1.10s (Kong picked it over one with a climbing note on each snap;
+    tools/studio_mark_mix.py makes both); on the effects volume, gone at once when skipped. Not shown when a test brings Main
     up, nor on the way in from a Steam invite. Test: `studio_card_check`.
   - THE TITLE SCREEN (`game/title.gd`): your captains (portrait, level, purse, last played;
     Play, Retire asked once, a new captain named with the Steam name offered) and the
