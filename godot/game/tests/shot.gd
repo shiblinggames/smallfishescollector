@@ -1230,6 +1230,15 @@ func _init() -> void:
 						while bst._busy:
 							await process_frame
 						bst._flee()
+					"crate":
+						# The crate at the end of a raid won alone. CRATE_N: how many items.
+						var cr: Control = (load("res://game/rewards.gd") as GDScript).Crate.new()
+						cr.raid = str(bst._raid.get("raidTitle", ""))
+						cr.coin = 1840.0
+						cr.iron = 3.0
+						var lt: Array = Js.list(bst._raid.get("loot")).filter(func(x: Dictionary) -> bool: return RaidRun.rollable(x, []))
+						cr.items = lt.slice(0, int(OS.get_environment("CRATE_N")) if OS.get_environment("CRATE_N") != "" else 2).map(func(x: Dictionary) -> Dictionary: return RaidTable.spoils_item(x))
+						bst.add_child(cr)
 					"tide":
 						bst._tide(Rules.data()["tides"]["pool"][int(OS.get_environment("TIDE_I")) if OS.get_environment("TIDE_I") != "" else 0], "A TIDE TURNS")
 					"aim":
@@ -1607,7 +1616,12 @@ func _init() -> void:
 							gr["run"]["pot"] = 4620.0
 							gr["run"]["roll"] = { "cleared": 14.0, "prevWasBoss": false, "roundsSinceBoss": 2.0 }
 							gr["run"]["curses"] = { "crushing_depth": 1.0, str(Gauntlet.t()["curses"][3]["id"]): 1.0 }
-							gr["caps"]["me"]["boons"] = { "powder_and_shot": 2.0, "broadside_mastery": 1.0, "grapeshot": 1.0 }
+							if OS.get_environment("DIVE_BOONS") == "":
+								gr["caps"]["me"]["boons"] = { "powder_and_shot": 2.0, "broadside_mastery": 1.0, "grapeshot": 1.0 }
+							else:
+								for q: int in [6, 9, 12]:
+									gr["run"]["curses"][str(Gauntlet.t()["curses"][q]["id"])] = 1.0
+							gr["caps"]["me"]["taken"] = [str(Gauntlet.confluences()[0]["id"])]
 							gt._breather()
 						"shrine":
 							gr["shrine"] = { "picks": {}, "drafts": {} }

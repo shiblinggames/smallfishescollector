@@ -15,6 +15,8 @@ extends SideMenu
 ## its two halves under it and what it does at each level. Opened by itself
 ## from inside a dive (this class), or a tab of the dive's entry screen (fill).
 
+const Rewards = preload("res://game/rewards.gd")
+
 var variant: String = "davy"
 var profile: Dictionary = {}
 ## This captain's run, when opened from inside a dive (boons, taken, takenCv).
@@ -179,7 +181,10 @@ static func _show(m: SideMenu, v: VBoxContainer, e: Dictionary) -> void:
 			c.alignment = BoxContainer.ALIGNMENT_CENTER
 			h.add_child(c)
 			if half[1] != null:
-				Side.picture(c, half[1], 84.0)
+				var hp: TextureRect = Side.picture(c, half[1], 84.0, 92.0)
+				hp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				# A power stands on blue, a synergy on gold, as in the dive.
+				Rewards.backed(hp, Side.TOGETHER if e["kind"] == "convergence" else Side.HELPS)
 			Side.word(c, half[0], 22, Side.ink(true), true, "read")
 	m._field.gap(12, v)
 	# What it does at each level, the live one lit.

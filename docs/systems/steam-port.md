@@ -4994,9 +4994,8 @@ THE LAST OLD CARDS, FIRST LOT (2026-12-28, after a sweep of about a hundred scre
 - `tests/talk_check.gd` presses through all of it. Photos: `card` (CARD_NOTE=file, RUNNER=1),
   `golden`, `level`, `ashore`, `landed`, `buyer`, `peddler`, `regular` (REG_HAIL=nance), `talk`,
   `crest`, `angler` (FINN_STEP).
-- Still on old cards: Finn's Journal, the Fishing guide, the Captain's Log, chapter cards; raid spoils,
-  the gauntlet's power draft and bank-or-dive, tide and promotion cards; the sea chart's boxes, notices,
-  the bait picker, Finn's speech box on the sea.
+- Still on old cards: chapter cards, notices, the bait picker, Finn's speech box and the follow card on
+  the sea (`crew_ending.gd`).
 
 WORDS THAT READ, NUMBERS THAT SAY SOMETHING (2026-12-28, Kong: small words on the sea were "hard to
 read and not very pleasing", the voyage screen "so hard to understand"; the rebuilt one "much better").
@@ -5018,6 +5017,11 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   level brings has a picture, `art_of`), the Journal (`journal.gd`, a chapter not open has its numeral
   only, people not met are question marks, people met look as they do on the water) and the Captain's
   Log (`captains_log.gd`). Longer words (Finn's, a stop's) stand on the cream. `tests/books_check.gd`.
+- **Raid and gauntlet rewards** (2026-12-28) stand on the softened fight, no cards. `game/rewards.gd` has
+  what they share (a chest that opens, a choice, things won, a kind on its color); a raid won alone
+  now shows its crate (`Rewards.Crate`) before the sea comes back. The breather has the field: hull,
+  synergies on gold, powers on blue, curses on red. A tide and the Don's jobs say what they give in
+  blue and what they cost in red. `gauntlet_pieces.gd` is gone. `tests/cards_check.gd`.
 - **The sea chart** (2026-12-28, `world_map.gd`) has one dark side (`Side.Field`, 470 wide) in place
   of its corner card, hint slip and pop-up card: with nothing picked, the course, the weather and a bar
   for each water charted; a mark picked, its picture, a line, large numbers and the buttons. The view's

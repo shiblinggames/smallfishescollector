@@ -96,6 +96,12 @@ asks. What reads as slop: rounded boxes, outlines, boxes in boxes, small capital
   Never an edge. Standing large, a Legendary or a chase skin also gets shafts of light and rising
   embers (`Side.Splendor`), and a chase skin its own effect in its own color (`ChaseFx`). No disc,
   ring or wheel of rays behind it.
+- **A kind of thing is known by its color** (Kong, 2026-12-28: "red vs blue or something to visually
+  immediately able to tell", then "across all ui elements"). When a screen groups things of different
+  kinds, each kind has one flat, quiet color, the same everywhere: what helps is blue (`Side.HELPS`),
+  what hurts or costs red (`Side.HURTS`), what two things make together gold (`Side.TOGETHER`);
+  Fathoms teal, doubloons gold, a hull green. Things sit on a slip of it (`Rewards.Carried`, `Strip`,
+  `backed`); large numbers on the dark use the `_LIT` ones. Not for crew classes, edges or decoration.
 
 ## Leave alone
 

@@ -159,7 +159,7 @@ func _top_bar() -> void:
 		var key: String = o[0]
 		var now: float = float(o[1])
 		var how: String = o[2]
-		var pl: Label = Side.word(bar, how % Js.thousands(now), 32, Paper.NIGHT_GOLD, true)
+		var pl: Label = Side.word(bar, how % Js.thousands(now), 32, Side.FATHOMS if key == "fathoms" else Paper.NIGHT_GOLD, true)
 		bar.move_child(pl, at)
 		at += 1
 		if _was.has(key) and float(_was[key]) != now:

@@ -49,6 +49,9 @@ const BAR: float = 74.0
 ## The fight's shared colours come from BattleLook (aliases of the Kit and
 ## Paper tokens); one-off tints for single effects are typed where they are used.
 
+## The crate at the end of a raid sailed alone.
+const Rewards = preload("res://game/rewards.gd")
+
 var sea: Sea
 var raid_id: String = "corsairs_reckoning"
 var b: Dictionary = {}
@@ -239,8 +242,6 @@ func _ready() -> void:
 		_ov = GauntletOverlay.new()
 		_ov.my_key = my_key
 		_ov.profile = sea.session.profile()
-		# The sheet keeps clear of the HP frames down the left (it clipped them).
-		_ov.left_room = func() -> float: return 300.0 if _frames_mode() else 0.0
 		_ov.face_of = func(k: String) -> Texture2D:
 			var si: int = _seat_index(k)
 			return _face(si) if si >= 0 else null
@@ -814,8 +815,21 @@ func _crate() -> void:
 	if not r.is_empty():
 		var items: Array = (r["items"] as Array).map(func(x: Dictionary) -> String: return str(x.get("label", x["id"])))
 		_log_line("The crate: %s ⟡%s" % [Js.thousands(float(r["coin"])), ("  ·  " + ", ".join(PackedStringArray(items))) if not items.is_empty() else ""])
-		Sound.chest(true)
-	await _wait(3.2)
+	if r.is_empty():
+		await _wait(3.2)
+	else:
+		# The seal first, then the crate on the water with what it held.
+		await _wait(2.9)
+		if _ended:
+			return
+		var cr: Rewards.Crate = Rewards.Crate.new()
+		cr.raid = str(_raid.get("raidTitle", "The raid"))
+		cr.coin = float(r["coin"])
+		cr.items = (r["items"] as Array).map(func(x: Dictionary) -> Dictionary: return RaidTable.spoils_item(x))
+		cr.iron = Js.num(r.get("iron"))
+		cr.auto = autoplay
+		add_child(cr)
+		await cr.done
 	_end(true)
 
 

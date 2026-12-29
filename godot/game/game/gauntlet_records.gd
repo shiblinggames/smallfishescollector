@@ -6,6 +6,8 @@ class_name GauntletRecords
 ## on the sea: its depth, its pot, who was there, the powers it carried and how
 ## the guns went.
 
+const Rewards = preload("res://game/rewards.gd")
+
 
 static func clock(ms: float) -> String:
 	if ms <= 0.0 or ms > 1e15:
@@ -34,7 +36,7 @@ static func fill(m: SideMenu, box: VBoxContainer, v: VBoxContainer, variant: Str
 			var hb: Node = r.get_child(r.get_child_count() - 1)
 			Side.word(hb, str(deep), 54, r.ink()).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	m._head(box, "Every descent")
-	Side.numbers(m._field.pad(0, box), [[Js.thousands(Js.num(p.get("gauntlet_fathoms_earned"))), "Fathoms earned"], [Js.thousands(Js.num(p.get("gauntlet_max_hit"))), "biggest single hit"]], 46)
+	Side.numbers(m._field.pad(0, box), [[Js.thousands(Js.num(p.get("gauntlet_fathoms_earned"))), "Fathoms earned", "", null, Side.FATHOMS], [Js.thousands(Js.num(p.get("gauntlet_max_hit"))), "biggest single hit"]], 46)
 	# Told back.
 	var snap: Dictionary = last if at == "last" else Js.obj(p.get(b + at + "_deepest_run"))
 	if snap.is_empty():
@@ -52,25 +54,33 @@ static func _told(m: SideMenu, v: VBoxContainer, snap: Dictionary, best: String,
 	var crew: Array = Js.list(snap.get("crew"))
 	m._words(v, "%s, in %s, on %s." % ["With " + BattleLook.join_names(crew) if not crew.is_empty() else "Alone", clock(Js.num(snap.get("ms"))), str(snap.get("at", "")).left(10)])
 	m._field.gap(14, v)
-	# What it carried, as pictures: the powers with their tier, then the synergies.
+	# What it carried, as pictures on their kind's colour: the powers in blue
+	# with their tier, the synergies in gold, the curses in red.
 	var boons: Dictionary = Js.obj(snap.get("boons"))
 	var carried: Array = boons.keys().map(func(id: String) -> Array:
 		var d: Dictionary = Gauntlet.boon_def(id)
 		return [GauntletCodex._art(d), Gauntlet.tier_label(int(boons[id])), str(d.get("name", id))])
+	var syns: Array = []
+	var curses: Array = []
 	for id: Variant in Js.list(snap.get("taken")) + Js.list(snap.get("takenCv")):
 		var d: Dictionary = Gauntlet.confluence_def(str(id))
 		if d.is_empty():
 			d = Gauntlet.convergence_def(str(id))
-		carried.append([GauntletCodex._art(d), "", str(d.get("name", id))])
+		syns.append([GauntletCodex._art(d), "", str(d.get("name", id))])
 	for id: String in Js.obj(snap.get("curses")):
 		var c: Dictionary = Gauntlet.curse_def(id)
-		carried.append([GauntletCodex._art(c), "", str(c.get("name", id)) + ", a curse"])
-	var px: float = 84.0 if carried.size() <= 14 else 62.0
-	var per: int = 7 if px > 80.0 else 9
-	for i: int in range(0, carried.size(), per):
-		var h: HBoxContainer = m._row(v, 6)
-		for o: Array in carried.slice(i, i + per):
+		curses.append([GauntletCodex._art(c), "", str(c.get("name", id)) + ", a curse"])
+	var all: Array = []
+	for kind: Array in [[carried, Rewards.POWER], [syns, Rewards.SYNERGY], [curses, Rewards.CURSE]]:
+		for o: Array in kind[0]:
+			all.append(o + [kind[1]])
+	var px: float = 76.0 if all.size() <= 14 else 58.0
+	var per: int = 7 if px > 70.0 else 9
+	for i: int in range(0, all.size(), per):
+		var h: HBoxContainer = m._row(v, 8)
+		for o: Array in all.slice(i, i + per):
 			var t: TextureRect = Side.picture(h, o[0], px, px)
+			Rewards.backed(t, o[3])
 			t.mouse_filter = Control.MOUSE_FILTER_PASS
 			t.tooltip_text = o[2]
 			if o[1] != "":
@@ -78,7 +88,7 @@ static func _told(m: SideMenu, v: VBoxContainer, snap: Dictionary, best: String,
 				l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 				l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 				l.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	if carried.is_empty():
+	if all.is_empty():
 		m._words(v, "No powers taken.", 22)
 	var marks: int = Js.list(snap.get("marks")).size()
 	if marks > 0:

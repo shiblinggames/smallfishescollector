@@ -17,6 +17,21 @@ class_name Side
 ##   Side.Tag                  the one button: a flat cut slip
 ##   Side.word                 lettering, outlined when it stands on the sea
 
+## A KIND OF THING, KNOWN BY ITS COLOUR (Kong, 2026-12-28: "red vs blue or
+## something to visually immediately able to tell", then "across all ui
+## elements, subtle things like this helps"). One colour means one kind
+## wherever it is met: what helps is blue, what hurts or costs is red, what
+## two things make together is gold; doubloons gold, Fathoms teal, a hull
+## green. The flat ones go under things (a slip), the lit ones are for large
+## numbers and light on the dark. Never for a class or for decoration.
+const HELPS: Color = Color(0.19, 0.40, 0.58)
+const HURTS: Color = Color(0.57, 0.20, 0.18)
+const TOGETHER: Color = Color(0.58, 0.42, 0.13)
+const HELPS_LIT: Color = Color(0.55, 0.80, 0.98)
+const HURTS_LIT: Color = Color(0.98, 0.48, 0.41)
+const FATHOMS: Color = Kit.TEAL
+const HULL: Color = Kit.HELP
+
 const LEFT: float = 84.0
 const RIGHT: float = 92.0
 const OUTLINE: Color = Color(0.03, 0.10, 0.14)
@@ -280,7 +295,8 @@ static func tile(f: Field, box: Control, w: float, h: float, on: bool, tex: Text
 
 
 ## LARGE NUMBERS IN A ROW, each with what it is under it: whatever would
-## otherwise be a sentence. each: [number, words, a third line, its colour].
+## otherwise be a sentence. each: [number, words, a third line, its colour,
+## the number's own colour].
 static func numbers(v: Control, each: Array, px: int = 54) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -291,12 +307,12 @@ static func numbers(v: Control, each: Array, px: int = 54) -> void:
 		one.add_theme_constant_override("separation", 2)
 		one.custom_minimum_size = Vector2(96, 0)
 		# (The doubloon stands taller than a figure: the feet are level.)
-		if o.size() <= 2:
+		if o.size() <= 2 or str(o[2]) == "":
 			one.alignment = BoxContainer.ALIGNMENT_END
 		row.add_child(one)
-		word(one, str(o[0]), px, ink(true), true)
+		word(one, str(o[0]), px, o[4] if o.size() > 4 else ink(true), true)
 		word(one, str(o[1]), 23, ink(true), true, "read")
-		if o.size() > 2:
+		if o.size() > 2 and str(o[2]) != "":
 			word(one, str(o[2]), 21, o[3], true, "read")
 
 
@@ -939,6 +955,8 @@ class Level:
 	extends Control
 	var at: float = 0.0
 	var night: bool = true
+	## Its own colour, when it is not gold (a hull is green).
+	var tint: Variant = null
 
 	static func on(parent: Node, frac: float, wide: float = 420.0, on_dark: bool = true) -> Level:
 		var l: Level = Level.new()
@@ -958,4 +976,4 @@ class Level:
 		Side.slip(self, PackedVector2Array([Vector2(0, 2), Vector2(size.x, 0), Vector2(size.x - 2, size.y - 2), Vector2(2, size.y)]), Color(Side.ink(night), 0.22))
 		if at > 0.0:
 			var w: float = maxf(6.0, size.x * at)
-			Side.slip(self, PackedVector2Array([Vector2(0, 2), Vector2(w, 2.0 - 2.0 * at), Vector2(w - 2, size.y - 2), Vector2(2, size.y)]), Paper.NIGHT_GOLD if night else Paper.MONEY)
+			Side.slip(self, PackedVector2Array([Vector2(0, 2), Vector2(w, 2.0 - 2.0 * at), Vector2(w - 2, size.y - 2), Vector2(2, size.y)]), tint if tint is Color else (Paper.NIGHT_GOLD if night else Paper.MONEY))
