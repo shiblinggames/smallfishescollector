@@ -570,8 +570,13 @@ static func _choose(bs: BattleStage, act: String) -> void:
 		bs._plan["aim"] = res
 		bs._crit_run = bs._crit_run + 1 if res == "critical" else 0
 		bs._plan["target"] = bs._target
-		# The lock's feedback (its word, ring and embers) plays out first.
-		if is_instance_valid(bar) and not bar._settled:
+		# The gun answers the press (Kong, 2026-12-29: the shot felt late): the
+		# lock's word, ring and embers play out over the round as it starts. At
+		# a table the round waits on the others, so there they play out first.
+		if bs.table == null and is_instance_valid(bar):
+			_let_go(bs, bar)
+			await bs._wait(TRIGGER)
+		elif is_instance_valid(bar) and not bar._settled:
 			await bar.settled
 	bs._busy = true
 	_clear_deck(bs)
@@ -587,6 +592,24 @@ static func _choose(bs: BattleStage, act: String) -> void:
 	Bounties.note_raid_hits(bs.sea.session.store, bs.sea.session.uid, rev, bs.me)
 	RaidFeats.feed(bs._feats, rev, bs.me, int(bs.b["fight"]))
 	BattleStagePlayback._play(bs, rev)
+
+
+## From the press to the gun: just long enough for the lock to be heard.
+const TRIGGER: float = 0.08
+
+
+## A locked bar taken off the deck, where it stands, to finish by itself.
+static func _let_go(bs: BattleStage, bar: AimBar) -> void:
+	var box: Rect2 = Rect2(bar.global_position, bar.size)
+	if bar.get_parent() != bs:
+		bar.reparent(bs, false)
+		bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		bar.global_position = box.position
+		bar.size = box.size
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tw: Tween = bar.create_tween()
+	tw.tween_property(bar, "modulate:a", 0.0, 0.2).set_delay(AimBar.SETTLE - 0.2)
+	tw.tween_callback(bar.queue_free)
 
 
 ## The drum: a free beat, once a raid.

@@ -683,6 +683,8 @@ func _from_mark() -> bool:
 ## The aim bar (or Finn's dial) still waiting on its lock, or null. A Charter's
 ## table can default the plan and start the round while it waits: the deck is
 ## then cleared under it, and the aim is called off (see _clear_deck).
+## The shot in the air is the one that sinks her (BattleStagePlayback._kills).
+var _killing: bool = false
 var _aiming: AimBar = null
 
 

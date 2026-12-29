@@ -47,8 +47,41 @@ static func _play_events(bs: BattleStage, ev: Array) -> void:
 					bs._clog.add(g0)
 			await _broadside(bs, x, group)
 			continue
+		if x["t"] == "shot":
+			bs._killing = _kills(bs, ev, i)
+		# An enemy that only reloads never holds up the shot after it: she
+		# loads while the ball is on its way.
+		if x["t"] == "eReload" and i + 1 < ev.size() and ev[i + 1]["t"] == "shot":
+			bs._ctx(int(x.get("foe", 0)))
+			if bs._clog != null:
+				bs._clog.add(x)
+				bs._clog.covering = false
+			_loads_under(bs)
+			i += 1
+			continue
 		await _one(bs, x)
 		i += 1
+
+
+static func _loads_under(bs: BattleStage) -> void:
+	var who: int = -1 - bs._cur
+	bs._fx.reload(bs._enemy_at, false)
+	await bs._wait(0.3)
+	if is_instance_valid(bs):
+		_react(bs, who, "reload")
+
+
+## Whether the shot at i is the one that sinks its ship: a sinking follows
+## before anybody else fires. (Finn's end is played by its own hand.)
+static func _kills(bs: BattleStage, ev: Array, i: int) -> bool:
+	if ev[i].get("dodged", false) or ev[i]["aim"] == "miss" or (bs._raid.get("defeatSequence") is Dictionary and Battle.fight_at(bs._raid, int(bs.b["fight"])).get("boss", false)):
+		return false
+	for k: int in range(i + 1, ev.size()):
+		if ev[k]["t"] in ["shot", "eShot", "eBroadside", "phase", "ability"]:
+			return false
+		if ev[k]["t"] == "sunkEnemy":
+			return int(ev[k].get("foe", 0)) == int(ev[i].get("foe", 0))
+	return false
 
 
 static func _one(bs: BattleStage, x: Dictionary) -> void:
@@ -96,7 +129,12 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 			var land: String = "dodge" if x.get("dodged", false) else ("miss" if x["aim"] == "miss" else ("crit" if x["aim"] == "critical" else "hit"))
 			var mid: String = str(x.get("mega", ""))
 			var fire_cb: Callable = func(_k: int) -> void: _react(bs, ss, "recoil")
-			var land_cb: Callable = func(k: int) -> void: _landed(bs, -1 - fj, land, k)
+			var last: int = 2 if x["action"] == "volley" else (3 if mid == "barrage" else 0)
+			var land_cb: Callable = func(k: int) -> void:
+				if bs._killing and k == last:
+					_landed_last(bs, -1 - fj)
+				else:
+					_landed(bs, -1 - fj, land, k)
 			# The feint read through a glass: the mark closes on her first.
 			if x.get("pierced", false):
 				bs._fx.mark("reticle", bs._enemy_at, BattleLook.GOLD, 1.1, 1.2)
@@ -114,13 +152,19 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 						_react(bs, ss, "brace")
 						await bs._fx.beam(bs._seat_at(ss), bs._enemy_at, col, x.get("grazed", false), _box(bs, ss))
 						_react(bs, ss, "recoil")
-						_landed(bs, -1 - fj, "crit" if not x.get("grazed", false) else "hit", 0)
+						if bs._killing:
+							_landed_last(bs, -1 - fj)
+						else:
+							_landed(bs, -1 - fj, "crit" if not x.get("grazed", false) else "hit", 0)
 					"barrage":
 						await bs._fx.barrage(bs._seat_at(ss), bs._enemy_at, land, fire_cb, land_cb, _box(bs, ss), _box(bs, -1 - fj))
 					_:
 						await bs._fx.nuke(bs._seat_at(ss), bs._enemy_at, land not in ["miss", "dodge"], fire_cb, _box(bs, ss), _box(bs, -1 - fj))
 						if land not in ["miss", "dodge"]:
-							_landed(bs, -1 - fj, "crit", 0)
+							if bs._killing:
+								_landed_last(bs, -1 - fj)
+							else:
+								_landed(bs, -1 - fj, "crit", 0)
 			else:
 				await bs._fx.shot(bs._seat_at(ss), bs._enemy_at, land, 3 if x["action"] == "volley" else 1, x["action"] == "volley", fire_cb, land_cb, _box(bs, ss), _box(bs, -1 - fj))
 			if x.get("dodged", false):
@@ -202,11 +246,8 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 			if bs._raid.get("defeatSequence") is Dictionary and Battle.fight_at(bs._raid, int(bs.b["fight"]))["boss"]:
 				await _defeat_sequence(bs, bs._raid["defeatSequence"])
 			else:
-				var tw: Tween = bs._enemy.create_tween()
-				tw.tween_property(bs._enemy, "sink", 1.0, 1.8).set_ease(Tween.EASE_IN)
-				bs._fx.burst(bs._enemy_at, true)
-				Sound.chest(true)
-				await bs._wait(1.0)
+				await _goes_down(bs, Battle.fight_at(bs._raid, int(bs.b["fight"])).get("boss", false) == true)
+			bs._killing = false
 		"checkArm":
 			bs._say(str(x.get("name", "")))
 			bs._log_line("%s  ·  answer it within %d turns with the right crew order" % [x.get("telegraph", ""), int(x["turns"])])
@@ -1029,8 +1070,68 @@ static func _hold(bs: BattleStage, s: float) -> void:
 
 
 static func _unhold() -> void:
-	if Time.get_ticks_msec() >= _held_until - 4:
-		Engine.time_scale = 1.0
+	var now: int = Time.get_ticks_msec()
+	if now < _held_until - 4:
+		return
+	if now < _slow_until - 4:
+		Engine.time_scale = SLOW_SCALE
+		(Engine.get_main_loop() as SceneTree).create_timer((_slow_until - now) / 1000.0, true, false, true).timeout.connect(_unhold)
+		return
+	Engine.time_scale = 1.0
+
+
+## THE KILLING SHOT (Kong, 2026-12-29): the ball that sinks her holds longer
+## than any other, the camera leans in further and stays, and the splinters fly
+## slowly for a breath before the fight picks up. A boss's a little longer yet.
+## Under calm motion: the hold alone.
+const HOLD_KILL: float = 0.13
+const SLOW_KILL: float = 0.3
+const SLOW_BOSS: float = 0.55
+const SLOW_SCALE: float = 0.3
+const PUNCH_KILL: float = 0.045
+static var _slow_until: int = 0
+
+
+static func _landed_last(bs: BattleStage, who: int) -> void:
+	var boss: bool = Battle.fight_at(bs._raid, int(bs.b["fight"])).get("boss", false) == true
+	_react(bs, who, "crit")
+	var h: Object = _hull_of(bs, who)
+	if h != null and h.has_method("flash_white"):
+		h.call("flash_white")
+	var slow: float = 0.0 if GameSettings.calm() else (SLOW_BOSS if boss else SLOW_KILL)
+	_slow_until = Time.get_ticks_msec() + int((HOLD_KILL + slow) * 1000.0)
+	_hold(bs, HOLD_KILL)
+	Sound.impact(true)
+	Rumble.buzz([0, 80, 40, 120])
+	if bs.sea != null and slow > 0.0:
+		bs.sea.punch_at = bs._foe_at(-1 - who)
+		var tw: Tween = bs.sea.create_tween().set_ignore_time_scale(true)
+		tw.tween_property(bs.sea, "punch", PUNCH_KILL, 0.09).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(slow + 0.25)
+		tw.tween_property(bs.sea, "punch", 0.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## She goes down: fires run along her, her powder goes up, and the sea takes
+## her. Two fires for a common ship, five for a boss; whatever sank her.
+static func _goes_down(bs: BattleStage, boss: bool) -> void:
+	var her: Node2D = bs._enemy
+	var at: Vector2 = bs._enemy_at
+	var j: int = -1 - bs._cur
+	var half: float = _box(bs, j) * 0.32
+	var n: int = 5 if boss else 2
+	for k: int in n:
+		var side: float = (1.0 if k % 2 == 0 else -1.0) * (0.45 + 0.55 * randf())
+		bs._fx.pop(at + Vector2(half * side, randf_range(-6, 6)))
+		_react(bs, j, "hit")
+		await bs._wait(0.15 if boss else 0.11)
+	bs._fx.magazine(at, boss)
+	_react(bs, j, "crit")
+	Rumble.buzz([0, 110, 50, 160] if boss else [0, 90])
+	if her != null and is_instance_valid(her):
+		her.create_tween().tween_property(her, "sink", 1.0, 2.2 if boss else 1.7).set_ease(Tween.EASE_IN)
+	await bs._wait(1.3 if boss else 0.8)
+	Sound.chest(true)
+	await bs._wait(0.3)
 
 
 ## A ball came down on (or past) a ship.

@@ -5280,3 +5280,12 @@ Kong: "that yellow green rectangle looks a little jank ... too many variations o
 - **Colors mean one thing:** green hits, gold (a slim lozenge standing through the mark) is the critical, faint green is the graze (it was amber), and a false court's decoys are red copies of the mark (they were gold). Finn's dial uses the same colors.
 - **Honest edges:** a shape's outermost point is the hit zone's edge and the gold's widest point the critical's. No judging changed. A new shape must pass `tests/aim_mark_check.gd`.
 - **A good shot** breaks the mark into its own green or gold pieces.
+
+### The gun answers the press, and the killing shot (2026-12-29)
+
+- **Press to gun:** about 0.1s (it was 0.55s and more: the round waited for the aim bar to finish). The locked bar is taken off the deck and plays out over the round (`BattleStageDeck._let_go`, `TRIGGER`). At a co-op table the round still waits on the others, so there the bar finishes first.
+- **An enemy that only reloads** before your shot now does it while your ball is in the air (`_loads_under`). One that fires or dodges first still goes first: that is the turn order.
+- **The ball that sinks her** (`_kills` looks ahead in the round): a longer hold, a deeper push in, a breath of slow motion (`HOLD_KILL`, `SLOW_KILL`, `SLOW_BOSS`). Under "reduce flashing" only the hold.
+- **Going down** (`_goes_down`, whatever sank her): fires along the hull, her powder goes up (`BattleFx.pop`, `magazine`), then the sea takes her. Two fires for a common ship, five and longer for a boss. Finn's end is still his own.
+- **Fishing was checked and left alone:** the strike's sound, flash and fish start on the press itself; the catch is given 0.62s later, 1.15s on a perfect, while the fish is fought in.
+- **Test:** `tests/kill_shot_check.gd` plays a real fight and times it (`BOSS=1`, `ACT=volley`, `SNAP=prefix` for photographs).

@@ -363,6 +363,38 @@ func burst(at: Vector2, crit: bool, theirs: bool = false) -> void:
 	Sound.hit(crit)
 
 
+## A small fire breaking out along a hull that is going down.
+func pop(at: Vector2) -> void:
+	var u: Vector2 = up(at) + Vector2(0, -24)
+	_puffs.append({ "p": u, "v": Vector2.ZERO, "t": 0.0, "life": 0.18, "r": 30.0, "c": Color(1.0, 0.78, 0.4), "flash": true, "world": false })
+	paint("flame", u, Vector2(0, -50), 0.6, 34.0, 84.0, Color(1.0, 0.72, 0.42), { "spin": 0.0, "rot": 0.0, "fade": 0.3 })
+	for k: int in 7:
+		_bits.append({ "p": u, "v": Vector2.from_angle(randf_range(-PI, 0.0)) * randf_range(120, 280), "t": 0.0, "life": 0.9, "r": randf_range(2.5, 5.0), "c": AimBar.MARKS[face][1] if k % 2 else Color(0.5, 0.34, 0.18), "shard": true, "spin": randf_range(-14, 14), "rot": randf() * TAU })
+	for k: int in 2:
+		_puffs.append({ "p": u, "v": Vector2(randf_range(-20, 20), randf_range(-80, -40)), "t": 0.0, "life": 1.4, "r": 13.0, "c": Color(0.3, 0.27, 0.26), "world": false, "drag": 1.4, "a": 0.75 })
+	Sound.impact(false)
+
+
+## Her powder going up: one fireball off the deck, planks thrown high and slow
+## to fall, black smoke standing over her, and rings running out on the water.
+## (The nuke keeps its mushroom to itself.)
+func magazine(at: Vector2, boss: bool) -> void:
+	var u: Vector2 = up(at) + Vector2(0, -40)
+	var big: float = 1.45 if boss else 1.0
+	_puffs.append({ "p": u, "v": Vector2.ZERO, "t": 0.0, "life": 0.35, "r": 80.0 * big, "c": Color(1.0, 0.84, 0.52), "flash": true, "world": false })
+	paint("fireball", u, Vector2(0, -50), 0.75, 80.0 * big, 190.0 * big, Color(1.0, 0.8, 0.6), { "fade": 0.35, "spin": 0.4 })
+	_waves.append({ "p": at, "t": 0.0, "life": 1.1, "r": 300.0 * big })
+	for k: int in int(26 * big):
+		var hot: bool = k % 3 == 0
+		_bits.append({ "p": u, "v": Vector2.from_angle(randf_range(-PI * 0.92, -PI * 0.08)) * randf_range(240, 620) * sqrt(big), "t": 0.0, "life": randf_range(1.1, 1.6), "r": randf_range(3.0, 7.0), "c": Color(1.0, 0.66, 0.26) if hot else ((AimBar.MARKS[face][1] as Color) if k % 3 == 1 else Color(0.48, 0.32, 0.17)), "shard": not hot, "ember": hot, "spin": randf_range(-12, 12), "rot": randf() * TAU })
+	for k: int in int(9 * big):
+		_puffs.append({ "p": u + Vector2(randf_range(-26, 26), -k * 8.0), "v": Vector2(randf_range(-26, 26), randf_range(-130, -50)), "t": -k * 0.03, "life": 2.0 + randf(), "r": 18.0 + randf() * 12.0, "c": Color(0.24, 0.21, 0.2), "world": false, "drag": 1.3, "a": 0.7 })
+	if field != null:
+		field.ring(at, 200.0 * big, 1.6, 1.0)
+		field.ring(at, 320.0 * big, 1.9, 0.7)
+	Sound.boom()
+
+
 ## A reload: the ball lifted and rammed home, a clunk of smoke at the port.
 func reload(at: Vector2, right: bool) -> void:
 	var d: float = 1.0 if right else -1.0
