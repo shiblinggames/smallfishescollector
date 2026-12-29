@@ -836,6 +836,10 @@ func _init() -> void:
 					await process_frame
 				sea._chart._show(sea._chart._all_marks().filter(func(m: Dictionary) -> bool: return m["kind"] == "great")[0])
 			elif what == "greatland":
+				# GREAT_SHOW=id|name|said|species: a painting whose fight is not built yet.
+				var show: PackedStringArray = OS.get_environment("GREAT_SHOW").replace("_", " ").split("|")
+				if show.size() == 4:
+					gd = { "id": show[0].replace(" ", "_"), "name": show[1], "said": show[2], "speciesId": float(show[3]) }
 				hud._loop._scene("great", gd.merged({ "perfect": true }))
 			for f: int in int(OS.get_environment("SHOT_F")) if OS.get_environment("SHOT_F") != "" else 60:
 				await process_frame
