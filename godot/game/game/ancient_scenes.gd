@@ -131,7 +131,7 @@ func _slain() -> void:
 ## and what became of it.
 func _great() -> void:
 	var b: Breach = _stage()
-	var sp: Dictionary = Finn._species(float(data["speciesId"]))
+	var sp: Dictionary = Finn._species(float(data.get("speciesId", 0)))
 	# Its own painting (port_art/fish), or its kind's until it has one. Cut to the
 	# fish itself, so it is as large as it can be and sits in the water.
 	var pic: Texture2D = Skipper.tex("fish/great-%s.png" % data.get("id", ""))
@@ -144,9 +144,11 @@ func _great() -> void:
 	b.up.connect(func() -> void: Rumble.buzz([40, 30, 90]))
 	b.say(Side.fit(Side.word(b.words, data["name"], 96, Side.ink(true), true), 1300.0, 96, 60), 0.75)
 	b.say(Side.word(b.words, data["said"], 34, Side.ink(true), true, "read"), 1.15)
+	if data.has("line"):
+		b.say(Side.word(b.words, data["line"], 34, Paper.NIGHT_GOLD, true, "read"), 1.5)
 	if data.get("perfect", false):
 		b.say(Side.word(b.words, "A perfect every time", 34, Paper.NIGHT_GOLD, true, "read"), 1.5)
-	b.say(Side.word(b.words, "Take the news back to Finn", 30, Side.soft(true), true, "read"), 2.0)
+	b.say(Side.word(b.words, data.get("foot", "Take the news back to Finn"), 30, Side.soft(true), true, "read"), 2.0)
 	_closable = true
 	get_tree().create_timer(5.6).timeout.connect(_finish)
 

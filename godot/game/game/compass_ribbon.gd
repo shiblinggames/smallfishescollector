@@ -193,6 +193,8 @@ func _gather() -> Array:
 			roles.append(_mark("finn", "Finn", sea._finn, AMBER, "a job done" if sea._finn.mark == "!" else "has work"))
 		if sea._great != null:
 			roles.append(_mark("great", str(sea._great.d["name"]), GreatFish.spot(sea._great.d), AMBER, "Finn's job"))
+		if sea._landlord != null and (sea.net.hunt.phase() == "muster" or at.distance_to(CrewHunt.spot()) < 2600.0):
+			roles.append(_mark("landlord", str(CrewHunt.def()["name"]), CrewHunt.spot(), GOLD, "the crew is gathering" if sea.net.hunt.phase() == "muster" else "takes a crew"))
 		for k2: String in sea._regulars:
 			var wn: Wanderer = sea._regulars[k2]
 			var fid: String = str(wn.info.get("folkId", ""))

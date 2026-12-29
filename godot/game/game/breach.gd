@@ -209,7 +209,7 @@ func _crown(on: Control, high: float, wide: float, seed: float) -> void:
 		var heap: PackedVector2Array = PackedVector2Array()
 		for k: int in 40:
 			var a: float = TAU * k / 40.0
-			heap.append(Vector2(size.x * 0.5 + cos(a) * half * (1.12 - 0.1 * tone), foot + sin(a) * (26.0 if a < PI else 66.0 * high) * lift * (1.0 - 0.25 * tone) + 3.0 * sin(k * 2.3 + _t * 5.0)))
+			heap.append(Vector2(size.x * 0.5 + cos(a) * half * (1.12 - 0.1 * tone), foot + sin(a) * (26.0 if a < PI else 66.0 * high) * lift * (1.0 - 0.25 * tone) + 3.0 * lift * absf(sin(a)) * sin(k * 2.3 + _t * 5.0)))
 		on.draw_colored_polygon(heap, c)
 		for k: int in 9:
 			var way: float = (k + 0.5) / 9.0 * 2.0 - 1.0

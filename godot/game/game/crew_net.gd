@@ -130,6 +130,7 @@ var tables: DenTables
 var raids: RaidTable
 var gauntlets: GauntletTable
 var fishing: CrewFishing
+var hunt: CrewHunt
 
 
 func _ready() -> void:
@@ -145,6 +146,9 @@ func _ready() -> void:
 	fishing = CrewFishing.new()
 	fishing.name = "CrewFishing"
 	add_child(fishing)
+	hunt = CrewHunt.new()
+	hunt.name = "CrewHunt"
+	add_child(hunt)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func() -> void:
@@ -373,6 +377,8 @@ func host(c: Charter) -> Error:
 	c.gauntlets = gauntlets
 	fishing.charter = c
 	c.fishing = fishing
+	hunt.charter = c
+	c.hunt = hunt
 	if not c.shared_changed.is_connected(_on_shared_changed):
 		c.shared_changed.connect(_on_shared_changed)
 	if not c.sinking.is_connected(_on_sinking):
@@ -478,6 +484,8 @@ func _reset_tables() -> void:
 		gauntlets.reset()
 	if fishing != null:
 		fishing.reset()
+	if hunt != null:
+		hunt.reset()
 
 
 func _on_lobby_created(ok: int, lobby: int) -> void:
@@ -645,6 +653,7 @@ func _on_peer_disconnected(id: int) -> void:
 		gauntlets.drop(str(k))
 		tables.drop(str(k))
 		fishing.drop(str(k))
+		hunt.drop(str(k))
 		# A drop mid-fight goes out in every phase, so no screen keeps waiting
 		# on (and showing as choosing) a captain who is gone: a table's drop
 		# pushes only some phases itself (the plan phase did not).
@@ -768,6 +777,7 @@ func _take_aboard(id: int, k: String, s: Session, as_name: String) -> void:
 	raids.welcome(k, id)
 	gauntlets.welcome(k, id)
 	fishing.welcome(id)
+	hunt.welcome(id)
 	# What the newcomer should see at once: every ship's look.
 	for other: Variant in _looks:
 		var l: Array = _looks[other]

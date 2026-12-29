@@ -520,6 +520,11 @@ func _card_lines(m: Dictionary) -> Array:
 		"hotspot":
 			return [str(Hotspots.DEFS[d["kind"]]["tiers"][int(d["tier"]) - 1][1])]
 		"great":
+			if d.has("long"):
+				var rec: Dictionary = Js.obj(Js.obj(sea.session.save.get("charter")).get("crewFish"))
+				var best: Dictionary = Js.obj(rec.get("best"))
+				return ["Too big for one captain. Bring two or more of the crew here and fight it together.",
+					"Not landed yet." if best.is_empty() else "Landed %d time%s. Best %s, by %s." % [int(Js.num(rec["landed"])), "" if Js.num(rec["landed"]) == 1.0 else "s", CrewHunt.clock(Js.num(best["secs"])), CrewHunt._and(Js.list(best["names"]))]]
 			return ["Finn marked this for you. Cast here and it always bites."]
 		"dig":
 			return ["Dug." if d["dug"] else "Something lies on the bottom here. Sail over it and drop the grapple."]
@@ -958,6 +963,9 @@ func _all_marks() -> Array:
 	var gf: Dictionary = GreatFish.asked(sea.session.profile())
 	if not gf.is_empty():
 		out.append({ "kind": "great", "at": GreatFish.spot(gf), "name": str(gf["name"]), "color": Color(0.05, 0.2, 0.25), "data": gf })
+	# The crew's great fish: where every Charter can find it.
+	if sea.net != null:
+		out.append({ "kind": "great", "at": CrewHunt.spot(), "name": str(CrewHunt.def()["name"]), "color": Color(0.05, 0.2, 0.25), "data": CrewHunt.def() })
 	if _layers["hotspots"]:
 		for h: Dictionary in Hotspots.at_time(now):
 			out.append({ "kind": "hotspot", "at": Vector2(float(h["x"]), float(h["y"])), "name": _hotspot_name(h), "color": _hotspot_color(h), "data": h })

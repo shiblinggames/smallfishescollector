@@ -86,6 +86,12 @@ static func join_crew(o: Sea) -> void:
 	cw.fishing = o.net.fishing
 	cw.my_key = o.net.key
 	o._hud_layer.add_child(cw)
+	o._hunt = CrewHuntView.new()
+	o._hunt.sea = o
+	o._hunt.hunt = o.net.hunt
+	o._hunt.my_key = o.net.key
+	o._hud_layer.add_child(o._hunt)
+	o._landlord = GreatShadow.put(o, CrewHunt.def())
 	# A crewmate sitting down at a shared Den table, called out with a Join
 	# (THE DEN AND THE WATER TOGETHER, game/den_callout.gd).
 	var dc: Control = DEN_CALLOUT.new()

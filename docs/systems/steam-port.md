@@ -5145,3 +5145,18 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   `python tools/fish_cut.py in.png out.png`); without one the landing shows its kind's.
   THE CREW'S GREAT FISH is a separate thing, after these four (Kong: "a challenge mode sort of thing. Like a world
   boss in an mmo"): one enormous fish a whole crew fights at once, each on their own dial. Not designed in detail.
+
+- THE CREW'S GREAT FISH, THE LANDLORD (Kong, 2026-12-29: "a separate thing, like a challenge mode ... a
+  world boss in an mmo", where captains "depend on each other to hit perfects"; game/crew_hunt.gd run on the
+  founder's game like the derby, game/crew_hunt_view.gd its screen, port_rules crewFish). Charters only:
+  one fixed patch of still water in the Open Waters, marked on every Charter's chart, always there. A captain
+  calls the crew (E), others on the patch join, two at least. One shared strength in three parts, as big as
+  the crew; each captain on their own dial, their own tackle. A perfect right after a CREWMATE'S grows the
+  chain and hits harder (your own twice in a row does not; any miss or snag breaks it). From part two it
+  darkens one dial at a time and only a crewmate's perfect lights it. Each part ends ALL TOGETHER: every
+  captain lands a perfect inside 16s or it takes 30% of the part back. Six minutes; lost, it costs the one
+  bait. Pays each captain 12 good catches' XP in the deepest water they fish and 1,500 doubloons, any time,
+  as often as liked (about what the same minutes of fishing pay); the crew's best time and count are kept
+  (charter.data crewFish). Strikes go straight down the line, not as saved actions. By the numbers: a crew
+  hitting 4 perfects in 10 lands it in about 3:40, 6 in 10 in about 2:00, 2 in 10 almost never.
+  Tests: `crew_hunt_check` (rules, and fights played out), `smoke_hunt` (two games over the network, --role).

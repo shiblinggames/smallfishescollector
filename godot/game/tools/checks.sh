@@ -37,10 +37,15 @@ wait
 cat "$B"
 bad=$(grep -c "^PROBLEM" "$B")
 echo "test files with problems: $bad"
+# The crew's great fish, two games over the line (its own port, beside the Charter's run).
+HH=$(mktemp); HC=$(mktemp)
+timeout 120 "$G" --headless --path "$P" -s tests/smoke_hunt.gd -- --role=host --as=anna --charter-port=24672 > "$HH" 2>&1 &
+timeout 120 "$G" --headless --path "$P" -s tests/smoke_hunt.gd -- --role=crew --as=ben --charter-port=24672 > "$HC" 2>&1 &
 timeout 300 "$G" --headless --path "$P" -s tests/smoke_charter.gd -- --role=host --as=anna --charter-port=24671 > "$H" 2>&1 &
 sleep 3
 timeout 300 "$G" --headless --path "$P" -s tests/smoke_charter.gd -- --role=late --as=cal --charter-port=24671 > "$L" 2>&1 &
 timeout 300 "$G" --headless --path "$P" -s tests/smoke_charter.gd -- --role=crew --as=ben --charter-port=24671 > "$C" 2>&1
 wait
+echo "hunt: $(cat "$HH" "$HC" | grep -c "hunt smoke: ok") of 2 ok, $(cat "$HH" "$HC" | grep -c 'SCRIPT ERROR') errors"
 echo "host: $(grep -c FAILED "$H") failed, $(grep -c 'SCRIPT ERROR' "$H") errors; crew: $(grep -c FAILED "$C") failed, $(grep -c 'SCRIPT ERROR' "$C") errors; late: $(grep -c FAILED "$L") failed, $(grep -c 'SCRIPT ERROR' "$L") errors"
 cat "$R"

@@ -29,7 +29,7 @@ func _init() -> void:
 	var out: String = args[0] if args.size() > 0 else "user://shot.png"
 	var night: bool = args.has("night")
 	var what: String = "dial"
-	for w: String in ["dial", "card", "crate", "golden", "level", "great", "greatfight", "greatland", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "capstone", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor", "news"]:
+	for w: String in ["dial", "card", "crate", "golden", "level", "great", "greatfight", "greatland", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "capstone", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor", "news", "hunt"]:
 		if args.has(w):
 			what = w
 	var cycle: float = SeaClock.CYCLE_MS
@@ -814,6 +814,50 @@ func _init() -> void:
 				sea._zoom_to = 1.6
 				for f: int in 200:
 					await process_frame
+		"hunt":
+			# The crew's great fish. HUNT: "near", "gather", "fight", "dark",
+			# "pull", "chart"; "landed". SHOT_F frames more.
+			var hn: String = OS.get_environment("HUNT") if OS.get_environment("HUNT") != "" else "fight"
+			var net2: CrewNet = CrewNet.new()
+			net2.key = "anna"
+			root.add_child(net2)
+			sea.net = net2
+			for mk: Array in [["ben", "Ben_the_Bold", Vector2(620, -60), "ruby"], ["cal", "Cal", Vector2(-600, 90), "blue"]]:
+				var hm: Shipmate = sea._mate(str(mk[0]))
+				hm.set_mate_name(str(mk[1]))
+				hm.set_look(Skipper.look_of(p).merged({ "color": mk[3] }, true))
+				var hp: Vector2 = CrewHunt.spot() + (mk[2] as Vector2)
+				hm.state({ "x": hp.x, "y": hp.y, "facing": 1.0 if mk[0] == "cal" else -1.0, "pose": "wait" })
+			sea._boat.position = CrewHunt.spot() + Vector2(-40, 330)
+			sea._landlord = GreatShadow.put(sea, CrewHunt.def())
+			var hv: CrewHuntView = CrewHuntView.new()
+			hv.sea = sea
+			hv.hunt = net2.hunt
+			hv.my_key = "anna"
+			sea._hud_layer.add_child(hv)
+			sea._hunt = hv
+			for f: int in 120:
+				await process_frame
+			var hrows: Array = [{ "key": "anna", "name": "Anna", "dark": hn == "dark", "pulled": hn == "pull", "perfects": 6, "tries": 11 }, { "key": "ben", "name": "Ben_the_Bold", "dark": false, "pulled": false, "perfects": 8, "tries": 12 }, { "key": "cal", "name": "Cal", "dark": false, "pulled": hn == "pull", "perfects": 1, "tries": 9 }]
+			var hst: Dictionary = { "phase": "fight", "why": "", "rows": hrows, "part": 1 if hn != "fight" else 0, "left": 52.0, "full": 90.0, "chain": 4, "pull": hn == "pull", "last": {}, "won": {}, "secs": 214.0, "pullSecs": 11.0 }
+			if hn == "gather":
+				hst["phase"] = "muster"
+				hst["secs"] = 14.0
+			elif hn == "landed":
+				hst["phase"] = "won"
+				hst["won"] = { "secs": 171.0, "best": true, "first": false, "was": 198.0, "pay": { "anna": { "xp": 876.0, "coin": 1500.0 } } }
+				hv._landed(hst)
+			elif hn == "chart":
+				sea._open_chart()
+				await create_timer(0.8).timeout
+				sea._chart._show(sea._chart._all_marks().filter(func(m: Dictionary) -> bool: return m["kind"] == "great" and (m["data"] as Dictionary).has("long"))[0])
+			if hn in ["fight", "dark", "pull", "gather"]:
+				net2.hunt._state(hst)
+				await create_timer(1.6).timeout
+				if hn == "fight":
+					net2.hunt._state(hst.merged({ "chain": 5, "last": { "n": 1, "key": "ben", "name": "Ben_the_Bold", "result": "perfect", "off": 6.0, "lit": "" } }, true))
+			for f: int in int(OS.get_environment("SHOT_F")) if OS.get_environment("SHOT_F") != "" else 40:
+				await process_frame
 		"great", "greatfight", "greatland":
 			# A great fish (GREAT_JOB: its job): on the water, on the dial
 			# (GREAT_STAGE, SHOT_F frames in), or landed.

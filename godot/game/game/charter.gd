@@ -72,6 +72,8 @@ var raids: RaidTable = null
 var gauntlets: GauntletTable = null
 ## Fishing together: catch pops, callouts, the crew streak, derbies.
 var fishing: CrewFishing = null
+## The crew's great fish (game/crew_hunt.gd).
+var hunt: CrewHunt = null
 ## Why no action runs now ("" when they do): set while the Charter is being
 ## handed over (CrewNet.hand_over), since this copy is about to be put away.
 var busy_why: String = ""
@@ -316,7 +318,7 @@ func _lend(s: Session) -> void:
 		"goldens": _crew_goldens(), "crew": _crew_names(),
 		"lives": lives(), "livesMax": float(lives_max()),
 		"chest": _chest_view(), "founder": data["founder"] == key_of(s),
-		"crewStreak": data.get("crewStreak", {}), "derbies": Js.list(data.get("derbies")).slice(-5),
+		"crewStreak": data.get("crewStreak", {}), "derbies": Js.list(data.get("derbies")).slice(-5), "crewFish": data.get("crewFish", {}),
 		"members": _members_view(),
 	}
 
@@ -443,6 +445,10 @@ func run(s: Session, op: String, args: Array) -> Variant:
 		if fishing == null:
 			return { "error": "A derby needs the crew aboard." }
 		return fishing.handle(key, args)
+	if op == "crewHunt":
+		if hunt == null:
+			return { "error": "This one needs the crew aboard." }
+		return hunt.handle(key, args)
 	if op == "raidTable":
 		if raids == null:
 			return { "error": "The crew cannot muster for a raid here." }
@@ -612,6 +618,7 @@ func close() -> void:
 	raids = null
 	gauntlets = null
 	fishing = null
+	hunt = null
 
 
 # ── The crew, released and handed over ────────────────────────────────────────

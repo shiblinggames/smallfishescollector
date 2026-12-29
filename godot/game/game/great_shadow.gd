@@ -8,7 +8,7 @@ extends Node2D
 
 const LONG: float = 430.0
 ## Each shape's ring round its patch: how far out, and radians a second.
-const SWIMS: Dictionary = { "catfish": [135.0, 0.2], "tuna": [190.0, 0.46], "marlin": [175.0, 0.34], "angler": [95.0, 0.11] }
+const SWIMS: Dictionary = { "catfish": [135.0, 0.2], "tuna": [190.0, 0.46], "marlin": [175.0, 0.34], "angler": [95.0, 0.11], "grouper": [150.0, 0.07] }
 ## Its water beside the chart.
 const WATERS: Dictionary = { "shallows": Color(0.15, 0.4, 0.45), "open_waters": Color(0.12, 0.33, 0.46), "deep": Color(0.13, 0.23, 0.42), "abyss": Color(0.18, 0.17, 0.36) }
 
@@ -30,19 +30,27 @@ static func refresh(o: Sea) -> void:
 		o._great = null
 		now = null
 	if now == null and not want.is_empty():
-		var g: GreatShadow = GreatShadow.new()
-		g.d = want
-		g.sea = o
-		g.position = GreatFish.spot(want)
-		g.z_index = -1
-		o._world.add_child(g)
-		o._great = g
+		o._great = put(o, want)
+
+
+static func put(o: Sea, want: Dictionary) -> GreatShadow:
+	var g: GreatShadow = GreatShadow.new()
+	g.d = want
+	g.sea = o
+	g.position = GreatFish.spot(want)
+	g.z_index = -1
+	o._world.add_child(g)
+	return g
+
+
+func _long() -> float:
+	return float(d.get("long", LONG))
 
 
 func _ready() -> void:
 	_deep = Node2D.new()
 	_deep.position = position
-	_deep.draw.connect(func() -> void: shape(_deep, _at(), _t * _swim()[1] + PI / 2.0, LONG * 1.04, Color(0, 0, 0, _a), _t, str(d["shape"])))
+	_deep.draw.connect(func() -> void: shape(_deep, _at(), _t * _swim()[1] + PI / 2.0, _long() * 1.04, Color(0, 0, 0, _a), _t, str(d["shape"])))
 	sea._field.under_world.add_child(_deep)
 
 
@@ -58,12 +66,15 @@ func near(at: Vector2) -> bool:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var down: bool = sea._hud.phase in ["hooked", "reeling"]
+	# (The crew's fish stays up through its fight, and churns.)
+	var crew: bool = d.has("long")
+	var fought: bool = crew and sea.net != null and sea.net.hunt.phase() == "fight"
+	var down: bool = not crew and sea._hud.phase in ["hooked", "reeling"]
 	_a = move_toward(_a, 0.0 if down else 1.0, delta / (0.5 if down else 1.6))
 	_ring -= delta
 	if _ring <= 0.0 and _a > 0.5:
-		_ring = 4.5
-		sea._field.ring(position + _at(), 150.0, 3.4, 0.26)
+		_ring = 0.7 if fought else 4.5
+		sea._field.ring(position + _at() + (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 260.0 if fought else Vector2.ZERO), 150.0 if not crew else 340.0, 3.4, 0.26)
 	queue_redraw()
 	_deep.queue_redraw()
 
@@ -77,7 +88,7 @@ func _at() -> Vector2:
 
 
 func _draw() -> void:
-	shape(self, _at(), _t * _swim()[1] + PI / 2.0, LONG, Color(0.02, 0.09, 0.12, 0.36 * _a), _t, str(d["shape"]))
+	shape(self, _at(), _t * _swim()[1] + PI / 2.0, _long(), Color(0.02, 0.09, 0.12, 0.36 * _a), _t, str(d["shape"]))
 
 
 ## Head first along `ang`, by its kind (port_rules greatFish: shape).
@@ -89,6 +100,8 @@ static func shape(on: CanvasItem, at: Vector2, ang: float, long: float, c: Color
 			_tuna(on, at, ang, long, c, t, true)
 		"angler":
 			_angler(on, at, ang, long, c, t)
+		"grouper":
+			_grouper(on, at, ang, long, c, t)
 		_:
 			_catfish(on, at, ang, long, c, t)
 
@@ -157,6 +170,33 @@ static func _angler(on: CanvasItem, at: Vector2, ang: float, long: float, c: Col
 		thin.append(maxf(1.2, long * 0.011 * (1.0 - 0.5 * u)))
 	FxSheet.ribbon(on, stalk, thin, c)
 	on.draw_circle(stalk[7], long * 0.024, Color(0.98, 0.8, 0.42, minf(1.0, c.a * 1.7) * (0.85 + 0.15 * sin(t * 2.3))))
+
+
+## A barrel: blunt in front, hardly narrowing, round fins and a fan of a tail,
+## and the mooring post still standing in its back.
+static func _grouper(on: CanvasItem, at: Vector2, ang: float, long: float, c: Color, t: float) -> void:
+	var fwd: Vector2 = Vector2.from_angle(ang)
+	var side: Vector2 = fwd.orthogonal()
+	const N: int = 30
+	var left: PackedVector2Array = PackedVector2Array()
+	var right: PackedVector2Array = PackedVector2Array()
+	for i: int in N:
+		var s: float = i / float(N - 1)
+		var mid: Vector2 = at + fwd * long * (0.46 - 0.94 * s) + side * long * 0.045 * s * s * sin(t * 0.9)
+		var w: float = long * (0.155 * pow(sin(PI * pow(minf(s / 0.84, 1.0), 0.6)), 0.6) + 0.032 * smoothstep(0.6, 0.78, s) + 0.07 * smoothstep(0.82, 0.97, s) + (0.02 if i == 0 else 0.0))
+		left.append(mid + side * w)
+		right.append(mid - side * w)
+	right.reverse()
+	left.append_array(right)
+	on.draw_colored_polygon(left, c)
+	for w: float in [-1.0, 1.0]:
+		var root: Vector2 = at + side * w * long * 0.142 + fwd * long * 0.12
+		var fan: PackedVector2Array = PackedVector2Array([root + fwd * long * 0.02])
+		for j: int in 7:
+			fan.append(root + (side * w).rotated(-w * (0.15 + 0.17 * j + 0.1 * sin(t * 0.8))) * long * (0.085 + 0.02 * sin(PI * j / 6.0)))
+		fan.append(root - fwd * long * 0.05)
+		on.draw_colored_polygon(fan, c)
+	on.draw_circle(at + fwd * long * 0.1, long * 0.02, Color(0.62, 0.56, 0.45, minf(1.0, c.a * 1.5)))
 
 
 ## Broad in the head, narrowing to the tail, swaying.

@@ -170,6 +170,9 @@ var _finn_t: float = 99.0
 var _finn_ring: float = 0.0
 ## The great fish Finn is waiting on, under the water (GreatShadow), or null.
 var _great: GreatShadow = null
+## The crew's great fish: its shape, and its fight on this screen.
+var _landlord: GreatShadow = null
+var _hunt: CrewHuntView = null
 ## THROUGH THE ARCH (Kong, 2026-10-02: make the crossing feel great), by
 ## where she is, not by a timer, so turning back runs it backward: the view
 ## eases out as she enters the passage (the stone's scale), and under the span
@@ -625,6 +628,11 @@ func _reach(at: Vector2) -> void:
 	if in_mouth and _portal_armed and not _warping:
 		_hud.set_reach("Step through the portal", _open_portal)
 		return
+	if _hunt != null:
+		var crew: Array = _hunt.reach(at)
+		if not crew.is_empty():
+			_hud.set_reach(crew[0], crew[1])
+			return
 	for b: Buyer in _buyers:
 		if b.near(at):
 			_hud.set_reach(("Speak to %s" if _dealt.has(b.info["zoneId"]) else "Hail %s") % b.info["name"], _hail.bind(b))
