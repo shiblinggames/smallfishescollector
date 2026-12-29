@@ -48,12 +48,16 @@ func _init() -> void:
 	check(fb._slots == ["incendiary_cannonball", "frozen_cannonball"], "a third takes the last one's place (%s)" % str(fb._slots))
 	check(fb._outcome.get("fused") == true and _says(fb, "Emberfrost Cannonball"), "the two fuse, and what comes out is shown")
 	await _press(fb, "Forge it")
+	check(fb._work.striking, "the hammer falls")
+	await create_timer(2.4).timeout
+	check(fb._made == "emberfrost_cannonball" and not fb._work.striking, "and what it made lies on the anvil")
 	check(Js.list(p["raid_items"]).has("emberfrost_cannonball") and not Js.list(p["raid_items"]).has("frozen_cannonball"), "Forge it takes both and gives the result")
 	check(fb._slots == ["", ""], "the anvil is clear after")
 	await _press(fb, "Corsair Cannon")
 	await _press(fb, "Corsair Cannon")
 	check(fb._outcome.get("kind") == "transmute", "two copies show the legendary")
 	await _press(fb, "Transmute it")
+	await create_timer(2.4).timeout
 	check(Js.list(p["raid_items"]).has("corsair_prime_cannon") and Js.num(p["forge_scrap"]) == 90.0 - Forge.TRANSMUTE_SCRAP, "transmuted, for its scrap")
 	await _press(fb, "War Drum")
 	await _press(fb, "War Drum")

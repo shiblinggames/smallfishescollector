@@ -526,6 +526,16 @@ static func deep_groan(gain: float) -> void:
 		return _render([[46.0, 0.0, 0.3, 1.1, 4.2, "sine"], [49.0, 0.3, 0.22, 1.3, 4.0, "sine"], [92.0, 0.5, 0.1, 1.2, 3.2, "triangle"], [69.0, 1.6, 0.14, 0.9, 3.0, "sine"]], 5.0), gain)
 
 
+## The hammer on the anvil: iron ringing over a thud; the last rings on.
+static func anvil(last: bool = false) -> void:
+	_play_made("anvil%s" % last, func() -> AudioStreamWAV:
+		var v: Array = [[0.0, 0.0, 0.03, 0.001, 0.16, "noise"], [150.0, 0.0, 0.12, 0.001, 0.3, "triangle"], [1240.0, 0.0, 0.5, 0.001, 0.13, "sine"], [1985.0, 0.0, 0.34, 0.001, 0.08, "sine"], [3170.0, 0.0, 0.2, 0.001, 0.05, "sine"]]
+		if last:
+			v.append([82.0, 0.0, 0.4, 0.002, 0.4, "sine"])
+			v.append([930.0, 0.0, 0.9, 0.001, 0.1, "sine"])
+		return _render(v, 1.0), 1.0)
+
+
 ## A ball rammed home: a short wooden clunk.
 static func clunk() -> void:
 	_play_made("clunk", func() -> AudioStreamWAV:

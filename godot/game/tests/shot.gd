@@ -2577,6 +2577,14 @@ func _init() -> void:
 						n._slots = ["corsair_prime_cannon", ""]
 						n._picking = 1
 					n._paint()
+					# FORGE_STRIKE=n: Forge it pressed, shot n frames on.
+					if OS.get_environment("FORGE_STRIKE") != "":
+						for f: int in 30:
+							await process_frame
+						Engine.time_scale = 0.3
+						n._forge("forgeRaidItem", str(n._outcome["result"]), str(n._outcome["result"]))
+						for f: int in int(OS.get_environment("FORGE_STRIKE")):
+							await process_frame
 			for f: int in 20:
 				await process_frame
 		"bounties":

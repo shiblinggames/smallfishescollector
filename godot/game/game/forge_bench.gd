@@ -2,10 +2,11 @@ class_name ForgeBench
 extends SideMenu
 ## THE FORGE ISLAND (Godot port, the redesigned forge; core/forge.gd). A menu
 ## with no panel (game/side_menu.gd; Kong, 2026-12-28).
-##   ANVIL    everything you hold, as pictures; press two and they stand on the
-##            sea as a sum. They take to each other (what comes out, large, and
-##            Forge it) or they do not (remembered: the picture goes faint for
-##            that pair). Two copies of a transmutable epic show its legendary.
+##   ANVIL    no list (game/forge_anvil.gd): press two things you hold and they
+##            lie on the anvil. They take to each other (what comes out, large,
+##            and Forge it, which the hammer does) or they do not (remembered:
+##            the picture goes faint for that pair). Two copies of a
+##            transmutable epic show its legendary.
 ##   BOOK     every recipe found, large with its two parts and what you hold of
 ##            them; the hints bought with Fathoms, as the two that fuse.
 ##   ITEMS    each item with its copies and grade: Temper, and Salvage.
@@ -16,6 +17,9 @@ var _slots: Array = ["", ""]
 var _picking: int = -1
 var _outcome: Dictionary = {}
 var _st: Dictionary = {}
+var _work: ForgeAnvil = null
+## What was just forged, still lying on the anvil ("" for nothing).
+var _made: String = ""
 ## A last copy asked to be salvaged once already.
 var _sure: String = ""
 
@@ -25,8 +29,40 @@ func _init() -> void:
 	_tab = "anvil"
 
 
+func _paint() -> void:
+	if _field == null or not is_inside_tree() or Motion.closing(self):
+		return
+	_tabs()
+	var lit: bool = _tab == "anvil" and _st["forge"] == true
+	_field.visible = not lit
+	if not lit:
+		if _work != null:
+			_work.queue_free()
+			_work = null
+		_made = ""
+		super._paint()
+		return
+	for c: Node in _right.get_children():
+		_right.remove_child(c)
+		c.queue_free()
+	if _work == null:
+		_work = ForgeAnvil.new(self)
+		add_child(_work)
+		move_child(_work, _right.get_index())
+	else:
+		_work.refresh()
+	_top_bar()
+	var v: VBoxContainer = Side.show_col(_right)
+	v.offset_bottom = -ForgeAnvil.TRAY - 6.0
+	_beside(v)
+	_refocus = false
+
+
 func _step_back() -> bool:
-	if _tab == "anvil" and (_slots[0] != "" or _slots[1] != ""):
+	if _work != null and _work.striking:
+		return true
+	if _tab == "anvil" and (_slots[0] != "" or _slots[1] != "" or _made != ""):
+		_made = ""
 		_clear()
 		_paint()
 		return true
@@ -66,8 +102,6 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 			_book(box, v)
 		"items":
 			_items(box, v)
-		_:
-			_anvil(box, v)
 
 
 func _grade(id: String) -> int:
@@ -119,12 +153,11 @@ func _sign(row: HBoxContainer, t: String, px: int) -> void:
 
 # ── The anvil ────────────────────────────────────────────────────────────────
 
-func _anvil(box: VBoxContainer, v: VBoxContainer) -> void:
-	var held: Dictionary = _st["held"]
-	var ids: Array = held.keys()
+## What you hold, each with what is worth saying of it in the tray:
+## [{ id, sub, no (tried with the one on the anvil, and it will not) }].
+func _shelved() -> Array:
+	var ids: Array = (_st["held"] as Dictionary).keys()
 	ids.sort_custom(func(a: String, b: String) -> bool: return item_name(a) < item_name(b))
-	if ids.is_empty():
-		_says(box, "You hold no raid items yet. They come out of raid crates and gauntlet chests.")
 	var known: Dictionary = {}
 	for r: Dictionary in _st["book"]:
 		known[Forge.pair_key(str(r["parts"][0]["id"]), str(r["parts"][1]["id"]))] = true
@@ -132,46 +165,33 @@ func _anvil(box: VBoxContainer, v: VBoxContainer) -> void:
 	var beside: String = ""
 	if _slots[0] == "" or _slots[1] == "":
 		beside = str(_slots[0]) + str(_slots[1])
-	var g: GridContainer = _shelf(box, 3)
-	for id: String in ids:
-		var on: bool = _slots.has(id)
-		var sub: String = _count(id)
-		var no: bool = false
+	return ids.map(func(id: String) -> Dictionary:
+		var key: String = Forge.pair_key(beside, id)
 		if beside != "" and beside != id:
-			var key: String = Forge.pair_key(beside, id)
 			if known.has(key):
-				sub = "These two fuse"
-			elif Js.list(_st["tried"]).has(key):
-				sub = "Tried, no good"
-				no = true
-		var r: Side.Row = _thing(g, 172.0, on, item_tex(id), item_name(id), sub, item_shine(id), func() -> void: _press(id))
-		r.tooltip_text = item_tip(id, _grade(id))
-		if no:
-			(r.get_meta("pic") as Control).modulate.a = 0.4
+				return { "id": id, "sub": "These two fuse", "no": false }
+			if Js.list(_st["tried"]).has(key):
+				return { "id": id, "sub": "Tried, no good", "no": true }
+		return { "id": id, "sub": _count(id), "no": false })
+
+
+## Beside the anvil: what was just made, what the two would make, or what to do.
+func _beside(v: VBoxContainer) -> void:
+	if _made != "":
+		_title(v, item_name(_made))
+		_does(v, _made, _grade(_made))
+		_field.gap(8, v)
+		_words(v, "It is yours. Mount it on your ship at the Gunwharf.", 24)
+		return
 	if _slots[0] != "" and _slots[1] != "" and _outcome.get("result") != null:
 		_outcome_side(v)
 		return
-	_sum(v, 230.0)
-	_field.gap(16, v)
-	if _slots[0] == "" or _slots[1] == "":
-		_words(v, "Press two raid items to see if they fuse." if _slots[0] == "" and _slots[1] == "" else "Press another to try it.", 27)
-	else:
-		_words(v, "They would fuse, but only at the Abyssal Forge, from the Don's Locker." if _outcome.get("kind") == "abyssal_locked" else "These two will not fuse.", 27)
-
-
-## The two on the anvil as a sum, a "?" for an empty place; pressed, one
-## comes off.
-func _sum(v: Control, px: float) -> void:
-	var row: HBoxContainer = _row(v, 10)
-	for k: int in 2:
-		if k == 1:
-			_sign(row, "+", int(px * 0.34))
-		if _slots[k] == "":
-			var q: Label = Side.word(row, "?", int(px * 0.62), Color(Side.ink(true), 0.55), true)
-			q.custom_minimum_size = Vector2(px * 1.35, px)
-			q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			continue
-		_part(row, _slots[k], px, "", func() -> void: _take_off(k))
+	var t: String = "Put two raid items on the anvil and see if they fuse."
+	if _slots[0] != "" and _slots[1] != "":
+		t = "They would fuse, but only at the Abyssal Forge, from the Don's Locker." if _outcome.get("kind") == "abyssal_locked" else "These two will not fuse."
+	elif _slots[0] != "" or _slots[1] != "":
+		t = "Now one more."
+	_words(v, t, 30)
 
 
 func _take_off(k: int) -> void:
@@ -192,7 +212,7 @@ func _press(id: String) -> void:
 		return
 	_slots[1 if free < 0 else free] = id
 	_picking = -1
-	Sound.plip()
+	_made = ""
 	_try()
 
 
@@ -205,19 +225,23 @@ func _try() -> void:
 			_outcome = r
 			if r.get("discovered", false):
 				Sound.chest(true)
-				_say("A new recipe! It is in your book now.", GOOD)
+				_say("A new recipe!", GOOD)
 			elif r.has("error"):
 				_say(str(r["error"]))
 	_paint()
+	if _work != null and _slots[0] != "" and _slots[1] != "":
+		if _outcome.get("result") != null:
+			_work.take()
+		else:
+			_work.refuse()
 
 
-## They take to each other: the sum small, what comes out large.
+## They take to each other: what comes out, large.
 func _outcome_side(v: VBoxContainer) -> void:
 	var a: String = _slots[0]
 	var b: String = _slots[1]
 	var res: String = str(_outcome["result"])
-	_sum(v, 116.0)
-	_picture(v, item_tex(res), 0.29, item_shine(res))
+	_picture(v, item_tex(res), 0.22, item_shine(res))
 	_title(v, item_name(res))
 	_does(v, res, _grade(res))
 	_field.gap(10, v)
@@ -225,12 +249,12 @@ func _outcome_side(v: VBoxContainer) -> void:
 		"transmute_locked":
 			_words(v, "Two of these become this at the Abyssal Accelerator, from the Don's Locker.")
 		"transmute":
-			_button(v, "Transmute it for %d scrap" % int(Forge.TRANSMUTE_SCRAP), func() -> void: _do("forgeTransmute", [a], "%s is yours." % item_name(res)), _held(a) < 2 or float(_st["scrap"]) < Forge.TRANSMUTE_SCRAP)
+			_button(v, "Transmute it for %d scrap" % int(Forge.TRANSMUTE_SCRAP), func() -> void: _forge("forgeTransmute", a, res), _held(a) < 2 or float(_st["scrap"]) < Forge.TRANSMUTE_SCRAP)
 			_words(v, "It takes both copies." if _held(a) >= 2 else "It takes two copies. You hold one.", 21)
 		_:
 			var need: Dictionary = Forge.counts([a, b])
 			var short: Array = need.keys().filter(func(id: String) -> bool: return _held(id) < int(need[id]))
-			_button(v, "Forge it", func() -> void: _do("forgeRaidItem", [res], "%s is yours." % item_name(res)), not short.is_empty())
+			_button(v, "Forge it", func() -> void: _forge("forgeRaidItem", res, res), not short.is_empty())
 			if not short.is_empty():
 				_words(v, "You still need %s." % " and ".join(PackedStringArray(short.map(func(id: String) -> String: return item_name(id)))), 21)
 				return
@@ -250,6 +274,31 @@ func _leaves(id: String) -> Array:
 	for c: Variant in r["components"]:
 		out += _leaves(str(c))
 	return out
+
+
+## Forged: the rules first, then the hammer, then the new thing lies there.
+func _forge(op: String, arg: String, res: String) -> void:
+	if _work == null or _work.striking:
+		return
+	_work.striking = true
+	var r: Variant = await session.act(op, [arg])
+	session.persist()
+	if not is_inside_tree():
+		return
+	if not (r is Dictionary and (r as Dictionary).get("ok") == true):
+		_work.striking = false
+		Sound.slack()
+		_say(str((r as Dictionary).get("error", "That did not work.")) if r is Dictionary else "That did not work.")
+		_paint()
+		return
+	Motion.ease_fade(_right.create_tween(), _right, "modulate:a", 0.0, 0.15)
+	await _work.strike(res)
+	if not is_inside_tree() or Motion.closing(self):
+		return
+	_clear()
+	_made = res
+	_paint()
+	Motion.ease_fade(_right.create_tween(), _right, "modulate:a", 1.0, 0.25)
 
 
 func _do(op: String, args: Array, ok: String) -> void:

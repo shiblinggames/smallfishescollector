@@ -5217,4 +5217,11 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   quay, leaving "Aboard" where they stood. The notices hang at the right, picked and posted the same way; the
   pull and the full-roster question are unchanged. The hall's other rooms keep their lists.
   tests/crew_line_check.gd. The test for which screens get this: you go there to DO something, not to look
-  something up. Next in his agreed order: the forge, the bounty board, the voyage board, the tavern.
+  something up. Next in his agreed order: the bounty board, the voyage board, the tavern.
+- **THE ANVIL (2026-12-29, the second of those).** The Forge's Anvil tab has no list (game/forge_anvil.gd): the
+  anvil (`forge_anvil.png`, `forge_hammer.png`) stands large with the two items lying on it, what they would
+  make is beside it, and everything you hold is a tray along the bottom (held over, it says what it does; with
+  one on the anvil, the others say "These two fuse" or "Tried, no good"). A pair that will not take jumps
+  apart. Forge it: the rules' call first, then three falls of the hammer, the two run together hotter each
+  time, and the new item is left lying there until something else is pressed. The sparks are strokes
+  (FxSheet), never art. The recipe book and Your items keep their lists.
