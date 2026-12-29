@@ -110,14 +110,10 @@ func _lock_burst(res: String) -> void:
 func _draw() -> void:
 	var c: Vector2 = _center()
 	var lit: int = _lit() if blind <= 0.0 else 0
-	# THE FACE: flat lacquer, a hairline edge, a soft shadow under it.
-	draw_circle(c + Vector2(0, 5), R + 10.0, Color(0, 0, 0, 0.32))
-	draw_circle(c, R + 8.0, Color(Paper.tone(PANEL), 0.97))
-	draw_arc(c, R + 8.0, 0.0, TAU, 128, Color(1, 1, 1, 0.12), 1.2, true)
-	# The inner face, a shade lighter, with a hairline ring (the fishing dial's
-	# face, in lacquer).
+	# THE FACE: flat lacquer, no edge and no shadow.
+	draw_circle(c, R + 8.0, Color(Paper.tone(PANEL), 0.9), true, -1.0, true)
+	# The inner face, a shade lighter.
 	draw_circle(c, BAND_R - BAND_W / 2.0 - 4.0, Paper.tone(PANEL).lightened(0.045))
-	draw_arc(c, 62.0, 0.0, TAU, 96, Color(1, 1, 1, 0.06), 1.0, true)
 	# The track ring and its ticks (the fishing dial's rim).
 	draw_arc(c, BAND_R, 0.0, TAU, 160, TRACK, BAND_W, true)
 	for t: int in 48:
@@ -135,8 +131,6 @@ func _draw() -> void:
 	# A lock flashes the band it hit.
 	if _burst > 0.0:
 		_arc(c, _burst_x - 0.045, _burst_x + 0.045, BAND_R, BAND_W, Color(_burst_col, _burst * 0.5))
-	draw_arc(c, BAND_R - BAND_W / 2.0, 0.0, TAU, 128, Color(1, 1, 1, 0.07), 1.0, true)
-	draw_arc(c, BAND_R + BAND_W / 2.0, 0.0, TAU, 128, Color(1, 1, 1, 0.07), 1.0, true)
 	# The false court's gilded bands.
 	for d: Dictionary in _decoys:
 		_arc(c, float(d["p"]) - DECOY_HALF, float(d["p"]) + DECOY_HALF, BAND_R, BAND_W - 8.0, Color(0.95, 0.8, 0.35, 0.55 + 0.15 * sin(_t * 5.0 + float(d["k"]))))
@@ -173,8 +167,7 @@ func _draw() -> void:
 		draw_polyline(PackedVector2Array([b0 - nu * 6.0, b0, b0 - side * sx * 5.0 + nu * 0.0]), ncol, 2.0, true)
 	# The hub.
 	draw_circle(c, 18.0, Paper.tone(PANEL).lightened(0.08))
-	draw_arc(c, 18.0, 0.0, TAU, 48, Color(ncol, 0.8), 2.0, true)
-	draw_circle(c, 6.0, ncol)
+	draw_circle(c, 9.0, ncol, true, -1.0, true)
 	# A lock's shockwave out from the tip.
 	if _ring >= 0.0:
 		var ru: float = _ring / 0.6

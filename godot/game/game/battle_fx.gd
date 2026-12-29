@@ -570,8 +570,18 @@ func _draw_marks() -> void:
 				# A bolt of lightning from the sky, flickering.
 				var pts: PackedVector2Array = mk["pts"]
 				var fl: float = a * (0.6 + 0.4 * absf(sin(float(mk["t"]) * 60.0)))
-				_add.draw_polyline(pts, Color(c, 0.35 * fl), 10.0, true)
-				_add.draw_polyline(pts, Color(c.lightened(0.6), fl), 3.0, true)
+				# Thick where it leaves the sky, uneven down its length, a point
+				# where it strikes.
+				var bw: PackedFloat32Array = PackedFloat32Array()
+				for k: int in pts.size():
+					bw.append((1.0 - float(k) / pts.size()) * (0.7 + 0.6 * FxSheet._h(k + float(pts[0].x))) + 0.25)
+				var halo: PackedFloat32Array = PackedFloat32Array()
+				var core: PackedFloat32Array = PackedFloat32Array()
+				for v: float in bw:
+					halo.append(v * 30.0)
+					core.append(v * 9.0)
+				FxSheet.ribbon(_add, pts, halo, Color(c, 0.28 * fl))
+				FxSheet.ribbon(_add, pts, core, Color(c.lightened(0.6), fl))
 			"chains":
 				# Rings of light pulling tight round the hull.
 				for k: int in 3:

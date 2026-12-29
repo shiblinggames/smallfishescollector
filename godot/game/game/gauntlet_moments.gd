@@ -104,8 +104,8 @@ func _draw() -> void:
 		var rad: float = lerpf(float(r["r0"]), float(r["r1"]), 1.0 - pow(1.0 - u, 2.0))
 		var a: float = float(r["a"]) * sin(minf(1.0, u * 3.0) * PI * 0.5) * (1.0 - u)
 		draw_set_transform(r["p"], 0.0, Vector2(1.0, GROUND))
-		draw_arc(Vector2.ZERO, rad, 0.0, TAU, 72, Color(r["c"], a), float(r["w"]), true)
-		draw_arc(Vector2.ZERO, rad * 0.94, 0.0, TAU, 72, Color(r["c"], a * 0.35), float(r["w"]) * 2.4, true)
+		FxSheet.brush_ring(self, Vector2.ZERO, rad, float(r["w"]) * 1.8, Color(r["c"], a), float(r["r1"]) * 0.013)
+		FxSheet.brush_ring(self, Vector2.ZERO, rad * 0.92, float(r["w"]) * 3.0, Color(r["c"], a * 0.3), float(r["r1"]) * 0.013 + 5.0)
 	for wd: Dictionary in _words:
 		var u3: float = float(wd["t"]) / float(wd["life"])
 		var a3: float = sin(u3 * PI) * float(wd["a"])
@@ -160,9 +160,7 @@ func _draw_whirl(w: Dictionary) -> void:
 	draw_set_transform(w["p"], 0.0, Vector2(1.0, GROUND))
 	# The dark of the water going down (or, homeward, the light coming up).
 	var core: Color = w["core"]
-	for k: int in 9:
-		var f: float = 1.0 - k / 9.0
-		draw_circle(Vector2.ZERO, rad * f, Color(core, a * float(w.get("coreA", 0.085))))
+	draw_texture_rect(FxSheet.glow(), Rect2(-Vector2(rad, rad) * 1.25, Vector2(rad, rad) * 2.5), false, Color(core, minf(1.0, a * float(w.get("coreA", 0.085)) * 9.0)))
 	# Foam torn into streaks along the arms (broken, uneven, never a clean
 	# line), and a finer, faster set between them.
 	var foam: Color = w["foam"]
@@ -173,17 +171,22 @@ func _draw_whirl(w: Dictionary) -> void:
 		for arm: int in arms:
 			var a0: float = TAU * arm / arms + turn * spd + set * 0.3
 			var seed: float = float(arm * 13 + set * 71)
-			for i: int in 34:
-				var s0: float = i / 34.0
-				var s1: float = (i + 1.0) / 34.0 if set == 0 else (i + 0.62 + 0.3 * sin(seed + i * 2.3)) / 34.0
+			# Each arm in torn strokes, thick at the rim and thin toward the eye.
+			var torn: int = 5 if set == 0 else 8
+			for i: int in torn:
 				var gap: float = sin(seed * 0.7 + i * 1.9 + t * 3.0)
 				if set == 1 and gap < -0.2:
 					continue
-				var p0: Vector2 = Vector2.from_angle(a0 + s0 * 3.6 * dir) * rad * (1.0 - s0 * 0.88) * (1.0 + 0.04 * sin(seed + i))
-				var p1: Vector2 = Vector2.from_angle(a0 + s1 * 3.6 * dir) * rad * (1.0 - s1 * 0.88) * (1.0 + 0.04 * sin(seed + i + 1.0))
-				var wd: float = lerpf(11.0, 2.5, s0) * (1.0 if set == 0 else 0.4) * (0.55 + 0.45 * (0.5 + 0.5 * gap))
-				var al: float = a * (0.5 - s0 * 0.4) * (1.0 if set == 0 else 0.55) * (0.55 + 0.45 * (0.5 + 0.5 * gap))
-				draw_line(p0, p1, Color(foam, al), wd, true)
+				var s0: float = float(i) / torn
+				var s1: float = s0 + (0.94 + 0.14 * gap if set == 0 else 0.5 + 0.2 * gap) / torn
+				var pts: PackedVector2Array = PackedVector2Array()
+				var ws: PackedFloat32Array = PackedFloat32Array()
+				for j: int in 8:
+					var q: float = j / 7.0
+					var s: float = lerpf(s0, s1, q)
+					pts.append(Vector2.from_angle(a0 + s * 3.6 * dir) * rad * (1.0 - s * 0.88) * (1.0 + 0.03 * sin(seed + s * 34.0)))
+					ws.append(lerpf(15.0, 4.0, s) * (1.0 if set == 0 else 0.45) * pow(sin(q * PI), 0.6) * (0.75 + 0.25 * gap))
+				FxSheet.ribbon(self, pts, ws, Color(foam, a * (0.6 - s0 * 0.4) * (1.0 if set == 0 else 0.6) * (0.8 + 0.2 * gap)))
 
 
 # ── The pieces (painted, set on the water) ─────────────────────────────────────
@@ -665,15 +668,18 @@ func _draw_arrivals() -> void:
 		draw_set_transform(c["p"], 0.0, Vector2(1.0, GROUND))
 		for r: int in 3:
 			var rad: float = 160.0 + 130.0 * r
-			draw_arc(Vector2.ZERO, rad, -PI / 2.0, -PI / 2.0 + TAU * grow, 64, Color(ink, a * (0.9 - r * 0.2)), 2.0, true)
+			FxSheet.arc(self, Vector2.ZERO, rad, -PI / 2.0, -PI / 2.0 + TAU * grow, 5.0, Color(ink, a * (0.9 - r * 0.2)))
 		for k: int in 16:
 			var ang: float = TAU * k / 16.0
 			var long: float = (460.0 if k % 4 == 0 else (300.0 if k % 2 == 0 else 200.0)) * grow
-			draw_line(Vector2.ZERO, Vector2.from_angle(ang) * long, Color(ink, a * (0.8 if k % 4 == 0 else 0.4)), 2.5 if k % 4 == 0 else 1.2, true)
+			FxSheet.stroke(self, Vector2.ZERO, Vector2.from_angle(ang) * long, 9.0 if k % 4 == 0 else 4.0, Color(ink, a * (0.8 if k % 4 == 0 else 0.4)), true)
 		for k2: int in 5:
 			var y: float = (k2 - 2) * 120.0
 			var half: float = sqrt(maxf(0.0, 440.0 * 440.0 - y * y)) * grow
-			draw_dashed_line(Vector2(-half, y), Vector2(half, y), Color(ink, a * 0.35), 1.2, 10.0)
+			var dx: float = -half
+			while dx < half:
+				FxSheet.stroke(self, Vector2(dx, y), Vector2(minf(half, dx + 34.0), y), 3.5, Color(ink, a * 0.4), true)
+				dx += 52.0
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for g: Dictionary in _gates:
 		var u2: float = float(g["t"]) / float(g["life"])
@@ -687,16 +693,18 @@ func _draw_arrivals() -> void:
 			for i: int in 17:
 				var f: float = i / 16.0
 				pts.append(top.lerp(bot, f) + Vector2(sin(f * PI) * 40.0 * (1.0 + drop * 3.0), -70.0 + drop * 70.0 * sin(f * PI)))
-			draw_polyline(pts, Color(0.45, 0.42, 0.38, a2 * (1.0 - drop)), 4.0, true)
-			for i2: int in pts.size():
-				draw_arc(pts[i2], 4.0, 0.0, TAU, 8, Color(0.6, 0.56, 0.5, a2 * (1.0 - drop)), 1.5, true)
+			# The chain: links lying one way and the other, each a short stroke.
+			for i2: int in pts.size() - 1:
+				var along: Vector2 = pts[i2 + 1] - pts[i2]
+				FxSheet.stroke(self, pts[i2] - along * 0.1, pts[i2] + along * 0.62, 9.0, Color(0.5, 0.47, 0.43, a2 * (1.0 - drop)), true)
+				FxSheet.stroke(self, pts[i2] + along * 0.5, pts[i2] + along * 1.1, 5.0, Color(0.68, 0.64, 0.58, a2 * (1.0 - drop)), true)
 		for b: Vector2 in [top, bot]:
 			draw_rect(Rect2(b + Vector2(-9, -78), Vector2(18, 78)), Color(0.55, 0.16, 0.12, a2))
 			draw_rect(Rect2(b + Vector2(-9, -52), Vector2(18, 14)), Color(0.92, 0.88, 0.8, a2))
 			draw_circle(b + Vector2(0, -86), 9.0, Color(1.0, 0.82, 0.45, a2))
-			draw_circle(b + Vector2(0, -86), 22.0, Color(1.0, 0.8, 0.4, a2 * 0.25))
+			draw_texture_rect(FxSheet.glow(), Rect2(b + Vector2(-46, -132), Vector2(92, 92)), false, Color(1.0, 0.8, 0.4, a2 * 0.6))
 			draw_set_transform(b, 0.0, Vector2(1.0, GROUND))
-			draw_arc(Vector2.ZERO, 26.0, 0.0, TAU, 24, Color(0.85, 0.93, 1.0, a2 * 0.4), 2.0, true)
+			FxSheet.brush_ring(self, Vector2.ZERO, 26.0, 5.0, Color(0.85, 0.93, 1.0, a2 * 0.5), 2.0)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for c2: Dictionary in _trail:
 		if float(c2["t"]) < 0.0:
@@ -704,9 +712,8 @@ func _draw_arrivals() -> void:
 		var u3: float = float(c2["t"]) / float(c2["life"])
 		var a3: float = minf(1.0, float(c2["t"]) * 4.0) * (1.0 - smoothstep(0.7, 1.0, u3))
 		draw_set_transform(c2["p"], 0.0, Vector2(1.0, GROUND))
-		draw_circle(Vector2.ZERO, 26.0, Color(1.0, 0.8, 0.35, a3 * 0.18))
+		draw_texture_rect(FxSheet.glow(), Rect2(-34, -34, 68, 68), false, Color(1.0, 0.8, 0.35, a3 * 0.4))
 		draw_circle(Vector2.ZERO, 11.0, Color(0.98, 0.78, 0.3, a3))
-		draw_arc(Vector2.ZERO, 8.0, 0.0, TAU, 16, Color(0.6, 0.42, 0.12, a3), 1.5, true)
 		draw_circle(Vector2(-3, -3), 3.0, Color(1.0, 0.96, 0.75, a3))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for bm: Dictionary in _booms:
@@ -718,18 +725,20 @@ func _draw_arrivals() -> void:
 		for i3: int in 25:
 			var x: float = lerpf(-span, span, i3 / 24.0)
 			bpts.append(bp + Vector2(x, sin(x * 0.02 + float(bm["t"]) * 2.0) * 4.0))
-		draw_polyline(bpts, Color(0.5, 0.42, 0.32, a4 * 0.9), 3.0, true)
+		var bws: PackedFloat32Array = PackedFloat32Array()
+		bws.resize(25)
+		bws.fill(6.0)
+		FxSheet.ribbon(self, bpts, bws, Color(0.5, 0.42, 0.32, a4 * 0.9))
 		for i4: int in range(0, 25, 3):
 			draw_set_transform(bpts[i4], 0.0, Vector2(1.0, GROUND))
 			draw_circle(Vector2.ZERO, 14.0, Color(0.85, 0.75, 0.55, a4))
-			draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 20, Color(0.85, 0.93, 1.0, a4 * 0.35), 2.0, true)
+			FxSheet.brush_ring(self, Vector2.ZERO, 22.0, 5.0, Color(0.85, 0.93, 1.0, a4 * 0.45), float(i4))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for st: Dictionary in _stills:
 		var u5: float = float(st["t"]) / float(st["life"])
 		var a5: float = smoothstep(0.0, 0.3, u5) * (1.0 - smoothstep(0.75, 1.0, u5))
 		draw_set_transform(st["p"], 0.0, Vector2(1.0, GROUND))
-		for k5: int in 8:
-			draw_circle(Vector2.ZERO, 640.0 * (1.0 - k5 / 8.0), Color(0.1, 0.45, 0.25, a5 * 0.05))
+		draw_texture_rect(FxSheet.glow(), Rect2(-760, -760, 1520, 1520), false, Color(0.1, 0.45, 0.25, a5 * 0.4))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

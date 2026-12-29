@@ -5101,3 +5101,7 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   under the ship acting, portraits have no ring, keys are the sailing screen's cream slips, sentence case
   throughout. With plates over the ships, figures stand BESIDE the hull and stack downwards; with a field's
   frames at the sides they rise over it. Photos: `battle` with BATTLE_SHOW=fx, FX_EV, FX_S.
+  The leftovers followed the same day: the small symbols, lightning, the Last Wall's plates, Finn's dial,
+  the dives' moments (`gauntlet_moments.gd`) and the recap. The shield dome covers a ship whatever its
+  height, and a shield shows inside the hull bar. Photos: BATTLE_SHOW=bits with BITS (symbols, bolt, dial,
+  descent, homeward, drowned, or an arrival's name) and FX_S.

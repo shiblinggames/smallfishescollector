@@ -193,8 +193,9 @@ func _draw() -> void:
 	if _sh_a > 0.02:
 		# A dome over the hull, not a ball round it: wide, low, its rim catching light.
 		var c: Vector2 = Vector2(0, -6)
-		var rx: float = width * 0.56
-		var ry: float = width * 0.5
+		var rx: float = width * 0.6
+		# (Over her masthead, whatever her height: it cut a tall ship in half.)
+		var ry: float = maxf(width * 0.5, tall * 1.06)
 		var shim: float = 0.5 + 0.5 * sin(_t * 2.4)
 		var dome: PackedVector2Array = PackedVector2Array()
 		for j: int in 33:
@@ -227,7 +228,7 @@ func _draw() -> void:
 			var tip: Vector2 = b + Vector2(sin(float(s["tilt"])), -cos(float(s["tilt"]))) * float(s["h"])
 			var poly: PackedVector2Array = PackedVector2Array([b + Vector2(-float(s["w"]) / 2.0, 0), tip, b + Vector2(float(s["w"]) / 2.0, 0)])
 			draw_colored_polygon(poly, Color(0.8, 0.93, 1.0, 0.8 * _ice_a))
-			draw_line(b, tip, Color(1, 1, 1, 0.6 * _ice_a), 1.5, true)
+			FxSheet.stroke(self, b, tip, 3.0, Color(1, 1, 1, 0.7 * _ice_a))
 		for k: int in 5:
 			var mx: float = (float(k) / 4.0 - 0.5) * width * 0.8 + sin(_t * 0.7 + k) * 10.0
 			draw_texture_rect(FxSheet.glow(), Rect2(mx - 44.0, -46.0 - 8.0 * sin(_t + k), 88.0, 60.0), false, Color(0.85, 0.95, 1.0, 0.22 * _ice_a))
@@ -251,7 +252,7 @@ func _draw() -> void:
 		draw_circle(ec + Vector2(-3, -3), 3.0, Color(1, 1, 1, 0.8 * _eye_a))
 	# The Last Wall: iron plates rising from the water before it.
 	if _wall_a > 0.02:
-		var n: int = 7
+		var n: int = 5
 		var rise: float = _wall_a
 		var lost: int = int(round(_cracked * n))
 		# Back to front, so each plate overlaps the one behind it.
@@ -259,36 +260,24 @@ func _draw() -> void:
 			if k < lost:
 				continue
 			var a: float = (float(k) / (n - 1) - 0.5) * 1.6
-			var cx: float = face * width * 0.62 + sin(a) * width * 0.25
-			var h: float = (150.0 + 30.0 * cos(a * 2.0)) * rise
-			var w: float = 50.0
+			var cx: float = face * width * 0.62 + sin(a) * width * 0.3
+			var h: float = (135.0 + 30.0 * cos(a * 2.0) + 10.0 * FxSheet._h(k * 3.0)) * rise
+			var w: float = maxf(44.0, width * 0.17)
 			var x0: float = cx - w / 2.0
 			var x1: float = cx + w / 2.0
 			var ptop: float = -h + 10.0
-			# A tall iron shield, pointed at its head: lit down its left edge,
-			# dark down its right.
-			var shape: PackedVector2Array = PackedVector2Array([Vector2(x0, 8), Vector2(x0, ptop + 16), Vector2(cx, ptop), Vector2(x1, ptop + 16), Vector2(x1, 8)])
-			var lit: Color = Color(0.42, 0.45, 0.5, 0.97)
-			var mid: Color = Color(0.27, 0.29, 0.33, 0.97)
-			var dark: Color = Color(0.13, 0.14, 0.17, 0.97)
-			draw_polygon(shape, PackedColorArray([lit.darkened(0.25), lit, mid.lightened(0.12), dark, dark.darkened(0.2)]))
-			draw_polyline(PackedVector2Array([Vector2(x0, 8), Vector2(x0, ptop + 16), Vector2(cx, ptop), Vector2(x1, ptop + 16), Vector2(x1, 8)]), Color(0.06, 0.06, 0.07, 0.95), 2.0, true)
-			# The rim catching the light along its head.
-			draw_polyline(PackedVector2Array([Vector2(x0 + 3, ptop + 18), Vector2(cx, ptop + 3)]), Color(0.75, 0.8, 0.88, 0.7), 2.0, true)
-			# A boss down its middle, rivets either side.
-			draw_line(Vector2(cx, ptop + 10), Vector2(cx, 4), Color(0.08, 0.08, 0.1, 0.5), 3.0)
-			for j: int in 4:
-				var ry: float = ptop + 30.0 + j * (h - 46.0) / 3.0
-				for sx: float in [-14.0, 14.0]:
-					draw_circle(Vector2(cx + sx, ry), 2.6, Color(0.1, 0.1, 0.11, 0.9))
-					draw_circle(Vector2(cx + sx - 0.8, ry - 0.8), 1.4, Color(0.7, 0.66, 0.58, 0.9))
+			# A plate of iron in two flat tones, as the hulls are painted: its
+			# face, the shade down one side, and light along its slanted head.
+			var iron: Color = Color(0.36, 0.39, 0.43).lerp(Color(0.29, 0.31, 0.35), float(k % 2))
+			draw_colored_polygon(PackedVector2Array([Vector2(x0, 8), Vector2(x0 + 2, ptop + 14), Vector2(x1 - 2, ptop), Vector2(x1, 8)]), iron)
+			draw_colored_polygon(PackedVector2Array([Vector2(x1 - w * 0.34, 8), Vector2(x1 - w * 0.28, ptop + 14.0 * 0.3), Vector2(x1 - 2, ptop), Vector2(x1, 8)]), iron.darkened(0.38))
+			FxSheet.stroke(self, Vector2(x1 - 2, ptop + 1), Vector2(x0 + 2, ptop + 15), 6.0, Color(0.74, 0.79, 0.84, 0.9))
 			# Cracks creep across what is left as it is beaten.
 			if _cracked > 0.15:
 				var ck: PackedVector2Array = PackedVector2Array()
 				for q: int in 6:
 					ck.append(Vector2(x0 + 6 + q * (w - 12) / 5.0, ptop + 30 + q * h * 0.08 + (6.0 if q % 2 else -6.0)))
-				draw_polyline(ck, Color(0.03, 0.03, 0.03, _cracked), 2.0, true)
-				draw_polyline(ck, Color(0.8, 0.85, 0.95, 0.25 * _cracked), 1.0, true)
+				FxSheet.ribbon(self, ck, PackedFloat32Array([0.0, 5.0, 3.5, 5.0, 3.0, 0.0]), Color(0.05, 0.05, 0.06, _cracked))
 		# Foam where the plates meet the water.
 		for k2: int in 9:
 			var fa: float = (float(k2) / 8.0 - 0.5) * 1.8

@@ -77,6 +77,18 @@ static func stroke(on: CanvasItem, a: Vector2, b: Vector2, w: float, col: Color,
 		ribbon(on, PackedVector2Array([a, a.lerp(b, 0.12), b]), PackedFloat32Array([w * 0.5, w, 0.0]), col)
 
 
+## Part of a ring, one stroke from a0 to a1, thin at each end.
+static func arc(on: CanvasItem, c: Vector2, r: float, a0: float, a1: float, w: float, col: Color) -> void:
+	var n: int = clampi(int(absf(a1 - a0) * r / 14.0), 6, 48)
+	var pts: PackedVector2Array = PackedVector2Array()
+	var ws: PackedFloat32Array = PackedFloat32Array()
+	for j: int in n + 1:
+		var f: float = float(j) / n
+		pts.append(c + Vector2.from_angle(lerpf(a0, a1, f)) * r)
+		ws.append(w * minf(1.0, sin(f * PI) * 2.2))
+	ribbon(on, pts, ws, col)
+
+
 static func _h(n: float) -> float:
 	return fposmod(sin(n * 127.1 + 11.7) * 43758.5453, 1.0)
 
@@ -172,37 +184,46 @@ static func draw(on: CanvasItem, k: String, at: Vector2, w: float, rot: float, c
 			# A sliver: a long thin diamond, a bright edge.
 			var pts: PackedVector2Array = PackedVector2Array([Vector2(0, -h), Vector2(h * 0.22, 0), Vector2(0, h * 0.4), Vector2(-h * 0.22, 0)])
 			on.draw_colored_polygon(pts, c)
-			on.draw_line(Vector2(0, -h), Vector2(0, h * 0.4), Color(1, 1, 1, c.a * 0.7), 1.2, true)
+			stroke(on, Vector2(0, h * 0.4), Vector2(0, -h), maxf(1.5, w * 0.08), Color(1, 1, 1, c.a * 0.7))
 		"plus":
 			on.draw_texture_rect(g, Rect2(-h * 0.7, -h * 0.7, w * 0.7, w * 0.7), false, Color(c, c.a * 0.35))
-			on.draw_line(Vector2(-h * 0.5, 0), Vector2(h * 0.5, 0), c, maxf(2.0, w * 0.16), true)
-			on.draw_line(Vector2(0, -h * 0.5), Vector2(0, h * 0.5), c, maxf(2.0, w * 0.16), true)
+			# (Blunt, so it reads as a plus and not a star.)
+			var pw: float = maxf(3.0, w * 0.18)
+			var both: PackedFloat32Array = PackedFloat32Array([pw * 0.8, pw])
+			ribbon(on, PackedVector2Array([Vector2(-h * 0.55, 0), Vector2(h * 0.55, 0)]), both, c)
+			ribbon(on, PackedVector2Array([Vector2(0, -h * 0.55), Vector2(0, h * 0.55)]), both, c)
 		"chevron":
 			# Pointing down (turn it PI to point up).
-			on.draw_polyline(PackedVector2Array([Vector2(-h * 0.6, -h * 0.25), Vector2(0, h * 0.3), Vector2(h * 0.6, -h * 0.25)]), c, maxf(2.0, w * 0.13), true)
+			stroke(on, Vector2(0, h * 0.35), Vector2(-h * 0.75, -h * 0.3), maxf(3.0, w * 0.2), c)
+			stroke(on, Vector2(0, h * 0.35), Vector2(h * 0.75, -h * 0.3), maxf(3.0, w * 0.2), c)
 		"ring":
 			brush_ring(on, Vector2.ZERO, h * 0.85, clampf(w * 0.09, 3.0, 9.0), c, 3.0)
 		"bubble":
 			on.draw_circle(Vector2.ZERO, h * 0.8, Color(c, c.a * 0.18))
-			on.draw_arc(Vector2.ZERO, h * 0.8, 0.0, TAU, 24, c, maxf(1.2, w * 0.07), true)
-			on.draw_circle(Vector2(-h * 0.3, -h * 0.3), maxf(1.0, w * 0.1), Color(1, 1, 1, c.a * 0.8))
+			# Lit along one side, not ringed.
+			arc(on, Vector2.ZERO, h * 0.7, PI * 0.95, PI * 1.75, maxf(2.0, w * 0.13), Color(c.lightened(0.4), c.a))
+			arc(on, Vector2.ZERO, h * 0.7, PI * 0.15, PI * 0.6, maxf(1.5, w * 0.08), Color(c, c.a * 0.7))
 		"crack":
 			# A jagged split (its zigzag set by where it is).
 			var pts2: PackedVector2Array = PackedVector2Array()
 			for j2: int in 6:
 				var f: float = j2 / 5.0
 				pts2.append(Vector2(-h + f * w, (h * 0.35) * (1.0 if j2 % 2 == 0 else -1.0) * (0.5 + 0.5 * absf(sin(at.x * 0.37 + j2)))))
-			on.draw_polyline(pts2, c, maxf(1.5, w * 0.06), true)
+			var lw: float = maxf(2.0, w * 0.1)
+			ribbon(on, pts2, PackedFloat32Array([0.0, lw, lw * 0.7, lw, lw * 0.5, 0.0]), c)
 		"tick":
-			on.draw_line(Vector2(0, -h * 0.5), Vector2(0, h * 0.5), c, maxf(2.0, w * 0.18), true)
+			stroke(on, Vector2(0, h * 0.6), Vector2(0, -h * 0.6), maxf(3.0, w * 0.24), c, true)
 		"hex":
 			var hx: PackedVector2Array = PackedVector2Array()
-			for j3: int in 7:
-				hx.append(Vector2.from_angle(TAU * j3 / 6.0 + PI / 6.0) * h * 0.8)
-			on.draw_polyline(hx, c, maxf(1.2, w * 0.08), true)
+			for j3: int in 6:
+				hx.append(Vector2.from_angle(TAU * j3 / 6.0 + PI / 6.0) * h * 0.72)
+			# A flat scale of the shield, lit along its head.
+			on.draw_colored_polygon(hx, Color(c, c.a * 0.45))
+			stroke(on, hx[3], hx[4], maxf(2.0, w * 0.12), Color(c.lightened(0.45), c.a), true)
+			stroke(on, hx[4], hx[5], maxf(2.0, w * 0.12), Color(c.lightened(0.45), c.a), true)
 		"cross":
-			on.draw_line(Vector2(-h * 0.5, -h * 0.5), Vector2(h * 0.5, h * 0.5), c, maxf(2.0, w * 0.14), true)
-			on.draw_line(Vector2(h * 0.5, -h * 0.5), Vector2(-h * 0.5, h * 0.5), c, maxf(2.0, w * 0.14), true)
+			stroke(on, Vector2(-h, -h) * 0.65, Vector2(h, h) * 0.65, maxf(3.0, w * 0.2), c, true)
+			stroke(on, Vector2(h, -h) * 0.65, Vector2(-h, h) * 0.65, maxf(3.0, w * 0.2), c, true)
 		"splash":
 			# Spray thrown up in a fan, each drop a flick of the brush.
 			for j: int in 5:

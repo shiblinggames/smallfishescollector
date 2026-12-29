@@ -169,9 +169,16 @@ func _build_mini() -> void:
 	head.add_child(full)
 	_mini_rows = VBoxContainer.new()
 	_mini_rows.add_theme_constant_override("separation", 2)
-	_mini_rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_mini_rows.clip_contents = true
-	mini.add_child(_mini_rows)
+	# (In a window of its own: a line that wraps pushes the oldest out at the
+	# top, never the newest off the foot.)
+	var pane: Control = Control.new()
+	pane.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pane.clip_contents = true
+	pane.mouse_filter = Control.MOUSE_FILTER_PASS
+	mini.add_child(pane)
+	_mini_rows.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	pane.add_child(_mini_rows)
+	_mini_rows.minimum_size_changed.connect(func() -> void: _mini_fit.call_deferred())
 
 
 func _mini_add(e: Dictionary) -> void:
@@ -186,6 +193,15 @@ func _mini_add(e: Dictionary) -> void:
 	var n: int = _mini_rows.get_child_count()
 	for i: int in n:
 		(_mini_rows.get_child(i) as CanvasItem).modulate.a = lerpf(0.45, 1.0, float(i + 1) / float(n))
+
+
+## The oldest lines go until what is left fits the pane.
+func _mini_fit() -> void:
+	var pane: Control = _mini_rows.get_parent()
+	while pane.size.y > 40.0 and _mini_rows.get_child_count() > 1 and _mini_rows.get_combined_minimum_size().y > pane.size.y + 2.0:
+		var old: Node = _mini_rows.get_child(0)
+		_mini_rows.remove_child(old)
+		old.queue_free()
 
 
 ## A word that acts as a button (no box until hovered).
@@ -880,15 +896,12 @@ class CombatRecap:
 				queue_free())
 		add_child(dim)
 		_card = PanelContainer.new()
-		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.bg_color = Color(0.085, 0.07, 0.06, 0.98)
-		sb.border_color = Color(1, 1, 1, 0.1)
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(14)
-		sb.set_content_margin_all(22)
+		var sb: SettingsSheet.Cut = SettingsSheet.Cut.new()
+		sb.col = Color(Paper.tone(BattleLook.LACQUER), 0.98)
+		sb.set_content_margin_all(30)
 		_card.add_theme_stylebox_override("panel", sb)
 		_card.set_anchors_preset(Control.PRESET_CENTER)
-		_card.custom_minimum_size = Vector2(820, 0)
+		_card.custom_minimum_size = Vector2(980, 0)
 		add_child(_card)
 		_body = VBoxContainer.new()
 		_body.add_theme_constant_override("separation", 10)
@@ -907,9 +920,9 @@ class CombatRecap:
 		var head: HBoxContainer = HBoxContainer.new()
 		_body.add_child(head)
 		var t: Label = Kit.text(head, "Recap", "heading", BattleLook.CREAM)
-		t.add_theme_font_size_override("font_size", 22)
+		t.add_theme_font_size_override("font_size", 38)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var close: Button = log._small_button("Close  Esc", func() -> void: queue_free())
+		var close: Button = log._small_button("Close (Esc)", func() -> void: queue_free())
 		head.add_child(close)
 		# Which: each fight, or the whole run.
 		var picks: HFlowContainer = HFlowContainer.new()
@@ -925,10 +938,14 @@ class CombatRecap:
 				Sound.plip()
 				_paint())
 			if idx == _which:
-				b.add_theme_color_override("font_color", Color(0.98, 0.93, 0.82))
+				# Chosen: a cream slip, dark words, as everywhere.
+				b.flat = false
 				var s: StyleBoxFlat = (b.get_theme_stylebox("normal") as StyleBoxFlat).duplicate()
-				s.bg_color = Color(1, 1, 1, 0.16)
-				b.add_theme_stylebox_override("normal", s)
+				s.bg_color = Side.paper(false)
+				for st: String in ["normal", "hover", "pressed"]:
+					b.add_theme_stylebox_override(st, s)
+				for fc: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+					b.add_theme_color_override(fc, Side.ink(false))
 			picks.add_child(b)
 		var stats: Dictionary = log.whole() if _which < 0 else log.fights[_which]["stats"]
 		if _which >= 0:
@@ -960,6 +977,9 @@ class CombatRecap:
 		if keys.is_empty():
 			Kit.text(_body, "Nothing has happened yet.", "small", BattleLook.MUTED)
 		Kit.text(_body, "Given: healing and shields put on crewmates by bonds.  Assists: bond powers and reactions set off.", "small", BattleLook.MUTED, true)
+		for cell: Node in grid.get_children() + _body.get_children():
+			if cell is Label:
+				(cell as Label).add_theme_font_size_override("font_size", 23)
 		_card.reset_size()
 		_card.position = (size - _card.size) / 2.0
 		_center.call_deferred()

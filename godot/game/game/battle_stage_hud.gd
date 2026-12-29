@@ -258,7 +258,7 @@ static func _plate(bs: BattleStage, at: Vector2, name: String, hp: float, mx: fl
 	while npx > 14 and nf.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, npx).x > room:
 		npx -= 1
 	bs.draw_string(nf, Vector2(x0, r.position.y + 25.0), name, HORIZONTAL_ALIGNMENT_LEFT, room, npx, Color(BattleLook.CREAM, a))
-	var bar: Rect2 = Rect2(x0, r.position.y + 34.0, r.end.x - 12.0 - x0, 12.0)
+	var bar: Rect2 = Rect2(x0, r.position.y + 33.0, r.end.x - 12.0 - x0, 14.0)
 	BattleLook.bar(bs, bar, share, tr, shield / maxf(1.0, mx), BattleLook.FOE if foe else BattleLook.ALLY, BattleLook.FOE_LO if foe else BattleLook.ALLY_LO, a)
 	# The rack: a ball just loaded pops in (BattleLook.ball), so a reload
 	# reads as balls gained.

@@ -85,7 +85,7 @@ static func bar(ci: CanvasItem, r: Rect2, frac: float, trail: float, shield: flo
 	if frac > 0.0:
 		slab(ci, Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * frac), r.size.y)), Color(hi, alpha))
 	if shield > 0.0:
-		slab(ci, Rect2(r.position + Vector2(0, -7), Vector2(maxf(6.0, r.size.x * clampf(shield, 0.0, 1.0)), 5.0)), Color(SHIELD, alpha))
+		slab(ci, Rect2(r.position, Vector2(maxf(6.0, r.size.x * clampf(shield, 0.0, 1.0)), 5.0)), Color(SHIELD, alpha))
 
 
 ## A flat piece cut on the slant (a bar, a tag, a key): nothing in a fight is
@@ -272,10 +272,10 @@ static func under(ci: CanvasItem, right: Vector2, room: float, ids: Array, alpha
 	var names: Array = ids.map(func(id: String) -> String: return str(EnemyCard.STATUS[id][0]) if EnemyCard.STATUS.has(id) else id.capitalize())
 	var wide: float = 0.0
 	for n: String in names:
-		wide += f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 38.0
+		wide += f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 40.0
 	var x: float = right.x
 	for i: int in ids.size():
-		var w: float = f.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 34.0 if wide <= room else 28.0
+		var w: float = f.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 36.0 if wide <= room else 28.0
 		x -= w
 		if right.x - x > room:
 			return
@@ -285,7 +285,7 @@ static func under(ci: CanvasItem, right: Vector2, room: float, ids: Array, alpha
 			var s: Vector2 = t.get_size() * (20.0 / maxf(t.get_width(), t.get_height()))
 			ci.draw_texture_rect(t, Rect2(Vector2(x + 14.0, right.y + 12.0) - s / 2.0, s), false, Color(1, 1, 1, alpha))
 		if wide <= room:
-			ci.draw_string(f, Vector2(x + 28.0, right.y + 17.0), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(CREAM, alpha))
+			ci.draw_string(f, Vector2(x + 28.0, right.y + 18.5), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(CREAM, alpha))
 		x -= 4.0
 
 

@@ -1083,6 +1083,43 @@ func _init() -> void:
 						print("  saved ", out)
 						quit()
 						return
+					"bits":
+						# BITS: symbols (every small symbol in a row), bolt, or a
+						# dive's moment on the water: descent, homeward, drowned,
+						# chart, gate, boom, trail, still. FX_S: how far in.
+						var at0: Vector2 = (bst._seat_at(0) + bst._enemy_at) / 2.0
+						var gm: GauntletMoments = bst._moments
+						if gm == null:
+							gm = GauntletMoments.new()
+							gm.field = sea._field
+							gm.fx = bst._fx
+							gm.set_meta("fight", true)
+							bst._fx.get_parent().add_child(gm)
+						var bits: String = OS.get_environment("BITS")
+						match bits:
+							"symbols":
+								var ks: Array = ["bubble", "hex", "plus", "cross", "chevron", "tick", "crack", "ice", "ward", "ring", "splash", "smoke"]
+								for k: int in ks.size():
+									bst._fx.paint(ks[k], BattleFx.up(at0) + Vector2(-420 + 150 * (k % 6), -60 + 170 * (k / 6)), Vector2.ZERO, 6.0, 90.0, 90.0, Color(0.75, 0.9, 1.0))
+							"dial":
+								var ad: AimDial = AimDial.new()
+								ad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+								bst.add_child(ad)
+							"bolt":
+								bst._fx.lightning(bst._enemy_at, Color(0.6, 0.8, 1.0))
+							"descent":
+								gm.descent(at0, 3, Color(0.5, 0.7, 1.0))
+							"homeward":
+								gm.homeward(at0, [])
+							"drowned":
+								gm.drowned([bst._enemy])
+							_:
+								gm.enter(bits, bst._enemy, bst._enemy_at)
+						await create_timer(float(OS.get_environment("FX_S")) if OS.get_environment("FX_S") != "" else 0.6).timeout
+						root.get_texture().get_image().save_png(out)
+						print("  saved ", out)
+						quit()
+						return
 					"flares":
 						bst.b["flares"] = { "name": "False Colors", "count": 9, "feint": 0.22, "cluster": 0.34, "fuse": 2.5, "per": 6.0 }
 						bst._flares()
