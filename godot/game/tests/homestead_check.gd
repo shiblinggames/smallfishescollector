@@ -14,6 +14,22 @@ func check(ok: bool, what: String) -> void:
 		print("  FAILED: %s" % what)
 
 
+## Every good the next house wants, and its feat (tests/home_works_check.gd
+## brings them one by one).
+func _bring_all(db: CaptainStore) -> void:
+	var got: Dictionary = {}
+	for good: String in HomeWorks.plan(db)["goods"]:
+		got[good] = float(HomeWorks.need(db, good))
+	var h: Dictionary = Homestead.of(db).duplicate(true)
+	h["works"] = { "house": Homestead.tier(h) + 1, "size": 1, "by": {}, "got": got }
+	Homestead._write(db, h)
+	var f: Dictionary = Js.obj(HomeWorks.plan(db)["feat"])
+	if f.get("kind") == "isles":
+		db.save["discoveries"] = range(int(f["of"])).map(func(i: int) -> String: return "isle%d" % i)
+	elif f.get("kind") == "raid":
+		(db.save["clears"] as Array).append(f["raid"])
+
+
 func _init() -> void:
 	Captains.dir_override = "user://homestead_check"
 	Charter.dir_override = Captains.dir_override + "_charters"
@@ -29,17 +45,22 @@ func _init() -> void:
 	p["doubloons"] = 400000.0
 	check(Homestead.open_slots(Homestead.of(db)).size() == 1, "a lean-to has one slot")
 	check(Homestead.furnish(db, uid, "floor-kelp").has("error"), "no floor in a lean-to")
+	check(Homestead.build(db, uid).has("error") and Js.num(db.me(uid).get("doubloons")) == 400000.0, "no cottage before its goods are there")
+	_bring_all(db)
+	var cost: float = HomeWorks.cost(db)
 	var r: Dictionary = Homestead.build(db, uid)
-	check(r.get("ok", false) and Js.num(db.me(uid).get("doubloons")) == 340000.0, "a cottage for 60,000")
+	var left: float = 400000.0 - cost
+	check(cost > 0.0 and r.get("ok", false) and Js.num(db.me(uid).get("doubloons")) == left, "a cottage for its goods and %d" % int(cost))
 	r = Homestead.furnish(db, uid, "floor-kelp")
-	check(r.get("ok", false) and Js.num(db.me(uid).get("doubloons")) == 328000.0, "kelp weave for 12,000")
+	check(r.get("ok", false) and Js.num(db.me(uid).get("doubloons")) == left - 12000.0, "kelp weave for 12,000")
 	Homestead.furnish(db, uid, "floor-board")
 	check(Homestead.furnish(db, uid, "floor-kelp").get("spent", -1.0) == 0.0, "an owned piece goes back free")
 	check(Homestead.furnish(db, uid, "floor-abyssal").has("error"), "a found piece is not for sale")
 	check(Homestead.rename(db, uid, "  Salt   Hollow ").get("ok", false) and Homestead.of(db)["name"] == "Salt Hollow", "named, spaces tidied")
 	check(Homestead.rename(db, uid, "<b>x</b>").has("error"), "markup refused")
 	check(Homestead.pin(db, uid, ["unbroken"]).has("error"), "no gallery before the longhouse")
-	Homestead.build(db, uid)
+	_bring_all(db)
+	check(Homestead.build(db, uid).get("ok", false), "a longhouse for its goods")
 	p = db.me(uid)
 	p["unlocked_badges"] = ["unbroken", "saltlung"]
 	Homestead.pin(db, uid, ["unbroken", "saltlung", "not_earned"])
