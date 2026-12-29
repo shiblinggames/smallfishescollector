@@ -45,6 +45,8 @@ var _xcloud: ColorRect
 var _marks: Control
 ## THE SIDE: what the chart has to say, on the one flat field (game/side.gd).
 var _side: Side.Field
+## This captain has never opened it before.
+var _first: bool = false
 ## The mark picked (empty: the sea at a glance).
 var _shown: Dictionary = {}
 const WIDE: float = 470.0
@@ -130,10 +132,18 @@ func _ready() -> void:
 	_marks.draw.connect(_draw_marks)
 	add_child(_marks)
 	_pins = _load_pins()
+	var opened: String = FishingHud.chart_key(sea.session.uid)
+	_first = not bool(Prefs.get_value(opened, false))
+	if _first:
+		Prefs.set_value(opened, true)
 	_build_chrome()
 	_center = sea._boat.position
 	_scale = _fit_scale() * 3.0
 	_scale_to = _scale
+	# The first time, it draws back from her boat to the whole sea.
+	if _first:
+		_scale_to = _fit_scale()
+		_center_to = WORLD_CENTRE
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, Motion.PANEL_FADE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
@@ -225,6 +235,8 @@ func _glance() -> void:
 	Side.word(top, "The Chart", 58, Side.ink(true))
 	var how: String = "Click the water to set a course, or a mark to see what it is." if Rules.skill_block(_xp(), "set_course") == "" else "Click a mark to see what it is."
 	Side.word(top, how, 21, Side.soft(true), false, "read", true)
+	if _first:
+		Side.word(top, "The clouds cover sea you haven't sailed yet. Sail there to clear them.", 21, Kit.SEA_GOLD, false, "read", true)
 	_side.gap(6)
 	var v: VBoxContainer = _in(5, _side.list()["box"])
 	if sea._course != null and sea._course.active():

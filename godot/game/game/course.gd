@@ -41,7 +41,7 @@ func set_to(at: Vector2, name: String, sail: bool = false) -> bool:
 		sail = false
 	var p: PackedVector2Array = SeaRoute.plan(boat.position, at)
 	if p.size() < 2:
-		hud.toast("There is no way through to there")
+		hud.toast(_no_way(at))
 		return false
 	path = p
 	dest = p[p.size() - 1]
@@ -50,6 +50,16 @@ func set_to(at: Vector2, name: String, sail: bool = false) -> bool:
 	Rumble.tap(10)
 	changed.emit()
 	return true
+
+
+## Why there is no road there: the shut Sea Gate, a shut stretch of the
+## campaign, or neither.
+func _no_way(at: Vector2) -> String:
+	if not North.gate_open and at.y < North.SEA_GATE.y:
+		var ses: Session = (sea as Sea).session
+		return str(NextStep.gate(ses.store, ses.uid).get("line", ""))
+	var shut: Dictionary = CampaignWater.hold(at)
+	return str(shut["line"]) if shut["hit"] else "There is no way through to there."
 
 
 func clear() -> void:

@@ -179,8 +179,15 @@ func _gather() -> Array:
 			roles.append(_mark("anchorage", "The Anchorage", North.SEA_GATE, INK))
 		else:
 			roles.append(_mark("reef", "Fishing", Vector2(North.GATE_X, Explore.NORTH_WALL + 200.0), INK, "through the reef"))
+			# With the Sea Gate shut, the port that opens it first, and why.
+			var need: Dictionary = {} if North.gate_open else NextStep.gate(sea.session.store, sea.session.uid)
 			for p: Dictionary in _ports(true, at):
-				roles.append(p)
+				if p["id"] == "port:" + str(need.get("port", "-")):
+					p["sub"] = need["sub"]
+					p["col"] = GOLD
+					roles.push_front(p)
+				else:
+					roles.append(p)
 	else:
 		var ports: Array = _ports(false, at)
 		if not ports.is_empty():
@@ -188,7 +195,12 @@ func _gather() -> Array:
 		var w: Dictionary = Chart.water_at(at)
 		for b: Buyer in sea._buyers:
 			if not w.is_empty() and b.info["zoneId"] == w["id"]:
-				roles.append(_mark("buyer:" + str(w["id"]), str(b.info.get("name", "The buyer")), b, GOLD, "buys here"))
+				# First of them all with a full hold (the tip names them).
+				var bm: Dictionary = _mark("buyer:" + str(w["id"]), str(b.info.get("name", "The buyer")), b, GOLD, "buys here")
+				if sea.session.store.hold_count(sea.session.uid) >= float(HomeWorks.hold(sea.session.store, sea.session.profile())):
+					roles.push_front(bm)
+				else:
+					roles.append(bm)
 		if sea._finn != null and sea._finn.mark != "":
 			roles.append(_mark("finn", "Finn", sea._finn, AMBER, "a job done" if sea._finn.mark == "!" else "has work"))
 		if sea._great != null:

@@ -29,7 +29,7 @@ func _init() -> void:
 	var out: String = args[0] if args.size() > 0 else "user://shot.png"
 	var night: bool = args.has("night")
 	var what: String = "dial"
-	for w: String in ["dial", "card", "crate", "golden", "level", "great", "greatfight", "greatland", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "capstone", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor", "news", "hunt"]:
+	for w: String in ["dial", "card", "crate", "golden", "level", "great", "greatfight", "greatland", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "capstone", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor", "news", "hunt", "stuck"]:
 		if args.has(w):
 			what = w
 	var cycle: float = SeaClock.CYCLE_MS
@@ -938,6 +938,31 @@ func _init() -> void:
 				a._line_t = 60.0
 				for f: int in 40:
 					await process_frame
+		"stuck":
+			# STUCK: full (a full hold), gate (no crew at the Sea Gate), call
+			# (the chart calls a new captain), chart (their first look at it).
+			var sk: String = OS.get_environment("STUCK")
+			sea._boat.position = Vector2(0, 2600)
+			if sk == "full":
+				sea.session.store.save["hold"] = { "1": 9999.0 }
+				hud.refresh()
+			elif sk == "gate":
+				sea.session.store.save["crew"] = []
+				load("res://game/sea_ports.gd").open_sea_gate(sea)
+				sea._boat.position = Vector2(0, North.SEA_GATE.y + 500.0)
+				sea._boat.target = Vector2(0, North.SEA_GATE.y - 900.0)
+				for i: int in 400:
+					await process_frame
+					if sea._gate_note_t > 0.0:
+						break
+				print("STUCK gate_open=%s note=%.1f" % [North.gate_open, sea._gate_note_t])
+			else:
+				p["fishing_xp"] = 0.0
+				Prefs.set_value(FishingHud.chart_key(sea.session.uid), false)
+				hud._call_t = FishingHud.CALL_AFTER
+				if sk == "chart":
+					sea._open_chart()
+			await create_timer(1.6).timeout
 		"levelwall":
 			# The level wall: a low captain sailing out at the next water's rim
 			# is held there (prints where she ended and where the wall is).

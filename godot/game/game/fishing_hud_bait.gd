@@ -29,7 +29,7 @@ func _toggle_bait_picker() -> void:
 		return
 	var held: Array = h.session.baits()
 	if held.is_empty():
-		h.toast("No bait aboard")
+		h.toast(NextStep.no_bait())
 		return
 	_picker = Control.new()
 	_picker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -143,7 +143,7 @@ func _opened() -> void:
 
 
 func _say(t: String, col: Color = BAD) -> void:
-	_note = t
+	_note = NextStep.fuller(t)
 	_note_col = col
 
 

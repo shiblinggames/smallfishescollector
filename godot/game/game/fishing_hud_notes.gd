@@ -264,6 +264,7 @@ func notes_bottom() -> float:
 ## tone: "" plain words, "good" good news (the gold), "name" a place or a
 ## headline word (Cinzel), "danger" a warning, "dim" quiet.
 func toast(text: String, tone: String = "") -> void:
+	text = NextStep.fuller(text)
 	if text == "":
 		return
 	if _toasts == null:

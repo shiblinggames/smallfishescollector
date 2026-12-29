@@ -145,7 +145,7 @@ func _seat_name(k: int) -> String:
 
 ## Beside "Who sails": what went wrong last, or nothing.
 func _note_seats() -> String:
-	return "Press a seat to fill it." if _in_seat(0).is_empty() else ""
+	return "" if not _in_seat(0).is_empty() else "You need a crew first. Hire someone at the Crew Hall." if Crew.live(session.store).is_empty() else "Press a seat to fill it."
 
 
 ## Whoever has seat `k` ({} when it is empty).

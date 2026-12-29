@@ -153,7 +153,7 @@ func _act(op: String, args: Array) -> Dictionary:
 ## A refusal (or, good, a plain word), along the top of the sea.
 func _note(text: String, good: bool = false) -> void:
 	if _status != null and is_instance_valid(_status):
-		Paper.say(_status, text, UP if good else DOWN)
+		Paper.say(_status, NextStep.fuller(text), UP if good else DOWN)
 
 
 # ── The field ──────────────────────────────────────────────────────────────────

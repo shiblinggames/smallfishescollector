@@ -401,7 +401,7 @@ static func held_at_gate(o: Sea) -> void:
 	if now - o._gate_note_t < 6.0:
 		return
 	o._gate_note_t = now
-	o._hud.toast("She sails with nobody aboard. Seat your raid party at the Gunwharf before you go out.")
+	o._hud.toast(str(NextStep.gate(o.session.store, o.session.uid).get("line", "")))
 
 
 ## Held on a shut bay's rim, or the level wall: the helm says which, and
@@ -428,8 +428,4 @@ static func reship(o: Sea) -> void:
 ## The Sea Gate opens with a captain seated to fight (an empty ship does not
 ## go out: every fight past it is fought by the crew in the seats).
 static func open_sea_gate(o: Sea) -> void:
-	var seated: bool = false
-	for c: Dictionary in Crew.live(o.session.store):
-		if c.get("raid_slot") != null and float(c["raid_slot"]) == 0.0:
-			seated = true
-	North.gate_open = seated
+	North.gate_open = NextStep.gate(o.session.store, o.session.uid).is_empty()

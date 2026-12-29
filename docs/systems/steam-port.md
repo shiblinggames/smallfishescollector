@@ -5289,3 +5289,16 @@ Kong: "that yellow green rectangle looks a little jank ... too many variations o
 - **Going down** (`_goes_down`, whatever sank her): fires along the hull, her powder goes up (`BattleFx.pop`, `magazine`), then the sea takes her. Two fires for a common ship, five and longer for a boss. Finn's end is still his own.
 - **Fishing was checked and left alone:** the strike's sound, flash and fish start on the press itself; the catch is given 0.62s later, 1.15s on a perfect, while the fish is fought in.
 - **Test:** `tests/kill_shot_check.gd` plays a real fight and times it (`BOSS=1`, `ACT=volley`, `SNAP=prefix` for photographs).
+
+### What to do about it: tips when you are stuck, and the chart's call (2026-12-29)
+
+Kong: "Are there helpful tips when you get stuck?" and "a slightly bigger nudge to check out the world map at the start since that will trigger people's exploration".
+
+- **`game/next_step.gd` (`NextStep`)** holds the words: what is wrong, then where to go. Said only when the player is stopped. New dead ends get their line here.
+- **Full hold:** names that water's buyer and the market. **No bait:** the Tackle Shop and the peddlers. **Water not open yet:** why, under the button.
+- **The Sea Gate** (`NextStep.gate`) has a line for each case: no crew at all (Crew Hall, then Gunwharf), crew but none seated, the right hand's seat empty, everyone away. Plotting a course past it says the same.
+- **The compass** puts the one they need first, in gold: the buyer with a full hold, the Crew Hall or the Gunwharf with the gate shut.
+- **Short refusals** ("Not enough doubloons") are filled out by `NextStep.fuller` where they are shown (toasts, `SideMenu._say`, the Crew Hall). The core strings stay, because the parity rig compares them.
+- **The chart's call** (`FishingHud._chart_step`): under Fishing 10, never having opened it, the Chart button breathes gold with one line under it after 8 seconds at sea. Opening it stops that for good (kept per captain in Prefs, `chart_opened:<uid>`). The first opening draws back from the boat to the whole sea and says what the clouds are.
+- **Known gap:** with no bait, no coin and an empty hold there is no sure way back. The web's daily free worms were never ported.
+- **Test:** `tests/next_step_check.gd`; photographs with `stuck` and `STUCK=full|gate|call|chart`.

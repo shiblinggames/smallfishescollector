@@ -223,7 +223,7 @@ func _water(v: VBoxContainer, st: Dictionary, z: Dictionary, out: int, slots: in
 	elif out >= slots:
 		_words(v, "Every hand you can send is out.", 22)
 	elif free.is_empty():
-		_words(v, "Nobody is free. The rest are at sea or in a bunk.", 22)
+		_words(v, "You need a crew first. Hire someone at the Crew Hall, north through the arch." if Crew.live(session.store).is_empty() else "Nobody is free. The rest are at sea or in a bunk.", 22)
 
 
 ## What came home: the tale, the numbers and what was in the nets.

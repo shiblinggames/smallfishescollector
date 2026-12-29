@@ -305,6 +305,12 @@ func _ready() -> void:
 	chart.pressed.connect(func() -> void: chart_pressed.emit())
 	clock_row.add_child(chart)
 	clock_row.move_child(chart, 0)
+	_chart_btn = chart
+	# A new captain who has not opened it yet is asked to, once.
+	_chart_call = Side.word(tr, "There's a lot of sea out there.\nPress M to see your chart.", 24, Kit.SEA_GOLD, true, "read")
+	_chart_call.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_chart_call.visible = false
+	tr.move_child(_chart_call, clock_row.get_index() + 1)
 	# THE NEWS: what has happened, counted, and all of it on a press.
 	_news_btn = _water_button("News")
 	_news_btn.tooltip_text = "What has happened, by kind  (N)"
@@ -666,6 +672,12 @@ func _water_button(t: String) -> SeaTag:
 
 class SeaTag:
 	extends Side.Tag
+	## How gold it is lit (0: not at all), for a button that is calling.
+	var gold: float = 0.0:
+		set(v):
+			if v != gold:
+				gold = v
+				queue_redraw()
 
 	func _init(t: String) -> void:
 		super(t, true, true, true)
@@ -679,10 +691,10 @@ class SeaTag:
 		focus_mode = Control.FOCUS_NONE
 
 	func _draw() -> void:
-		Side.slip(self, _shape(0.0), Color(Side.OUTLINE, 0.78 if is_hovered() else 0.5))
+		Side.slip(self, _shape(0.0), Color(Side.OUTLINE, 0.78 if is_hovered() else 0.5).lerp(Color(Kit.SEA_GOLD, 0.95), gold * 0.8))
 		var f: Font = get_theme_font("font")
 		var px: int = get_theme_font_size("font_size")
-		draw_string(f, Vector2(0, (size.y - f.get_height(px)) / 2.0 + f.get_ascent(px) - 1.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, _words)
+		draw_string(f, Vector2(0, (size.y - f.get_height(px)) / 2.0 + f.get_ascent(px) - 1.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, _words.lerp(Side.OUTLINE, smoothstep(0.35, 0.6, gold)))
 
 
 ## The settings cog, drawn: a ring of eight teeth round a hollow hub.
@@ -1048,6 +1060,39 @@ class SkyArc:
 			draw_circle(at, 4.0, Paper.NIGHT_GOLD)
 
 
+## THE CHART'S CALL (Kong, 2026-12-29: "a slightly bigger nudge to check out
+## the world map at the start"): a captain under Fishing CALL_BELOW who has
+## never opened the chart sees its button breathe gold, with one line under it,
+## from CALL_AFTER seconds at sea until they open it. Never again after.
+const CALL_BELOW: int = 10
+const CALL_AFTER: float = 8.0
+var _chart_btn: SeaTag
+var _chart_call: Label
+var _call_t: float = 0.0
+
+
+static func chart_key(uid: String) -> String:
+	return "chart_opened:" + uid
+
+
+func _chart_step(delta: float) -> void:
+	if _call_t < 0.0:
+		return
+	if bool(Prefs.get_value(chart_key(session.uid), false)) or session.level() >= CALL_BELOW:
+		_call_t = -1.0
+		_chart_call.visible = false
+		_chart_btn.gold = 0.0
+		return
+	var calm: bool = not busy() and (phase == "idle" or phase == "result")
+	if calm:
+		_call_t += delta
+	var on: bool = calm and _call_t >= CALL_AFTER
+	if on and not _chart_call.visible:
+		Motion.note_in(_chart_call)
+	_chart_call.visible = on
+	_chart_btn.gold = (0.55 + 0.45 * Motion.pulse(_call_t)) if on else 0.0
+
+
 ## The recall's state: ready (0), or the milliseconds until it is.
 func set_recall(left_ms: float) -> void:
 	var t: String = "Recall home" if left_ms <= 0.0 else "Recall in %dm" % int(ceil(left_ms / 60000.0))
@@ -1088,19 +1133,22 @@ func _update_action() -> void:
 			else:
 				var need: float = float((Rules.data()["zones"]["minLevel"] as Dictionary).get(water["id"], 1.0))
 				var p: Dictionary = session.profile()
-				if Finn.water_lock(str(water["id"]), session.level(), Js.list(p.get("finn_quests_done"))) != "":
+				var lock: String = Finn.water_lock(str(water["id"]), session.level(), Js.list(p.get("finn_quests_done")))
+				if lock != "":
 					_action.disabled = true
+					_blocked.add_theme_color_override("font_color", Kit.WARN)
+					_blocked.text = lock
 					_action.text = ("Needs Fishing %d" % int(need)) if session.level() < need else "Finn's story first"
 				elif session.store.hold_count(session.uid) >= float(HomeWorks.hold(session.store, p)):
 					_action.disabled = true
 					_action.text = "Hold full"
 					_blocked.add_theme_color_override("font_color", Kit.DANGER_INK)
-					_blocked.text = "Your hold is full. Sell it to the buyer in this water, or sail it home to the market."
+					_blocked.text = NextStep.full_hold(str(water["id"]))
 				elif session.baits().is_empty():
 					_action.disabled = true
 					_action.text = "No bait"
 					_blocked.add_theme_color_override("font_color", Kit.WARN)
-					_blocked.text = "Out of bait. There are peddlers out here, and the shop ashore."
+					_blocked.text = NextStep.no_bait()
 	_action.accent = TEAL if teal else GOLD
 	_action.set_lit(not _action.disabled)
 	# No fishing here: the button steps aside (the reach pill takes its place).
@@ -1486,6 +1534,7 @@ func _process(delta: float) -> void:
 	_boosts.z_index = 2 if _dial.visible and _modal == null else 0
 	_notes._badge_step(delta)
 	_notes._toast_step(delta)
+	_chart_step(delta)
 	# One headline at a time: the story line and the lane step back while a
 	# side banner has the sky, and the story line while a fight's stage is
 	# lettered over the dial where it sits.
