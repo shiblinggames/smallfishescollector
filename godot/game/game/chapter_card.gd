@@ -3,15 +3,16 @@ extends Control
 ## A CHAPTER OF THE LONG CAST, opening or closed (Kong, 2026-10-02: the
 ## campaign as the main story). ONE FLAT BAND OF CREAM ACROSS THE SCREEN
 ## (2026-12-29; it was a framed sheet with small red capitals and faint
-## words): the chapter's own watercolour large on the left, soaking in
-## (port_art/longcast/<band>, multiplied onto the paper), and beside it which
+## words): the painting of that chapter's water fills its left half, laid in
+## with a broad brush (port_art/longcast/<band>; fx/wash_bloom), and beside it which
 ## chapter, its name inked in left to right, and what it is about. Closing, the
 ## jobs done and the XP they paid as numbers. Any press goes on.
 
 signal finished
 
 const TALL: float = 560.0
-const PIC: Vector2 = Vector2(800, 450)
+## How much of the band the painting takes.
+const PIC: float = 0.54
 
 var chapter: Dictionary = {}
 var closing: bool = false
@@ -35,12 +36,6 @@ func _ready() -> void:
 		var w: float = _sheet.size.x
 		Side.slip(_sheet, PackedVector2Array([Vector2(-4, 12), Vector2(w + 4, 0), Vector2(w + 4, TALL - 10), Vector2(-4, TALL)]), Side.paper(false)))
 	add_child(_sheet)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 50)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_sheet.add_child(row)
 	var wash: ShaderMaterial = null
 	var pic_tex: Texture2D = Skipper.tex("longcast/%s.jpg" % str(chapter.get("band", "")))
 	if pic_tex != null:
@@ -48,21 +43,27 @@ func _ready() -> void:
 		pic.texture = pic_tex
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		pic.custom_minimum_size = PIC
-		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pic.anchor_right = PIC
+		pic.offset_top = 14.0
+		pic.offset_bottom = -4.0
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		wash = ShaderMaterial.new()
 		wash.shader = load("res://game/fx/wash_bloom.gdshader")
-		wash.set_shader_parameter("box", PIC)
 		wash.set_shader_parameter("progress", 0.0)
+		pic.resized.connect(func() -> void: wash.set_shader_parameter("box", pic.size))
 		pic.material = wash
-		row.add_child(pic)
+		_sheet.add_child(pic)
+		wash.set_shader_parameter("box", pic.size)
 	var col: VBoxContainer = VBoxContainer.new()
-	col.custom_minimum_size = Vector2(600, 0)
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	col.anchor_left = PIC if wash != null else 0.3
+	col.offset_left = 44.0
+	col.offset_right = -60.0
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 10)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(col)
+	_sheet.add_child(col)
 	var numeral: String = str(chapter.get("romanNumeral", ""))
 	var which: String = "Chapter %s" % numeral if numeral != "" else "The last of it"
 	var num: Label = Side.word(col, which + (", done" if closing else ""), 34, Side.soft(false))
@@ -104,7 +105,7 @@ func _ready() -> void:
 	for l: Control in [num, title, sub]:
 		if l is Label:
 			(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	# In: the band laid down, the painting soaking in from its middle, the
+	# In: the band laid down, the painting brushed in, the
 	# name inked across, then what it is about.
 	_sheet.modulate.a = 0.0
 	sub.modulate.a = 0.0

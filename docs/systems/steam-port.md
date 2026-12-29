@@ -5118,3 +5118,8 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   edge is the sea's own level strokes in its color; a shoal has fish breaking the top, a trench steps down into the
   dark, flotsam has planks adrift, more of each by tier. The chart marks each kind the same way (`HotspotPatch.mark`:
   fish, rings going down, planks) and shows the patch itself beside it (`View`). Photos: `hotspot` with SPOT, SPOT_TIER.
+  THE LONG CAST'S PICTURES REPAINTED (2026-12-29; port_art/longcast, one per band): flat and brushed like the voyage
+  paintings, seen from above, in place of ink and watercolor. The same little rowing boat in each; a second one keeps
+  its distance in chapter I; chapter V shows six dark rings on the water and never the giants. On the card the picture
+  fills the left of the band to a clean slanted cut and is brushed in (fx/wash_bloom). The sky behind Finn after a
+  giant (w-ancient-triumph) is painted to match. Photos: `chaptercard` with CARD_CH 1 to 5.

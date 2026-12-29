@@ -1,13 +1,11 @@
 shader_type canvas_item;
-render_mode blend_mul;
-// A WATERCOLOUR SOAKING INTO THE PAGE (the Long Cast's chapter card,
-// 2026-10-16): the painting multiplies onto the parchment (its cream paper
-// disappears into the sheet's) and blooms out from the middle behind a ragged
-// wet edge. box is the node's size (local px); progress 0 to 1.
+// THE CHAPTER CARD'S PAINTING, LAID IN WITH A BROAD BRUSH (2026-12-29; it was
+// a watercolor soaking into the page): level strokes run across from the left,
+// each at its own pace, and stop at one clean slanted cut on the right, as every
+// side panel's (never a torn edge). box is the node's size (local px); progress 0 to 1.
 
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 box = vec2(560.0, 250.0);
-uniform float soft = 0.18;
 
 varying vec2 local;
 
@@ -16,7 +14,9 @@ void vertex() {
 }
 
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
 }
 
 float noise(vec2 p) {
@@ -27,14 +27,10 @@ float noise(vec2 p) {
 }
 
 void fragment() {
-	vec4 t = texture(TEXTURE, UV);
-	vec2 q = (local / max(box, vec2(1.0)) - 0.5) * vec2(1.0, 0.75) * 2.0;
-	float n = noise(local * 0.025) * 0.6 + noise(local * 0.08) * 0.4;
-	float d = length(q) + (n - 0.5) * 0.35;
-	float p = progress * (1.5 + soft);
-	// The painting's own edges feather into the page, so no box shows.
-	vec2 e = local / max(box, vec2(1.0));
-	float edge = smoothstep(0.0, 0.09, min(e.x, 1.0 - e.x) + (n - 0.5) * 0.04) * smoothstep(0.0, 0.14, min(e.y, 1.0 - e.y) + (n - 0.5) * 0.06);
-	float a = (1.0 - smoothstep(p - soft, p, d)) * edge * COLOR.a;
-	COLOR = vec4(mix(vec3(1.0), t.rgb, a), 1.0);
+	// Strokes: tall ones, and the hairs in them.
+	float s = noise(vec2(local.x / 260.0, local.y / 34.0)) * 0.65 + noise(vec2(local.x / 90.0 + 7.0, local.y / 7.0)) * 0.35;
+	float stop = box.x - 6.0 - 44.0 * (local.y / box.y);
+	float laid = mix(-260.0, box.x + 260.0, progress) - 420.0 * (s - 0.5);
+	float edge = min(stop, laid);
+	COLOR.a *= 1.0 - smoothstep(edge - 1.0, edge + 1.0, local.x);
 }

@@ -621,10 +621,11 @@ func _init() -> void:
 				hud.open_journal(OS.get_environment("JOURNAL_TAB") if OS.get_environment("JOURNAL_TAB") != "" else "story")
 			else:
 				var cc: ChapterCard = ChapterCard.new()
-				cc.chapter = Finn.chapters()[1] if OS.get_environment("CARD_CLOSING") == "" else Finn.chapters()[0]
+				# CARD_CH: which chapter, 1 to 5.
+				cc.chapter = Finn.chapters()[int(OS.get_environment("CARD_CH")) - 1 if OS.get_environment("CARD_CH") != "" else 1]
 				cc.closing = OS.get_environment("CARD_CLOSING") != ""
 				hud.add_child(cc)
-			for f: int in 120:
+			for f: int in int(OS.get_environment("SHOT_F")) if OS.get_environment("SHOT_F") != "" else 120:
 				await process_frame
 		"den":
 			# The Den. DEN_GAME: slots, roulette or blackjack; DEN_PLAY: 1 plays
