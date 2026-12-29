@@ -1992,6 +1992,10 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   badge, a crewmate) or is not there. One that only stands for an idea (a watch for Patience, a horn
   for joining) is one more thing to read. So words alone: the guide's Skills and Renown, the
   Almanac's Stats lines, the News kinds, and Start a Charter and Join a friend on the title.
+  RENOWN IS TWO STAT SHEETS (Kong, the same day: "looks like a menu page instead of a page where
+  you're adding stats"): game/renown_board.gd, Fishing on the paper and Navigation on the sea. Every
+  stat has its gain in large figures and its own minus and plus; points are pencilled in and only
+  spent when kept, all at once (op commitRenown). What is kept comes back only with a token.
   THE ESC MENU (game/pause_menu.gd): Esc or B with nothing else to close, at sea:
   Resume, Settings, Captains (or Leave the Charter), Quit to Desktop (saved); nothing pauses (a
   Charter's crew sail on). Closing the window saves the captain at sea. The title screen shows the

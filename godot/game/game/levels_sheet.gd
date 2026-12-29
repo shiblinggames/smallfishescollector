@@ -7,8 +7,12 @@ extends SideMenu
 ## place of its lines of small print. Esc or Close shuts it.
 
 ## "levels", "skills", "renown" or "achievements": the tab to open on.
+const RenownBoard = preload("res://game/renown_board.gd")
+
 var _levels_view: String = "levels"
 var _busy: bool = false
+## Renown points put in but not kept yet, a skill each.
+var _pencilled: Dictionary = {}
 ## Which badges are listed.
 var _earned: bool = false
 
@@ -205,54 +209,31 @@ func _skills(box: VBoxContainer, v: VBoxContainer) -> void:
 # ── Renown ────────────────────────────────────────────────────────────────────
 
 ## RENOWN (core/renown.gd): past level 100, Fishing and Navigation each earn
-## points to spend on their own board; a respec token clears one.
+## points, spent on two stat sheets side by side (game/renown_board.gd).
 func _renown(box: VBoxContainer, v: VBoxContainer) -> void:
-	var keys: Array = []
+	v.alignment = BoxContainer.ALIGNMENT_BEGIN
+	v.offset_top = 178.0
 	for sk: String in ["fishing", "nav"]:
-		for s: Dictionary in Renown.STATS[sk]:
-			keys.append(str(s["id"]))
-	var pick: String = str(_picked(keys, keys[0]))
-	_says(box, "Past level 100 your XP earns points. Each one makes something better, for good.")
-	for sk: String in ["fishing", "nav"]:
-		var st: Dictionary = RulesApi.run(session.store, session.uid, "renownState", [sk])
-		var free: int = int(st["available"])
-		_head(box, "%s%s" % ["Fishing" if sk == "fishing" else "Navigation", ", %d to spend" % free if free > 0 else ""])
-		for s: Dictionary in Renown.STATS[sk]:
-			var id: String = s["id"]
-			var pts: float = Js.num(Js.obj(st["alloc"]).get(id))
-			_line(box, 90.0, id == pick, null, str(s["name"]), Renown.total_text(s, pts) if pts > 0.0 else "%s a point" % Renown.total_text(s, 1.0), "%d point%s" % [int(pts), "" if pts == 1.0 else "s"] if pts > 0.0 else "", func() -> void: _choose(id))
-			if id == pick:
-				_renown_side(v, sk, s, st, pts)
-
-
-func _renown_side(v: VBoxContainer, sk: String, s: Dictionary, st: Dictionary, pts: float) -> void:
-	var title: String = "Fishing" if sk == "fishing" else "Navigation"
-	_title(v, str(s["name"]))
-	_words(v, str(s["blurb"]), 25)
-	Side.word(v, Renown.total_text(s, pts if pts > 0.0 else 1.0), 76, Paper.NIGHT_GOLD, true)
-	_words(v, "Each point adds %s." % Renown.total_text(s, 1.0) if pts > 0.0 else "for each point", 25)
-	_field.gap(10, v)
-	if not st["reached"]:
-		var lv: int = session.level() if sk == "fishing" else Loadout.nav_level_from_xp(Js.num(session.profile().get("expedition_xp")))
-		Side.climb(v, title, lv, 100)
-		return
-	var free: int = int(st["available"])
-	if free > 0:
-		_button(v, "Spend a point", func() -> void: _act("allocateRenown", [sk, s["id"]]), _busy)
-		_words(v, "%d to spend" % free, 24)
-	else:
-		var pg: Array = st["progress"]
-		Side.climb(v, "XP to the next point", float(pg[0]), float(pg[1]))
-	if int(st["spent"]) <= 0:
-		return
-	_field.gap(12, v)
-	var tokens: int = int(st["respecs"])
-	if tokens > 0:
-		_button(v, "Take back every %s point" % title, func() -> void: _act("respecRenown", [sk]), _busy, true)
-		_words(v, "Uses a token. You have %d." % tokens, 24)
-	else:
-		_button(v, "Buy a token for %s ⟡" % Js.thousands(Renown.RESPEC_COST), func() -> void: _act("buyRenownRespec", []), _busy or Js.num(session.profile().get("doubloons")) < Renown.RESPEC_COST, true)
-		_words(v, "A token takes back every %s point, to spend again." % title, 24)
+		var b: RenownBoard = RenownBoard.new()
+		b.skill = sk
+		b.night = sk == "nav"
+		b.st = RulesApi.run(session.store, session.uid, "renownState", [sk])
+		b.purse = Js.num(session.profile().get("doubloons"))
+		b.level_now = session.level() if sk == "fishing" else Loadout.nav_level_from_xp(Js.num(session.profile().get("expedition_xp")))
+		b.busy = _busy
+		b.adds = _pencilled.get(sk, {})
+		_pencilled[sk] = b.adds
+		b.keep.connect(func(adds: Dictionary) -> void:
+			_pencilled.erase(sk)
+			_act("commitRenown", [sk, adds]))
+		b.take_back.connect(func() -> void: _act("respecRenown", [sk]))
+		b.buy_token.connect(func() -> void: _act("buyRenownRespec", []))
+		if sk == "fishing":
+			_field.pad(0, box).add_child(b)
+		else:
+			b.custom_minimum_size = Vector2(640, 0)
+			b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			v.add_child(b)
 
 
 func _act(op: String, args: Array) -> void:

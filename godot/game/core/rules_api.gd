@@ -127,6 +127,7 @@ static func _run(db: CaptainStore, uid: String, op: String, a: Array) -> Variant
 		"homesteadPin": return Homestead.pin(db, uid, Js.list(a[0]))
 		"renownState": return Renown.state(db, uid, str(a[0]))
 		"allocateRenown": return Renown.allocate(db, uid, str(a[0]), str(a[1]))
+		"commitRenown": return Renown.commit(db, uid, str(a[0]), Js.obj(a[1]))
 		"respecRenown": return Renown.respec(db, uid, str(a[0]))
 		"buyRenownRespec": return Renown.buy_respec(db, uid)
 		"forgeState": return Forge.state(db, uid)

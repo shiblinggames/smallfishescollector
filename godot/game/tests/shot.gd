@@ -2214,6 +2214,12 @@ func _init() -> void:
 				p["fishing_renown_alloc"] = { "wisdom": 2.0, "providence": 1.0 }
 				p["renown_respecs"] = 1.0
 			hud.open_guide(OS.get_environment("GUIDE") if OS.get_environment("GUIDE") != "" else "levels")
+			# GUIDE_ADD: points put in but not kept.
+			if OS.get_environment("GUIDE_ADD") != "":
+				for k: String in ["more/bounty", "more/bounty", "more/might"]:
+					for b: Node in root.find_children("*", "Button", true, false):
+						if b.get_meta("key", "") == k:
+							(b as Button).pressed.emit()
 			for f: int in 40:
 				await process_frame
 		"boattab":

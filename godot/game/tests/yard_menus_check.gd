@@ -145,6 +145,12 @@ func _init() -> void:
 	check(Js.obj(p["ship_classes"]).get("thread") == "helmsman" and Js.obj(p["ship_classes"]).get("sunken_hand") == "helmsman_ii_b", "the Refit is made (%s)" % str(p["ship_classes"]))
 	# Two different fish aboard, then seated by pressing them.
 	var st: Dictionary = await s.act("getCrewState")
+	# Ang and Anglerr, the one pair whose names start alike, Anglerr on top.
+	var pair: Array = Crew.cards().filter(func(m: Dictionary) -> bool: return Crew.display_name(str(m.get("slug", "")), str(m.get("name", ""))) in ["Ang", "Anglerr"])
+	pair.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Crew.display_name(str(a["slug"]), str(a["name"])).length() < Crew.display_name(str(b["slug"]), str(b["name"])).length())
+	for i: int in 2:
+		s.save["recruits"][i].merge({ "card_id": float(pair[i]["id"]), "rarity": 1.0 + i }, true)
+	st = await s.act("getCrewState")
 	var names: Array = []
 	for c: Dictionary in Js.list(st.get("board")):
 		if names.size() < 2 and not names.has(str(c["name"])):
@@ -190,16 +196,16 @@ func _wait(n: int = 4) -> void:
 ## Press the first button that says this (its own words, or a label on it);
 ## the words must start with it.
 func _press(menu: Node, words: String) -> void:
-	for n: Node in menu.find_children("", "Button", true, false):
-		var b: Button = n
-		var hit: bool = b.text.begins_with(words)
-		for l: Node in b.find_children("", "Label", true, false):
-			hit = hit or (l as Label).text.begins_with(words)
-		if hit:
-			check(not b.disabled, "\"%s\" can be pressed" % words)
-			b.pressed.emit()
-			await _wait()
-			return
+	# One that says exactly this first: "Ang" is not "Anglerr".
+	for exact: bool in [true, false]:
+		for b: Button in menu.find_children("", "Button", true, false):
+			var says: Array = b.find_children("", "Label", true, false).map(func(l: Label) -> String: return l.text)
+			says.append(b.text)
+			if says.any(func(t: String) -> bool: return t == words if exact else t.begins_with(words)):
+				check(not b.disabled, "\"%s\" can be pressed" % words)
+				b.pressed.emit()
+				await _wait()
+				return
 	check(false, "there is a \"%s\" to press" % words)
 
 

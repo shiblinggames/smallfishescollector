@@ -116,6 +116,25 @@ static func allocate(db: CaptainStore, uid: String, skill: String, stat: String)
 	return state(db, uid, skill)
 
 
+## Several at once, all or none (the stat sheet keeps what was pencilled in).
+static func commit(db: CaptainStore, uid: String, skill: String, adds: Dictionary) -> Dictionary:
+	if not STATS.has(skill):
+		return { "error": "Unknown stat." }
+	var st: Dictionary = state(db, uid, skill)
+	var next: Dictionary = (st["alloc"] as Dictionary).duplicate()
+	var n: int = 0
+	for k: Variant in adds:
+		var by: int = int(floor(Js.num(adds[k])))
+		if by < 1 or not (STATS[skill] as Array).any(func(s: Dictionary) -> bool: return s["id"] == k):
+			return { "error": "Unknown stat." }
+		n += by
+		next[k] = maxf(0.0, floor(Js.num(next.get(k)))) + float(by)
+	if n <= 0 or n > int(st["available"]):
+		return { "error": "No Renown points to spend." }
+	db.update_profile(uid, { alloc_col(skill): next })
+	return state(db, uid, skill)
+
+
 static func respec(db: CaptainStore, uid: String, skill: String) -> Dictionary:
 	var st: Dictionary = state(db, uid, skill)
 	if int(st["respecs"]) <= 0:

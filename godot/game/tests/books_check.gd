@@ -67,14 +67,32 @@ func _guide(s: Session) -> void:
 		check(_says(g, str(sk["text"])), "%s says what it does" % sk["name"])
 	g._tab = "renown"
 	g._paint()
-	check(_says(g, "a point"), "a stat with no points says what one gives")
-	check(_bar(g, "Fishing") == [19.0, 100.0], "Renown waits for level 100")
+	check(_bar(g, "Opens at Fishing") == [19.0, 100.0], "Renown waits for level 100")
 	p["fishing_xp"] = float((Rules.data()["xpTable"] as Array)[99]) + 400000.0
 	p["doubloons"] = Renown.RESPEC_COST
-	g._choose("bounty")
-	g._act("allocateRenown", ["fishing", "bounty"])
+	g._paint()
 	await _wait()
-	check(Js.num(Js.obj(p.get("fishing_renown_alloc")).get("bounty")) == 1.0, "a point is spent")
+	var had: int = int(_words(g, "points to spend"))
+	check(had >= 3, "the points to spend are counted")
+	_step(g, "more/bounty").pressed.emit()
+	_step(g, "more/bounty").pressed.emit()
+	_step(g, "more/wisdom").pressed.emit()
+	await _wait()
+	check(int(_words(g, "to spend")) == had - 3 and _says(g, "+3%"), "points put in count down, and the gain goes up")
+	_step(g, "less/wisdom").pressed.emit()
+	await _wait()
+	check(int(_words(g, "to spend")) == had - 2, "a pencilled point comes back out")
+	check(Js.obj(p.get("fishing_renown_alloc")).is_empty(), "nothing is spent until it is kept")
+	_tag(g, "Undo").pressed.emit()
+	await _wait()
+	check(int(_words(g, "to spend")) == had, "undo gives them all back")
+	_step(g, "more/bounty").pressed.emit()
+	await _wait()
+	_tag(g, "Keep this point").pressed.emit()
+	await _wait()
+	check(Js.num(Js.obj(p.get("fishing_renown_alloc")).get("bounty")) == 1.0, "a point is kept")
+	check(_step(g, "less/bounty").disabled, "a kept point needs a token")
+	check(Renown.commit(s.store, s.uid, "fishing", { "bounty": 99.0 }).has("error"), "no more than there are")
 	g._act("buyRenownRespec", [])
 	await _wait()
 	g._act("respecRenown", ["fishing"])
@@ -89,6 +107,28 @@ func _guide(s: Session) -> void:
 	g.close()
 	p["fishing_xp"] = float((Rules.data()["xpTable"] as Array)[18])
 	await _wait()
+
+
+func _step(g: Node, key: String) -> Button:
+	for b: Node in g.find_children("", "Button", true, false):
+		if b.get_meta("key", "") == key:
+			return b
+	return null
+
+
+func _tag(g: Node, t: String) -> Button:
+	for b: Node in g.find_children("", "Button", true, false):
+		if (b as Button).text == t:
+			return b
+	return null
+
+
+## The figure standing before these words.
+func _words(g: Node, t: String) -> String:
+	for l: Node in g.find_children("", "Label", true, false):
+		if (l as Label).text.ends_with(t):
+			return (l.get_parent().get_child(l.get_index() - 1) as Label).text
+	return ""
 
 
 func _journal(s: Session) -> void:
