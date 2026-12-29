@@ -29,16 +29,18 @@ func st() -> Dictionary:
 ## Every bunk: { slot, terms ({} when empty), member }.
 func bunks() -> Array:
 	var out: Array = []
-	for i: int in int(Crew.hall_def(int(Js.num(st().get("hallTier"))))["bunks"]):
+	for i: int in Bunks.slots_of(hall.session.store, hall.session.profile()):
 		out.append({ "slot": i, "terms": {}, "member": {} })
 	for k: String in Js.obj(st().get("bunkTerms")):
 		var t: Dictionary = st()["bunkTerms"][k]
 		var slot: int = int(Js.num(t.get("slot")))
-		if slot < out.size():
-			out[slot]["terms"] = t
+		for b: Dictionary in out:
+			if b["slot"] != slot:
+				continue
+			b["terms"] = t
 			for m: Dictionary in Js.list(st().get("roster")):
 				if float(m["id"]) == float(k):
-					out[slot]["member"] = m
+					b["member"] = m
 	return out
 
 
@@ -96,7 +98,7 @@ func build() -> void:
 		var slot: int = b["slot"]
 		var empty: bool = (b["member"] as Dictionary).is_empty()
 		var on: bool = hall._picked("bunk", "slot", slot)
-		var r: Side.Row = Side.tile(hall._field, beds, 188.0, 190.0, on, _bed(slot), ("Leviathan" if slot == 5 else "Empty") if empty else str(b["member"].get("name", "")), left(b))
+		var r: Side.Row = Side.tile(hall._field, beds, 188.0, 190.0, on, _bed(slot), ("Leviathan" if slot == 5 else ("At home" if slot == Bunks.HOME_SLOT else "Empty")) if empty else str(b["member"].get("name", "")), left(b))
 		if not empty:
 			var bed: Control = r.get_meta("pic")
 			bed.self_modulate.a = BED_FADED
@@ -156,7 +158,7 @@ func _bunk_side(v: VBoxContainer) -> void:
 		return
 	hall._picture(v, "", 0.44, {}, _bed(slot))
 	if (b["member"] as Dictionary).is_empty():
-		hall._title(v, "Leviathan bunk" if slot == 5 else "Empty bunk")
+		hall._title(v, "Leviathan bunk" if slot == 5 else ("The bunk at home" if slot == Bunks.HOME_SLOT else "Empty bunk"))
 		if slot == 5:
 			hall._words(v, "Its sleepers dream up a new trait.", 26)
 		Side.numbers(v, [_gives("drill", _level("drill")), _gives("stores", _level("stores"))])

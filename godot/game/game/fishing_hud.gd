@@ -74,6 +74,7 @@ var _name: Label
 var _xp: XpBar
 var _next_for: int = -1
 var _next_text: String = ""
+var _boosts: BoostRow
 var _purse: Label
 ## The hotspot, lettered on the water in the lane (M6: no box, no discs).
 var _spot_badge: VBoxContainer
@@ -237,6 +238,10 @@ func _ready() -> void:
 	_chest_btn.visible = session.save.has("charter")
 	_chest_btn.pressed.connect(func() -> void: _crew_menu(CrewChest.new()))
 	purse_row.add_child(_chest_btn)
+	# The boosts from home, with their time (game/boost_row.gd).
+	_boosts = BoostRow.new(session)
+	_boosts.ended.connect(func(slot: String) -> void: toast("%s has worn off." % str(HomeBoosts.kinds()[slot]["name"])))
+	tl.add_child(_boosts)
 	session.changed.connect(func() -> void:
 		if is_inside_tree():
 			refresh())
@@ -812,7 +817,7 @@ func refresh() -> void:
 ## The hold's count. While a fish is in the air to it (_hold_shown >= 0) it
 ## reads what it was, and changes when the fish lands.
 func _paint_hold() -> void:
-	var cap: int = int(Rules.fish_hold(Js.num(session.profile().get("fish_hold_tier")))["capacity"])
+	var cap: int = HomeWorks.hold(session.store, session.profile())
 	var count: int = _hold_shown if _hold_shown >= 0 else int(session.store.hold_count(session.uid))
 	_hold.text = "%d/%d" % [count, cap]
 	_hold.add_theme_color_override("font_color", Paper.RED if count >= cap else Kit.PAPER_INK)
@@ -1065,7 +1070,7 @@ func _update_action() -> void:
 				if Finn.water_lock(str(water["id"]), session.level(), Js.list(p.get("finn_quests_done"))) != "":
 					_action.disabled = true
 					_action.text = ("Needs Fishing %d" % int(need)) if session.level() < need else "Finn's story first"
-				elif session.store.hold_count(session.uid) >= float(Rules.fish_hold(Js.num(p.get("fish_hold_tier")))["capacity"]):
+				elif session.store.hold_count(session.uid) >= float(HomeWorks.hold(session.store, p)):
 					_action.disabled = true
 					_action.text = "Hold Full"
 					_blocked.add_theme_color_override("font_color", Kit.DANGER_INK)
@@ -1442,6 +1447,8 @@ func _close_card() -> void:
 
 
 func _process(delta: float) -> void:
+	# The boosts stay bright over the darkened sea while the dial is up.
+	_boosts.z_index = 2 if _dial.visible and _modal == null else 0
 	_notes._badge_step(delta)
 	_notes._toast_step(delta)
 	# One headline at a time: the story line and the lane step back while a

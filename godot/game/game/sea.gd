@@ -364,7 +364,10 @@ func _ready() -> void:
 	for f: Dictionary in session.save.get("species", []):
 		names.append(f["name"])
 	Skipper.warm_fish_thumbs(names)
-	session.changed.connect(func() -> void: _boat.set_fit(session.profile()))
+	session.changed.connect(func() -> void:
+		_boat.set_fit(session.profile())
+		if SeaPorts.home_now(self) != _home_was:
+			refresh_home())
 
 	SeaAtmos.build(self)
 
@@ -439,6 +442,26 @@ func _ready() -> void:
 var _wall_level: int = -1
 
 
+var _home_t: float = 9.0
+
+
+## The boosts from home: the mark that somebody is playing (the founder's game
+## or a solo captain's), and the Fair wind in her sails.
+func _home_tick(delta: float) -> void:
+	_home_t += delta
+	if _home_t < 1.0:
+		return
+	_home_t = 0.0
+	if session.remote == null:
+		var sv: Dictionary = session.charter._shared()["save"] if session.charter != null else session.save
+		if sv.get("homestead") is Dictionary:
+			HomeBoosts.tick(sv["homestead"])
+	var wind: float = 1.0 + HomeBoosts.on(session.store, "menagerie")
+	if wind != _boat.fair_wind:
+		_boat.fair_wind = wind
+		_boat.set_fit(session.profile())
+
+
 func _process(delta: float) -> void:
 	# The level wall follows her Fishing level and Finn's story (read when
 	# either moves).
@@ -457,6 +480,7 @@ func _process(delta: float) -> void:
 	_boat.steer(input, delta)
 	_course.step(delta)
 	_course_t += delta
+	_home_tick(delta)
 	if _course_t > 0.5:
 		_course_t = 0.0
 		_course_chip()
@@ -860,6 +884,12 @@ func _story(key: String) -> void:
 
 func _bottle(b: Dictionary) -> void:
 	await SeaHunts.bottle(self, b)
+
+
+## The house being raised beside the one that stands, and what it was drawn
+## from (a crewmate's load may bring it on).
+var _home_site: Sprite2D = null
+var _home_was: String = ""
 
 
 func refresh_home() -> void:

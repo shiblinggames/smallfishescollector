@@ -1081,13 +1081,16 @@ func _shared_slice(s: Session) -> Dictionary:
 	var pf: Dictionary = {}
 	for c: String in Charter.SHARED_PROFILE:
 		pf[c] = s.profile().get(c)
-	return { "save": sv, "profile": pf, "charter": s.save.get("charter", {}) }
+	return { "save": sv, "profile": pf, "charter": s.save.get("charter", {}), "at": Clock.now_ms() }
 
 
 @rpc("authority", "reliable")
 func _sync_shared(slice: Dictionary) -> void:
 	if _mine == null:
 		return
+	# How far this computer's clock is from the founder's, for the boosts' time.
+	if slice.has("at"):
+		HomeBoosts.skew = Clock.now_ms() - float(slice["at"])
 	var sv: Dictionary = slice.get("save", {})
 	for k: Variant in sv:
 		_mine.save[k] = sv[k]

@@ -4902,3 +4902,48 @@ In order. Each step is worth doing even if the port never happens.
   an action, and never in SQL.
 - New content goes in the repo, not only in a table.
 - New art goes in `public/`, not a storage bucket.
+
+### The Homestead is the crew's project (Godot only, 2026-12-28)
+
+Kong: "make the whole homestead into like a group project thing in multiplayer and also make it
+require a bunch of different things", with benefits "worth it for everyone to chip in". Rules in
+`core/home_works.gd`, numbers in port_rules `homeWorks`, screens in `game/home_raise.gd`, checked
+by `tests/home_works_check.gd`. Built so far: the cottage and the longhouse.
+
+- **In a Charter** the next house needs goods, a feat and about half the old price in coin. Goods
+  are brought a load at a time by anyone: fish of a named water (out of the hold), timber (voyages
+  and trawls) and iron (ships sunk and crates in raids, depths in dives). Timber and iron only turn
+  up in a Charter. Each captain carries their own; what is brought is the crew's.
+- The need is for four captains; `crewScale` makes it less for fewer. It is fixed when the first
+  load lands, so a friend who joins later never makes it dearer.
+- Every load pays that captain Fishing or Navigation XP. When the house stands, everyone who
+  brought anything gets a bandana that is never sold.
+- Parts open early at a quarter, half and three quarters of the goods (`perks`).
+- **Alone**, a house costs coin as before and gives the same, less what only a crew can use (the
+  wanted list, the one Crew Hall).
+- Cottage: the wanted list, trawls +15%, a spare repair kit for the first raid or dive of the day,
+  15 more in the hold. Longhouse: ten free worms a day (three days wait), one more bunk (slot 6;
+  5 is the Leviathan's), voyages 10% sooner, one shared Crew Hall (the best any of them has built).
+- The spare kit stands in for "a free repair a day": hull damage is not carried between fights.
+- The great hall and the Estate still cost coin only. No upkeep, no deadlines, nothing on the dial.
+
+### Boosts from home (Godot only, 2026-12-28)
+
+Kong: temporary buffs "prior to going raiding or going fishing", "you have to go to the home and
+activate it", with tiers from the home and what is in it, shown with timers "like how in an mmo".
+Rules in `core/home_boosts.gd`, numbers in port_rules `homeBoosts`, the page in
+`game/home_hearth.gd`, the timers in `game/boost_row.gd`, checked by `tests/home_boosts_check.gd`.
+
+- One raid boost and one fishing boost at a time. Setting one going takes five fish from the hold,
+  the plainest first. In a Charter one captain sets it going for everyone.
+- **How strong** comes from the furniture: hearth (hull +4 to 12%), over the fire (damage +3 to
+  10%), right corner (Navigation XP +5 to 20%), floor (Fishing XP +5 to 20%), left corner (5 to 20%
+  to keep the bait). The bigger houses' rooms have their own: gallery (crew XP, by badges on the
+  rail), menagerie (sailing speed, by pets), trophy room (raid doubloons, by giants landed).
+- **How long** comes from the house: 20, 30, 40, 50, 60 minutes. The clock stops while nobody plays.
+- A raid or dive takes the raid boost aboard as it starts and keeps it to the end (profile
+  `run_boost`), though the time runs out on the way.
+- Shown on the sea and while fishing (top left), in fights (top bar), and on the raid and dive entry
+  screens, which say where to get one when none is on. The free hearth of the lean-to gives every
+  new captain a first boost; each house and furnishing says what it adds before it is bought.
+- Fishing boosts never touch the dial. The damage boost is the one to watch for balance.

@@ -10,7 +10,10 @@ extends SideMenu
 ##   GALLERY    badges to hang on the rail, and the Almanac's count
 ##   MENAGERIE  every pet you took in
 ##   TROPHIES   the giants you landed
-##   BUILD      the five houses; the next for sale; the island's name
+##   BUILD      the five houses; the next for sale; the island's name. For a
+##              Charter's first houses, what the crew must bring in place of
+##              the price (game/home_raise.gd, core/home_works.gd)
+##   GARDEN, WANTED  the longhouse's free bait, and what each captain is after
 ## A room not built yet is not in the tabs: Build says what each house opens.
 
 ## Every room is one 1280 by 720 picture from one straight-on camera, and every
@@ -20,6 +23,10 @@ var _rw: float = 900.0
 var _rh: float = 506.0
 var _k: float = 0.7
 var _home: Dictionary = {}
+var _boosts: HomeHearth = HomeHearth.new()
+var _raise: HomeRaise = HomeRaise.new()
+var _busy: bool = false
+var _queued: bool = false
 
 
 func _init() -> void:
@@ -27,6 +34,27 @@ func _init() -> void:
 	night = false
 	wide = 690.0
 	_tab = "main"
+
+
+func _ready() -> void:
+	super()
+	# A crewmate's load shows as it lands.
+	session.changed.connect(_again)
+
+
+func close() -> void:
+	if session.changed.is_connected(_again):
+		session.changed.disconnect(_again)
+	super()
+
+
+func _again() -> void:
+	if _queued or _busy:
+		return
+	_queued = true
+	(func() -> void:
+		_queued = false
+		_paint()).call_deferred()
 
 
 func _tabs() -> Array:
@@ -39,7 +67,16 @@ func _tabs() -> Array:
 		if _open(r[0]):
 			out.append(r)
 	var nx: Dictionary = Homestead.next_build(_home)
-	out.append(["build", "Build", not nx.is_empty() and _purse() >= float(nx["cost"])])
+	_raise.room = self
+	var ready: bool = _raise.ready() if _raise.on() else not nx.is_empty() and _purse() >= float(nx["cost"])
+	out.append(["build", "Build", ready])
+	_boosts.room = self
+	if _boosts.on():
+		out.append(["boosts", "Boosts", _boosts.dot()])
+	if HomeWorks.has(session.store, "garden"):
+		out.append(["garden", "Garden", HomeWorks.garden_days(session.store, session.uid) > 0])
+	if HomeWorks.has(session.store, "wanted"):
+		out.append(["wanted", "Wanted"])
 	return out
 
 
@@ -67,13 +104,28 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 		"trophy":
 			_trophies(box, v)
 		"build":
-			_build(box, v)
+			if _raise.on():
+				_raise.fill(box, v)
+			else:
+				_build(box, v)
+		"boosts":
+			_boosts.fill(box, v)
+		"garden":
+			_raise.garden(box, v)
+		"wanted":
+			_raise.wanted(box, v)
 		_:
 			_house(box, v)
 
 
-func _act(op: String, args: Array, big: bool = false) -> void:
+func _act(op: String, args: Array, big: bool = false) -> Variant:
+	if _busy:
+		return null
+	_busy = true
 	var r: Variant = await session.act(op, args)
+	_busy = false
+	if not is_inside_tree():
+		return r
 	session.persist()
 	if _refused(r):
 		Sound.slack()
@@ -82,6 +134,7 @@ func _act(op: String, args: Array, big: bool = false) -> void:
 	else:
 		Sound.plip()
 	_paint()
+	return r
 
 
 ## The room on the sea, under the island's name.
@@ -129,6 +182,9 @@ func _house(box: VBoxContainer, v: VBoxContainer) -> void:
 	var item: Dictionary = f["item"]
 	_show_room(v, "main", f)
 	_name(v, str(item["name"]))
+	# What it does for the boost that place gives (core/home_boosts.gd).
+	if HomeBoosts.of_item(pick) > 0.0:
+		_words(v, "%s, as a boost." % HomeBoosts.words(f["slot"], HomeBoosts.of_item(pick)), 26, GOOD)
 	if Homestead.in_slot(_home, f["slot"])["id"] == pick:
 		_words(v, "In place.", 25)
 	elif (_home["owned"] as Array).has(pick) or (float(item["cost"]) == 0.0 and item.get("found") == null):
@@ -180,7 +236,7 @@ func _gallery(box: VBoxContainer, v: VBoxContainer) -> void:
 				return
 			_act("homesteadPin", [pinned]))
 	_show_room(v, "gallery")
-	Side.numbers(v, [["%d/%d" % [pinned.size(), cap], "On the rail"], ["%d/%d" % [session.store.collection_ids(session.uid).size(), (session.store.save["species"] as Array).size()], "Species logged"]], 46)
+	Side.numbers(v, [["%d/%d" % [pinned.size(), cap], "On the rail"], ["%d/%d" % [session.store.collection_ids(session.uid).size(), (session.store.save["species"] as Array).size()], "Species logged"]] + _room_boost("gallery"), 46)
 
 
 func _menagerie(box: VBoxContainer, v: VBoxContainer) -> void:
@@ -198,7 +254,14 @@ func _menagerie(box: VBoxContainer, v: VBoxContainer) -> void:
 		n += 1 if has else 0
 		_shape(g, 136.0, _pet_tex(id), str(pt.get("name", "")) if has else "?", has)
 	_show_room(v, "menagerie")
-	Side.numbers(v, [["%d/%d" % [n, all.size()], "Pets taken in"]], 46)
+	Side.numbers(v, [["%d/%d" % [n, all.size()], "Pets taken in"]] + _room_boost("menagerie"), 46)
+
+
+## What a room gives the boost of its own.
+func _room_boost(slot: String) -> Array:
+	if HomeBoosts.cfg().is_empty():
+		return []
+	return [["+%d%%" % int(round(HomeBoosts.strength(session.store, session.uid, slot) * 100.0)), "%s, as a boost" % HomeBoosts.kinds()[slot]["short"]]]
 
 
 ## A pet, cut out of its mostly empty picture.
@@ -250,7 +313,7 @@ func _trophies(box: VBoxContainer, v: VBoxContainer) -> void:
 		else:
 			_unknown(_shape(g, 160.0, null, "Not landed yet", true))
 	_show_room(v, "trophy")
-	Side.numbers(v, [["%d/%d" % [n, all], "Giants landed"]], 46)
+	Side.numbers(v, [["%d/%d" % [n, all], "Giants landed"]] + _room_boost("trophy"), 46)
 
 
 # ── Building ──────────────────────────────────────────────────────────────────
@@ -264,14 +327,17 @@ func _build(box: VBoxContainer, v: VBoxContainer) -> void:
 		if k > t + 1 and k != pick:
 			(r.get_meta("pic") as Control).modulate.a = 0.5
 	var b: Dictionary = house[pick]
-	_picture(v, Skipper.tex(b["seaArt"]), 0.46)
+	_picture(v, Skipper.tex(b["seaArt"]), 0.32)
 	_title(v, Homestead.name_of(_home) if pick == t else str(b["name"]))
 	_words(v, " ".join([str(b["blurb"]), str(b["adds"])]).strip_edges(), 24)
 	var each: Array = [[int(Homestead.data()["slots"][pick]), "Place to furnish" if pick == 0 else "Places to furnish"]]
+	if not HomeBoosts.cfg().is_empty():
+		each.append(["%d min" % HomeBoosts.minutes(pick), "Boosts last"])
 	Side.numbers(v, each)
 	for r: Dictionary in Homestead.data()["rooms"]:
 		if pick > t and int(r["needsHouse"]) == pick:
 			_words(v, "It opens %s." % str(r["name"]).to_lower(), 26, GOOD)
+	_raise.gives(v, pick)
 	_field.gap(12, v)
 	if pick == t:
 		var row: HBoxContainer = _row(v, 12)

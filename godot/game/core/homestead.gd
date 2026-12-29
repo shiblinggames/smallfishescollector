@@ -20,10 +20,18 @@ static func data() -> Dictionary:
 
 static func of(db: CaptainStore) -> Dictionary:
 	var h: Dictionary = Js.obj(db.save.get("homestead"))
-	return {
+	var out: Dictionary = {
 		"house": int(Js.num(h.get("house"))), "name": h.get("name"), "furniture": Js.obj(h.get("furniture")),
 		"owned": Js.list(h.get("owned")), "pinned": Js.list(h.get("pinned")),
 	}
+	# What a crew has brought to the next house (core/home_works.gd).
+	if h.get("works") is Dictionary:
+		out["works"] = h["works"]
+	# The boosts set going here (core/home_boosts.gd).
+	for k: String in ["boosts", "boostSeen"]:
+		if h.has(k):
+			out[k] = h[k]
+	return out
 
 
 static func _write(db: CaptainStore, h: Dictionary) -> void:
@@ -91,13 +99,21 @@ static func build(db: CaptainStore, uid: String) -> Dictionary:
 	var nx: Dictionary = next_build(h)
 	if nx.is_empty():
 		return { "error": "The Estate is finished." }
-	var bal: Variant = db.deduct_doubloons(uid, float(nx["cost"]))
+	# A crew raises the first houses from goods, and half the coin.
+	var crewed: bool = not HomeWorks.plan(db).is_empty()
+	var cost: float = HomeWorks.cost(db) if crewed else float(nx["cost"])
+	if crewed and HomeWorks.missing(db) != "":
+		return { "error": HomeWorks.missing(db) }
+	var bal: Variant = db.deduct_doubloons(uid, cost)
 	if bal == null:
-		return { "error": "Need %s ⟡" % Js.thousands(float(nx["cost"])) }
+		return { "error": "Need %s ⟡" % Js.thousands(cost) }
+	if crewed:
+		HomeWorks.keepsakes(db, uid, HomeWorks.works(db))
+		h.erase("works")
 	h["house"] = tier(h) + 1
 	_write(db, h)
-	db.ledger(uid, -float(nx["cost"]), "Homestead: %s" % nx["name"])
-	return { "ok": true, "built": nx["name"], "spent": float(nx["cost"]) }
+	db.ledger(uid, -cost, "Homestead: %s" % nx["name"])
+	return { "ok": true, "built": nx["name"], "spent": cost }
 
 
 ## Name your island: 2 to 24 letters, numbers, spaces, apostrophes, hyphens

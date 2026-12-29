@@ -2418,5 +2418,383 @@
   "_finnAncientBeats": "WHAT FINN SAYS AS EACH GIANT IS LANDED, in Kong's voice (2026-12-26): replaces the web's lines, whose old rival Finn claimed to have hooked some himself. He never has: the reveal says they never showed up for him.",
   "finnAncientBeats": {"144": {"lines": [{"text": "Captain...is that what I think it is?", "pause": 700}, {"text": "That's it. That's the one I saw! The long neck and everything."}, {"text": "And you just pulled it out of the water like it was nothing.", "pause": 300}, {"text": "Bring it back to me, captain. I need to see this up close."}]}, "145": {"lines": [{"text": "No way. Another one?!", "pause": 600}, {"text": "Look at that armor. Cannonballs would probably bounce right off of it."}, {"text": "I wouldn't put my fingers anywhere near that mouth if I were you.", "pause": 300}, {"text": "Easy now. Get it back here in one piece."}]}, "146": {"lines": [{"text": "Captain...you got it. You actually got it.", "pause": 500}, {"text": "I couldn't even get close to that thing. I turned my boat around and never looked back."}, {"text": "That's three now. My hands are shaking and I'm not even the one holding it.", "pause": 600}, {"text": "Great work, captain."}]}, "147": {"lines": [{"text": "Is that the whole thing?! It just keeps going...", "pause": 500}, {"text": "Four of them. All on one ship."}, {"text": "I've met a lot of captains over the years. None of them could've done what you just did.", "pause": 400}, {"text": "Really. I mean that."}]}, "148": {"lines": [{"text": "So that's what the island was.", "pause": 500}, {"text": "It's the biggest thing I've ever seen, and it's on YOUR line."}, {"text": "Five of them, captain. FIVE.", "pause": 600}, {"text": "Sorry. I get a little carried away sometimes. Get back here so we can celebrate."}]}, "143": {"lines": [{"text": "...the Megalodon.", "pause": 700}, {"text": "You did it. That's all six.", "pause": 400, "fx": "flash"}, {"text": "I've heard stories about that thing since I was a kid. Never thought I'd actually see it.", "pause": 500}, {"text": "And to think you started out with worms in the Shallows.", "pause": 300}, {"text": "...", "pause": 700}, {"text": "Don't mind me. Got something in my eye."}, {"text": "Come see me when you're ready."}]}},
   "_finnText": "FINN'S WORDS, EDITED IN THE PORT (Kong, 2026-10-16): laid over the job or story beat with that id (core/rules.gd _finn_text); docs/finn-script.md is the read-through.",
-  "finnText": {"the_long_sail": {"subtitle": "Deep water, bigger fish, and a longer way home."}, "where_it_stops_being_blue": {"subtitle": "Everything down here has teeth or lights or both. Finn says that is the fun part."}, "the_six": {"title": "The Old Water", "subtitle": "There is water past the Abyss. Hardly anyone has ever seen it."}, "e1": {"lines": [{"text": "Ok, looks like we have a new captain on the waters."}, {"text": "Name's Finn. I've been fishing these waters for years."}, {"text": "You're not gonna get rich in the Shallows, trust me. But you gotta start somewhere."}, {"text": "A job you say? Let's see what you're made of..."}]}, "q1": {"give": "Hmm...why don't you try getting me 8 catches from the Shallows. Make sure you got enough bait...and try and hit those perfect catches!", "waiting": "Not quite there yet, captain. Eight is what I need.", "done": "Well well...so you did it. I knew you would.", "gated": ""}, "e3": {"lines": [{"text": "Already ready for some more? An eager fisher, aren't ya?"}, {"text": "You've got quick hands. But quick hands don't mean anything without the right equipment. Make sure you're always getting the best gear to help with your catches."}]}, "q2": {"give": "I'll tell you this much...anyone can land a fish in the Shallows. Let me see you land four perfect catches.", "waiting": "Still needing those 4 perfects...", "done": "Four perfect catches. Can't get 4 of these by accident, well done.", "gated": ""}, "e5": {"lines": [{"text": "The mainland is beautiful isn't it? So many hard workers keeping everything running."}, {"text": "Be sure to check out the Tavern to hear all the gossip around."}, {"text": "I don't gossip...I've got far more important things to do."}, {"text": "Life's more than just doubloons, but doesn't hurt to have more am I right? Gotta keep the market happy."}]}, "q3": {"give": "Next one's a grind, my good friend. I'd like to see you catch 15 in the Shallows. No better practice than catching a bunch.", "waiting": "Not seeing 15 here, buddy. Let's see you hit 15 first.", "done": "One...two...three...15. That looks right.", "gated": ""}, "p1": {"speciesId": 2, "gated": "", "clueInGive": true, "give": "This next job's a bit trickier...I need a fish here in the Shallows...I forgot what it's called. All I know is that it \"can live over 40 years and remember the location of its food sources.\" Maybe you've caught one before? Check your log, then bring me a fresh one.", "waiting": "Nah not that one. Try again.", "done": "That's it! The Common Carp. Did it feel common?"}, "e8": {"lines": [{"text": "Have you checked out the Den on the Mainland yet?"}, {"text": "I haven't seen too many people make it out better than before they went in...but maybe you'll be different."}, {"text": "Money's no issue for me anymore. But I get the appeal."}]}, "e12": {"lines": [{"text": "When I'm done with a long day of fishing, sometimes I'll go to the Parlor."}, {"text": "You get humbled there. So many things to know about the sea."}, {"text": "Even for someone as experienced as myself."}, {"text": "All this to say...there's so much more to explore out there. Be sure you're checking out everything on your map. We didn't get free maps back in the day."}]}, "q21": {"give": "Even the Shallows has some uncommon fish. Go and catch me two uncommon or rarer fish.", "waiting": "These don't fit the bill...try again, captain.", "done": "That's what I'm talking about. These will sell for a pretty penny...well for the Shallows at least.", "gated": ""}, "e15": {"lines": [{"text": "The Chart Room is interesting."}, {"text": "Used to just be a place where you charted maps. Now it seems like it appeals to the younger generation."}, {"text": "I've charted this whole sea. I always have the need to know where everything is."}]}, "q22": {"give": "Let's really test your skill. Land 3 perfect catches in a row. And then come back to me.", "waiting": "Not quite there, yet. Keep practicing.", "done": "Your skills are growing. That's what I'm talking about.", "gated": ""}, "e20": {"lines": [{"text": "Have you gotten any crates yet? Those are always fun to pull up out the water."}, {"text": "I've collected thousands over the years."}, {"text": "You can get some of the coolest items from them..."}]}, "p2": {"give": "The days go by so quickly. Catch me 3 fish in the Shallows at dawn or dusk...some may call it golden hour.", "waiting": "Make sure you're catching it at the right time...not seeing you did that yet.", "done": "Isn't it just the most beautiful time to reel these in? Great work.", "gated": ""}, "e25": {"lines": [{"text": "You're starting to outgrow these waters..."}, {"text": "Are you talking to the others out there as well?"}, {"text": "I'm not about making friends...but I will say cozying up to certain individuals has its benefits."}]}, "q23": {"target": 25, "label": "Land 25 fish in the Shallows", "give": "Your final task in the Shallows...catch me 25 fish. Should be easy peasy for you now.", "waiting": "That's not quite 25. Keep 'em coming.", "done": "That's it. My my, how far you've come!", "gated": ""}, "e30": {"lines": [{"text": "Ready for the next zone are we?"}, {"text": "The Open Waters...home to more fish."}, {"text": "The deeper you go, the more difficult the catch. But you'll be racking up experience and doubloons faster too."}]}, "q4": {"give": "We're no longer in the Shallows, baby. Let's see you land 10 fish in the new Open Waters.", "waiting": "Didn't see you catch 10 fish in the Open Waters yet. Come back when you have.", "done": "How did that feel? Isn't it a great feeling getting out further into the sea?", "gated": "Not ready for the Open Waters just yet, captain."}, "e32": {"lines": [{"text": "Have you started filling in your log? I'd say it's worthwhile to try..."}, {"text": "Make sure you're checking out the tackle shop for new rods. Each rod has its own unique effect. But the best rods...you'll have to discover those yourself."}]}, "q5": {"target": 4, "label": "Land 4 perfect catches in a row in Open Waters", "give": "Skill check! Let's see you catch 4 perfect catches in a row in the Open Waters.", "waiting": "Didn't see the 4 catches in a row there yet, buddy. Let me know once you got it.", "done": "Four straight perfects. That is something to celebrate!"}, "p3": {"type": "catch_species", "speciesId": 13, "target": 1, "label": "Land the fish he describes, in Open Waters", "clueInGive": true, "give": "I forget the name again...get me a fish in these Open Waters...ugh what are they called again...all I know is they can't stop swimming or they'll suffocate, since they breathe only by moving forward through the water.", "waiting": "Nope...not one of those...", "done": "That's the one. The Atlantic Mackerel! You're sure good at following directions.", "gated": ""}, "e35": {"lines": [{"text": "These waters have a charm to them."}, {"text": "Although...the deeper you go, the longer you'll wait for your catch usually."}, {"text": "Better bait will always help with getting those fish to bite more easily though."}]}, "e37": {"lines": [{"text": "Even out in the Open Waters, there's a lot to discover."}, {"text": "Have you gone north through the Anchorage yet?"}, {"text": "Me? I prefer the quiet and calm in the southern seas. Fishing is more my cup of tea. Although, back in the day, I went on quite a few expeditions myself."}]}, "q6": {"give": "Catch me three rare fish or better in the Open Waters.", "waiting": "Not rare enough...come back when you've got them.", "done": "Great catches! You're turning out to be quite the angler, if I do say so myself."}, "e39": {"lines": [{"text": "Your shipyard gives you a ton of upgrades for your boats."}, {"text": "Make sure you upgrade often. Don't let your doubloon earnings go to waste."}, {"text": "I like a speedy boat. But having a big fish hold to catch more fish is always good too."}, {"text": "Trust me...there's some biiiig fish out there."}]}, "q24": {"give": "Let's see if you can get 10 perfect catches in the Open Waters.", "waiting": "Not quite there yet. Come back when you've hit 10.", "done": "Perfects are becoming your new normal. Very nice!"}, "w1": {"lines": [{"text": "You'll catch certain fish better at different times in the day."}, {"text": "It's never fun sailing in a storm...but fishing in the storm might also help you catch certain types of fish."}]}, "p4": {"type": "catch_rarity", "minRarity": 4, "target": 1, "label": "Land an epic or better in Open Waters", "give": "There are rare fish...then there are epic fish. Go and catch me an epic or rarer fish in the Open Waters.", "waiting": "Not epic enough, captain.", "done": "Now that's what I'm talking about.", "gated": ""}, "q25": {"type": "catch_distinct", "target": 5, "label": "Land 5 different kinds of fish in Open Waters", "give": "Catch me 5 different kinds of fish in the Open Waters.", "waiting": "You haven't caught me 5 unique ones yet.", "done": "There's certainly variety in these waters isn't there? Get that log filled up!"}, "q26": {"type": "catch_big", "target": 1, "label": "Land a large or trophy-size fish in Open Waters", "give": "Every fish has a range of sizes as well. Bring me a big one. Large or trophy size, either one works.", "waiting": "That's not a big one, I'll tell you that much.", "done": "There it is! Now that's a big one. And if you ever land a trophy, you get a nice trophy badge in your log. Win-win."}, "w3": {"lines": [{"text": "New crew show up each day."}, {"text": "Me? I've amassed quite a few crew over the years...just humbly fishing in the southern seas now. You start getting to know who you wanna keep close."}, {"text": "The more crew you got, the more things you can do with them. Send them on trawls, send them on voyages. They'll help you with any of your expedition goals up in the northern seas."}]}, "w5": {"lines": [{"text": "My log is filled out...almost. How far along are you?"}, {"text": "So many fish in the sea. Have you seen a gol- oh no, I'm getting ahead of myself."}]}, "w8": {"lines": [{"text": "Looks like you're ready for the Deep, captain."}, {"text": "More fish...more difficult catches. But more money and rewards too."}, {"text": "I've made too much to know how to spend. But I know you've been eyeing some new upgrades haven't you?"}]}, "q7": {"give": "Get me 12 fish in the Deep.", "waiting": "Not quite there yet. Come back when you've gotten 12 fish from The Deep.", "done": "Twelve deep fish, nice! I've always liked Deep Fish pizza. No, I'm kidding of course. That would be cannibalism.", "gated": "You're not ready for the Deep just yet...maybe go out and level up a bit more."}, "w10": {"lines": [{"text": "It's nice to manage a crew huh? How many crewmates do you have now?"}, {"text": "Me...? Can't disclose how many I have...but I was a top tier captain I'll tell you that much."}, {"text": "This ol' fishing boat is not my only ride."}]}, "q8": {"target": 12, "label": "Land 12 perfect catches in the Deep", "give": "You're getting good at this fishing thing. Get me 12 perfect catches in the Deep.", "waiting": "That's not 12 perfect catches just yet. Come back when you've hit 12 right in the gold.", "done": "Twelve perfect ones! Feeling that dopamine from hitting it so often yet?"}, "w12": {"lines": [{"text": "Have you caught a current yet? Pretty fun to ride those...they're like highways for boats out here."}, {"text": "Don't get caught in kelp though. Hate that stuff."}, {"text": "Trust me, once you get a max speed boat riding on a current out here, you'll understand the thrill."}]}, "p5": {"clueInGive": true, "gated": "", "give": "I'm thinking of this fish...it can shift the color of its skin to vanish against the sandy seabed. Can you get me that? I don't remember what it's called. But it's in the Deep for sure.", "waiting": "No...not that one.", "done": "A Turbot! Is it pronounced turboat, or tur-bought? Who gets to name these things anyway?"}, "w15": {"lines": [{"text": "Oh you wanted to learn more about me?"}, {"text": "Let's just say I started a career in fishing...got good at the business."}, {"text": "I'm not retired, per se. I'm just out here looking for more."}]}, "q9": {"target": 5, "label": "Land 5 perfect catches in a row in the Deep", "give": "Alright...you're no fishing noob anymore, that's for sure. Time for a little challenge, let's see you hit 5 perfects in a row in the Deep.", "waiting": "Can't hit the 5 perfects? Try upgrading your gear. Reels slow down the needle...hint hint.", "done": "Respect is earned, not given. And you almost have mine."}, "w18": {"lines": [{"text": "Gets annoying going to sell back to the market when you're all the way out in the Deep huh?"}, {"text": "You've got options though...you can find a nearby buyer. They're available in all waters, no matter how deep. You just gotta find them. Then you can go right back to fishing."}, {"text": "Otherwise, as your fishing level increases, you might learn a few tricks to get instant doubloons from your catches."}]}, "q27": {"give": "Catch me 4 rare or better fish in the Deep.", "waiting": "That's...not it.", "done": "Yup. That'll do it. Now go sell these for a boatload of doubloons."}, "w20": {"lines": [{"text": "The World Chart is incredible...technology these days. Back in my day I had to use something called a paper map."}, {"text": "Be sure to utilize it to see what you've explored and how much of the Seas you haven't discovered yet. It contains a ton of useful information...if I had this information back in the day I would've conquered the world already. Just kidding, I'm just a humble fisherman trying to retire, that's all."}]}, "p6": {"type": "catch_rarity", "minRarity": 4, "target": 2, "label": "Land 2 epic or better in the Deep", "gated": "", "give": "Go and catch me 2 epic or rarer fish in the Deep.", "waiting": "These are not rare enough. Try again.", "done": "Now these are some epic looking fish. How much more epic can we get?"}, "q28": {"type": "catch_distinct", "target": 6, "label": "Land 6 different kinds of fish in the Deep", "give": "Go catch me 6 different types of fish from the Deep.", "waiting": "That's not quite 6 different fish yet, captain.", "done": "Excellent! Six unique fish...and so many more out there."}, "q29": {"type": "catch_rarity", "minRarity": 5, "target": 1, "label": "Land a legendary in the Deep", "give": "It's about time...go and catch me a legendary fish from the Deep. This could take a while...or maybe you'll be lucky.", "waiting": "That's not a legendary fish, that's for sure.", "done": "Incredible. A legendary fish of the deep. What else could exist out there?"}, "w22": {"lines": [{"text": "Have you seen the hotspots in the water? They'll move around every 10 minutes or so...it's always worth looking out for them."}, {"text": "Shoals give faster bites. Trenches give rarer fish. Flotsams give more crates. There's something for everyone."}]}, "w25": {"lines": [{"text": "Make sure to keep track of your fishing orders...for a little extra doubloons."}, {"text": "As you level up your fishing, your fishing guide will show you what new skills you learn."}, {"text": "It's always good to collect achievements and badges as well. No one likes a show off...unless you can back it up."}]}, "w28": {"lines": [{"text": "Have you been working on your Homestead?"}, {"text": "Prices are high these days, I know. Back in my day, we could get an island home for way cheaper. But hey once you own one, there's a lot of benefits."}, {"text": "I recommend looking into activating a portal, especially now that you can fish far away into the Deep."}]}, "q10": {"give": "It's time to make it out into the Abyss. Get ready for some more challenging catches...but also for the doubloons to start rolling in. Go and see what it's all about. Catch me 10 of any fish from the Abyss.", "waiting": "Not done yet, captain. Come back when you've caught 10.", "done": "Ten...out of the Abyss. Incredible. Now, nothing is too far out for you.", "gated": "I'd train a little harder before attempting the Abyss. Maybe come back when you're a higher fishing level."}, "w30": {"lines": [{"text": "Have you looked into the Auto Caster? Yeah, it automates your casting. Not too useful on its own, but you can upgrade it if you venture out into the northern seas."}, {"text": "Speaking of the northern seas...how's it been up there? I haven't ventured off in far too long. I miss the days where I was able to build and upgrade my own warship."}]}, "p7": {"target": 8, "label": "Land 8 in the Abyss by night", "gated": "", "give": "Back to the Abyss we go. Something about fishing out there in the dark. Catch me 8 fish in the nighttime.", "waiting": "I don't think you've caught 8 fish at night in the Abyss just yet.", "done": "You did it. Your skills grow with each assignment. I can't believe how quickly you've picked up fishing."}, "w33": {"lines": [{"text": "Treasure and doubloons were all I chased back in the day. Now I long for something more."}, {"text": "Maybe you've seen some bottles out at sea. Follow them...and you could get rewarded greatly."}, {"text": "I speak from experience. Lots of experience."}]}, "q11": {"give": "Catch me 5 epic or rarer fish from the Abyss. Getting harder and harder isn't it?", "waiting": "Not quite. Come back when you have 5 epic or rarer fish from the Abyss.", "done": "You're catching some rare fish in some deep, deep waters. Good work captain."}, "w36": {"lines": [{"text": "The sea has given and taken away from me."}, {"text": "I've learned so many things just from exploring the open seas. How to fish. How to fight."}, {"text": "Now I'm just looking at who the next talent can be. It's safe to say...you've caught my attention so far. Keep going at it and you're going to make it big out here."}]}, "q12": {"target": 8, "label": "Land 8 perfect catches in a row in the Abyss", "give": "Now then...after giving you all those compliments, let's see you really prove it. Land 8 perfect catches in a row in the Abyss. That's right...we're on a different level now.", "waiting": "Not yet, good captain. I'm gonna need 8 perfects in a row from you in the Abyss.", "done": "I'm no longer surprised. You're increasingly proving yourself worthy of carrying the torch."}, "w40": {"lines": [{"text": "How long has it been since you've upgraded your gear? Make sure to keep the upgrades coming, now that you're a seasoned fisher. It'll only help you become better."}, {"text": "You've only scratched the surface of what powerful rods there are out there. Keep exploring...keep talking to others...that's the only way to get the best of the best."}]}, "q30": {"type": "catch_distinct", "target": 6, "label": "Land 6 different kinds of fish in the Abyss", "give": "Catch me 6 different kinds of fish from the Abyss.", "waiting": "Six different ones.", "done": "1...2....3...yeah I trust you at this point. Good work."}, "p8": {"type": "catch_species", "speciesId": 142, "target": 1, "label": "Land the fish he describes, in the Abyss", "clueInGive": true, "give": "Here's a riddle for you. There's a fish in the Abyss that carries its own lantern...but it shines red, and nothing else down there can see red. It hunts in the dark with a light only it can see. Bring me one.", "waiting": "Still hunting? Think about the red light, captain.", "done": "The Stoplight Loosejaw. Clever little thing, isn't it? I used to wish I had one of those lights on my ship."}, "q31": {"type": "catch_big", "target": 1, "label": "Land a large or trophy-size fish in the Abyss", "give": "Remember that big one you brought me from Open Waters? Let's see one from the Abyss. Large or trophy size. Bring me a fish worth bragging about.", "waiting": "That one's not big enough, captain. Keep at it.", "done": "Now THAT is a fish. Hang it somewhere everyone can see it."}, "q32": {"target": 1, "label": "Land a legendary in the Abyss", "give": "The Abyss is full of legendary fish...go ahead and catch me one of them.", "waiting": "Not quite legendary. Try again.", "done": "I haven't met a more capable fisher in all my years...the world is about to be your oyster."}, "q13": {"give": "Alright...let's see what you can get in the Ancient Deep. Catch 8 fish in those waters for me.", "waiting": "You didn't get the 8 yet. Come back when you've caught 8.", "done": "How did it feel catching 8 from the deepest waters? They're slow aren't they. But now you know you're in the big leagues.", "gated": "You're not yet ready for deeper waters. Trust me. At your rate you'll get there eventually, but you're gonna have to get better at fishing first."}, "q14": {"type": "catch_species", "speciesId": 149, "target": 1, "label": "Land the fish he describes, in the Ancient Deep", "clueInGive": true, "give": "There’s something down in the Ancient Deep that carries its home on its back...a shell that has barely changed in 500 million years. I forget its name...but yeah bring me one.", "waiting": "Not that one. Try again.", "done": "A Chambered Nautilus. Five hundred million years, and here it is in your hands. Makes you feel small, doesn’t it?"}, "q15": {"label": "Raise the ancient he saw", "give": "I need you to bring it up, captain. I don't know what it is, but it's an ancient creature that dwells in these waters.", "waiting": "Nope...trust me...you'll know when you've got it.", "done": "A Plesiosaurus...by the fishing gods. I can't believe you caught it. It exists. Hold onto this trophy tight...they can't be sold. Do you feel powerful having caught such a legendary being? I still can't believe what I'm witnessing."}, "q16": {"give": "Go and find me that ancient fish...remember to use the right type of bait. Give it time...these creatures don't bite easily.", "waiting": "Haven't caught it yet huh? Keep trying...I've waited years to even see them.", "done": "A Dunkleosteus?! This is the stuff of legends. I can't believe my own eyes. You've caught two ancients now...you don't understand how many years I've waited for this. Even with all the resources in the world, I couldn't imagine anyone getting this lucky...but I have to attribute some of this to your skills as a fisher.", "label": "Raise the second ancient"}, "q17": {"label": "Raise the third ancient", "give": "Go find and catch the third ancient.", "waiting": "It's still out there. Trust me, you'll know once you have it.", "done": "The Mosasaurus...how did you even reel this thing up? That is beyond impressive. Don't you feel powerful??"}, "q18": {"give": "Go find and catch the fourth ancient. Bring your special bait, and don't rush it. This one's a long one.", "waiting": "Not yet, huh? Keep looking. You can't miss it...it's way longer than my boat.", "done": "A Basilosaurus! Did you know the name means \"king lizard\"? It's a whale. Somebody really messed that one up. That's four, captain. Four! I've started telling people about you...and I don't usually do that.", "label": "Raise the fourth ancient"}, "q19": {"give": "Go find and catch the fifth ancient. It's the biggest thing I've ever seen in these waters, so make sure your gear is ready. I believe in you.", "waiting": "Still out there, huh? Take your time, captain. Something that big can't hide forever.", "done": "A Shastasaurus...look at the size of it! I don't even know how your boat is still floating. That's five, captain. Five! They're gonna be telling stories about you at the Tavern for years.", "label": "Raise the fifth ancient"}, "q20": {"give": "Go get me the last ancient, captain. One last catch.", "waiting": "Not yet, huh? It's the last one. It's not gonna make it easy for you.", "done": "The Megalodon...you actually did it. All six ancients. I've got no more jobs for you, captain. There's nothing left for me to teach you. Go on, take a day off. You've earned it.", "label": "Raise the last ancient"}}
+  "finnText": {"the_long_sail": {"subtitle": "Deep water, bigger fish, and a longer way home."}, "where_it_stops_being_blue": {"subtitle": "Everything down here has teeth or lights or both. Finn says that is the fun part."}, "the_six": {"title": "The Old Water", "subtitle": "There is water past the Abyss. Hardly anyone has ever seen it."}, "e1": {"lines": [{"text": "Ok, looks like we have a new captain on the waters."}, {"text": "Name's Finn. I've been fishing these waters for years."}, {"text": "You're not gonna get rich in the Shallows, trust me. But you gotta start somewhere."}, {"text": "A job you say? Let's see what you're made of..."}]}, "q1": {"give": "Hmm...why don't you try getting me 8 catches from the Shallows. Make sure you got enough bait...and try and hit those perfect catches!", "waiting": "Not quite there yet, captain. Eight is what I need.", "done": "Well well...so you did it. I knew you would.", "gated": ""}, "e3": {"lines": [{"text": "Already ready for some more? An eager fisher, aren't ya?"}, {"text": "You've got quick hands. But quick hands don't mean anything without the right equipment. Make sure you're always getting the best gear to help with your catches."}]}, "q2": {"give": "I'll tell you this much...anyone can land a fish in the Shallows. Let me see you land four perfect catches.", "waiting": "Still needing those 4 perfects...", "done": "Four perfect catches. Can't get 4 of these by accident, well done.", "gated": ""}, "e5": {"lines": [{"text": "The mainland is beautiful isn't it? So many hard workers keeping everything running."}, {"text": "Be sure to check out the Tavern to hear all the gossip around."}, {"text": "I don't gossip...I've got far more important things to do."}, {"text": "Life's more than just doubloons, but doesn't hurt to have more am I right? Gotta keep the market happy."}]}, "q3": {"give": "Next one's a grind, my good friend. I'd like to see you catch 15 in the Shallows. No better practice than catching a bunch.", "waiting": "Not seeing 15 here, buddy. Let's see you hit 15 first.", "done": "One...two...three...15. That looks right.", "gated": ""}, "p1": {"speciesId": 2, "gated": "", "clueInGive": true, "give": "This next job's a bit trickier...I need a fish here in the Shallows...I forgot what it's called. All I know is that it \"can live over 40 years and remember the location of its food sources.\" Maybe you've caught one before? Check your log, then bring me a fresh one.", "waiting": "Nah not that one. Try again.", "done": "That's it! The Common Carp. Did it feel common?"}, "e8": {"lines": [{"text": "Have you checked out the Den on the Mainland yet?"}, {"text": "I haven't seen too many people make it out better than before they went in...but maybe you'll be different."}, {"text": "Money's no issue for me anymore. But I get the appeal."}]}, "e12": {"lines": [{"text": "When I'm done with a long day of fishing, sometimes I'll go to the Parlor."}, {"text": "You get humbled there. So many things to know about the sea."}, {"text": "Even for someone as experienced as myself."}, {"text": "All this to say...there's so much more to explore out there. Be sure you're checking out everything on your map. We didn't get free maps back in the day."}]}, "q21": {"give": "Even the Shallows has some uncommon fish. Go and catch me two uncommon or rarer fish.", "waiting": "These don't fit the bill...try again, captain.", "done": "That's what I'm talking about. These will sell for a pretty penny...well for the Shallows at least.", "gated": ""}, "e15": {"lines": [{"text": "The Chart Room is interesting."}, {"text": "Used to just be a place where you charted maps. Now it seems like it appeals to the younger generation."}, {"text": "I've charted this whole sea. I always have the need to know where everything is."}]}, "q22": {"give": "Let's really test your skill. Land 3 perfect catches in a row. And then come back to me.", "waiting": "Not quite there, yet. Keep practicing.", "done": "Your skills are growing. That's what I'm talking about.", "gated": ""}, "e20": {"lines": [{"text": "Have you gotten any crates yet? Those are always fun to pull up out the water."}, {"text": "I've collected thousands over the years."}, {"text": "You can get some of the coolest items from them..."}]}, "p2": {"give": "The days go by so quickly. Catch me 3 fish in the Shallows at dawn or dusk...some may call it golden hour.", "waiting": "Make sure you're catching it at the right time...not seeing you did that yet.", "done": "Isn't it just the most beautiful time to reel these in? Great work.", "gated": ""}, "e25": {"lines": [{"text": "You're starting to outgrow these waters..."}, {"text": "Are you talking to the others out there as well?"}, {"text": "I'm not about making friends...but I will say cozying up to certain individuals has its benefits."}]}, "q23": {"target": 25, "label": "Land 25 fish in the Shallows", "give": "Your final task in the Shallows...catch me 25 fish. Should be easy peasy for you now.", "waiting": "That's not quite 25. Keep 'em coming.", "done": "That's it. My my, how far you've come!", "gated": ""}, "e30": {"lines": [{"text": "Ready for the next zone are we?"}, {"text": "The Open Waters...home to more fish."}, {"text": "The deeper you go, the more difficult the catch. But you'll be racking up experience and doubloons faster too."}]}, "q4": {"give": "We're no longer in the Shallows, baby. Let's see you land 10 fish in the new Open Waters.", "waiting": "Didn't see you catch 10 fish in the Open Waters yet. Come back when you have.", "done": "How did that feel? Isn't it a great feeling getting out further into the sea?", "gated": "Not ready for the Open Waters just yet, captain."}, "e32": {"lines": [{"text": "Have you started filling in your log? I'd say it's worthwhile to try..."}, {"text": "Make sure you're checking out the tackle shop for new rods. Each rod has its own unique effect. But the best rods...you'll have to discover those yourself."}]}, "q5": {"target": 4, "label": "Land 4 perfect catches in a row in Open Waters", "give": "Skill check! Let's see you catch 4 perfect catches in a row in the Open Waters.", "waiting": "Didn't see the 4 catches in a row there yet, buddy. Let me know once you got it.", "done": "Four straight perfects. That is something to celebrate!"}, "p3": {"type": "catch_species", "speciesId": 13, "target": 1, "label": "Land the fish he describes, in Open Waters", "clueInGive": true, "give": "I forget the name again...get me a fish in these Open Waters...ugh what are they called again...all I know is they can't stop swimming or they'll suffocate, since they breathe only by moving forward through the water.", "waiting": "Nope...not one of those...", "done": "That's the one. The Atlantic Mackerel! You're sure good at following directions.", "gated": ""}, "e35": {"lines": [{"text": "These waters have a charm to them."}, {"text": "Although...the deeper you go, the longer you'll wait for your catch usually."}, {"text": "Better bait will always help with getting those fish to bite more easily though."}]}, "e37": {"lines": [{"text": "Even out in the Open Waters, there's a lot to discover."}, {"text": "Have you gone north through the Anchorage yet?"}, {"text": "Me? I prefer the quiet and calm in the southern seas. Fishing is more my cup of tea. Although, back in the day, I went on quite a few expeditions myself."}]}, "q6": {"give": "Catch me three rare fish or better in the Open Waters.", "waiting": "Not rare enough...come back when you've got them.", "done": "Great catches! You're turning out to be quite the angler, if I do say so myself."}, "e39": {"lines": [{"text": "Your shipyard gives you a ton of upgrades for your boats."}, {"text": "Make sure you upgrade often. Don't let your doubloon earnings go to waste."}, {"text": "I like a speedy boat. But having a big fish hold to catch more fish is always good too."}, {"text": "Trust me...there's some biiiig fish out there."}]}, "q24": {"give": "Let's see if you can get 10 perfect catches in the Open Waters.", "waiting": "Not quite there yet. Come back when you've hit 10.", "done": "Perfects are becoming your new normal. Very nice!"}, "w1": {"lines": [{"text": "You'll catch certain fish better at different times in the day."}, {"text": "It's never fun sailing in a storm...but fishing in the storm might also help you catch certain types of fish."}]}, "p4": {"type": "catch_rarity", "minRarity": 4, "target": 1, "label": "Land an epic or better in Open Waters", "give": "There are rare fish...then there are epic fish. Go and catch me an epic or rarer fish in the Open Waters.", "waiting": "Not epic enough, captain.", "done": "Now that's what I'm talking about.", "gated": ""}, "q25": {"type": "catch_distinct", "target": 5, "label": "Land 5 different kinds of fish in Open Waters", "give": "Catch me 5 different kinds of fish in the Open Waters.", "waiting": "You haven't caught me 5 unique ones yet.", "done": "There's certainly variety in these waters isn't there? Get that log filled up!"}, "q26": {"type": "catch_big", "target": 1, "label": "Land a large or trophy-size fish in Open Waters", "give": "Every fish has a range of sizes as well. Bring me a big one. Large or trophy size, either one works.", "waiting": "That's not a big one, I'll tell you that much.", "done": "There it is! Now that's a big one. And if you ever land a trophy, you get a nice trophy badge in your log. Win-win."}, "w3": {"lines": [{"text": "New crew show up each day."}, {"text": "Me? I've amassed quite a few crew over the years...just humbly fishing in the southern seas now. You start getting to know who you wanna keep close."}, {"text": "The more crew you got, the more things you can do with them. Send them on trawls, send them on voyages. They'll help you with any of your expedition goals up in the northern seas."}]}, "w5": {"lines": [{"text": "My log is filled out...almost. How far along are you?"}, {"text": "So many fish in the sea. Have you seen a gol- oh no, I'm getting ahead of myself."}]}, "w8": {"lines": [{"text": "Looks like you're ready for the Deep, captain."}, {"text": "More fish...more difficult catches. But more money and rewards too."}, {"text": "I've made too much to know how to spend. But I know you've been eyeing some new upgrades haven't you?"}]}, "q7": {"give": "Get me 12 fish in the Deep.", "waiting": "Not quite there yet. Come back when you've gotten 12 fish from The Deep.", "done": "Twelve deep fish, nice! I've always liked Deep Fish pizza. No, I'm kidding of course. That would be cannibalism.", "gated": "You're not ready for the Deep just yet...maybe go out and level up a bit more."}, "w10": {"lines": [{"text": "It's nice to manage a crew huh? How many crewmates do you have now?"}, {"text": "Me...? Can't disclose how many I have...but I was a top tier captain I'll tell you that much."}, {"text": "This ol' fishing boat is not my only ride."}]}, "q8": {"target": 12, "label": "Land 12 perfect catches in the Deep", "give": "You're getting good at this fishing thing. Get me 12 perfect catches in the Deep.", "waiting": "That's not 12 perfect catches just yet. Come back when you've hit 12 right in the gold.", "done": "Twelve perfect ones! Feeling that dopamine from hitting it so often yet?"}, "w12": {"lines": [{"text": "Have you caught a current yet? Pretty fun to ride those...they're like highways for boats out here."}, {"text": "Don't get caught in kelp though. Hate that stuff."}, {"text": "Trust me, once you get a max speed boat riding on a current out here, you'll understand the thrill."}]}, "p5": {"clueInGive": true, "gated": "", "give": "I'm thinking of this fish...it can shift the color of its skin to vanish against the sandy seabed. Can you get me that? I don't remember what it's called. But it's in the Deep for sure.", "waiting": "No...not that one.", "done": "A Turbot! Is it pronounced turboat, or tur-bought? Who gets to name these things anyway?"}, "w15": {"lines": [{"text": "Oh you wanted to learn more about me?"}, {"text": "Let's just say I started a career in fishing...got good at the business."}, {"text": "I'm not retired, per se. I'm just out here looking for more."}]}, "q9": {"target": 5, "label": "Land 5 perfect catches in a row in the Deep", "give": "Alright...you're no fishing noob anymore, that's for sure. Time for a little challenge, let's see you hit 5 perfects in a row in the Deep.", "waiting": "Can't hit the 5 perfects? Try upgrading your gear. Reels slow down the needle...hint hint.", "done": "Respect is earned, not given. And you almost have mine."}, "w18": {"lines": [{"text": "Gets annoying going to sell back to the market when you're all the way out in the Deep huh?"}, {"text": "You've got options though...you can find a nearby buyer. They're available in all waters, no matter how deep. You just gotta find them. Then you can go right back to fishing."}, {"text": "Otherwise, as your fishing level increases, you might learn a few tricks to get instant doubloons from your catches."}]}, "q27": {"give": "Catch me 4 rare or better fish in the Deep.", "waiting": "That's...not it.", "done": "Yup. That'll do it. Now go sell these for a boatload of doubloons."}, "w20": {"lines": [{"text": "The World Chart is incredible...technology these days. Back in my day I had to use something called a paper map."}, {"text": "Be sure to utilize it to see what you've explored and how much of the Seas you haven't discovered yet. It contains a ton of useful information...if I had this information back in the day I would've conquered the world already. Just kidding, I'm just a humble fisherman trying to retire, that's all."}]}, "p6": {"type": "catch_rarity", "minRarity": 4, "target": 2, "label": "Land 2 epic or better in the Deep", "gated": "", "give": "Go and catch me 2 epic or rarer fish in the Deep.", "waiting": "These are not rare enough. Try again.", "done": "Now these are some epic looking fish. How much more epic can we get?"}, "q28": {"type": "catch_distinct", "target": 6, "label": "Land 6 different kinds of fish in the Deep", "give": "Go catch me 6 different types of fish from the Deep.", "waiting": "That's not quite 6 different fish yet, captain.", "done": "Excellent! Six unique fish...and so many more out there."}, "q29": {"type": "catch_rarity", "minRarity": 5, "target": 1, "label": "Land a legendary in the Deep", "give": "It's about time...go and catch me a legendary fish from the Deep. This could take a while...or maybe you'll be lucky.", "waiting": "That's not a legendary fish, that's for sure.", "done": "Incredible. A legendary fish of the deep. What else could exist out there?"}, "w22": {"lines": [{"text": "Have you seen the hotspots in the water? They'll move around every 10 minutes or so...it's always worth looking out for them."}, {"text": "Shoals give faster bites. Trenches give rarer fish. Flotsams give more crates. There's something for everyone."}]}, "w25": {"lines": [{"text": "Make sure to keep track of your fishing orders...for a little extra doubloons."}, {"text": "As you level up your fishing, your fishing guide will show you what new skills you learn."}, {"text": "It's always good to collect achievements and badges as well. No one likes a show off...unless you can back it up."}]}, "w28": {"lines": [{"text": "Have you been working on your Homestead?"}, {"text": "Prices are high these days, I know. Back in my day, we could get an island home for way cheaper. But hey once you own one, there's a lot of benefits."}, {"text": "I recommend looking into activating a portal, especially now that you can fish far away into the Deep."}]}, "q10": {"give": "It's time to make it out into the Abyss. Get ready for some more challenging catches...but also for the doubloons to start rolling in. Go and see what it's all about. Catch me 10 of any fish from the Abyss.", "waiting": "Not done yet, captain. Come back when you've caught 10.", "done": "Ten...out of the Abyss. Incredible. Now, nothing is too far out for you.", "gated": "I'd train a little harder before attempting the Abyss. Maybe come back when you're a higher fishing level."}, "w30": {"lines": [{"text": "Have you looked into the Auto Caster? Yeah, it automates your casting. Not too useful on its own, but you can upgrade it if you venture out into the northern seas."}, {"text": "Speaking of the northern seas...how's it been up there? I haven't ventured off in far too long. I miss the days where I was able to build and upgrade my own warship."}]}, "p7": {"target": 8, "label": "Land 8 in the Abyss by night", "gated": "", "give": "Back to the Abyss we go. Something about fishing out there in the dark. Catch me 8 fish in the nighttime.", "waiting": "I don't think you've caught 8 fish at night in the Abyss just yet.", "done": "You did it. Your skills grow with each assignment. I can't believe how quickly you've picked up fishing."}, "w33": {"lines": [{"text": "Treasure and doubloons were all I chased back in the day. Now I long for something more."}, {"text": "Maybe you've seen some bottles out at sea. Follow them...and you could get rewarded greatly."}, {"text": "I speak from experience. Lots of experience."}]}, "q11": {"give": "Catch me 5 epic or rarer fish from the Abyss. Getting harder and harder isn't it?", "waiting": "Not quite. Come back when you have 5 epic or rarer fish from the Abyss.", "done": "You're catching some rare fish in some deep, deep waters. Good work captain."}, "w36": {"lines": [{"text": "The sea has given and taken away from me."}, {"text": "I've learned so many things just from exploring the open seas. How to fish. How to fight."}, {"text": "Now I'm just looking at who the next talent can be. It's safe to say...you've caught my attention so far. Keep going at it and you're going to make it big out here."}]}, "q12": {"target": 8, "label": "Land 8 perfect catches in a row in the Abyss", "give": "Now then...after giving you all those compliments, let's see you really prove it. Land 8 perfect catches in a row in the Abyss. That's right...we're on a different level now.", "waiting": "Not yet, good captain. I'm gonna need 8 perfects in a row from you in the Abyss.", "done": "I'm no longer surprised. You're increasingly proving yourself worthy of carrying the torch."}, "w40": {"lines": [{"text": "How long has it been since you've upgraded your gear? Make sure to keep the upgrades coming, now that you're a seasoned fisher. It'll only help you become better."}, {"text": "You've only scratched the surface of what powerful rods there are out there. Keep exploring...keep talking to others...that's the only way to get the best of the best."}]}, "q30": {"type": "catch_distinct", "target": 6, "label": "Land 6 different kinds of fish in the Abyss", "give": "Catch me 6 different kinds of fish from the Abyss.", "waiting": "Six different ones.", "done": "1...2....3...yeah I trust you at this point. Good work."}, "p8": {"type": "catch_species", "speciesId": 142, "target": 1, "label": "Land the fish he describes, in the Abyss", "clueInGive": true, "give": "Here's a riddle for you. There's a fish in the Abyss that carries its own lantern...but it shines red, and nothing else down there can see red. It hunts in the dark with a light only it can see. Bring me one.", "waiting": "Still hunting? Think about the red light, captain.", "done": "The Stoplight Loosejaw. Clever little thing, isn't it? I used to wish I had one of those lights on my ship."}, "q31": {"type": "catch_big", "target": 1, "label": "Land a large or trophy-size fish in the Abyss", "give": "Remember that big one you brought me from Open Waters? Let's see one from the Abyss. Large or trophy size. Bring me a fish worth bragging about.", "waiting": "That one's not big enough, captain. Keep at it.", "done": "Now THAT is a fish. Hang it somewhere everyone can see it."}, "q32": {"target": 1, "label": "Land a legendary in the Abyss", "give": "The Abyss is full of legendary fish...go ahead and catch me one of them.", "waiting": "Not quite legendary. Try again.", "done": "I haven't met a more capable fisher in all my years...the world is about to be your oyster."}, "q13": {"give": "Alright...let's see what you can get in the Ancient Deep. Catch 8 fish in those waters for me.", "waiting": "You didn't get the 8 yet. Come back when you've caught 8.", "done": "How did it feel catching 8 from the deepest waters? They're slow aren't they. But now you know you're in the big leagues.", "gated": "You're not yet ready for deeper waters. Trust me. At your rate you'll get there eventually, but you're gonna have to get better at fishing first."}, "q14": {"type": "catch_species", "speciesId": 149, "target": 1, "label": "Land the fish he describes, in the Ancient Deep", "clueInGive": true, "give": "There’s something down in the Ancient Deep that carries its home on its back...a shell that has barely changed in 500 million years. I forget its name...but yeah bring me one.", "waiting": "Not that one. Try again.", "done": "A Chambered Nautilus. Five hundred million years, and here it is in your hands. Makes you feel small, doesn’t it?"}, "q15": {"label": "Raise the ancient he saw", "give": "I need you to bring it up, captain. I don't know what it is, but it's an ancient creature that dwells in these waters.", "waiting": "Nope...trust me...you'll know when you've got it.", "done": "A Plesiosaurus...by the fishing gods. I can't believe you caught it. It exists. Hold onto this trophy tight...they can't be sold. Do you feel powerful having caught such a legendary being? I still can't believe what I'm witnessing."}, "q16": {"give": "Go and find me that ancient fish...remember to use the right type of bait. Give it time...these creatures don't bite easily.", "waiting": "Haven't caught it yet huh? Keep trying...I've waited years to even see them.", "done": "A Dunkleosteus?! This is the stuff of legends. I can't believe my own eyes. You've caught two ancients now...you don't understand how many years I've waited for this. Even with all the resources in the world, I couldn't imagine anyone getting this lucky...but I have to attribute some of this to your skills as a fisher.", "label": "Raise the second ancient"}, "q17": {"label": "Raise the third ancient", "give": "Go find and catch the third ancient.", "waiting": "It's still out there. Trust me, you'll know once you have it.", "done": "The Mosasaurus...how did you even reel this thing up? That is beyond impressive. Don't you feel powerful??"}, "q18": {"give": "Go find and catch the fourth ancient. Bring your special bait, and don't rush it. This one's a long one.", "waiting": "Not yet, huh? Keep looking. You can't miss it...it's way longer than my boat.", "done": "A Basilosaurus! Did you know the name means \"king lizard\"? It's a whale. Somebody really messed that one up. That's four, captain. Four! I've started telling people about you...and I don't usually do that.", "label": "Raise the fourth ancient"}, "q19": {"give": "Go find and catch the fifth ancient. It's the biggest thing I've ever seen in these waters, so make sure your gear is ready. I believe in you.", "waiting": "Still out there, huh? Take your time, captain. Something that big can't hide forever.", "done": "A Shastasaurus...look at the size of it! I don't even know how your boat is still floating. That's five, captain. Five! They're gonna be telling stories about you at the Tavern for years.", "label": "Raise the fifth ancient"}, "q20": {"give": "Go get me the last ancient, captain. One last catch.", "waiting": "Not yet, huh? It's the last one. It's not gonna make it easy for you.", "done": "The Megalodon...you actually did it. All six ancients. I've got no more jobs for you, captain. There's nothing left for me to teach you. Go on, take a day off. You've earned it.", "label": "Raise the last ancient"}},
+  "_homeWorks": "The Homestead as the crew's own project (Kong, 2026-12-28; core/home_works.gd). houses: by house number, what a Charter brings in place of the full price (a crew of four; crewScale is for one, two, three and four captains). perks: what each house gives everyone, solo too unless crew is true; at is the share of the goods at which it opens early. timber and iron: where they come from, only in a Charter. hats: the keepsakes, never sold.",
+  "homeWorks": {
+   "goods": {
+    "fish:shallows": {
+     "name": "Shallows fish",
+     "short": "fish",
+     "image": "",
+     "xp": 25,
+     "skill": "fishing",
+     "from": "Any fish you caught in the Shallows."
+    },
+    "fish:open_waters": {
+     "name": "Open Waters fish",
+     "short": "fish",
+     "image": "",
+     "xp": 60,
+     "skill": "fishing",
+     "from": "Any fish you caught in the Open Waters."
+    },
+    "timber": {
+     "name": "Timber",
+     "short": "timber",
+     "image": "goods_timber.png",
+     "xp": 40,
+     "skill": "navigation",
+     "from": "Voyages and trawls bring it home."
+    },
+    "iron": {
+     "name": "Iron",
+     "short": "iron",
+     "image": "goods_iron.png",
+     "xp": 80,
+     "skill": "navigation",
+     "from": "Ships sunk in raids, and dives into the gauntlets."
+    }
+   },
+   "sites": { "1": [26, 73, 0.25], "2": [23, 75, 0.30] },
+   "crewScale": [
+    0.4,
+    0.6,
+    0.8,
+    1.0
+   ],
+   "houses": {
+    "1": {
+     "cost": 30000,
+     "goods": {
+      "fish:shallows": 40,
+      "timber": 30,
+      "iron": 10
+     },
+     "feat": {
+      "kind": "isles",
+      "of": 3,
+      "text": "Land on 3 isles", "image": "sea/isle-shallows.webp"
+     },
+     "keepsake": "builder"
+    },
+    "2": {
+     "cost": 150000,
+     "goods": {
+      "fish:open_waters": 60,
+      "timber": 80,
+      "iron": 40
+     },
+     "feat": {
+      "kind": "raid",
+      "raid": "captain_krust",
+      "of": 1,
+      "text": "Sink Captain Krust", "image": "Captainkrust.png"
+     },
+     "keepsake": "hearth"
+    }
+   },
+   "perks": [
+    {
+     "id": "wanted",
+     "house": 1,
+     "at": 0.25,
+     "crew": true,
+     "name": "The wanted list",
+     "text": "Pin up to three things you are after. The crew sees them.",
+     "image": "home_wanted.png"
+    },
+    {
+     "id": "trawls",
+     "house": 1,
+     "at": 0.5,
+     "n": 0.15,
+     "name": "Fuller trawls",
+     "text": "Every trawl brings home 15% more.",
+     "image": "perk_net.png"
+    },
+    {
+     "id": "repair",
+     "house": 1,
+     "at": 0.75,
+     "name": "A spare repair kit",
+     "text": "Use your kit twice in one fight, in your first raid or dive of the day.",
+     "image": "basicrepair.png"
+    },
+    {
+     "id": "hold",
+     "house": 1,
+     "at": 1,
+     "n": 15,
+     "name": "A bigger hold",
+     "text": "Room for 15 more fish.",
+     "image": "refit_hold.png"
+    },
+    {
+     "id": "garden",
+     "house": 2,
+     "at": 0.25,
+     "n": 10,
+     "bait": "worm",
+     "keep": 3,
+     "name": "The garden",
+     "text": "Ten free worms a day. Three days' worth will wait for you.",
+     "image": "home_garden.png"
+    },
+    {
+     "id": "bunk",
+     "house": 2,
+     "at": 0.5,
+     "name": "One more bunk",
+     "text": "One more of your crew can train at a time.",
+     "image": "crew/bunk-3.png"
+    },
+    {
+     "id": "voyages",
+     "house": 2,
+     "at": 0.75,
+     "n": 0.1,
+     "name": "Quicker voyages",
+     "text": "Voyages come home 10% sooner.",
+     "image": "refit_speed.png"
+    },
+    {
+     "id": "hall",
+     "house": 2,
+     "at": 1,
+     "crew": true,
+     "name": "One Crew Hall",
+     "text": "The best hall any of you has built is everyone's.",
+     "image": "crew/hall_3.png"
+    }
+   ],
+   "timber": {
+    "voyage": {
+     "coastal": 4,
+     "open": 7,
+     "deep": 10,
+     "triangle": 14,
+     "shroud": 18
+    },
+    "trawl": {
+     "shallows": 2,
+     "open_waters": 3,
+     "deep": 4,
+     "abyss": 5,
+     "ancient_deep": 8
+    }
+   },
+   "iron": {
+    "kill": 1,
+    "crate": 4,
+    "depth": 0.5
+   },
+   "hats": [
+    {
+     "id": "builder",
+     "name": "Builder's",
+     "cost": 0,
+     "crateOnly": true,
+     "restImageUrl": "/hat_builder_rest.png",
+     "castImageUrl": "/hat_builder_cast.png",
+     "positions": {
+      "rest": {
+       "top": 53,
+       "left": 57.1,
+       "width": 21.8,
+       "rotate": 0
+      },
+      "wait": {
+       "top": 49.1,
+       "left": 64.6,
+       "width": 21.6,
+       "rotate": 0
+      },
+      "cast": {
+       "top": 53,
+       "left": 63.8,
+       "width": 21.5,
+       "rotate": 0
+      }
+     },
+     "earned": true
+    },
+    {
+     "id": "hearth",
+     "name": "Hearthside",
+     "cost": 0,
+     "crateOnly": true,
+     "restImageUrl": "/hat_hearth_rest.png",
+     "castImageUrl": "/hat_hearth_cast.png",
+     "positions": {
+      "rest": {
+       "top": 53,
+       "left": 57.1,
+       "width": 21.8,
+       "rotate": 0
+      },
+      "wait": {
+       "top": 49.1,
+       "left": 64.6,
+       "width": 21.6,
+       "rotate": 0
+      },
+      "cast": {
+       "top": 53,
+       "left": 63.8,
+       "width": 21.5,
+       "rotate": 0
+      }
+     },
+     "earned": true
+    }
+   ]
+  },
+  "_homeBoosts": "Boosts set going at the Homestead (Kong, 2026-12-28; core/home_boosts.gd): one for raids and one for fishing at a time. minutes: by house. n: by which piece of furniture stands there, in order, or for a room by how many badges, pets or giants are in it. fish: what setting one going takes from the hold.",
+  "homeBoosts": {
+   "minutes": [
+    20,
+    30,
+    40,
+    50,
+    60
+   ],
+   "fish": 5,
+   "kinds": {
+    "hearth": {
+     "side": "raid",
+     "name": "Hot stew",
+     "effect": "+%d%% hull",
+     "short": "Hull",
+     "image": "boost_stew.png",
+     "text": "Your ship starts every fight with more hull.",
+     "n": [
+      0.04,
+      0.06,
+      0.08,
+      0.1,
+      0.12
+     ]
+    },
+    "mount": {
+     "side": "raid",
+     "name": "Sharp blades",
+     "effect": "+%d%% damage",
+     "short": "Damage",
+     "image": "boost_blade.png",
+     "text": "Everything you fire hits harder.",
+     "n": [
+      0,
+      0.03,
+      0.05,
+      0.07,
+      0.1
+     ]
+    },
+    "cornerR": {
+     "side": "raid",
+     "name": "Charts laid out",
+     "effect": "+%d%% Navigation XP",
+     "short": "Navigation XP",
+     "image": "boost_chart.png",
+     "text": "More Navigation XP from raids and dives.",
+     "n": [
+      0,
+      0.05,
+      0.1,
+      0.15,
+      0.2
+     ]
+    },
+    "gallery": {
+     "side": "raid",
+     "room": "gallery",
+     "name": "A toast to the crew",
+     "effect": "+%d%% crew XP",
+     "short": "Crew XP",
+     "image": "boost_toast.png",
+     "text": "Your crew learn more from raids and dives.",
+     "more": "One more badge on the rail",
+     "none": "Needs a badge on the gallery's rail",
+     "n": [
+      0,
+      0.05,
+      0.08,
+      0.11,
+      0.14,
+      0.17,
+      0.2
+     ]
+    },
+    "trophy": {
+     "side": "raid",
+     "room": "trophy",
+     "name": "Big talk",
+     "effect": "+%d%% raid doubloons",
+     "short": "Doubloons",
+     "image": "boost_purse.png",
+     "text": "More doubloons from raids and dives.",
+     "more": "One more giant landed",
+     "none": "Needs a giant in the trophy room",
+     "n": [
+      0,
+      0.05,
+      0.07,
+      0.09,
+      0.11,
+      0.13,
+      0.15
+     ]
+    },
+    "floor": {
+     "side": "fishing",
+     "name": "A good rest",
+     "effect": "+%d%% Fishing XP",
+     "short": "Fishing XP",
+     "image": "boost_rest.png",
+     "text": "More Fishing XP from every catch.",
+     "n": [
+      0.05,
+      0.08,
+      0.12,
+      0.16,
+      0.2
+     ]
+    },
+    "cornerL": {
+     "side": "fishing",
+     "name": "A tidy tackle box",
+     "effect": "%d%% to keep your bait",
+     "short": "To keep your bait",
+     "image": "boost_tackle.png",
+     "text": "A chance that a catch does not use up your bait.",
+     "n": [
+      0,
+      0.05,
+      0.1,
+      0.15,
+      0.2
+     ]
+    },
+    "menagerie": {
+     "side": "fishing",
+     "room": "menagerie",
+     "name": "Fair wind",
+     "effect": "+%d%% sailing speed",
+     "short": "Sailing speed",
+     "image": "boost_wind.png",
+     "text": "You sail faster on the open sea.",
+     "more": "One more pet taken in",
+     "none": "Needs a pet in the menagerie",
+     "n": [
+      0,
+      0.05,
+      0.07,
+      0.09,
+      0.11,
+      0.13,
+      0.15
+     ]
+    }
+   }
+  }
 }

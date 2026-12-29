@@ -55,7 +55,7 @@ const SHARED_PROFILE: Array[String] = [
 ]
 ## Rules that reach every captain's own save (a skin or a crate for each), so
 ## every berth is written and sent.
-const CREW_WIDE: Array[String] = ["claimBountyMilestone", "claimOrder", "sweepOrders"]
+const CREW_WIDE: Array[String] = ["claimBountyMilestone", "claimOrder", "sweepOrders", "homesteadBuild"]
 const LEDGER_KEEP: int = 400
 static var dir_override: String = ""
 
@@ -306,8 +306,10 @@ func _lend(s: Session) -> void:
 	for c: String in SHARED_PROFILE:
 		if (sh["profile"] as Dictionary).has(c):
 			p[c] = sh["profile"][c]
+	_lend_hall(p)
 	var ledger: Array = sh["ledger"]
 	s.save["charter"] = {
+		"me": key_of(s), "cleared": _crew_cleared(),
 		"name": data["name"], "hardcore": data.get("hardcore", false),
 		"ledger": ledger.slice(maxi(0, ledger.size() - 60)),
 		"bestBy": sh["best_by"], "goldenBy": sh["golden_by"],
@@ -317,6 +319,57 @@ func _lend(s: Session) -> void:
 		"crewStreak": data.get("crewStreak", {}), "derbies": Js.list(data.get("derbies")).slice(-5),
 		"members": _members_view(),
 	}
+
+
+## THE CREW HALL IS EVERYONE'S once the longhouse stands (Kong, 2026-12-28,
+## core/home_works.gd): the furthest any captain has built theirs is what every
+## captain has, and the next hall one of them builds is the crew's.
+func _hall_shared() -> bool:
+	var h: Dictionary = Js.obj((_shared()["save"] as Dictionary).get("homestead"))
+	return HomeWorks.on() and Js.num(h.get("house")) >= Js.num(HomeWorks.perk("hall").get("house"))
+
+
+func _lend_hall(p: Dictionary) -> void:
+	if not _hall_shared():
+		return
+	for s: Session in sessions.values():
+		data["hall"] = maxf(Js.num(data.get("hall")), Js.num(s.profile().get("crew_hall_tier")))
+	if Js.num(data.get("hall")) > Js.num(p.get("crew_hall_tier")):
+		p["crew_hall_tier"] = data["hall"]
+
+
+## Every raid any captain aboard has cleared (the longhouse's feat).
+func _crew_cleared() -> Array:
+	var out: Array = []
+	for s: Session in sessions.values():
+		for c: Dictionary in Js.list(s.save.get("raidClears")):
+			if not out.has(c["raid_id"]):
+				out.append(c["raid_id"])
+	return out
+
+
+## A line to every captain aboard.
+func tell(text: String) -> void:
+	if fishing != null:
+		fishing.say(text)
+
+
+## Something found that a crewmate has on the wanted list: said aloud.
+func found_wanted(s: Session, items: Array) -> void:
+	for id_: Variant in items:
+		var who: Array = HomeWorks.wanted_by(s.store, "item:%s" % id_)
+		if not who.is_empty():
+			tell("%s found a %s. %s wanted one." % [s.captain_name(), Armory.item(str(id_)).get("name", id_), " and ".join(PackedStringArray(who))])
+
+
+## What a load, or a house raised, says to the crew.
+func _home_news(s: Session, op: String, r: Dictionary) -> void:
+	if op == "homeBoost" and r.has("ok"):
+		tell("%s set a boost going at home. %s for everyone, %d minutes." % [s.captain_name(), HomeBoosts.words(str(r["slot"]), float(r["n"])), int(float(r["total"]) / 60000.0)])
+	if op == "homesteadBuild" and r.has("built"):
+		tell("%s is up! %s laid the last of it." % [r["built"], s.captain_name()])
+	for id_: Variant in Js.list(r.get("opened")):
+		tell("Home is coming on. Open early: %s." % str(HomeWorks.perk(str(id_)).get("name", id_)).to_lower())
 
 
 ## Take the shared parts back from the captain who just acted.
@@ -423,11 +476,14 @@ func run(s: Session, op: String, args: Array) -> Variant:
 			_shared()["golden_by"][str(k)] = who
 	# Only a change to what the crew shares goes out to the crew (Kong's audit,
 	# 2026-10-06: every action used to send every crewmate their whole save).
+	if r is Dictionary:
+		_home_news(s, op, r)
 	if CREW_WIDE.has(op):
 		_spread("")
 		write()
 		return r
-	if _shared().hash() != shared_before:
+	# A want pinned, or the crew's own hall built, is seen by all of them too.
+	if _shared().hash() != shared_before or op == "wantItem" or (op == "upgradeCrewHall" and _hall_shared()):
 		_spread(key)
 	write(key)
 	return r
@@ -563,7 +619,9 @@ func close() -> void:
 func _members_view() -> Array:
 	var out: Array = []
 	for b: Dictionary in data["berths"]:
-		out.append({ "key": b["key"], "name": b.get("name", "?"), "founder": b["key"] == data["founder"] })
+		var s: Session = sessions.get(b["key"])
+		var p: Dictionary = s.profile() if s != null else {}
+		out.append({ "key": b["key"], "name": b.get("name", "?"), "founder": b["key"] == data["founder"], "wants": Js.list(p.get("wants")), "look": Skipper.look_of(p) if s != null else {} })
 	return out
 
 

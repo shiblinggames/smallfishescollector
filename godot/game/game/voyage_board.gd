@@ -353,6 +353,8 @@ func _haul_page(box: VBoxContainer, v: VBoxContainer) -> void:
 		var fan: Control = Pull.Fan.new(str(nt), true)
 		fan.custom_minimum_size = Vector2(169, 130)
 		found.append([str(Js.obj(Crew.notice_defs().get(nt)).get("name", nt)), fan])
+	if Js.num(_haul.get("timber")) > 0.0:
+		found.append(["%d timber" % int(_haul["timber"]), Side.picture(null, Skipper.tex("goods_timber.png"), 130.0, 130.0)])
 	if not found.is_empty():
 		_head(box, "They also brought back")
 		var row: HBoxContainer = HBoxContainer.new()

@@ -195,6 +195,9 @@ static func state(db: CaptainStore, uid: String) -> Dictionary:
 			continue
 		var v: Dictionary = crew_view(c)
 		var e: Dictionary = expected(t["zone"], v["savvy"], v["fortune"])
+		if HomeWorks.has(db, "trawls"):
+			for k: String in ["xp", "doubloons"]:
+				e[k] = float(Js.round(float(e[k]) * (1.0 + HomeWorks.amount(db, "trawls"))))
 		by_zone[t["zone"]] = { "zone": t["zone"], "crew": v, "endsMs": float(t["ends_ms"]), "runMs": run_ms(t["zone"]), "ready": float(t["ends_ms"]) <= now, "expectedXp": e["xp"], "expectedDoubloons": e["doubloons"] }
 	var free: Array = []
 	for c: Dictionary in Crew.live(db):
@@ -265,8 +268,10 @@ static func collect(db: CaptainStore, uid: String, key: String) -> Dictionary:
 			v = crew_view(m)
 	var e: Dictionary = expected(key, v["savvy"], v["fortune"])
 	var mult: float = roll_mult(v["fortune"])
-	var xp: float = maxf(0.0, float(Js.round(float(e["xp"]) * mult)))
-	var dbl: float = maxf(0.0, float(Js.round(float(e["doubloons"]) * mult)))
+	# The cottage's drying shed: every trawl brings home more.
+	var more: float = 1.0 + HomeWorks.amount(db, "trawls")
+	var xp: float = maxf(0.0, float(Js.round(float(e["xp"]) * mult * more)))
+	var dbl: float = maxf(0.0, float(Js.round(float(e["doubloons"]) * mult * more)))
 	var p: Dictionary = db.me(uid)
 	var old_xp: float = Js.num(p.get("fishing_xp"))
 	var jaw: Variant = FishingRules.jaw_charge_after(p, xp)
@@ -287,9 +292,13 @@ static func collect(db: CaptainStore, uid: String, key: String) -> Dictionary:
 		fish.append(names.pop_at(int(Dice.next() * names.size())))
 	var bumper: String = bumper_for(mult)
 	var pool: Array = EVENTS[bumper]
-	return {
+	var out: Dictionary = {
 		"zone": key, "xpGained": xp, "doubloonsGained": dbl, "newFishingXP": old_xp + xp,
 		"oldFishingLevel": Rules.level_from_xp(old_xp), "newFishingLevel": Rules.level_from_xp(old_xp + xp),
 		"newDoubloons": bal, "fish": fish, "crewName": v["name"], "bumper": bumper, "mult": mult,
 		"event": pool[int(Dice.next() * pool.size())],
 	}
+	var timber: float = HomeWorks.timber_of(db, uid, "trawl", key)
+	if timber > 0.0:
+		out["timber"] = timber
+	return out

@@ -300,6 +300,11 @@ func _pop(key: String, pop: Dictionary) -> void:
 	popped.emit(key, pop)
 
 
+## A plain line to every captain aboard (the Homestead's news).
+func say(text: String) -> void:
+	_say(text)
+
+
 ## A callout to every screen (always all five, so the rpc's arguments match).
 func _say(text: String, about: String = "", kind: String = "", who: String = "", fish: String = "") -> void:
 	_send("_call", [text, about, kind, who, fish])

@@ -107,7 +107,7 @@ func _above() -> void:
 	(sort.get_child(0) as Button).tooltip_text = "Press to sort another way"
 	if _tab == "items":
 		_field.gap(4, top)
-		_field.tabs(top, SHOWS + [["lack", "You have none" if _side == "chest" else "Not in the chest"]], _show, func(k: Variant) -> void:
+		_field.tabs(top, SHOWS + [["lack", "You have none" if _side == "chest" else "Not in the chest"]] + ([["want", "Wanted"]] if _anyone_wants() else []), _show, func(k: Variant) -> void:
 			_show = str(k)
 			_at = 0
 			_choose_none(), 21)
@@ -196,12 +196,27 @@ func _when(id: String, name: String, side: String) -> float:
 func _fits(o: Dictionary) -> bool:
 	if _tab != "items" or _show == "all":
 		return true
+	if _show == "want":
+		return o["name"] != "" and not HomeWorks.wanted_by(session.store, "item:%s" % o["id"]).is_empty()
 	if _show == "lack":
 		return _count(_rows["hold" if _side == "chest" else "chest"], o["id"]) == 0
 	var def: Dictionary = Armory.item(o["id"])
 	if _show == "charge" and not Js.obj(def.get("activated")).is_empty():
 		return true
 	return Js.list(def.get("effects")).any(func(e: Dictionary) -> bool: return (FOR[_show] as Array).has(e.get("type")))
+
+
+## Does a crewmate want anything (the Homestead's wanted list)?
+func _anyone_wants() -> bool:
+	var ch: Dictionary = Js.obj(session.save.get("charter"))
+	return HomeWorks.has(session.store, "wanted") and Js.list(ch.get("members")).any(func(m: Dictionary) -> bool:
+		return m.get("key") != ch.get("me") and not Js.list(m.get("wants")).is_empty())
+
+
+## "Anna wants this", "Anna and Ben want this", or "".
+func _wanted(o: Dictionary) -> String:
+	var who: Array = HomeWorks.wanted_by(session.store, "%s:%s" % [o["kind"], o["id"]])
+	return "" if who.is_empty() else "%s %s this" % [" and ".join(PackedStringArray(who)), "wants" if who.size() == 1 else "want"]
 
 
 func _rod_req(rod: Dictionary) -> int:
@@ -261,7 +276,7 @@ func _shown(box: VBoxContainer, v: VBoxContainer, none: String) -> void:
 	var g: GridContainer = _shelf(box, 3)
 	for o: Dictionary in list:
 		var on: bool = o["id"] == pick
-		var sub: String = str(o["short"]) if o["short"] != "" else ("×%d" % o["n"] if o["n"] > 1 else "")
+		var sub: String = "Wanted" if _wanted(o) != "" else str(o["short"]) if o["short"] != "" else ("×%d" % o["n"] if o["n"] > 1 else "")
 		var r: Side.Row = _thing(g, 172.0, on, o["tex"], o["name"], sub, o["shine"], func() -> void:
 			if _busy:
 				return
@@ -293,6 +308,8 @@ func _large(v: VBoxContainer, o: Dictionary) -> void:
 		if not each.is_empty():
 			Side.numbers(v, each.slice(0, 4), 44)
 	_field.gap(10, v)
+	if _wanted(o) != "":
+		_words(v, _wanted(o) + ".", 30, GOOD)
 	_words(v, "%d in the chest, %d with you" % [_count(_rows["chest"], o["id"]), _count(_rows["hold"], o["id"])], 26)
 	_field.gap(10, v)
 	var verb: String = "Take" if o["side"] == "chest" else "Put in"

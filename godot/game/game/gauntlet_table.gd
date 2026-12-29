@@ -304,6 +304,9 @@ func _start() -> void:
 		var ups: Array = _perks(p, variant)
 		var seat: Dictionary = Battle.seat_for(s.store, s.uid, str(m["name"]))
 		seat["key"] = m["key"]
+		HomeBoosts.aboard(s.store, s.uid)
+		if seat.get("kitSpare", false):
+			HomeWorks.use_spare_kit(s.store, s.uid)
 		# Short-Handed: the last crew station stands empty.
 		if float(tm["crewSlotsLost"]) > 0.0 and (seat["crew"] as Array).size() > 1:
 			seat["crew"] = (seat["crew"] as Array).slice(0, (seat["crew"] as Array).size() - int(tm["crewSlotsLost"]))

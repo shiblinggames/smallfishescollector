@@ -996,7 +996,11 @@ static func _seat_act(b: Dictionary, si: int, plan: Dictionary, e_act: String, e
 			# ceiling), the turn spent, once a fight.
 			var kit: Dictionary = repair_kit(s)
 			if not kit.is_empty() and not s.get("kitUsed", false):
-				s["kitUsed"] = true
+				# The day's spare, from the crew's cottage, goes first.
+				if s.get("kitSpare", false):
+					s["kitSpare"] = false
+				else:
+					s["kitUsed"] = true
 				var rg: Vector2 = repair_range(s)
 				var roll: float = rg.x + floor(Dice.next() * (rg.y - rg.x + 1.0))
 				roll = float(Js.round(roll * float(BattleTides.tide_agg(s)["repairHeal"]) * float(s.get("healMult", 1.0)) * float(s.get("repairMult", 1.0))))

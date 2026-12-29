@@ -38,10 +38,10 @@ static func pay(t: GauntletTable, key: String, s: Session, cleared: int, offer: 
 	var cd: int = cleared + int(run["skip"])
 	var ren: Dictionary = Js.obj(p.get("nav_renown_alloc"))
 	var mults: Dictionary = {
-		"shipClass": float(Campaign.class_effects(p.get("ship_classes"))["doubloonMult"]),
+		"shipClass": float(Campaign.class_effects(p.get("ship_classes"))["doubloonMult"]) * HomeBoosts.run_mult(s.store, s.uid, "trophy"),
 		"renown": 1.0 + maxf(0.0, floor(Js.num(ren.get("plunder")))) * 0.015,
-		"haul": Gauntlet.haul_mult(c["ups"]), "xp": Gauntlet.xp_mult(c["ups"]), "fathoms": Gauntlet.fathoms_mult(c["ups"]),
-		"crewXp": 1.0 + maxf(0.0, floor(Js.num(ren.get("command")))) * 0.02,
+		"haul": Gauntlet.haul_mult(c["ups"]), "xp": Gauntlet.xp_mult(c["ups"]) * HomeBoosts.run_mult(s.store, s.uid, "cornerR"), "fathoms": Gauntlet.fathoms_mult(c["ups"]),
+		"crewXp": (1.0 + maxf(0.0, floor(Js.num(ren.get("command")))) * 0.02) * HomeBoosts.run_mult(s.store, s.uid, "gallery"),
 		"fortune": t._fortune(key),
 	}
 	var h: Dictionary = Gauntlet.haul(cleared, cd, v, float(run["pot"]), false, 0.0, Js.list(p.get("owned_ship_skins")), mults, offer, float(c["fenceSpent"]))
@@ -62,6 +62,9 @@ static func pay(t: GauntletTable, key: String, s: Session, cleared: int, offer: 
 		db.update_profile(s.uid, { "raid_items": held })
 	for sk: Variant in h["skins"]:
 		db.add_to_list(s.uid, "owned_ship_skins", sk)
+	if t.charter != null:
+		t.charter.found_wanted(s, Js.list(h["items"]))
+	h["iron"] = HomeWorks.iron_of(db, s.uid, "depth", float(cleared))
 	# Crew XP to every hand seated for raids.
 	var crew_up: Array = []
 	for cr: Dictionary in Crew.live(db):
@@ -217,6 +220,8 @@ static func spoils(t: GauntletTable, result: String, depth: int) -> void:
 			items.append(t.spoils_row(str(sk), str(Gauntlet.DROP_NAMES.get(str(sk), "")), "", null, str(sk)))
 		for vk: Variant in Js.list(p.get("vouchers")):
 			items.append({ "id": "voucher_" + str(vk), "name": "%s skin voucher" % ("Captain's" if str(vk) == "captain" else "Bosun's"), "rarity": "legendary" if str(vk) == "captain" else "epic", "image": "" })
+		if Js.num(p.get("iron")) > 0.0:
+			items.append({ "id": "iron", "name": "%d iron" % int(p["iron"]), "rarity": "", "image": "goods_iron.png" })
 		var out: String = ""
 		if gone.has(k) or (p.is_empty() and str(c.get("out", "")) == ""):
 			out = "away"

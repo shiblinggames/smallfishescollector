@@ -700,7 +700,7 @@ func _bait_lock(b: Dictionary) -> String:
 
 func _hats(box: VBoxContainer, v: VBoxContainer) -> void:
 	var owned: Array = Js.list(_p().get("unlocked_hats"))
-	var hats: Array = (Rules.data()["hats"] as Array).duplicate()
+	var hats: Array = (Rules.data()["hats"] as Array).filter(func(h: Dictionary) -> bool: return h.get("earned") != true)
 	hats.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if a["crateOnly"] != b["crateOnly"]:
 			return not a["crateOnly"]

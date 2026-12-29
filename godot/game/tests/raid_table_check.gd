@@ -198,7 +198,7 @@ func _init() -> void:
 		if sp.get("result") == "won":
 			check(Js.obj(col.get("seal")).get("tier") == "normal", "%s's seal is the tier" % k)
 			for it: Variant in Js.list(col.get("items")):
-				check(str(Js.obj(it).get("name", "")) != "" and str(Js.obj(it).get("rarity", "")) != "", "an item names its rarity")
+				check(str(Js.obj(it).get("name", "")) != "" and (str(Js.obj(it).get("rarity", "")) != "" or Js.obj(it).get("id") == "iron"), "an item names its rarity")
 		else:
 			check(int(Js.num(sp.get("at"))) >= 1, "a loss says the fight it broke at")
 	# Continue: each captain's press is marked for every sheet's "Waiting on".

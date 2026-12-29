@@ -270,6 +270,10 @@ func _bloom(col: Color) -> void:
 
 
 ## The Shipyard's refits and the boat's trim, from a profile.
+## The Fair wind boost from home (core/home_boosts.gd), 1 without it.
+var fair_wind: float = 1.0
+
+
 func set_fit(p: Dictionary) -> void:
 	# The Full Sail skill (port rules) lifts the long-run speed.
 	full_sail = float(Rules.skill("full_sail").get("value", FULL_SAIL)) if Rules.has_skill(Js.num(p.get("fishing_xp")), "full_sail") else FULL_SAIL
@@ -280,7 +284,7 @@ func set_fit(p: Dictionary) -> void:
 	var b: Dictionary = Skipper._find("boats", p.get("equipped_boat"))
 	var grade: float = float(b.get("grade", 1.0))
 	var trim: float = float(b.get("trim", 0.0))
-	boat_speed = grade * (1.0 + trim)
+	boat_speed = grade * (1.0 + trim) * fair_wind
 	agility = grade * (1.0 - trim)
 
 

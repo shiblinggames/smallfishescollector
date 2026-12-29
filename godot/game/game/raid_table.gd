@@ -305,6 +305,9 @@ func _start() -> void:
 			continue
 		var seat: Dictionary = Battle.seat_for(s.store, s.uid, str(m["name"]))
 		seat["key"] = m["key"]
+		HomeBoosts.aboard(s.store, s.uid)
+		if seat.get("kitSpare", false):
+			HomeWorks.use_spare_kit(s.store, s.uid)
 		seats.append(seat)
 	_r["b"] = Battle.begin(str(_r["raidId"]), seats, str(_r.get("tier", "normal")))
 	_began_ms = Time.get_ticks_msec()
@@ -456,16 +459,19 @@ func _pay_kill() -> Array:
 		charter._lend(ss)
 		var xp: float = 0.0
 		var coin: float = 0.0
+		var iron: float = 0.0
 		for f: Dictionary in Battle.foes(b):
 			var esc: bool = f.get("escort", false)
 			var paid: Dictionary = RaidRun.award_kill(ss.store, ss.uid, raid, str(f["id"]), boss and not esc, tc, float(Js.nz(tc.get("escortPay"), 1.0)) if esc else 1.0)
 			xp += float(paid["xp"])
 			coin += float(paid["doubloons"])
+			iron += Js.num(paid.get("iron")) if not esc else 0.0
 		charter._take(ss)
 		if coin > 0.0:
 			charter._note(ss.captain_name(), coin, "%s: %s sunk" % [raid.get("raidTitle", "Raid"), b["foes"][0]["name"] if b.has("foes") else b["enemy"]["name"]])
 		out.append({ "t": "pay", "key": s["key"], "xp": xp, "doubloons": coin })
 		_spoils_add(str(s["key"]), coin, xp)
+		_spoils_iron(str(s["key"]), iron)
 	_settle_saves()
 	return out
 
@@ -489,6 +495,8 @@ func _crates() -> Array:
 		charter._take(ss)
 		out.append({ "t": "tierClear", "key": s["key"], "tier": str(b.get("tier", "normal")), "first": first })
 		_spoils_add(str(s["key"]), Js.num(r.get("coin")), 0.0, Js.list(r.get("items")), { "tier": str(b.get("tier", "normal")), "first": first })
+		_spoils_iron(str(s["key"]), Js.num(r.get("iron")))
+		charter.found_wanted(ss, Js.list(r.get("items")).map(func(x: Dictionary) -> String: return str(x["id"])))
 		if Js.num(r.get("coin")) > 0.0:
 			charter._note(ss.captain_name(), float(r["coin"]), "%s: the crate" % raid.get("raidTitle", "Raid"))
 		out.append({ "t": "crate", "key": s["key"], "coin": r.get("coin", 0.0), "items": (Js.list(r.get("items"))).map(func(x: Dictionary) -> String: return str(x.get("label", x["id"]))) })
@@ -673,6 +681,19 @@ func _spoils_add(key: String, coin: float, xp: float, items: Array = [], seal: D
 		(c["items"] as Array).append(spoils_item(Js.obj(it)))
 	if not seal.is_empty():
 		c["seal"] = seal
+
+
+## Iron for the crew's house, one row that grows with every ship sunk.
+func _spoils_iron(key: String, n: float) -> void:
+	var c: Dictionary = Js.obj(Js.obj(Js.obj(_r.get("spoils")).get("seats")).get(key))
+	if n <= 0.0 or c.is_empty():
+		return
+	for it: Dictionary in c["items"]:
+		if it.get("id") == "iron":
+			it["n"] = Js.num(it.get("n")) + n
+			it["name"] = "%d iron" % int(it["n"])
+			return
+	(c["items"] as Array).append({ "id": "iron", "name": "%d iron" % int(n), "rarity": "", "image": "goods_iron.png", "n": n })
 
 
 ## A crate's loot row as the sheet shows it (game/crew_table.gd).

@@ -61,14 +61,13 @@ static func cast_line(db: CaptainStore, uid: String, bait_type: String, habitat:
 	var no_bait: bool = active_event != null and (active_event as Dictionary)["type"] == "bloom"
 	var event_rarity_bonus: float = 0.25 if active_event != null and (active_event as Dictionary)["type"] == "redtide" else 0.0
 
-	var hold: Dictionary = Rules.fish_hold(Js.num(profile.get("fish_hold_tier")))
+	var hold: int = HomeWorks.hold(db, profile)
 	var total_fish: float = db.hold_count(uid)
 	var bait_held: Variant = db.bait_count(uid, bait_type)
 	var candidates: Array = db.candidates(habitat)
 
-	if total_fish >= float(hold["capacity"]):
-		var cap: int = int(hold["capacity"])
-		return { "error": "Fish hold full (%d/%d). Sell some fish to make room." % [cap, cap] }
+	if total_fish >= float(hold):
+		return { "error": "Fish hold full (%d/%d). Sell some fish to make room." % [hold, hold] }
 
 	var live: Variant = profile.get("pending_cast")
 	var live_shot: bool = live != null and Js.truthy((live as Dictionary).get("shot"))
@@ -220,7 +219,7 @@ static func reel_in(db: CaptainStore, uid: String, fish_id: float, result: Strin
 	bait_type = token["baitType"]
 	var locked_qty: float = float(Js.nz(token.get("catchQty"), 1.0))
 
-	var renown_xp_mult: float = float(Rules.fishing_renown(profile.get("fishing_renown_alloc"))["xpMult"])
+	var renown_xp_mult: float = float(Rules.fishing_renown(profile.get("fishing_renown_alloc"))["xpMult"]) * (1.0 + HomeBoosts.on(db, "floor"))
 
 	if fish["habitat"] == "ancient_deep" and Js.num(fish.get("sell_value")) == 0.0:
 		var land: Dictionary = FishingRules.land_ancient(profile, fish_id, result, renown_xp_mult)
@@ -256,10 +255,10 @@ static func reel_in(db: CaptainStore, uid: String, fish_id: float, result: Strin
 
 	var reel_rod: Dictionary = Rules.effective_rod(Js.num(profile.get("rod_tier")), profile.get("completionist_effects"))
 	var land_f: Dictionary = FishingRules.land_fish({
-		"profile": profile, "fish": fish, "result": result, "baitType": bait_type, "rod": reel_rod, "eye": eye, "renownXpMult": renown_xp_mult,
+		"profile": profile, "fish": fish, "result": result, "baitType": bait_type, "rod": reel_rod, "eye": eye, "renownXpMult": renown_xp_mult, "keepBait": HomeBoosts.on(db, "cornerL"),
 		"doubleCatch": double_catch, "jackpotMult": jackpot_mult, "lockedCatchQty": locked_qty,
 		"holdCount": hold_count,
-		"holdCapacity": float(Rules.fish_hold(Js.num(profile.get("fish_hold_tier")))["capacity"]),
+		"holdCapacity": float(HomeWorks.hold(db, profile)),
 	})
 	var is_shiny: bool = land_f["isShiny"]
 	var catch_qty: float = land_f["catchQty"]

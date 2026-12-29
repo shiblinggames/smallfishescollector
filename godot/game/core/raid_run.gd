@@ -40,6 +40,11 @@ static func award_kill(db: CaptainStore, uid: String, raid: Dictionary, enemy_id
 	var gold: float = float(Js.round(Js.num(kr.get("gold")) * float(Campaign.class_effects(db.me(uid).get("ship_classes"))["doubloonMult"]) * plunder))
 	if not tier.is_empty():
 		gold = float(Js.round(gold * float(tier["coin"]) * share))
+	# Home boosts: the crew learn from the plain XP, before the captain's own.
+	gold = float(Js.round(gold * HomeBoosts.run_mult(db, uid, "trophy")))
+	command *= HomeBoosts.run_mult(db, uid, "gallery")
+	var plain: float = xp
+	xp = float(Js.round(xp * HomeBoosts.run_mult(db, uid, "cornerR")))
 	if xp > 0.0:
 		db.bump_stat(uid, "expedition_xp", xp)
 	if gold > 0.0:
@@ -49,10 +54,10 @@ static func award_kill(db: CaptainStore, uid: String, raid: Dictionary, enemy_id
 	for c: Dictionary in Crew.live(db):
 		if c.get("raid_slot") != null and xp > 0.0:
 			var old: float = Js.num(c.get("xp"))
-			var cxp: float = float(Js.round(xp * command))
+			var cxp: float = float(Js.round(plain * command))
 			c["xp"] = old + cxp
 			crew_grants.append({ "id": c["id"], "oldLevel": float(Crew.level(old)), "newLevel": float(Crew.level(old + cxp)), "gained": cxp })
-	return { "xp": xp, "doubloons": gold, "crew": crew_grants }
+	return { "xp": xp, "doubloons": gold, "crew": crew_grants, "iron": HomeWorks.iron_of(db, uid, "kill") if not raid.get("skirmish", false) else 0.0 }
 
 
 ## The boss's crate, into one captain's save.
@@ -65,6 +70,7 @@ static func open_crate(db: CaptainStore, uid: String, raid: Dictionary, fortune:
 	coin = float(Js.round(coin * float(Campaign.class_effects(prof.get("ship_classes"))["doubloonMult"])))
 	if not tier.is_empty():
 		coin = float(Js.round(coin * float(tier["coin"])))
+	coin = float(Js.round(coin * HomeBoosts.run_mult(db, uid, "trophy")))
 	var rolls: int = 1 + int(Js.num(tier.get("extraRolls")))
 	var items: Array = []
 	var owned: Array = Js.list(prof.get("owned_ship_skins"))
@@ -114,7 +120,7 @@ static func open_crate(db: CaptainStore, uid: String, raid: Dictionary, fortune:
 			var held: Array = Js.list(prof.get("raid_items")).duplicate()
 			held.append(row["id"])
 			db.update_profile(uid, { "raid_items": held })
-	return { "coin": coin, "items": items }
+	return { "coin": coin, "items": items, "iron": HomeWorks.iron_of(db, uid, "crate") }
 
 
 ## A raid cleared, in the captain's record (raidLocal addClear; the campaign

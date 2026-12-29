@@ -372,6 +372,9 @@ static func land_fish(i: Dictionary) -> Dictionary:
 		bait_saved = Dice.next() < 0.25
 	if not bait_saved and eye["perfectBaitSave"] and perfect:
 		bait_saved = true
+	# A tidy tackle box, set going at home (core/home_boosts.gd).
+	if not bait_saved and Js.num(i.get("keepBait")) > 0.0:
+		bait_saved = Dice.next() < float(i["keepBait"])
 
 	var forced_once: bool = Js.truthy(p.get("force_shiny_next_perfect")) and perfect
 	var forced_always: bool = Js.truthy(p.get("force_shiny_always"))

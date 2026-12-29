@@ -50,6 +50,7 @@ static func draw_port(o: Sea, port: Dictionary) -> void:
 			if o._home_house != null and is_instance_valid(o._home_house):
 				o._home_house.queue_free()
 			o._home_house = b
+			refresh_site(o)
 	var be: Dictionary = port["berth"]
 	var berth: Berth = Berth.new()
 	berth.r = float(be["r"])
@@ -119,8 +120,45 @@ static func refresh_hall(o: Sea) -> void:
 	o._world.add_child(o._own_hall)
 
 
+## What the Homestead shows: its house, and how far the next one has come
+## ("1:2" is a cottage with a longhouse at its second stage; core/home_works.gd).
+static func home_now(o: Sea) -> String:
+	var db: CaptainStore = o.session.store
+	var share: float = HomeWorks.share(db)
+	return "%d:%d" % [Homestead.tier(Homestead.of(db)), HomeRaise.stage(share) if share > 0.0 else -1]
+
+
+## THE BUILDING SITE: the crew's next house going up on the free side of the
+## island, a pile of timber first, then its frame, then its walls (port_rules
+## homeWorks.sites: x, y and width, in parts of the island, by house).
+static func refresh_site(o: Sea) -> void:
+	if o._home_site != null and is_instance_valid(o._home_site):
+		o._home_site.queue_free()
+	o._home_site = null
+	o._home_was = home_now(o)
+	var st: int = int(o._home_was.get_slice(":", 1))
+	if st < 0:
+		return
+	var house: int = Homestead.tier(Homestead.of(o.session.store)) + 1
+	var at: Array = Js.list(Js.obj(HomeWorks.cfg().get("sites")).get(str(house)))
+	var t: Texture2D = HomeRaise.art(house, HomeWorks.share(o.session.store))
+	if t == null or at.is_empty():
+		return
+	var port: Dictionary = Chart.port("home")
+	var d: float = float(port["r"]) * 2.0
+	var s: Sprite2D = Sprite2D.new()
+	s.texture = t
+	var sc: float = d * float(at[2]) * (0.4 if st == 0 else 1.0) / float(t.get_width())
+	s.scale = Vector2(sc, sc / Chart.GROUND)
+	s.offset = Vector2(0, -t.get_height() / 2.0)
+	s.position = Vector2(float(port["x"]), float(port["y"])) + (Vector2(float(at[0]), float(at[1])) / 100.0 - Vector2(0.5, 0.5)) * d
+	o._home_site = s
+	o._world.add_child(s)
+
+
 ## The house redrawn after a build.
 static func refresh_home(o: Sea) -> void:
+	refresh_site(o)
 	if o._home_house == null or not is_instance_valid(o._home_house):
 		return
 	var bd: Dictionary = Homestead.sea_building(o.session.store)

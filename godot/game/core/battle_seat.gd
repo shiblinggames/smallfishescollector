@@ -60,7 +60,7 @@ static func seat_for(db: CaptainStore, uid: String, name: String = "") -> Dictio
 	# Deep-Sea Plating (the Don's Locker): a tenth more hull in every fight.
 	if Gauntlet.owns(prof, "dg_deep_plating"):
 		max_hp = float(Js.round(max_hp * 1.10))
-	return {
+	var seat: Dictionary = {
 		"uid": uid, "name": name if name != "" else str(prof.get("username", "Captain")),
 		"face": { "characterColor": str(Js.nz(prof.get("character_color"), "default")), "hat": prof.get("equipped_hat") },
 		"shipSkin": prof.get("equipped_ship_skin"), "classes": _class_cards(prof.get("ship_classes")),
@@ -73,6 +73,18 @@ static func seat_for(db: CaptainStore, uid: String, name: String = "") -> Dictio
 		"items": items, "grades": grades, "fx": fx, "saves": float(fx["lethalSave"]), "drum": false,
 		"cls": CaptainClass.effects(prof.get("ship_classes")) if CaptainClass.on() else {}, "orderUsed": false,
 	}
+	# The cottage: a second repair kit, for the first raid or dive of the day.
+	# The raid boost set going at home (core/home_boosts.gd): hull or damage.
+	for hb: Dictionary in HomeBoosts.active(db, "raid"):
+		seat["boost"] = { "slot": hb["slot"], "n": hb["n"] }
+		if hb["slot"] == "hearth":
+			seat["max"] = float(Js.round(max_hp * (1.0 + float(hb["n"]))))
+			seat["hp"] = seat["max"]
+		elif hb["slot"] == "mount":
+			seat["dmgMult"] = float(seat["dmgMult"]) * (1.0 + float(hb["n"]))
+	if HomeWorks.spare_kit(db, uid):
+		seat["kitSpare"] = true
+	return seat
 
 
 ## The ship's class picks as the ledger shows them: name, colour, bullets.

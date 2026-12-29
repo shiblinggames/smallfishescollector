@@ -81,6 +81,19 @@ static func terms(r: Dictionary, live_rate: float, live_cap: float) -> Dictionar
 	}
 
 
+## The bunk in the crew's longhouse: past the Leviathan's own number, so it is
+## never taken for it.
+const HOME_SLOT: int = 6
+
+
+## Every bunk there is: the hall's, and the longhouse's.
+static func slots_of(db: CaptainStore, prof: Dictionary) -> Array:
+	var out: Array = range(int(Crew.hall_def(prof.get("crew_hall_tier"))["bunks"]))
+	if HomeWorks.has(db, "bunk"):
+		out.append(HOME_SLOT)
+	return out
+
+
 ## The state's bunk fields (getCrewState).
 static func state_fields(db: CaptainStore, prof: Dictionary) -> Dictionary:
 	var live_rate: float = rate_per_hour(prof.get("crew_drill_level"))
@@ -133,14 +146,14 @@ static func bunk(db: CaptainStore, uid: String, crew_id: float, slot: float, hou
 		if float(tr["crew_id"]) == crew_id:
 			return { "error": "They are out on a trawl. Collect it first." }
 	var prof: Dictionary = db.me(uid)
-	var slots: int = int(Crew.hall_def(prof.get("crew_hall_tier"))["bunks"])
+	var slots: Array = slots_of(db, prof)
 	var rows: Array = _rows(db)
 	if rows.any(func(r: Dictionary) -> bool: return float(r["crew_id"]) == crew_id):
 		return { "error": "They already have a bunk." }
-	if rows.size() >= slots:
+	if rows.size() >= slots.size():
 		return { "error": "Every bunk is taken. Build another." }
 	var want: int = int(floor(slot))
-	if want < 0 or want >= slots:
+	if not slots.has(want):
 		return { "error": "That bunk is not open yet." }
 	if rows.any(func(r: Dictionary) -> bool: return r.get("slot") != null and int(Js.num(r["slot"])) == want):
 		return { "error": "That bunk is taken." }

@@ -207,6 +207,13 @@ func _init() -> void:
 		Market.current(save)
 		sea._boat.position = Chart.HOME
 		hud.refresh()
+	if OS.get_environment("BOOST") != "":
+		sea.session.save["homestead"] = Js.obj(sea.session.save.get("homestead")).merged({ "house": 3.0 }, false)
+		var bs_: Dictionary = {}
+		for sl: String in OS.get_environment("BOOST").split(","):
+			var kd: Dictionary = HomeBoosts.kinds()[sl]
+			bs_[kd["side"]] = { "slot": sl, "n": float(kd["n"][3]), "until": Clock.now_ms() + 1000.0 * float(OS.get_environment("BOOSTLEFT") if OS.get_environment("BOOSTLEFT") != "" else "1510"), "total": 2400000.0 }
+		sea.session.save["homestead"]["boosts"] = bs_
 	match what:
 		"dock":
 			pass
@@ -259,6 +266,14 @@ func _init() -> void:
 			pnet.last_roster = [{ "key": "a", "name": me_, "aboard": true, "founder": true, "look": Skipper.look_of(sea.session.profile()) },
 				{ "key": "b", "name": "Ben_the_Bold", "aboard": true, "look": { "color": "blue", "hat": "golden", "boat": "golden" } }, { "key": "c", "name": "Cal", "look": { "color": "ruby" } }]
 			pnet.doing = { "b": ["fishing", Vector2(0, 2600)] }
+			# PURSE_WANT: Ben wants a War Drum, and the cottage stands.
+			if OS.get_environment("PURSE_WANT") != "":
+				(func() -> void:
+					sea.session.save["homestead"] = { "house": 1.0 }
+					var wv: Dictionary = Js.obj(sea.session.save.get("charter"))
+					wv["me"] = "a"
+					wv["members"] = [{ "key": "a", "name": me_ }, { "key": "b", "name": "Ben_the_Bold", "wants": ["item:war_drum"] }]
+					sea.session.changed.emit()).call_deferred()
 			var lg: Array = []
 			for e: Array in [[me_, 100.0, "Brought 100 ⟡ aboard"], ["Ben_the_Bold", 100.0, "Brought 100 ⟡ aboard"], ["Ben_the_Bold", -100.0, "Bought 10× Worms"], [me_, 640.0, "Sold 17 fish (market)"], ["Cal", -2400.0, "Bought the Carbon Rod"], ["Ben_the_Bold", 1500.0, "Claimed the Shallows' completion reward"], [me_, 12840.0, "Raid: Captain Krust"]]:
 				lg.append({ "by": e[0], "amount": e[1], "reason": e[2] })
@@ -2134,6 +2149,7 @@ func _init() -> void:
 			for f: int in 40:
 				await process_frame
 		"homestead":
+			var lit: Variant = Js.obj(sea.session.save.get("homestead")).get("boosts")
 			sea.session.store.save["homestead"] = { "house": float(OS.get_environment("HTIER")) if OS.get_environment("HTIER") != "" else 3.0, "name": "Salt Hollow",
 				"furniture": { "hearth": "hearth-copper", "floor": "floor-sail", "mount": "mount-catch", "cornerL": "cornerl-rods" },
 				"owned": ["hearth-copper", "floor-sail", "mount-catch", "cornerl-rods"], "pinned": ["unbroken", "saltlung", "beginners_luck"] }
@@ -2147,10 +2163,23 @@ func _init() -> void:
 			p["unlocked_pets"] = ["parrot_red", "seal_brown", "crab_blue"] if OS.get_environment("HALL") == "" else (Rules.data()["homeRooms"]["pets"] as Dictionary).keys()
 			if OS.get_environment("HALL") != "":
 				p["ancient_catches"] = [143.0, 144.0, 145.0, 146.0, 147.0, 148.0]
+			if lit != null:
+				sea.session.store.save["homestead"]["boosts"] = lit
 			p["doubloons"] = 500000.0
+			# HWORK: how much of the next house's goods a Charter has brought.
+			sea.session.save.erase("charter")
+			if OS.get_environment("HWORK") != "":
+				_home_crew(sea, p, float(OS.get_environment("HWORK")))
 			hud._set_phase("idle")
 			hud._dial.visible = false
-			sea._dock("home")
+			if OS.get_environment("HISLE") != "":
+				var hp: Dictionary = Chart.port("home")
+				sea._boat.position = Vector2(float(hp["x"]), float(hp["y"])) + Vector2(0, float(hp["r"]) * 1.15)
+				sea.refresh_home()
+				for f: int in 60:
+					await process_frame
+			else:
+				sea._dock("home")
 			for f: int in 10:
 				await process_frame
 			for n: Node in sea._room_layer.get_children():
@@ -2158,7 +2187,7 @@ func _init() -> void:
 					if OS.get_environment("HROOM") != "":
 						n._tab = OS.get_environment("HROOM")
 					if OS.get_environment("HPICK") != "":
-						n._picks[n._tab] = int(OS.get_environment("HPICK")) if n._tab == "build" else OS.get_environment("HPICK")
+						n._picks[n._tab] = int(OS.get_environment("HPICK")) if n._tab == "build" and OS.get_environment("HPICK").is_valid_int() else OS.get_environment("HPICK")
 					n._paint()
 			for f: int in 20:
 				await process_frame
@@ -2686,3 +2715,23 @@ func _harbor(out: String) -> void:
 	root.get_texture().get_image().save_png(out)
 	print("  saved ", out)
 	quit()
+
+
+## A Charter of three raising the Homestead, `part` of every good brought.
+func _home_crew(sea: Sea, p: Dictionary, part: float) -> void:
+	var db: CaptainStore = sea.session.store
+	var me_: String = sea.session.captain_name()
+	db.save["discoveries"] = ["shallows-0", "shallows-1"]
+	p["timber"] = 14.0
+	p["iron"] = 6.0
+	p["wants"] = ["item:war_drum"]
+	db.save["charter"] = { "me": "a", "name": "The Salt Ledger", "crew": [me_, "Ben_the_Bold", "Cal"], "cleared": ["corsairs_reckoning", "captain_krust"],
+		"members": [{ "key": "a", "name": me_, "look": Skipper.look_of(p) }, { "key": "b", "name": "Ben_the_Bold", "look": { "color": "blue", "hat": "golden", "boat": "golden" }, "wants": ["item:corsair_cannon", "item:captains_carapace"] }, { "key": "c", "name": "Cal", "look": { "color": "ruby", "hat": "builder" } }] }
+	var w: Dictionary = { "house": float(Homestead.tier(Homestead.of(db)) + 1), "size": 3.0, "got": {}, "by": { "a": {}, "b": {} } }
+	for g: String in Js.obj(HomeWorks.plan(db).get("goods")):
+		var n: float = floor(HomeWorks.need(db, g) * part)
+		w["got"][g] = n
+		w["by"]["a"][g] = floor(n * 0.6)
+		w["by"]["b"][g] = n - floor(n * 0.6)
+	if part > 0.0:
+		db.save["homestead"]["works"] = w

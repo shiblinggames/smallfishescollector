@@ -150,6 +150,9 @@ var _card: Dossier = null
 static var card_seen: bool = false
 
 
+var _boost: BoostRow
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -170,6 +173,9 @@ func _ready() -> void:
 		_afk_seen = int(Js.num(Js.obj(st0.get("afk")).get("n")))
 	else:
 		var seat: Dictionary = Battle.seat_for(sea.session.store, sea.session.uid, str(sea.session.profile().get("username", "You")))
+		HomeBoosts.aboard(sea.session.store, sea.session.uid)
+		if seat.get("kitSpare", false):
+			HomeWorks.use_spare_kit(sea.session.store, sea.session.uid)
 		b = Battle.begin(raid_id, [seat])
 	# The sea's charting words ("+2.5", the Nav XP of fog lifting as she
 	# sails) rose over the fight with nothing to say what they were (the
@@ -219,6 +225,12 @@ func _ready() -> void:
 	_banner.offset_top = BAR + 40
 	_banner.offset_bottom = BAR + 110
 	_banner.modulate.a = 0.0
+	# The boost from home this ship sailed with.
+	_boost = BoostRow.new(sea.session, "raid")
+	_boost.position = Vector2(440, BAR * 0.5 - BoostRow.PIC * 0.5)
+	_boost.visible = false
+	_boost.in_fight = true
+	add_child(_boost)
 	BattleStageDeck._build_deck(self)
 	if table != null:
 		BattleStageSync._nudge_build(self)
@@ -314,6 +326,8 @@ func _frame() -> void:
 
 
 func _process(delta: float) -> void:
+	if _boost != null and me >= 0 and me < Js.list(b.get("seats")).size():
+		_boost.held = Js.obj((b["seats"] as Array)[me].get("boost"))
 	_t += delta
 	BattleStageSync._nudge_tick(self)
 	# Every player ship in the line faces the enemy, bow to the right, for the

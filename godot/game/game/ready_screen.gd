@@ -239,6 +239,19 @@ static func alone(m: SideMenu, v: VBoxContainer, card: Dictionary, more: Array =
 		_hands(t, card, 46.0)
 	else:
 		m._words(t, "Nobody is seated for raids.", 21)
+	boost(m, v)
+
+
+## The boost from home these ships will sail with, or where to get one.
+static func boost(m: SideMenu, v: VBoxContainer) -> void:
+	if HomeBoosts.cfg().is_empty():
+		return
+	if HomeBoosts.active(m.session.store, "raid").is_empty():
+		m._words(v, "No boost on. You can set one going at the Homestead.", 23)
+		return
+	var b: BoostRow = BoostRow.new(m.session, "raid")
+	b.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(b)
 
 
 ## In a Charter (the raid's line and the dive's): everyone in it side by side,
@@ -274,6 +287,7 @@ static func line_up(m: SideMenu, v: VBoxContainer, st: Dictionary, mine: String,
 			Sound.plip()
 			act.call(["invite", w["key"]]), false, true)
 		b.pressed.connect(func() -> void: b.disabled = true)
+	boost(m, v)
 	return asked
 
 

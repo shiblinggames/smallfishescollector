@@ -39,7 +39,7 @@ static func aboard(o: Locker, eye: bool) -> Array:
 
 static func build(o: Locker, box: VBoxContainer, v: VBoxContainer) -> void:
 	var p: Dictionary = o.session.profile()
-	var cap: int = int(Rules.fish_hold(Js.num(p.get("fish_hold_tier")))["capacity"])
+	var cap: int = HomeWorks.hold(o.session.store, p)
 	# Merchant's Eye (a skill): today's Market price, and which way it went.
 	var eye: bool = Rules.has_skill(Js.num(p.get("fishing_xp")), "merchants_eye")
 	var rows: Array = aboard(o, eye)

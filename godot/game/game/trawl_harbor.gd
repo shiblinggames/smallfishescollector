@@ -229,6 +229,10 @@ func _haul_side(v: VBoxContainer) -> void:
 	_words(v, str(_haul.get("event", "")), 26)
 	_field.gap(6, v)
 	Side.numbers(v, [["+%s" % Js.thousands(float(_haul["xpGained"])), "Fishing XP"], ["+%s ⟡" % Js.thousands(float(_haul["doubloonsGained"])), "Doubloons"]])
+	if Js.num(_haul.get("timber")) > 0.0:
+		var tr: HBoxContainer = _row(v, 12)
+		Side.picture(tr, Skipper.tex("goods_timber.png"), 84.0, 100.0)
+		Side.word(tr, "+%d timber" % int(_haul["timber"]), 32, Side.ink(true), true).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if int(_haul["newFishingLevel"]) > int(_haul["oldFishingLevel"]):
 		_words(v, "Fishing level %d" % int(_haul["newFishingLevel"]), 30, GOOD)
 	var seen: Array = (_haul["fish"] as Array).filter(func(n: Variant) -> bool: return not _giant(str(n)))

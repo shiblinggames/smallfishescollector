@@ -73,6 +73,8 @@ static func data() -> Dictionary:
 			_the_don(_d)
 			_text_edits(_d)
 			_retire_nodes(_d)
+			# Hats nobody sells: what a crew's captains keep from a house raised.
+			_d["hats"] = Js.list(_d.get("hats")) + Js.list(Js.obj(_d.get("homeWorks")).get("hats"))
 			SeaScale.apply(_d)
 	return _d
 

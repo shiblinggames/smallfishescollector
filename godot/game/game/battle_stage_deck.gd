@@ -147,7 +147,7 @@ static func _paint_actions(bs: BattleStage) -> void:
 			# The specials: the repair kit (the crew's orders have their row).
 			if not kit.is_empty():
 				var rg: Vector2 = Battle.repair_range(s)
-				var why: String = "Used this fight" if s.get("kitUsed", false) else ("Hull already full" if float(s["hp"]) >= float(s["max"]) else "Heals %d-%d, costs your turn" % [int(rg.x), int(rg.y)])
+				var why: String = "Used this fight" if s.get("kitUsed", false) else ("Hull already full" if float(s["hp"]) >= float(s["max"]) else ("Heals %d-%d, costs your turn" % [int(rg.x), int(rg.y)] + (". A spare waits" if s.get("kitSpare", false) else "")))
 				var kk: BattleLook.ActionKey = _word_key(bs, str(kit["name"]), "1", lg.get("repair", false), false, str(kit.get("description", "")), BattleLook.HEAL, func() -> void:
 					bs._menu = ""
 					_choose(bs, "repair"), "special")

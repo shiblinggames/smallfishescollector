@@ -66,6 +66,12 @@ static func duration_ms(key: String, nav_level: int, total_nav: float, p: Dictio
 	return float(Js.round(ms * (0.85 if _swift(p) else 1.0)))
 
 
+## The voyage as this captain sails it: home sooner with the longhouse.
+static func sail_ms(db: CaptainStore, key: String, nav_level: int, total_nav: float, p: Dictionary) -> float:
+	var ms: float = duration_ms(key, nav_level, total_nav, p)
+	return float(Js.round(ms * (1.0 - HomeWorks.amount(db, "voyages")))) if HomeWorks.has(db, "voyages") else ms
+
+
 static func crew_cap(p: Dictionary) -> int:
 	var ship: Dictionary = Js.obj(Js.obj(Rules.data().get("shipCombat")).get(str(int(Js.nz(p.get("ship_tier"), 2.0)))))
 	return int(Js.nz(ship.get("crewSlots"), 1.0)) + int(Campaign.class_effects(p.get("ship_classes"))["crewSlots"]) + (1 if p.get("has_sixth_berth") == true else 0)
@@ -229,7 +235,7 @@ static func send(db: CaptainStore, uid: String, key: String) -> Dictionary:
 	var v: Dictionary = {
 		"id": db.next_id(), "route": key, "crew_variant_ids": hands.map(func(h: Dictionary) -> float: return h["id"]),
 		"status": "pending", "events": plan["events"], "total_doubloons": plan["totalDoubloons"], "crew_lost": plan["crewLost"],
-		"created_ms": Clock.now_ms(), "duration_ms": duration_ms(key, nav, float(plan["totals"]["dodge"]), p),
+		"created_ms": Clock.now_ms(), "duration_ms": sail_ms(db, key, nav, float(plan["totals"]["dodge"]), p),
 	}
 	_all(db).append(v)
 	return { "ok": true, "voyage": v }
@@ -313,11 +319,15 @@ static func reveal(db: CaptainStore, uid: String, id: float) -> Dictionary:
 		if ev.get("booty") == true:
 			for nid: Variant in Crew.roll_drops(db, uid, vt.get("booty")):
 				notices[nid] = Js.num(notices.get(nid)) + 1.0
-	return {
+	var timber: float = HomeWorks.timber_of(db, uid, "voyage", key)
+	var out_: Dictionary = {
 		"ok": true, "route": key, "event": ev, "earnedDoubloons": dbl, "newDoubloonTotal": bal, "xpEarned": xp,
 		"oldExpeditionLevel": old_level, "newExpeditionLevel": new_level, "crewXp": crew_xp, "crewGrants": grants,
 		"crewLost": lost, "crewLostNames": lost_names, "earnedBait": bait, "unlockedSkinId": skin, "notices": notices,
 	}
+	if timber > 0.0:
+		out_["timber"] = timber
+	return out_
 
 
 ## The board: the voyage out (and whether it is home), the crew aboard and
@@ -333,7 +343,7 @@ static func state(db: CaptainStore, uid: String) -> Dictionary:
 		r["key"] = key
 		r["open"] = nav >= int(r["minLevel"])
 		r["seaDays"] = SEA_DAYS[key]
-		r["durationMs"] = duration_ms(key, nav, t["dodge"], p)
+		r["durationMs"] = sail_ms(db, key, nav, t["dodge"], p)
 		r["expected"] = expected(key, t["power"], t["fortune"])
 		r["chances"] = outcome_chances(t["power"], key)
 		r["lossChance"] = 0.0 if _safe(p) else loss_chance(key, t["fortune"])
