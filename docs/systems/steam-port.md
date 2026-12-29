@@ -5217,7 +5217,7 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   quay, leaving "Aboard" where they stood. The notices hang at the right, picked and posted the same way; the
   pull and the full-roster question are unchanged. The hall's other rooms keep their lists.
   tests/crew_line_check.gd. The test for which screens get this: you go there to DO something, not to look
-  something up. Next in his agreed order: the voyage board, the tavern.
+  something up. Next in his agreed order: the tavern.
 - **THE ANVIL (2026-12-29, the second of those).** The Forge's Anvil tab has no list (game/forge_anvil.gd): the
   anvil (`forge_anvil.png`, `forge_hammer.png`) stands large with the two items lying on it, what they would
   make is beside it, and everything you hold is a tray along the bottom (held over, it says what it does; with
@@ -5231,3 +5231,10 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   stamped PAID (drawn, not art) and torn down, and a scrap stays under the nail; a swap or a new board is
   nailed up. Five posters (a crew's own order) are narrower and written smaller. The medals and the
   milestone are a second room, Your rank; a claim that earns a new rank opens it.
+- **THE VOYAGE CHART (2026-12-29, the fourth of those).** The Charterhouse's board is a sea chart
+  (game/voyage_chart.gd; `voyage_chart.png`): a line inked from the harbor to each route's landmark, the
+  picked one drawn out in red, and what it pays and risks beside the sheet. No line runs through a name
+  (Lines.clear). Who sails is a tray along the bottom: press a seat and it holds everyone who could take it;
+  held over, the crew's three numbers write what they would turn into; pressed, they sit, and the tray goes
+  on to the next empty seat. Away, a little ship is out on the line, and turns for home halfway. The haul and
+  Past voyages keep the route's own painting.

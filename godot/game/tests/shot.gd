@@ -2662,8 +2662,15 @@ func _init() -> void:
 						n._choose(vstep)
 					if vstep == "seat":
 						n._seat = 1
-						n._hand = vids[5]
 						n._paint()
+						await process_frame
+						for t: Node in n.find_children("", "Button", true, false):
+							if t.has_meta("hand") and float(t.get_meta("hand")) == float(vids[5]):
+								(t as Control).mouse_entered.emit()
+					if vstep == "sail":
+						n._sail("deep")
+						for f: int in int(OS.get_environment("VWAIT")):
+							await process_frame
 					if vstep in ["haul", "lost", "past"]:
 						await n._hear(float(Voyages.out(vdb)["id"]))
 						if vstep == "lost":

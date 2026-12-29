@@ -1,20 +1,20 @@
 class_name VoyageBoard
 extends SideMenu
 ## THE CHARTERHOUSE'S VOYAGE BOARD (Godot port of DailyVoyagePanel; core/
-## voyages.gd), with no panel (game/side_menu.gd, 2026-12-28). The field: who
-## sails (the voyage seats, by their faces), the crew's three numbers, and the
-## five routes, each by its landmark. On the sea: the route picked, its own
-## painting running off the top of the screen into the water, what it pays,
-## how long it takes, how it tends to go and what it risks, and Set sail. A
-## press on a seat lists the hands for it. While they are out: how long until
-## they are home. Home: their tale and the haul. Past voyages are a tab. Esc
-## steps back, then closes.
+## voyages.gd). The board is a chart (game/voyage_chart.gd): the routes inked on
+## it, who sails in a tray below, and beside it the route picked, what it pays,
+## how long it takes, how it tends to go and what it risks, and Set sail. While
+## they are out, how long until they are home. Home: their tale and the haul,
+## the route's own painting over them. Past voyages are a tab. Esc steps back,
+## then closes.
 
 const Pull: GDScript = preload("res://game/crew_pull.gd")
 
-## The seat being filled (-1 when none), and the hand looked at for it.
+## The seat being filled (-1 when none).
 var _seat: int = -1
-var _hand: float = -1.0
+var _chart: VoyageChart = null
+## They have only now set out.
+var _sent: bool = false
 ## The last haul, shown until put away.
 var _haul: Dictionary = {}
 var _tick: float = 0.0
@@ -40,7 +40,47 @@ func _purses() -> Array:
 
 
 func _place() -> String:
-	return "hands" if _seat >= 0 else _tab
+	return _tab
+
+
+func _paint() -> void:
+	if _field == null or not is_inside_tree() or Motion.closing(self):
+		return
+	var up: bool = _haul.is_empty() and _tab == "board"
+	_field.visible = not up
+	wide = VoyageChart.WIDE if up else 760.0
+	_right.offset_left = wide + Side.Field.WANDER
+	if not up:
+		if _chart != null:
+			_chart.queue_free()
+			_chart = null
+		super._paint()
+		return
+	_clock = []
+	for c: Node in _right.get_children():
+		_right.remove_child(c)
+		c.queue_free()
+	if _chart == null:
+		_chart = VoyageChart.new(self)
+		add_child(_chart)
+		move_child(_chart, _right.get_index())
+	var st: Dictionary = RulesApi.run(session.store, session.uid, "voyageState", [])
+	var o: Dictionary = st["voyage"]
+	var routes: Array = st["routes"]
+	var first: String = str((st["history"] as Array)[0]["route"]) if not (st["history"] as Array).is_empty() else "coastal"
+	var key: String = str(o["route"]) if not o.is_empty() else str(_picked(routes.map(func(r: Dictionary) -> String: return str(r["key"])), first))
+	_chart.refresh(st, key, _sent)
+	_sent = false
+	_top_bar()
+	var v: VBoxContainer = Side.show_col(_right)
+	v.offset_left = 6
+	v.offset_right = -30
+	v.offset_bottom = -VoyageChart.TRAY - 4.0
+	if not o.is_empty():
+		_out(v, st)
+	else:
+		_route(v, routes.filter(func(r: Dictionary) -> bool: return r["key"] == key)[0], st)
+	_refocus = false
 
 
 func _step_back() -> bool:
@@ -91,50 +131,21 @@ static func _mark(key: String) -> Texture2D:
 
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	_clock = []
-	var st: Dictionary = RulesApi.run(session.store, session.uid, "voyageState", [])
 	if not _haul.is_empty():
 		_haul_page(box, v)
-	elif _seat >= 0:
-		_hands(box, v)
-	elif _tab == "past":
-		_past(box, v, st["history"])
-	elif not (st["voyage"] as Dictionary).is_empty():
-		_out(box, v, st)
 	else:
-		_board(box, v, st)
+		_past(box, v, RulesApi.run(session.store, session.uid, "voyageState", [])["history"])
 
 
-func _board(box: VBoxContainer, v: VBoxContainer, st: Dictionary) -> void:
-	_head(box, "Who sails")
-	var seats: int = Crew.party_slots(session.profile())
-	var g: GridContainer = _shelf(box, clampi(seats, 3, 5) if seats <= 5 else 3)
-	for k: int in seats:
-		var who: Dictionary = _in_seat(k)
-		var kk: int = k
-		var press: Callable = func() -> void:
-			_seat = kk
-			_hand = -1.0
-			_say("")
-			_paint()
-		if who.is_empty():
-			var e: Side.Row = _thing(g, 120.0, false, Skipper.tex("voy_seat.png"), "Empty", "Captain's seat" if k == 0 else "Seat %d" % (k + 1), "", press)
-			(e.get_meta("pic") as Control).modulate = Color(1, 1, 1, 0.45)
-		else:
-			_thing(g, 120.0, false, _thumb(who), str(who["name"]), "Captain" if k == 0 else "Level %d" % int(who["level"]), _light(float(who["id"])), press)
-	_field.gap(4, box)
-	var t: Dictionary = st["totals"]
-	_tally(box, [[int(t["power"]), "Power", "for better hauls"], [int(t["dodge"]), "Navigation", "to be home sooner"], [int(t["fortune"]), "Fortune", "for a fuller hold"]])
-	_head(box, "Where to")
-	var routes: Array = st["routes"]
-	var first: String = str((st["history"] as Array)[0]["route"]) if not (st["history"] as Array).is_empty() else "coastal"
-	var now: String = str(_picked(routes.map(func(r: Dictionary) -> String: return str(r["key"])), first))
-	for r: Dictionary in routes:
-		var key: String = r["key"]
-		var row: Side.Row = _line(box, 76.0, now == key, _mark(key), str(r["name"]), _days(float(r["durationMs"])) if r["open"] else "Opens at Navigation %d" % int(r["minLevel"]), "~%s ⟡" % Js.thousands(float(r["expected"]["doubloons"])) if r["open"] else "", func() -> void: _choose(key))
-		if not r["open"]:
-			(row.get_meta("pic") as Control).self_modulate = Color(0.42, 0.47, 0.52)
-		if key == now:
-			_route(v, r, st)
+# ── Who sails ─────────────────────────────────────────────────────────────────
+
+func _seat_name(k: int) -> String:
+	return "Captain's seat" if k == 0 else "Seat %d" % (k + 1)
+
+
+## Beside "Who sails": what went wrong last, or nothing.
+func _note_seats() -> String:
+	return "Press a seat to fill it." if _in_seat(0).is_empty() else ""
 
 
 ## Whoever has seat `k` ({} when it is empty).
@@ -145,26 +156,8 @@ func _in_seat(k: int) -> Dictionary:
 	return {}
 
 
-## Numbers in the field, with what each is and what it is for.
-func _tally(box: VBoxContainer, each: Array) -> void:
-	var h: HBoxContainer = HBoxContainer.new()
-	h.add_theme_constant_override("separation", 40)
-	_field.pad(0, box).add_child(h)
-	for o: Array in each:
-		var one: VBoxContainer = VBoxContainer.new()
-		one.add_theme_constant_override("separation", 1)
-		h.add_child(one)
-		Side.word(one, str(o[0]), 42, Side.ink(true))
-		Side.word(one, str(o[1]), 23, Side.ink(true), false, "read")
-		Side.word(one, str(o[2]), 20, Side.soft(true), false, "read")
-
-
-# ── Filling a seat ────────────────────────────────────────────────────────────
-
-func _hands(box: VBoxContainer, v: VBoxContainer) -> void:
-	Side.word(_field.pad(0, box), "Who takes the captain's seat?" if _seat == 0 else "Who takes seat %d?" % (_seat + 1), 30, Side.ink(true))
-	_field.gap(4, box)
-	_says(box, "The captain counts in full, the rest of the crew at 80%.")
+## Everyone who could take a seat, the strongest first.
+func _free_hands() -> Array:
 	var trawling: Array = Js.list(session.store.save.get("trawls")).map(func(t: Dictionary) -> float: return float(t["crew_id"]))
 	var hands: Array = []
 	for c: Dictionary in Crew.live(session.store):
@@ -175,48 +168,7 @@ func _hands(box: VBoxContainer, v: VBoxContainer) -> void:
 		h["voyage"] = c.get("voyage_slot")
 		hands.append(h)
 	hands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["power"] + a["dodge"] + a["fortune"] > b["power"] + b["dodge"] + b["fortune"])
-	if hands.is_empty():
-		_title(v, "Nobody is free")
-		_words(v, "Every hand is out on a trawl, training in the hall, or away.", 26)
-		return
-	var here: Dictionary = _in_seat(_seat)
-	if not hands.any(func(h: Dictionary) -> bool: return float(h["id"]) == _hand):
-		_hand = float(here["id"]) if not here.is_empty() else float(hands[0]["id"])
-	for h: Dictionary in hands:
-		var id: float = float(h["id"])
-		var right: String = ("This seat" if int(h["voyage"]) == _seat else "Seat %d" % (int(h["voyage"]) + 1)) if h["voyage"] != null else ("Raid party" if h["raid"] else "")
-		_line(box, 84.0, id == _hand, _thumb(h), str(h["name"]), "Power %d, Navigation %d, Fortune %d" % [int(h["power"]), int(h["dodge"]), int(h["fortune"])], right, func() -> void:
-			_hand = id
-			_paint())
-		if id == _hand:
-			_hand_side(v, h, here)
-
-
-## The hand looked at, set beside whoever has the seat now.
-func _hand_side(v: VBoxContainer, h: Dictionary, here: Dictionary) -> void:
-	var id: float = float(h["id"])
-	_hand_large(v, id, str(h["filename"]), 0.42)
-	_title(v, str(h["name"]))
-	_words(v, "Level %d" % int(h["level"]), 26)
-	_field.gap(6, v)
-	var mine: bool = not here.is_empty() and float(here["id"]) == id
-	var each: Array = []
-	for o: Array in [["power", "Power"], ["dodge", "Navigation"], ["fortune", "Fortune"]]:
-		var one: Array = [int(h[o[0]]), o[1]]
-		if not here.is_empty() and not mine:
-			var d: int = int(h[o[0]]) - int(here[o[0]])
-			one.append_array([" " if d == 0 else "%+d" % d, Side.ink(true) if d == 0 else (GOOD if d > 0 else BAD)])
-		each.append(one)
-	Side.numbers(v, each)
-	if not here.is_empty() and not mine:
-		_words(v, "Beside %s, who has the seat now." % str(here["name"]), 22)
-	_field.gap(14, v)
-	var row: HBoxContainer = _row(v)
-	if mine:
-		_button(row, "Empty the seat", func() -> void: _bench(id))
-	else:
-		_button(row, "Take the seat", func() -> void: _sit(id))
-	_button(row, "Back", func() -> void: _step_back(), false, true)
+	return hands
 
 
 # ── A route on the sea ────────────────────────────────────────────────────────
@@ -264,13 +216,11 @@ class Painting:
 
 func _route(v: VBoxContainer, r: Dictionary, st: Dictionary) -> void:
 	var key: String = r["key"]
-	_painting(v, key, not r["open"])
 	_title(v, str(r["name"]))
 	if not r["open"]:
 		_words(v, str(r["tagline"]), 25)
 		_field.gap(20, v)
 		Side.climb(v, "Navigation", int(st["navLevel"]), int(r["minLevel"]))
-		_field.gap(90, v)
 		return
 	var e: Dictionary = r["expected"]
 	var ch: Dictionary = r["chances"]
@@ -283,6 +233,7 @@ func _route(v: VBoxContainer, r: Dictionary, st: Dictionary) -> void:
 	var great: float = float(ch["triumph"])
 	var poor: float = float(ch["setback"])
 	Side.shares(v, [[great, "great haul"], [maxf(0.0, 1.0 - great - poor), "fair haul"], [poor, "poor haul", Side.HURTS]])
+	(v.get_child(-1) as Control).custom_minimum_size.x = 540.0
 	_field.gap(8, v)
 	_words(v, "%s Navigation XP for you, %s XP for each hand." % [Js.thousands(float(e["xp"])), Js.thousands(float(e["crewXp"]))], 25)
 	var lost: float = float(r["lossChance"])
@@ -299,23 +250,14 @@ func _route(v: VBoxContainer, r: Dictionary, st: Dictionary) -> void:
 
 # ── At sea, home, the haul ────────────────────────────────────────────────────
 
-func _out(box: VBoxContainer, v: VBoxContainer, st: Dictionary) -> void:
+func _out(v: VBoxContainer, st: Dictionary) -> void:
 	var o: Dictionary = st["voyage"]
-	var key: String = str(o["route"])
 	var home: bool = st["home"]
-	_head(box, "Home again" if home else "Out there now")
-	var g: GridContainer = _shelf(box, 3)
-	for id: Variant in Js.list(o["crew_variant_ids"]):
-		_aboard(g, float(id), "")
-	_field.gap(14, box)
-	_says(box, "They are tied up at the Charterhouse with a tale to tell and a hold to empty." if home else "Their seats are held until they are back. How it went was settled when they sailed; you will hear it when they are home.")
-	_painting(v, key)
-	_title(v, str(Voyages.route(key)["name"]))
+	_title(v, str(Voyages.route(str(o["route"]))["name"]))
 	if home:
 		_words(v, "Your crew is home.", 28)
 		_field.gap(16, v)
 		_button(v, "Hear their tale", func() -> void: _hear(float(o["id"])))
-		_field.gap(110, v)
 		return
 	var ends: float = float(o["created_ms"]) + float(o["duration_ms"])
 	var left: float = ends - Clock.now_ms()
@@ -325,7 +267,8 @@ func _out(box: VBoxContainer, v: VBoxContainer, st: Dictionary) -> void:
 	_clock = [l, ends]
 	_field.gap(8, v)
 	Side.Level.on(v, 1.0 - left / maxf(1.0, float(o["duration_ms"])))
-	_field.gap(150, v)
+	_field.gap(8, v)
+	_words(v, "How it went was settled when they sailed. You will hear it when they are home.", 24)
 
 
 ## One of those aboard, on a shelf (nothing to press).
@@ -413,14 +356,29 @@ func _past(box: VBoxContainer, v: VBoxContainer, history: Array) -> void:
 # ── What is pressed ───────────────────────────────────────────────────────────
 
 func _sit(id: float) -> void:
+	var was: bool = _in_seat(_seat).is_empty()
 	var r: Variant = await session.act("assignToVoyage", [id, float(_seat)])
 	session.persist()
+	if not is_inside_tree():
+		return
+	_refocus = true
 	if _refused(r):
 		Sound.slack()
+		_seat = -1
 	else:
-		Sound.plip()
-	_seat = -1
+		Sound.knock()
+		_seat = _next_empty() if was else -1
 	_paint()
+
+
+## The next seat with nobody in it, if somebody is free for it.
+func _next_empty() -> int:
+	if not _free_hands().any(func(h: Dictionary) -> bool: return h["voyage"] == null and not h["raid"]):
+		return -1
+	for k: int in Crew.party_slots(session.profile()):
+		if _in_seat(k).is_empty():
+			return k
+	return -1
 
 
 func _bench(id: float) -> void:
@@ -439,6 +397,8 @@ func _sail(key: String) -> void:
 		Sound.slack()
 	else:
 		Sound.horn()
+		_seat = -1
+		_sent = true
 	_paint()
 
 
@@ -479,14 +439,3 @@ func _thumb(h: Dictionary) -> Texture2D:
 func _light(id: float) -> String:
 	var skin: Dictionary = _skin_of(id)
 	return Skins.tier_of(skin) if not skin.is_empty() else CrewHall.rare_name(_card_of(id))
-
-
-## A hand, large, in their own light.
-func _hand_large(v: VBoxContainer, id: float, base: String, tall: float) -> void:
-	var skin: Dictionary = _skin_of(id)
-	var h: float = get_viewport_rect().size.y * tall
-	var p: TextureRect = Side.picture(v, Skipper.tex("card-arts/%s.webp" % _hand_file(id, base)), h, h * 1.25)
-	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	Side.shine(p, _light(id), false, true, Color(str(skin["color"])) if skin.has("color") and skin.get("chase", false) else null)
-	if not skin.is_empty():
-		ChaseFx.over(p, skin, true)

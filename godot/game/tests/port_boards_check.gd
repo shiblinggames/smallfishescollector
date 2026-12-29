@@ -130,17 +130,16 @@ func _voyages() -> void:
 	b._choose("coastal")
 	await _wait()
 	check(_tag(b, "Seat a hand first") != null and _tag(b, "Seat a hand first").disabled, "nobody aboard, no sailing")
-	# Two hands seated, one taken out again.
+	# Two hands seated, one taken out again: a seat pressed, then who takes it,
+	# and the tray goes on to the next empty seat by itself.
+	_row(b, "Empty")
+	await _wait()
 	for k: int in 2:
-		_row(b, "Empty")
-		await _wait()
-		check(b._seat == k and _says(b, "Who takes"), "the hands are listed for seat %d" % k)
-		var free: Array = Crew.live(s.store).filter(func(c: Dictionary) -> bool: return c.get("voyage_slot") == null)
-		b._hand = float(free[0]["id"])
-		b._paint()
-		_press(b, "Take the seat")
+		check(b._seat == k and _says(b, b._seat_name(k)), "the hands are listed for seat %d" % k)
+		var free: Array = b._free_hands().filter(func(h: Dictionary) -> bool: return h["voyage"] == null)
+		_row(b, str(free[0]["name"]))
 		await _wait(8)
-		check(float(b._in_seat(k).get("id", -1.0)) == float(free[0]["id"]) and b._seat < 0, "they have seat %d" % k)
+		check(float(b._in_seat(k).get("id", -1.0)) == float(free[0]["id"]), "they have seat %d" % k)
 	b._seat = 1
 	b._paint()
 	_press(b, "Empty the seat")
