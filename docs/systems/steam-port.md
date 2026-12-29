@@ -5017,6 +5017,12 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   longer paper sheets: the Fishing Guide (`levels_sheet.gd`, opens at your next level, each thing a
   level brings has a picture, `art_of`), the Journal (`journal.gd`, a chapter not open has its numeral
   only, people not met are question marks, people met look as they do on the water) and the Captain's
-  Log (`captains_log.gd`). Longer words (Finn's, a stop's) stand on the cream. `tests/books_check.gd`. Done so: voyages,
+  Log (`captains_log.gd`). Longer words (Finn's, a stop's) stand on the cream. `tests/books_check.gd`.
+- **The sea chart** (2026-12-28, `world_map.gd`) has one dark side (`Side.Field`, 470 wide) in place
+  of its corner card, hint slip and pop-up card: with nothing picked, the course, the weather and a bar
+  for each water charted; a mark picked, its picture, a line, large numbers and the buttons. The view's
+  middle is the middle of what the side leaves clear (`_mid`). Names are 17 and up with a pale edge;
+  people show their faces once zoomed in; a bay is named only once she has been into it.
+  `tests/chart_check.gd`. Done so: voyages,
   crates, vouchers, notices, recruits (better or weaker first), closed portals, the career page, the
   boosts at home, hooks and reels, the loadout's dial.

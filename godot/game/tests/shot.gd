@@ -488,9 +488,11 @@ func _init() -> void:
 				for f: int in 40:
 					await process_frame
 				if what == "chartzoom":
-					var marks: Array = sea._chart._all_marks().filter(func(m: Dictionary) -> bool: return m["kind"] == "regular")
+					# CHART_MARK: which kind of mark is picked (a regular).
+					var mk: String = OS.get_environment("CHART_MARK") if OS.get_environment("CHART_MARK") != "" else "regular"
+					var marks: Array = sea._chart._all_marks().filter(func(m: Dictionary) -> bool: return m["kind"] == mk)
 					if not marks.is_empty():
-						sea._chart._open_card(marks[0])
+						sea._chart._show(marks[0])
 			else:
 				for f: int in 60:
 					await process_frame
@@ -984,8 +986,6 @@ func _init() -> void:
 			for f: int in 90:
 				await process_frame
 		"worldchart":
-			# CHART_DETAILS=1: the corner card with its details open.
-			WorldMap._details = OS.get_environment("CHART_DETAILS") == "1"
 			sea._open_chart()
 			await process_frame
 			sea._chart._scale_to = sea._chart._fit_scale()

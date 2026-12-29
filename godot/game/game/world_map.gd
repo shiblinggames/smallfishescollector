@@ -22,6 +22,8 @@ extends Control
 ##   PROGRESS     each water's share sailed, isles landed and sites dug.
 ## Zoom with the wheel (about the pointer), drag to pan, M or Escape to close.
 
+const Page = preload("res://game/charter_cards.gd")
+
 signal closed
 
 ## The ink the chart's lines are drawn in (fx/chart_paper.gdshader's INK).
@@ -41,7 +43,15 @@ var _land: Control
 var _bays: Control
 var _xcloud: ColorRect
 var _marks: Control
-var _card: Pane
+## THE SIDE: what the chart has to say, on the one flat field (game/side.gd).
+var _side: Side.Field
+## The mark picked (empty: the sea at a glance).
+var _shown: Dictionary = {}
+const WIDE: float = 470.0
+## Its words' room, clear of the screen's edge and the cut.
+const IN_L: float = 48.0
+const IN_R: float = 62.0
+const ROOM: float = WIDE - IN_L - IN_R
 var _layers: Dictionary = { "ports": true, "people": true, "hotspots": true, "weather": true, "currents": true, "finds": true, "pins": true }
 var _drag_from: Variant = null
 var _dragged: bool = false
@@ -50,7 +60,6 @@ var _t: float = 0.0
 var _plates: Array = []
 var _fog_t: float = 99.0
 var _pins: Array = []
-var _progress: VBoxContainer
 
 
 func _ready() -> void:
@@ -133,126 +142,386 @@ func _fit_scale() -> float:
 	# The whole world, centred on the crossing (the reef's arch): the fishing
 	# sea below it, the anchorage and the campaign's water above.
 	var half: float = Chart.LAST_OUTER + 1500.0
-	return minf(size.x / (half * 2.0), size.y / (half * 2.0)) if size.x > 0.0 else 0.03
+	return minf((size.x - WIDE) / (half * 2.0), size.y / (half * 2.0)) if size.x > 0.0 else 0.03
 
 
-# ── Chrome: title, progress, layers, card, buttons ─────────────────────────────
+# ── The side: the sea at a glance, or the mark picked ─────────────────────────
 
 func _build_chrome() -> void:
-	# ONE SMALL CARD (Kong, 2026-12-28: the old corner was "so busy and
-	# unintuitive"): where she is, how much of the sea is charted, the weather
-	# now. Every water's own tally and the forecast wait behind its button.
-	var sheet: PanelContainer = PanelContainer.new()
-	var sb: StyleBoxFlat = chart_sheet()
-	sb.set_content_margin_all(16.0)
-	sheet.add_theme_stylebox_override("panel", sb)
-	sheet.position = Vector2(14, 12)
-	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(sheet)
-	var top: VBoxContainer = VBoxContainer.new()
-	top.custom_minimum_size = Vector2(CARD_W, 0)
-	top.add_theme_constant_override("separation", 4)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sheet.add_child(top)
-	Kit.text(top, "The Chart", "title", Paper.INK)
-	var water: Dictionary = Chart.water_at(sea._boat.position)
-	Kit.text(top, "You are in %s" % water.get("name", "the harbour approach"), "small", Paper.INK_SOFT)
-	Kit.text(top, str(_weather_lines(Clock.now_ms())[0]), "small", Paper.INK_SOFT, true)
-	_gap(top, 6.0)
-	var whole: float = Explore.fog_progress(sea._fog)
-	_tally(top, "Sea charted", "", "%d%%" % int(round(whole * 100.0)), "body_strong", Paper.INK)
-	Kit.bar(top, whole, Color(0.3, 0.5, 0.62), true)
-	_gap(top, 6.0)
-	_progress = VBoxContainer.new()
-	_progress.add_theme_constant_override("separation", 4)
-	var more: Button = ink_button("")
-	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var show_it: Callable = func() -> void:
-		more.text = "Hide details" if _details else "Show details"
-		_progress.visible = _details
-		if _details and _progress.get_child_count() == 0:
-			_draw_progress()
-	more.pressed.connect(func() -> void:
-		_details = not _details
-		show_it.call())
-	top.add_child(_progress)
-	top.add_child(more)
-	# The card is always just as tall as what is on it (its wrapped lines find
-	# their height a frame late).
-	top.minimum_size_changed.connect(func() -> void: sheet.reset_size.call_deferred())
-	show_it.call()
-	# The layers, as ink stamps along the bottom left.
-	var layers: HBoxContainer = HBoxContainer.new()
-	layers.add_theme_constant_override("separation", 6)
-	layers.anchor_top = 1.0
-	layers.anchor_bottom = 1.0
-	layers.offset_left = 28
-	layers.offset_top = -56
-	layers.offset_bottom = -22
-	add_child(layers)
-	_rebuild_layers(layers)
-	# Bottom right: back to her, the recall, close.
+	_side = Side.Field.new(WIDE, true)
+	add_child(_side)
+	_side.come_in()
+	# Out, top right.
+	var out: Side.Tag = Side.Tag.new("Close", false, true)
+	out.tooltip_text = "Back to the sea (Esc)"
+	out.pressed.connect(close)
+	out.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	out.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	out.offset_right = -30
+	out.offset_top = 26
+	add_child(out)
+	# Bottom right: back to her, and the recall.
 	var right: HBoxContainer = HBoxContainer.new()
-	right.add_theme_constant_override("separation", 8)
-	right.anchor_left = 1.0
-	right.anchor_right = 1.0
-	right.anchor_top = 1.0
-	right.anchor_bottom = 1.0
-	right.offset_left = -560
-	right.offset_right = -28
-	right.offset_top = -60
+	right.add_theme_constant_override("separation", 12)
+	right.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	right.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	right.offset_right = -30
 	right.offset_bottom = -22
-	right.alignment = BoxContainer.ALIGNMENT_END
 	add_child(right)
-	var me: Button = ink_button("Find my boat")
+	var me: Side.Tag = Side.Tag.new("Find my boat", false, true)
 	me.pressed.connect(func() -> void: _center_to = sea._boat.position)
 	right.add_child(me)
 	var left_ms: float = Portal.recall_left_ms(sea.session.profile(), "fishing")
 	var ready_n: int = Portal.recalls_ready(sea.session.profile(), "fishing")
-	var rc: Button = ink_button(("Recall home  ·  %d ready" % ready_n if ready_n > 1 else "Recall home") if left_ms <= 0.0 else "Recall in %dm" % int(ceil(left_ms / 60000.0)), left_ms <= 0.0)
+	var rc: Side.Tag = Side.Tag.new(("Recall home, %d ready" % ready_n if ready_n > 1 else "Recall home") if left_ms <= 0.0 else "Recall in %dm" % int(ceil(left_ms / 60000.0)), false, true)
 	rc.disabled = left_ms > 0.0
 	rc.pressed.connect(func() -> void:
 		close()
 		sea._press_recall())
 	right.add_child(rc)
-	var x: Button = Kit.close_button()
-	x.pressed.connect(close)
-	x.position = Vector2(0, 0)
-	var xh: Control = Control.new()
-	xh.anchor_left = 1.0
-	xh.anchor_right = 1.0
-	xh.offset_left = -58
-	xh.offset_top = 22
-	add_child(xh)
-	xh.add_child(x)
-	var gps_block: String = Rules.skill_block(_xp(), "set_course")
-	# How to use it, on a slip of the same paper so it reads over any water.
-	var slip: PanelContainer = PanelContainer.new()
-	var ssb: StyleBoxFlat = chart_sheet(Kit.R_SMALL)
-	ssb.content_margin_left = 12.0
-	ssb.content_margin_right = 12.0
-	ssb.content_margin_top = 4.0
-	ssb.content_margin_bottom = 4.0
-	slip.add_theme_stylebox_override("panel", ssb)
-	slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slip.anchor_left = 0.5
-	slip.anchor_right = 0.5
-	slip.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	slip.offset_top = 14
-	add_child(slip)
-	Kit.text(slip, ("Click the water to set a course" if gps_block == "" else gps_block) + "  ·  Click a mark for more", "small", Paper.INK_SOFT)
+	_paint_side()
 
 
-func _rebuild_layers(row: HBoxContainer) -> void:
-	for c: Node in row.get_children():
+## Pick a mark ({}: put it down again).
+func _show(m: Dictionary) -> void:
+	_shown = m
+	_paint_side()
+
+
+func _is_shown(m: Dictionary) -> bool:
+	return not _shown.is_empty() and _shown["kind"] == m["kind"] and _shown["name"] == m["name"] and (m["kind"] in ["regular", "buyer", "stranger", "mate"] or _shown["at"] == m["at"])
+
+
+func _paint_side() -> void:
+	if _side == null or has_meta("_closing"):
+		return
+	for c: Node in _side.col.get_children():
+		_side.col.remove_child(c)
 		c.queue_free()
-	for key: String in ["ports", "people", "hotspots", "weather", "currents", "finds", "pins"]:
-		var b: Button = ink_button(key.capitalize(), _layers[key])
+	if _shown.is_empty():
+		_glance()
+	else:
+		_about(_shown)
+
+
+## Room for words in the side, clear of its edges.
+func _in(gap: int = 4, parent: Node = null) -> VBoxContainer:
+	var v: VBoxContainer = _side.pad(gap, parent)
+	(v.get_parent() as Control).add_theme_constant_override("margin_left", int(IN_L))
+	(v.get_parent() as Control).add_theme_constant_override("margin_right", int(IN_R + Side.Field.WANDER))
+	return v
+
+
+func _head(v: Control, t: String) -> void:
+	_side.gap(12, v)
+	Side.word(v, t, 28, Side.ink(true))
+
+
+## THE SEA AT A GLANCE: the course she is on, the weather, how much of each
+## water is charted, and what the chart shows.
+func _glance() -> void:
+	var top: VBoxContainer = _in(0)
+	Side.word(top, "The Chart", 58, Side.ink(true))
+	var how: String = "Click the water to set a course, or a mark to see what it is." if Rules.skill_block(_xp(), "set_course") == "" else "Click a mark to see what it is."
+	Side.word(top, how, 21, Side.soft(true), false, "read", true)
+	_side.gap(6)
+	var v: VBoxContainer = _in(5, _side.list()["box"])
+	if sea._course != null and sea._course.active():
+		_head(v, "On course")
+		_pair(v, sea._course.label, Course.eta_text(sea._course.eta()))
+		var stop: Side.Say = Side.Say.new("Clear the course", 21, Side.soft(true), Side.ink(true))
+		stop.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		stop.pressed.connect(func() -> void:
+			sea._course.clear()
+			_paint_side())
+		v.add_child(stop)
+	_head(v, "Weather")
+	_weather(v)
+	_head(v, "Charted")
+	_charted(v)
+	# What the chart shows: the ones on are underlined.
+	var foot: VBoxContainer = _in(2)
+	_side.gap(20, foot)
+	Side.word(foot, "Shown on the chart", 21, Side.soft(true), false, "read")
+	var h: HFlowContainer = HFlowContainer.new()
+	h.add_theme_constant_override("h_separation", 20)
+	h.add_theme_constant_override("v_separation", 0)
+	foot.add_child(h)
+	for key: String in _layers:
+		var b: Side.Say = Side.Say.new(key.capitalize(), 22, Side.ink(true) if _layers[key] else Color(Side.soft(true), 0.6), Side.ink(true))
+		b.under = _layers[key]
 		var k: String = key
 		b.pressed.connect(func() -> void:
 			_layers[k] = not _layers[k]
-			_rebuild_layers(row))
-		row.add_child(b)
+			_paint_side())
+		h.add_child(b)
+	_side.gap(26)
+
+
+## A name, and its number large at the right; a few words under.
+func _pair(v: Control, name_s: String, big: String, under: String = "") -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	v.add_child(row)
+	Side.give(Side.word(row, name_s, 25, Side.ink(true), false, "read"))
+	Side.word(row, big, 28, Side.ink(true))
+	if under != "":
+		Side.word(v, under, 20, Side.soft(true), false, "read", true)
+
+
+## What a skill still wants, as a bar.
+func _wants(v: Control, id: String, what: String) -> void:
+	Side.word(v, "%s %s" % [Rules.skill(id)["name"], what], 21, Side.soft(true), false, "read", true)
+	Side.climb(v, "Fishing", Rules.level_from_xp(_xp()), float(Rules.skill(id)["level"]), "", true, ROOM)
+
+
+## The weather where she is, and what is coming (Storm Glass, Sky Reader).
+func _weather(v: Control) -> void:
+	var now: float = Clock.now_ms()
+	var at: Vector2 = sea._boat.position
+	var f: Dictionary = Weather.current(now)
+	var glass: bool = Rules.skill("storm_glass").is_empty() or Rules.has_skill(_xp(), "storm_glass")
+	if not glass:
+		_pair(v, str(f["name"]) if Weather.depth(f, at, now) > 0.0 else "Fair weather", "Now")
+		_wants(v, "storm_glass", "shows what is coming.")
+		return
+	var when: Vector2 = Weather.passage(f, at) if not f.is_empty() else Vector2.ZERO
+	if now >= when.x and now < when.y:
+		_pair(v, "%s, clears in" % f["name"], Weather.mins(when.y - now), _stirs(f))
+	else:
+		_pair(v, "Fair weather", "Now")
+		if now < when.x:
+			_pair(v, str(f["name"]), "in %s" % Weather.mins(when.x - now), _stirs(f))
+	for nf: Dictionary in Weather.ahead(now, 2 if Rules.has_skill(_xp(), "sky_reader") else 1):
+		_pair(v, str(nf["name"]), "in %s" % Weather.mins(Weather.passage(nf, at).x - now), _stirs(nf))
+
+
+## The fish a front stirs in the water she is in (core/fish_bias.gd).
+func _stirs(f: Dictionary) -> String:
+	var cond: String = "storm" if f["kind"] in ["squall", "gale", "tempest"] else ("fog" if f["kind"] == "fog" else "")
+	var water: String = str(Chart.water_at(sea._boat.position).get("id", ""))
+	if cond == "" or water == "":
+		return ""
+	var out: PackedStringArray = []
+	for sp: Dictionary in Js.list(sea.session.save.get("species")):
+		if sp["habitat"] == water and Js.list(FishBias.cfg().get(cond)).has(str(sp["name"])):
+			out.append(str(sp["name"]))
+	return "" if out.is_empty() else "Stirs %s here" % " and ".join(out)
+
+
+## Every water and every open bay: a bar of how much is charted.
+func _charted(v: Control) -> void:
+	var bits: PackedByteArray = sea._fog
+	var landed: Array = sea.session.save.get("discoveries", [])
+	# Every water's cells counted in one pass (the water each cell lies in is
+	# worked out once a session: it was 15,000 steps on every opening).
+	if _cell_water.is_empty():
+		for i0: int in Explore.water_cells():
+			var r0: float = Explore.fog_centre(i0).length()
+			for wi: int in Chart.WATERS.size():
+				if r0 >= float(Chart.WATERS[wi]["inner"]) and r0 < float(Chart.WATERS[wi]["outer"]):
+					_cell_water.append(Vector2i(i0, wi))
+					break
+	var seen_of: Array = []
+	var total_of: Array = []
+	for wi2: int in Chart.WATERS.size():
+		seen_of.append(0)
+		total_of.append(0)
+	for cw: Vector2i in _cell_water:
+		total_of[cw.y] += 1
+		if Explore.fog_has(bits, cw.x):
+			seen_of[cw.y] += 1
+	var in_now: Variant = Chart.water_at(sea._boat.position).get("id")
+	for wi3: int in Chart.WATERS.size():
+		var w: Dictionary = Chart.WATERS[wi3]
+		var isles: Array = (Rules.data()["isles"] as Array).filter(func(i: Dictionary) -> bool: return i["band"] == w["id"])
+		var got: int = isles.filter(func(i: Dictionary) -> bool: return Js.includes(landed, i["id"])).size()
+		v.add_child(Share.new(str(w["name"]), float(seen_of[wi3]) / maxf(1.0, total_of[wi3]), "" if isles.is_empty() else "%d of %d isles" % [got, isles.size()], w["id"] == in_now))
+	if sea._xfog == null:
+		return
+	# Charting a bay whole pays Navigation XP.
+	var bays: Array = (Campaign.water()["bays"] as Array).filter(func(b: Dictionary) -> bool: return not CampaignWater.shut.has(b) and Charting.BONUS.has(str(b["id"])))
+	if bays.is_empty():
+		return
+	_side.gap(8, v)
+	Side.word(v, "Chart a whole bay for its Navigation XP", 21, Side.soft(true), false, "read", true)
+	for b: Dictionary in bays:
+		var sh: float = Charting.share(str(b["id"]), sea._xfog.bits)
+		var done: bool = sh >= Charting.DONE_AT
+		v.add_child(Share.new(str(b["name"]), 1.0 if done else sh, "" if done else "+%s XP" % Js.thousands(float(Charting.BONUS[str(b["id"])])), false))
+
+
+## One water: its name, a few words, its share, and the bar under them.
+class Share:
+	extends Control
+	var what: String
+	var share: float
+	var more: String
+	var here: bool
+
+	func _init(n: String, s: float, m: String, in_it: bool) -> void:
+		what = n
+		share = clampf(s, 0.0, 1.0)
+		more = m
+		here = in_it
+		custom_minimum_size = Vector2(ROOM, 47)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var big: Font = Kit.font("title", 800)
+		var f: Font = Kit.font("read", 700)
+		var ink: Color = Side.ink(true)
+		draw_string(f, Vector2(0, 23), what, HORIZONTAL_ALIGNMENT_LEFT, -1, 23, ink)
+		if here:
+			# She is in this one: her own mark, as on the chart.
+			var x: float = f.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 15.0
+			draw_colored_polygon(PackedVector2Array([Vector2(x, 23), Vector2(x - 6, 9), Vector2(x, 12), Vector2(x + 6, 9)]), Paper.NIGHT_GOLD)
+		var t: String = "%d%%" % int(floor(share * 100.0))
+		draw_string(big, Vector2(size.x - 62, 23), t, HORIZONTAL_ALIGNMENT_RIGHT, 62, 24, Paper.NIGHT_GOLD if share >= 1.0 else ink)
+		draw_string(f, Vector2(size.x - 200, 23), more, HORIZONTAL_ALIGNMENT_RIGHT, 134, 20, Side.soft(true))
+		Side.slip(self, PackedVector2Array([Vector2(0, 32), Vector2(size.x, 31), Vector2(size.x - 1, 38), Vector2(1, 39)]), Color(ink, 0.2))
+		if share > 0.0:
+			var w: float = maxf(4.0, size.x * share)
+			Side.slip(self, PackedVector2Array([Vector2(0, 32), Vector2(w, 31), Vector2(w - 1, 38), Vector2(1, 39)]), Paper.NIGHT_GOLD)
+
+
+## THE MARK PICKED: its picture, what it is, how long to sail there, and what
+## can be done about it.
+func _about(m: Dictionary) -> void:
+	var top: VBoxContainer = _in(0)
+	var back: Side.Say = Side.Say.new("Back to the whole chart", 22, Side.soft(true), Side.ink(true))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	back.pressed.connect(func() -> void: _show({}))
+	top.add_child(back)
+	_side.gap(14)
+	var v: VBoxContainer = _in(8, _side.list()["box"])
+	_mark_picture(v, m)
+	var d: Dictionary = m["data"]
+	var title: String = str(d["name"]) if m["kind"] == "salter" else str(m["name"])
+	Side.word(v, title, 44, Side.ink(true), false, "title", true)
+	for line: String in _card_lines(m):
+		if line != "":
+			Side.word(v, line, 23, Side.ink(true), false, "read", true)
+	_side.gap(6, v)
+	# What is worth knowing, as numbers.
+	var figs: Array = []
+	var dist: float = SeaRoute.length_of(SeaRoute.plan(sea._boat.position, m["at"]))
+	if dist > 0.0:
+		figs.append([Course.eta_text(dist / maxf(1.0, Boat.SPEED * sea._boat.hull * sea._boat.boat_speed * 0.92)), "to sail there"])
+	if m["kind"] in ["buyer", "salter"]:
+		figs.append(["%d%%" % int(round(float(d.get("rate", 0.8)) * 100.0)), "of market value"])
+	if m["kind"] == "hotspot":
+		figs.append(["%dm" % int(ceil(maxf(0.0, float(d["endsAt"]) - Clock.now_ms()) / 60000.0)), "until it is gone"])
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 34)
+	v.add_child(row)
+	for o: Array in figs:
+		var one: VBoxContainer = VBoxContainer.new()
+		one.add_theme_constant_override("separation", -2)
+		row.add_child(one)
+		Side.word(one, o[0], 42, Paper.NIGHT_GOLD)
+		Side.word(one, o[1], 21, Side.soft(true), false, "read")
+	_side.gap(10, v)
+	if Rules.skill_block(_xp(), "set_course") != "":
+		_wants(v, "set_course", "sets a course from the chart.")
+	else:
+		var sails: bool = Rules.skill_block(_xp(), "autopilot") == ""
+		if sails:
+			_do(v, "Set course and sail", func() -> void:
+				_set_course(m["at"], title, true)
+				close())
+		_do(v, "Set course", func() -> void:
+			_shown = {}
+			_set_course(m["at"], title, false), sails)
+	if m["kind"] == "pin":
+		_do(v, "Remove the pin", func() -> void:
+			_pins.remove_at(int(d["i"]))
+			_save_pins()
+			_show({}), true)
+	else:
+		_do(v, "Drop a pin here", func() -> void:
+			_pins.append({ "x": (m["at"] as Vector2).x, "y": (m["at"] as Vector2).y, "name": "Pin: %s" % title })
+			_save_pins()
+			_show({}), true)
+
+
+func _do(v: Control, t: String, press: Callable, quiet: bool = false) -> void:
+	var b: Side.Tag = Side.Tag.new(t, true, quiet, quiet)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.pressed.connect(press)
+	v.add_child(b)
+
+
+## The mark's own picture: the land as painted, whoever it is in their boat,
+## the fight's or the stop's face.
+func _mark_picture(v: Control, m: Dictionary) -> void:
+	var tex: Texture2D = null
+	match m["kind"]:
+		"port", "isle":
+			tex = Skipper.tex(str(Js.obj(m["data"].get("plate")).get("art", "")))
+		"camp":
+			tex = NodeSheet.face_of(Campaign.node(str(m["data"]["id"])))
+		"regular", "buyer", "stranger", "salter", "mate":
+			Page.afloat(v, _look_of(m), 230.0)
+			return
+	if tex != null:
+		Side.picture(v, tex, 210.0, ROOM)
+
+
+func _look_of(m: Dictionary) -> Dictionary:
+	if m["kind"] == "mate":
+		for k: String in sea._mates:
+			if (sea._mates[k] as Shipmate).mate_name == m["name"]:
+				return (sea._mates[k] as Shipmate)._look
+	return BuyerPanel.look(m["data"])
+
+
+## Their face for the chart, drawn once each while it is open.
+var _faces: Dictionary = {}
+
+
+func _face(m: Dictionary) -> Texture2D:
+	var key: String = "%s:%s" % [m["kind"], m["name"]]
+	if not _faces.has(key):
+		var l: Dictionary = _look_of(m)
+		_faces[key] = Avatar.texture_of({ "characterColor": l.get("color", "default"), "hat": l.get("hat"), "bg": "#e9dfc6" }, self)
+	return _faces[key]
+
+
+## A line or two on what it is (its numbers stand apart).
+func _card_lines(m: Dictionary) -> Array:
+	var d: Dictionary = m["data"]
+	match m["kind"]:
+		"port":
+			return [] if Chart.dock_label(d).begins_with("Go ashore at") else [Chart.dock_label(d) + "."]
+		"isle":
+			var been: bool = Js.includes(sea.session.save.get("discoveries", []), d["id"])
+			return ["You have been ashore." if been else ("A note post waits ashore." if d["kind"] == "note" else "A chest waits ashore.")]
+		"portal":
+			return ["Reaches %s." % Portal.tier_def(sea._portal.tier).get("name", "the Shallows") if sea._portal.live else "Dead water. It wants a portal stone."]
+		"regular":
+			var f: Dictionary = Folk.by_id(str(d.get("folkId", "")))
+			return [str(f.get("blurb", f.get("role", "")))]
+		"buyer":
+			return ["Buys the whole hold."]
+		"stranger":
+			return [str(Rules.data()["traders"]["kindLabel"].get(d.get("kind", ""), "")), "Moved on by tomorrow."]
+		"salter":
+			return ["Buys the whole hold. Moved on by tomorrow."]
+		"mate":
+			return ["Sailing in your Charter."]
+		"hotspot":
+			return [str(Hotspots.DEFS[d["kind"]]["tiers"][int(d["tier"]) - 1][1])]
+		"dig":
+			return ["Dug." if d["dug"] else "Something lies on the bottom here. Sail over it and drop the grapple."]
+		"pin":
+			return ["Your own mark on the chart."]
+		"camp":
+			var ch: Dictionary = Campaign.chapter_for(str(d["id"]))
+			var st: String = {"cleared": "Done.", "available": "Waiting on you.", "locked": "Not yet."}.get(str(sea._campaign.status.get(d["id"], "locked")), "")
+			return [str(ch["title"]), str(Campaign.node(str(d["id"])).get("flavor", "")), st]
+	return []
 
 
 var _salters_day: int = -1
@@ -300,7 +569,7 @@ func _draw_weather(now: float, small: Font) -> void:
 			if e.y > -r:
 				_marks.draw_line(pts[0], pts[1], Color(col, 0.5), 1.5, true)
 			var mid: Vector2 = c + d * ((s0 + s1) / 2.0)
-			_name(small, to_screen(mid), str(f["name"]), 13, col.darkened(0.3), true, true)
+			_name(small, to_screen(mid), str(f["name"]), 20, col.darkened(0.3), true, true)
 	if Rules.has_skill(xp, "sky_reader"):
 		for nf: Dictionary in Weather.ahead(now, 2):
 			var d2: Vector2 = nf["dir"]
@@ -314,141 +583,11 @@ func _draw_weather(now: float, small: Font) -> void:
 					_marks.draw_line(a.lerp(b, float(k) / steps), a.lerp(b, float(k + 1) / steps), Color(col2, 0.55), 2.0, true)
 			var head: Vector2 = (b - a).normalized()
 			_marks.draw_colored_polygon(PackedVector2Array([b, b - head * 16.0 + head.orthogonal() * 8.0, b - head * 16.0 - head.orthogonal() * 8.0]), Color(col2, 0.7))
-			_name(small, a + Vector2(8, -8), "%s in %s" % [nf["name"], Weather.mins(float(nf["start"]) - now)], 12, col2.darkened(0.3), false, true)
-
-
-## The forecast in words, under the chart's title sheet.
-func _weather_lines(now: float) -> Array:
-	var xp: float = _xp()
-	var at: Vector2 = sea._boat.position
-	var out: Array = []
-	var f: Dictionary = Weather.current(now)
-	var here: float = Weather.depth(f, at, now)
-	var glass: bool = Rules.has_skill(xp, "storm_glass") or Rules.skill("storm_glass").is_empty()
-	if f.is_empty():
-		out.append("Fair weather over the sea.")
-	elif not glass:
-		out.append("%s over you." % f["name"] if here > 0.0 else "Fair weather where you are.")
-	else:
-		var pass_t: Vector2 = Weather.passage(f, at)
-		if now < pass_t.x:
-			out.append("%s coming in from %s; reaches you in %s." % [f["name"], f["from"], Weather.mins(pass_t.x - now)])
-		elif now < pass_t.y:
-			out.append("%s over you; clears here in %s." % [f["name"], Weather.mins(pass_t.y - now)])
-		else:
-			out.append("%s has passed you, still out over the sea." % f["name"])
-	if glass:
-		var n: int = 2 if Rules.has_skill(xp, "sky_reader") else 1
-		var water_here: String = str(Chart.water_at(at).get("id", ""))
-		for nf: Dictionary in Weather.ahead(now, n):
-			var line: String = "Next: %s in %s, from %s, about %s." % [nf["name"], Weather.mins(float(nf["start"]) - now), nf["from"], Weather.mins(float(nf["dur"]))]
-			# What it will stir in the water you are in (core/fish_bias.gd).
-			var cond: String = "storm" if nf["kind"] in ["squall", "gale", "tempest"] else ("fog" if nf["kind"] == "fog" else "")
-			if cond != "" and water_here != "":
-				var stirred: Array = Js.list(sea.session.save.get("species")).filter(func(f: Dictionary) -> bool: return f["habitat"] == water_here and Js.list(FishBias.cfg().get(cond)).has(str(f["name"]))).map(func(f: Dictionary) -> String: return str(f["name"]))
-				if not stirred.is_empty():
-					line += " Stirs %s here." % " and ".join(PackedStringArray(stirred))
-			out.append(line)
-		if n == 1 and Rules.skill("sky_reader").size() > 0:
-			out.append("Sky Reader at Fishing %d looks further ahead." % int(Rules.skill("sky_reader")["level"]))
-	else:
-		out.append("Storm Glass at Fishing %d shows what is coming." % int(Rules.skill("storm_glass")["level"]))
-	return out
-
-
-## THE DETAILS: the forecast, then each water and each open bay on one line of
-## its own: its name, its isles landed (or what a whole bay pays), its share.
-func _draw_progress() -> void:
-	var bits: PackedByteArray = sea._fog
-	var landed: Array = sea.session.save.get("discoveries", [])
-	var dug: Array = Explore.get_dig_state(sea.session.store, sea.session.uid)["dug"]
-	var soft: Color = Paper.INK_SOFT
-	var ahead: Array = _weather_lines(Clock.now_ms()).slice(1)
-	if not ahead.is_empty():
-		Kit.text(_progress, "Weather ahead", "eyebrow", Paper.EYEBROW)
-		for line: String in ahead:
-			Kit.text(_progress, line, "small", soft, true)
-		_gap(_progress, 6.0)
-	# Every water's cells counted in one pass (the water each cell lies in is
-	# worked out once a session: it was 15,000 steps on every opening).
-	if _cell_water.is_empty():
-		for i0: int in Explore.water_cells():
-			var r0: float = Explore.fog_centre(i0).length()
-			for wi: int in Chart.WATERS.size():
-				if r0 >= float(Chart.WATERS[wi]["inner"]) and r0 < float(Chart.WATERS[wi]["outer"]):
-					_cell_water.append(Vector2i(i0, wi))
-					break
-	var seen_of: Array = []
-	var total_of: Array = []
-	for wi2: int in Chart.WATERS.size():
-		seen_of.append(0)
-		total_of.append(0)
-	for cw: Vector2i in _cell_water:
-		total_of[cw.y] += 1
-		if Explore.fog_has(bits, cw.x):
-			seen_of[cw.y] += 1
-	_tally(_progress, "Fishing sea", "Isles" if Clues.on() else "Isles, digs", "Charted", "eyebrow", Paper.EYEBROW)
-	for wi3: int in Chart.WATERS.size():
-		var w: Dictionary = Chart.WATERS[wi3]
-		var isles: Array = (Rules.data()["isles"] as Array).filter(func(i: Dictionary) -> bool: return i["band"] == w["id"])
-		var got: int = isles.filter(func(i: Dictionary) -> bool: return Js.includes(landed, i["id"])).size()
-		var mid: String = "%d/%d" % [got, isles.size()]
-		if not Clues.on():
-			var sites: Array = (Rules.data()["digSites"] as Array).filter(func(d: Dictionary) -> bool: return d["band"] == w["id"])
-			mid += ", %d/%d" % [sites.filter(func(d: Dictionary) -> bool: return dug.has(d["id"])).size(), sites.size()]
-		_tally(_progress, str(w["name"]), mid, "%d%%" % int(round(100.0 * seen_of[wi3] / maxf(1.0, total_of[wi3]))), "small", Paper.INK)
-	if sea._xfog != null:
-		_gap(_progress, 6.0)
-		_tally(_progress, "Campaign water", "Bonus", "Charted", "eyebrow", Paper.EYEBROW)
-		# Each open bay (charting pays Navigation XP, and a bay charted whole a
-		# bonus), then the whole of it.
-		var any: bool = false
-		for b: Dictionary in Campaign.water()["bays"]:
-			if CampaignWater.shut.has(b) or not Charting.BONUS.has(str(b["id"])):
-				continue
-			any = true
-			var sh: float = Charting.share(str(b["id"]), sea._xfog.bits)
-			var done: bool = sh >= Charting.DONE_AT
-			_tally(_progress, str(b["name"]), "" if done else "+%s XP" % Js.thousands(float(Charting.BONUS[str(b["id"])])), "Whole" if done else "%d%%" % int(floor(sh * 100.0)), "small", Paper.INK)
-		_tally(_progress, "All of it", "", "%d%%" % int(round(Explore.xfog_progress(sea._xfog.bits) * 100.0)), "small", Paper.INK)
-		if any:
-			Kit.text(_progress, "The bonus is Navigation XP, paid when the bay is charted whole.", "small", soft, true)
-	_gap(_progress, 6.0)
-
-
-## The corner card's width inside its margins, and whether its details are
-## open (kept while the game runs).
-const CARD_W: float = 270.0
-static var _details: bool = false
-
-
-## One line of the card: a name, a middle figure and a share, in columns.
-static func _tally(parent: Control, name_s: String, mid: String, share: String, style: String, col: Color) -> void:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	parent.add_child(row)
-	Kit.text(row, name_s, style, col).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for e: Array in [[mid, 70.0], [share, 62.0]]:
-		if e[0] == "":
-			continue
-		var l: Label = Kit.text(row, str(e[0]), style, col)
-		l.custom_minimum_size.x = e[1]
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-
-
-static func _gap(parent: Control, h: float) -> void:
-	var g: Control = Control.new()
-	g.custom_minimum_size.y = h
-	parent.add_child(g)
+			_name(small, a + Vector2(8, -8), "%s in %s" % [nf["name"], Weather.mins(float(nf["start"]) - now)], 18, col2.darkened(0.3), false, true)
 
 
 ## Each sea cell and the water it lies in (Chart.WATERS index), worked out once.
 static var _cell_water: Array[Vector2i] = []
-
-
-## A button in the chart's own hand: ink on paper.
-static func ink_button(text: String, on: bool = false) -> Pane.PaneButton:
-	return Paper.button(text, on)
 
 
 # ── Pins (kept per captain on this machine) ────────────────────────────────────
@@ -464,11 +603,16 @@ func _save_pins() -> void:
 # ── View ───────────────────────────────────────────────────────────────────────
 
 func to_screen(w: Vector2) -> Vector2:
-	return size / 2.0 + (w - _center) * _scale
+	return _mid() + (w - _center) * _scale
+
+
+## The middle of what the side leaves clear.
+func _mid() -> Vector2:
+	return Vector2((WIDE + size.x) / 2.0, size.y / 2.0)
 
 
 func to_world(s: Vector2) -> Vector2:
-	return _center + (s - size / 2.0) / _scale
+	return _center + (s - _mid()) / _scale
 
 
 func _process(delta: float) -> void:
@@ -478,7 +622,7 @@ func _process(delta: float) -> void:
 	if absf(before - _scale) > 0.000001 and _zoom_about != Vector2.INF:
 		# Keep the point under the pointer under the pointer.
 		var w: Vector2 = _zoom_world
-		_center = w - (_zoom_about - size / 2.0) / _scale
+		_center = w - (_zoom_about - _mid()) / _scale
 	if _center_to != null:
 		_center = _center.lerp(_center_to, 1.0 - exp(-delta * 6.0))
 		if _center.distance_to(_center_to) < 5.0:
@@ -498,7 +642,7 @@ func _process(delta: float) -> void:
 	var dark: float = float(SeaClock.at(Clock.now_ms())["darkness"])
 	(_xcloud.material as ShaderMaterial).set_shader_parameter("u_wall", Explore.NORTH_WALL)
 	for m: ShaderMaterial in [_paper.material, _fog.material, _xcloud.material]:
-		m.set_shader_parameter("u_center", _center)
+		m.set_shader_parameter("u_center", to_world(size / 2.0))
 		m.set_shader_parameter("u_scale", _scale)
 		m.set_shader_parameter("u_res", size)
 		m.set_shader_parameter("u_dark", dark)
@@ -539,8 +683,6 @@ func _xseen(w: Vector2) -> bool:
 ## Each bay a wash of its own colours, deepest in the middle; a shut bay
 ## hatched over, with what opens it.
 func _draw_bays() -> void:
-	var small: Font = Kit.font("karla", 700)
-	var big: Font = Kit.font("cinzel", 800)
 	for b: Dictionary in Campaign.water()["bays"]:
 		var c: Vector2 = to_screen(Vector2(float(b["centre"]["x"]), float(b["centre"]["y"])))
 		var r: float = float(b["r"]) * _scale
@@ -561,20 +703,27 @@ func _draw_bays() -> void:
 				if half > 1.0:
 					var mid: Vector2 = c + Vector2(off, -off) / 2.0
 					_bays.draw_line(mid - Vector2(half, half), mid + Vector2(half, half), Color(CHART_INK, 0.3), 1.5, true)
-		var nm: String = str(b["name"])
-		var fs: int = clampi(int(r * 0.14), 12, 30)
-		var tw: float = big.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		_bays.draw_string(big, c + Vector2(-tw / 2.0, -r * 0.62), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(Paper.INK, 0.35 if shut else 0.55))
-		# How much of an open bay is charted, under its name.
-		if not shut and sea._xfog != null and Charting.BONUS.has(str(b["id"])) and r > 60.0:
-			var sh2: float = Charting.share(str(b["id"]), sea._xfog.bits)
-			var cl: String = "Charted whole" if sh2 >= Charting.DONE_AT else "%d%% charted" % int(floor(sh2 * 100.0))
-			var cw: float = small.get_string_size(cl, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			_bays.draw_string(small, c + Vector2(-cw / 2.0, -r * 0.62 + 20), cl, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(Paper.INK, 0.7))
-		if shut and r > 60.0:
-			var line: String = str(b["shutLine"])
-			var lw: float = small.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			_bays.draw_string(small, c + Vector2(-lw / 2.0, -r * 0.62 + 20), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Paper.RED, 0.8))
+
+
+## The bays' names over the cloud, only those she has been into (a name half
+## under the cloud read as a broken one).
+func _name_bays(big: Font, small: Font, ink: Color) -> void:
+	if sea._xfog == null:
+		return
+	for b: Dictionary in Campaign.water()["bays"]:
+		var share: float = Charting.share(str(b["id"]), sea._xfog.bits)
+		if share <= 0.0:
+			continue
+		var r: float = float(b["r"]) * _scale
+		var c: Vector2 = to_screen(Vector2(float(b["centre"]["x"]), float(b["centre"]["y"])))
+		var fs: int = clampi(int(r * 0.14), 17, 32)
+		_name(big, c + Vector2(0, -r * 0.62), str(b["name"]), fs, ink, true)
+		if r < 160.0:
+			continue
+		if CampaignWater.shut.has(b):
+			_name(small, c + Vector2(0, -r * 0.62 + 26), str(b["shutLine"]), 18, Paper.RED, true)
+		elif Charting.BONUS.has(str(b["id"])):
+			_name(small, c + Vector2(0, -r * 0.62 + 26), "Charted whole" if share >= Charting.DONE_AT else "%d%% charted" % int(floor(share * 100.0)), 18, ink, true)
 
 
 ## A circle by hand: its rim wanders a little, the same way every time.
@@ -712,8 +861,8 @@ func _gui_input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("chart") or event.is_action_pressed("fish_back"):
 		get_viewport().set_input_as_handled()
-		if _card != null and event.is_action_pressed("fish_back"):
-			_dismiss_card()
+		if not _shown.is_empty() and event.is_action_pressed("fish_back"):
+			_show({})
 		else:
 			close()
 
@@ -733,31 +882,6 @@ func close() -> void:
 	var tw: Tween = create_tween()
 	Motion.ease_exit(tw, self, "modulate:a", 0.0, Motion.PANEL_OUT)
 	tw.tween_callback(queue_free)
-
-
-## THE CHART'S PAPER: one sheet for the title, the weather, the tally and a
-## mark's card alike (the chart's own paper, Paper.PAPER), one shadow.
-static func chart_sheet(radius: int = Kit.R_LARGE) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(Paper.PAPER, 0.95)
-	sb.border_color = Color(Paper.INK, 0.3)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(radius)
-	sb.shadow_color = Color(0.2, 0.15, 0.1, 0.18)
-	sb.shadow_size = 8
-	sb.shadow_offset = Vector2(0, 2)
-	return sb
-
-
-## A mark's card going: it fades and drops away (never vanishes in a frame).
-func _dismiss_card() -> void:
-	if _card == null:
-		return
-	var c: Pane = _card
-	_card = null
-	# Nothing on it can be pressed while it goes.
-	c.propagate_call("set_mouse_filter", [Control.MOUSE_FILTER_IGNORE])
-	Motion.panel_out(c, c.queue_free)
 
 
 # ── What is on the chart ───────────────────────────────────────────────────────
@@ -866,8 +990,8 @@ func _pick(s: Vector2) -> Dictionary:
 
 
 func _draw_marks() -> void:
-	var font: Font = Kit.font("cinzel", 700)
-	var small: Font = Kit.font("karla", 700)
+	var font: Font = Kit.font("title", 800)
+	var small: Font = Kit.font("read", 800)
 	var ink: Color = Paper.INK
 	var now: float = Clock.now_ms()
 	if _layers["weather"]:
@@ -921,22 +1045,30 @@ func _draw_marks() -> void:
 		_marks.draw_line(d, d - Vector2(0, 26), ink, 2.0, true)
 		_marks.draw_colored_polygon(PackedVector2Array([d - Vector2(0, 26), d - Vector2(-16, 20), d - Vector2(0, 14)]), Paper.RED)
 		var info: String = "%s  ·  %s" % [crs.label, Course.eta_text(crs.eta())]
-		_marks.draw_string(small, d + Vector2(10, -28), info, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
+		_marks.draw_string(small, d + Vector2(10, -28), info, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ink)
 	# Every mark (names that would land on another are left off).
 	_taken.clear()
+	for m0: Dictionary in _marks_this_frame():
+		if m0["kind"] in ["regular", "buyer", "mate", "hotspot"]:
+			var half0: float = 19.0 if _scale > 0.05 else 6.0
+			_taken.append(Rect2(to_screen(m0["at"]) - Vector2(half0, half0), Vector2(half0, half0) * 2.0))
+	_taken.append(Rect2(to_screen(sea._boat.position) - Vector2(12, 12), Vector2(24, 24)))
+	_name_bays(font, small, ink)
 	for m: Dictionary in _marks_this_frame():
 		var at: Vector2 = to_screen(m["at"])
 		if at.x < -60 or at.y < -60 or at.x > size.x + 60 or at.y > size.y + 60:
 			continue
 		var c: Color = m["color"]
-		var hot: bool = not _hover.is_empty() and _hover["at"] == m["at"]
+		var hot: bool = (not _hover.is_empty() and _hover["at"] == m["at"]) or _is_shown(m)
 		match m["kind"]:
 			"port":
-				_name(font, at + Vector2(0, 26), str(m["name"]), 13 if _scale > 0.05 else 11, ink, true, hot)
+				# Under the land; no room there, over it.
+				if not _name(font, at + Vector2(0, 32), str(m["name"]), 20 if _scale > 0.05 else 17, ink, true, hot) and _scale > 0.05:
+					_name(font, at - Vector2(0, float(m["data"]["r"]) * _scale * 0.45 + 8.0), str(m["name"]), 20, ink, true)
 			"isle":
 				var been: bool = Js.includes(sea.session.save.get("discoveries", []), m["data"]["id"])
 				if _scale > 0.045 or hot:
-					_name(small, at + Vector2(0, 18), ("\u2713 " if been else "") + str(m["name"]), 11, Color(ink, 0.85), true, hot)
+					_name(small, at + Vector2(0, 24), ("\u2713 " if been else "") + str(m["name"]), 17, Color(ink, 0.85), true, hot)
 			"portal":
 				_marks.draw_arc(at, 9.0, 0.0, TAU, 32, c, 2.5, true)
 				_marks.draw_arc(at, 5.0, _t * 2.0, _t * 2.0 + 4.0, 16, c, 2.0, true)
@@ -945,28 +1077,33 @@ func _draw_marks() -> void:
 				_marks.draw_circle(at, 5.0, Color(c, 0.85))
 				_marks.draw_arc(at, 8.0, 0.0, TAU, 20, Color(c.darkened(0.3), 0.8), 1.4, true)
 				if _scale > 0.035 or hot:
-					_name(small, at + Vector2(10, 4), str(m["name"]), 11, c.darkened(0.45), false, hot)
+					_name(small, at + Vector2(10, 4), str(m["name"]), 17, ink, false, hot)
 			"regular", "buyer", "stranger", "mate":
 				var rr: float = 6.0 if m["kind"] != "stranger" else 4.0
-				_marks.draw_circle(at + Vector2(1, 1.5), rr, Color(0, 0, 0, 0.25))
-				_marks.draw_circle(at, rr, c)
-				_marks.draw_arc(at, rr, 0.0, TAU, 20, ink, 1.2, true)
+				# (Too far out for a face to be made out: a dot of their colour.)
+				if m["kind"] != "stranger" and _scale > 0.05:
+					rr = 19.0
+					_marks.draw_circle(at, rr + 1.5, ink)
+					_marks.draw_texture_rect(_face(m), Rect2(at - Vector2(rr, rr), Vector2(rr, rr) * 2.0), false)
+				else:
+					_marks.draw_circle(at, rr, c)
+					_marks.draw_arc(at, rr, 0.0, TAU, 20, ink, 1.2, true)
 				if m["kind"] != "stranger" and (_scale > 0.05 or hot):
-					_name(small, at + Vector2(9, 4), str(m["name"]), 11, ink, false, hot)
+					_name(small, at + Vector2(rr + 5, 6), str(m["name"]), 17, ink, false, hot)
 			"hotspot":
 				var hr: float = maxf(8.0, float(m["data"]["r"]) * _scale)
 				var pulse: float = 0.5 + 0.5 * sin(_t * 2.0)
 				_marks.draw_circle(at, hr, Color(c, 0.18 + 0.08 * pulse))
 				_marks.draw_arc(at, hr, 0.0, TAU, 40, Color(c, 0.85), 2.0, true)
 				var left: float = maxf(0.0, (float(m["data"]["endsAt"]) - now) / 60000.0)
-				_name(small, at + Vector2(hr + 4, 4), "%s  \u00b7  %dm" % [m["name"], int(ceil(left))], 11, Color(c.darkened(0.35), 1.0), false, hot)
+				_name(small, at + Vector2(hr + 4, 4), "%s  \u00b7  %dm" % [m["name"], int(ceil(left))], 17, ink, false, hot)
 			"dig":
 				var dug: bool = m["data"]["dug"]
 				var xc: Color = Color(0.4, 0.4, 0.38) if dug else c
 				_marks.draw_line(at - Vector2(7, 7), at + Vector2(7, 7), xc, 3.0, true)
 				_marks.draw_line(at - Vector2(7, -7), at + Vector2(7, -7), xc, 3.0, true)
 				if _scale > 0.05 or hot:
-					_name(small, at + Vector2(10, 4), ("\u2713 " if dug else "") + str(m["name"]), 11, ink, false, hot)
+					_name(small, at + Vector2(10, 4), ("\u2713 " if dug else "") + str(m["name"]), 17, ink, false, hot)
 			"camp":
 				var nid3: String = str(m["data"]["id"])
 				var st3: String = str(sea._campaign.status.get(nid3, "locked"))
@@ -986,13 +1123,13 @@ func _draw_marks() -> void:
 				elif st3 == "cleared":
 					_marks.draw_string(small, at + Vector2(7, -6), "\u2713", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.2, 0.5, 0.25))
 				if _scale > 0.04 or hot or next:
-					_name(small, at + Vector2(0, 18), str(m["name"]), 11, ink, true, hot or next)
+					_name(small, at + Vector2(0, 24), str(m["name"]), 17, ink, true, hot or next)
 			"pin":
 				_marks.draw_line(at, at - Vector2(0, 18), ink, 1.6, true)
 				_marks.draw_circle(at - Vector2(0, 20), 6.0, c)
-				_name(small, at + Vector2(8, -14), str(m["name"]), 11, ink, false, true)
+				_name(small, at + Vector2(8, -14), str(m["name"]), 17, ink, false, true)
 		if hot:
-			_marks.draw_arc(at, 14.0, 0.0, TAU, 32, Color(Paper.RED, 0.8), 2.0, true)
+			_marks.draw_arc(at, 21.0, 0.0, TAU, 32, Color(Paper.RED, 0.9), 2.5, true)
 	# Her: a hull mark pointing the way she is going, and her wake behind.
 	var me: Vector2 = to_screen(sea._boat.position)
 	var dir: Vector2 = Vector2.from_angle(sea._boat.heading)
@@ -1010,11 +1147,11 @@ func _draw_marks() -> void:
 		var dist: float = sea._boat.position.distance_to(_hover["at"])
 		var secs: float = dist / maxf(1.0, Boat.SPEED * sea._boat.hull * sea._boat.boat_speed * 0.92)
 		var note: String = "%s  ·  about %s" % [_hover["name"], Course.eta_text(secs)]
-		var w: float = small.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		var box: Rect2 = Rect2(at2 + Vector2(16, -34), Vector2(w + 16, 22))
-		_marks.draw_rect(box, Color(Kit.PAPER, 0.95))
-		_marks.draw_rect(box, Color(ink, 0.5), false, 1.0)
-		_marks.draw_string(small, box.position + Vector2(8, 16), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
+		var w: float = small.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		# Kept on the screen, whichever side of the mark that is.
+		var o: Vector2 = Vector2(minf(at2.x + 20.0, size.x - w - 44.0), maxf(8.0, at2.y - 52.0))
+		Side.slip(_marks, PackedVector2Array([o + Vector2(0, 2), o + Vector2(w + 26, 0), o + Vector2(w + 30, 33), o + Vector2(4, 35)]), Side.bar(false))
+		_marks.draw_string(small, o + Vector2(15, 24), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Side.ink(true))
 
 
 var _taken: Array[Rect2] = []
@@ -1022,17 +1159,19 @@ var _taken: Array[Rect2] = []
 
 ## Draw a name unless it would land on one already drawn (hovered marks
 ## always get theirs).
-func _name(font: Font, at: Vector2, text: String, size_px: int, col: Color, centred: bool, force: bool = false) -> void:
+func _name(font: Font, at: Vector2, text: String, size_px: int, col: Color, centred: bool, force: bool = false) -> bool:
 	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 	var pos: Vector2 = at - Vector2(w / 2.0, 0) if centred else at
 	var rect: Rect2 = Rect2(pos - Vector2(2, size_px), Vector2(w + 4, size_px + 4))
 	if not force:
 		for r: Rect2 in _taken:
 			if r.intersects(rect):
-				return
+				return false
 	_taken.append(rect)
-	_marks.draw_string(font, pos + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color(Paper.PAPER.lightened(0.5), 0.7))
+	# A pale edge all round, so it reads on any water.
+	_marks.draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 6, Color(Paper.PAPER.lightened(0.45), 0.85))
 	_marks.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
+	return true
 
 
 func _rose(c: Vector2, r: float, ink: Color) -> void:
@@ -1045,7 +1184,7 @@ func _rose(c: Vector2, r: float, ink: Color) -> void:
 		var side: Vector2 = Vector2.from_angle(a + PI / 2.0) * r * 0.12
 		var fill: Color = Paper.RED if k == 0 else Color(ink, 0.75 if k % 2 == 0 else 0.45)
 		_marks.draw_colored_polygon(PackedVector2Array([c + side, tip, c - side]), fill)
-	_marks.draw_string(Kit.font("cinzel", 700), c + Vector2(-5, -r - 6), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
+	_marks.draw_string(Kit.font("title", 800), c + Vector2(-5, -r - 6), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
 
 
 # ── Clicking ───────────────────────────────────────────────────────────────────
@@ -1056,7 +1195,7 @@ func _click(s: Vector2) -> void:
 		# Open water: set the course there straight away (GPS), and say so.
 		_set_course(to_world(s), "A spot on the chart", false)
 		return
-	_open_card(m)
+	_show(m)
 
 
 func _xp() -> float:
@@ -1066,96 +1205,4 @@ func _xp() -> float:
 func _set_course(w: Vector2, name: String, sail: bool) -> void:
 	if sea._course.set_to(w, name, sail):
 		Sound.bell()
-
-
-func _open_card(m: Dictionary) -> void:
-	_dismiss_card()
-	_card = Pane.new({ "radius": Kit.R_LARGE, "fill": [Color(Paper.PAPER, 0.97)], "border": [1, Color(Paper.INK, 0.3)], "shadow": [Color(0.2, 0.15, 0.1, 0.18), 8, Vector2(0, 2)], "pad": 18 })
-	_card.anchor_left = 1.0
-	_card.anchor_right = 1.0
-	_card.offset_left = -360
-	_card.offset_right = -28
-	_card.offset_top = 90
-	add_child(_card)
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	_card.add_child(v)
-	var dist: float = SeaRoute.length_of(SeaRoute.plan(sea._boat.position, m["at"]))
-	var secs: float = dist / maxf(1.0, Boat.SPEED * sea._boat.hull * sea._boat.boat_speed * 0.92)
-	var eyebrow: String = { "port": "Port", "isle": "Isle", "portal": "The Homestead Portal", "regular": "One of the regulars", "buyer": "Buyer",
-		"stranger": "Wanderer", "mate": "Crewmate", "hotspot": "Hotspot", "salter": "Salter", "dig": "Buried", "pin": "Your pin", "camp": "The campaign" }.get(m["kind"], "")
-	Kit.text(v, eyebrow, "eyebrow", Paper.EYEBROW)
-	Kit.text(v, str(m["name"]), "title", Paper.INK)
-	for line: String in _card_lines(m):
-		Kit.text(v, line, "small", Paper.INK_SOFT, true)
-	if dist > 0.0:
-		Kit.text(v, "About %s from her, by the course round the land." % Course.eta_text(secs), "small", Paper.INK_FAINT, true)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	v.add_child(row)
-	var go: Button = ink_button("Set course")
-	go.visible = Rules.skill_block(_xp(), "set_course") == ""
-	go.pressed.connect(func() -> void:
-		_set_course(m["at"], str(m["name"]), false)
-		_dismiss_card())
-	row.add_child(go)
-	var sail: Button = ink_button("Set course & sail", true)
-	sail.visible = go.visible and Rules.skill_block(_xp(), "autopilot") == ""
-	sail.pressed.connect(func() -> void:
-		_set_course(m["at"], str(m["name"]), true)
-		close())
-	row.add_child(sail)
-	if m["kind"] == "pin":
-		var rm: Button = ink_button("Remove pin")
-		rm.pressed.connect(func() -> void:
-			_pins.remove_at(int(m["data"]["i"]))
-			_save_pins()
-			_dismiss_card())
-		v.add_child(rm)
-	else:
-		var pin: Button = ink_button("Drop a pin here")
-		pin.pressed.connect(func() -> void:
-			_pins.append({ "x": (m["at"] as Vector2).x, "y": (m["at"] as Vector2).y, "name": "Pin: %s" % m["name"] })
-			_save_pins()
-			_dismiss_card())
-		v.add_child(pin)
-	Kit.modal_in(_card)
-
-
-func _card_lines(m: Dictionary) -> Array:
-	var d: Dictionary = m["data"]
-	match m["kind"]:
-		"port":
-			return [Chart.dock_label(d) + "."]
-		"isle":
-			var been: bool = Js.includes(sea.session.save.get("discoveries", []), d["id"])
-			return ["%s  ·  %s" % [str(d["band"]).replace("_", " ").capitalize(), "Been ashore" if been else "Not yet landed"],
-				"A note post." if d["kind"] == "note" else "A chest waits ashore."]
-		"portal":
-			return ["Reaches %s." % Portal.tier_def(sea._portal.tier).get("name", "the Shallows") if sea._portal.live else "Dead water. It wants a portal stone."]
-		"regular":
-			var f: Dictionary = Folk.by_id(str(d.get("folkId", "")))
-			return [str(f.get("blurb", f.get("role", "")))]
-		"buyer":
-			return ["Takes the whole hold at %d%% of market value." % int(round(float(d.get("rate", 0.8)) * 100.0))]
-		"stranger":
-			return [str(Rules.data()["traders"]["kindLabel"].get(d.get("kind", ""), "")), "They will have moved on by tomorrow."]
-		"salter":
-			return ["Buys the whole hold at %d%% of market value." % int(round(float(d["rate"]) * 100.0)), "Here today; moved on by tomorrow."]
-		"mate":
-			return ["Sailing in your Charter."]
-		"hotspot":
-			var left: float = maxf(0.0, (float(d["endsAt"]) - Clock.now_ms()) / 60000.0)
-			var tier: Array = Hotspots.DEFS[d["kind"]]["tiers"][int(d["tier"]) - 1]
-			return [str(tier[1]), "Gone in %d minutes." % int(ceil(left))]
-		"dig":
-			return ["Dug." if d["dug"] else "Something lies on the bottom here. Sail over it and drop the grapple."]
-		"pin":
-			return ["Your own mark on the chart."]
-		"camp":
-			var n: Dictionary = Campaign.node(str(d["id"]))
-			var st: String = str(sea._campaign.status.get(d["id"], "locked"))
-			var ch: Dictionary = Campaign.chapter_for(str(d["id"]))
-			var head: String = ("Chapter %s  ·  " % ch["romanNumeral"]) if str(ch.get("romanNumeral", "")) != "" else ""
-			return [head + str(ch["title"]), str(n.get("flavor", "")), {"cleared": "Done.", "available": "Waiting on you.", "locked": "Not yet."}.get(st, "")]
-	return []
+	_paint_side()
