@@ -292,7 +292,7 @@ func _rank_up() -> void:
 
 static func _gild(pic: TextureRect) -> void:
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = load("res://game/golden.gdshader")
+	m.shader = preload("res://game/golden.gdshader")
 	pic.material = m
 
 

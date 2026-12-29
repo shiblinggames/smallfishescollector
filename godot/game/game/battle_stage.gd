@@ -1008,6 +1008,12 @@ func _end(won: bool, fled: bool = false) -> void:
 	hud.visible = true
 	var hw: Tween = hud.create_tween()
 	Motion.ease_fade(hw, hud, "modulate:a", 1.0, 0.35)
+	# Sunk: one thing that would make the ship stronger, once she is home.
+	if not won and not fled and gauntlet == "":
+		var ashore: Tween = sea.create_tween()
+		ashore.tween_interval(2.2)
+		var at_sea: Sea = sea
+		ashore.tween_callback(func() -> void: at_sea._hud.toast(NextStep.stronger(at_sea.session.store, at_sea.session.uid)))
 	finished.emit(won and not fled)
 	queue_free()
 
@@ -1028,6 +1034,8 @@ func _ease_home(home: Vector2) -> void:
 
 ## Each plate's balls as last drawn, and when each slot was last loaded.
 var _rack_seen: Dictionary = {}
+## The hand the D-pad is on (BattleStageDeck._pad_row).
+var _pad_crew: int = 0
 var _rack_pop: Dictionary = {}
 
 

@@ -49,7 +49,7 @@ func _ready() -> void:
 		pic.offset_bottom = -4.0
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		wash = ShaderMaterial.new()
-		wash.shader = load("res://game/fx/wash_bloom.gdshader")
+		wash.shader = preload("res://game/fx/wash_bloom.gdshader")
 		wash.set_shader_parameter("progress", 0.0)
 		pic.resized.connect(func() -> void: wash.set_shader_parameter("box", pic.size))
 		pic.material = wash
@@ -69,7 +69,7 @@ func _ready() -> void:
 	var num: Label = Side.word(col, which + (", done" if closing else ""), 34, Side.soft(false))
 	var title: Label = Side.fit(Side.word(col, str(chapter.get("title", "")), 68, Side.ink(false)), 590.0, 68, 40)
 	var ink: ShaderMaterial = ShaderMaterial.new()
-	ink.shader = load("res://game/fx/ink_wipe.gdshader")
+	ink.shader = preload("res://game/fx/ink_wipe.gdshader")
 	ink.set_shader_parameter("progress", 0.0)
 	title.material = ink
 	var sub: Control

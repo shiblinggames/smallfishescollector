@@ -825,7 +825,7 @@ static var _grey_shader: Shader = null
 ## look every screen uses for it.
 static func grey(c: CanvasItem) -> CanvasItem:
 	if _grey_shader == null:
-		_grey_shader = load("res://game/fx/greyed.gdshader")
+		_grey_shader = preload("res://game/fx/greyed.gdshader")
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = _grey_shader
 	c.material = m

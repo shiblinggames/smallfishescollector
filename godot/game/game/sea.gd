@@ -247,7 +247,7 @@ func _ready() -> void:
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_water = ShaderMaterial.new()
-	_water.shader = load("res://game/water.gdshader")
+	_water.shader = preload("res://game/water.gdshader")
 	rect.material = _water
 	water_layer.add_child(rect)
 
@@ -388,6 +388,7 @@ func _ready() -> void:
 	hud_layer.layer = 10
 	add_child(hud_layer)
 	_hud_layer = hud_layer
+	WorldMap.warm(hud_layer)
 	if RaidTable.live != null and (session.remote != null or session.charter != null):
 		var muster: RaidMuster = RaidMuster.new()
 		muster.sea = self

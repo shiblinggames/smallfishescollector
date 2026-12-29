@@ -201,6 +201,12 @@ static func _sheet_stem(color: String) -> String:
 	return "fishing_%s.png"
 
 
+## A pose's shift by sheet and pose, as a fraction of the sheet, worked out
+## once: a sheet nobody is showing is not held, so asking for it again read it
+## off the disk (every frame, for Finn's line: 6 ms of each).
+static var _shifts: Dictionary = {}
+
+
 ## How far a pose's sheet is moved to hold the hull still (as _build does).
 func shift_for(f: String) -> Vector2:
 	if f == "rest":
@@ -208,11 +214,12 @@ func shift_for(f: String) -> Vector2:
 	var w: float = W * box_scale
 	var h: float = H * box_scale
 	var stem: String = _sheet_stem(look.get("color", "default"))
-	var a: Vector2 = _hull_mark(tex(stem % "rest"))
-	var b: Vector2 = _hull_mark(tex(stem % f))
-	if a == Vector2.INF or b == Vector2.INF:
-		return Vector2.ZERO
-	return Vector2((a.x - b.x) * w, (a.y - b.y) * h)
+	var key: String = stem % f
+	if not _shifts.has(key):
+		var a: Vector2 = _hull_mark(tex(stem % "rest"))
+		var b: Vector2 = _hull_mark(tex(key))
+		_shifts[key] = Vector2.ZERO if a == Vector2.INF or b == Vector2.INF else a - b
+	return _shifts[key] * Vector2(w, h)
 
 
 ## A point on a pose's sheet (in its pixels), in this node's space, whatever
@@ -327,7 +334,7 @@ func _water_fx(origin: Vector2, h: float, hull: Sprite2D) -> void:
 	if hull != null:
 		if _shadow_mat == null:
 			_shadow_mat = ShaderMaterial.new()
-			_shadow_mat.shader = load("res://game/fx/hull_shadow.gdshader")
+			_shadow_mat.shader = preload("res://game/fx/hull_shadow.gdshader")
 		var sh: Sprite2D = _twin(hull)
 		sh.material = _shadow_mat
 		sh.position.y += 4.0
@@ -342,7 +349,7 @@ func _water_fx(origin: Vector2, h: float, hull: Sprite2D) -> void:
 	group.fit_margin = 12.0
 	if _mirror_mat == null:
 		_mirror_mat = ShaderMaterial.new()
-		_mirror_mat.shader = load("res://game/fx/hull_mirror.gdshader")
+		_mirror_mat.shader = preload("res://game/fx/hull_mirror.gdshader")
 	group.material = _mirror_mat
 	_mirror = group
 	_waterline = waterline

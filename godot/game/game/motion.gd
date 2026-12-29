@@ -408,3 +408,12 @@ static func press(c: Control) -> void:
 
 static func release(c: Control) -> void:
 	ease_pop(c.create_tween(), c, "scale", Vector2.ONE, RELEASE)
+
+
+## A thing on the sea near enough the screen to be seen: `at` in its own space,
+## with `r` world pixels around it. What cannot be seen need not be redrawn.
+static func in_view(n: CanvasItem, at: Vector2, r: float) -> bool:
+	if not n.is_inside_tree():
+		return false
+	var t: Transform2D = n.get_global_transform_with_canvas()
+	return n.get_viewport_rect().grow(r * t.get_scale().x).has_point(t * at)

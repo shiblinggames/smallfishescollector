@@ -101,7 +101,7 @@ func _sign(col: VBoxContainer) -> void:
 	if not signing:
 		return
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = load("res://game/fx/ink_wipe.gdshader")
+	m.shader = preload("res://game/fx/ink_wipe.gdshader")
 	m.set_shader_parameter("box", sig.custom_minimum_size)
 	m.set_shader_parameter("progress", 0.0)
 	sig.material = m

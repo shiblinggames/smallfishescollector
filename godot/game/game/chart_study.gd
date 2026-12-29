@@ -115,6 +115,7 @@ func _build() -> void:
 	_field.gap(8, v)
 	_next_l = Side.word(v, "", 21, Side.soft(false), false, "read", true)
 	_charted_l = Side.word(v, "", 21, Side.soft(false), false, "read")
+	Side.word(v, "New puzzles %s." % SeaClock.next_week(Clock.now_ms()), 21, Side.soft(false), false, "read")
 	_field.gap(34)
 	var bar: HBoxContainer = Side.top_bar(_right, close)
 	_said = Side.word(bar, "", 23, GOLD, true, "read", true)

@@ -132,7 +132,7 @@ func _ready() -> void:
 	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_face.show_behind_parent = true
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = load("res://game/fx/aim_bar.gdshader")
+	m.shader = preload("res://game/fx/aim_bar.gdshader")
 	_face.material = m
 	add_child(_face)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -272,6 +272,11 @@ func _gui_input(e: InputEvent) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if _done or not is_visible_in_tree():
+		return
+	if e is InputEventJoypadButton:
+		if e.is_pressed() and (e as InputEventJoypadButton).button_index == JOY_BUTTON_A:
+			get_viewport().set_input_as_handled()
+			lock()
 		return
 	if e is InputEventKey and (e as InputEventKey).pressed and not (e as InputEventKey).echo and (e as InputEventKey).keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
 		get_viewport().set_input_as_handled()
@@ -517,11 +522,11 @@ func _draw() -> void:
 		var wf: Font = Kit.font("cinzel", 700)
 		var fs2: int = 34
 		var ww: float = wf.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
-		var kw: float = Kit.font("karla", 800).get_string_size("Space", HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 14.0
+		var kw: float = Kit.font("karla", 800).get_string_size(Pad.word("Space"), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 14.0
 		var x0: float = w / 2.0 - (ww + 12.0 + kw) / 2.0
 		var by: float = rail.end.y + 52.0
 		BattleLook.say(self, wf, x0 + ww / 2.0, by, word, fs2, BattleLook.CREAM, 5)
-		BattleLook.keycap(self, Vector2(x0 + ww + 12.0 + kw / 2.0, by - 10.0), "Space")
+		BattleLook.keycap(self, Vector2(x0 + ww + 12.0 + kw / 2.0, by - 10.0), Pad.word("Space"))
 		var hint: String = ""
 		if blind > 0.0:
 			hint = "Blinded: you see only near the needle"

@@ -59,6 +59,9 @@ func _process(delta: float) -> void:
 	if _leaving and _fade <= 0.0:
 		queue_free()
 		return
+	# (Still while nobody can see it.)
+	if not Motion.in_view(self, Vector2.ZERO, _half()):
+		return
 	var m: ShaderMaterial = material
 	m.set_shader_parameter("t", _t)
 	m.set_shader_parameter("fade", _fade)

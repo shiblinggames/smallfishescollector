@@ -45,16 +45,17 @@ const TABS: Dictionary = {
 const AT_SEA: Array = [
 	["Sail", [["W", "A", "S", "D"], ["Arrows"]], "Left stick"],
 	["Cast, reel in, confirm", [["Space"], ["Enter"]], "A"],
-	["Back, walk away, this menu", [["Esc"]], "B"],
+	["Back, walk away", [["Esc"]], "B"],
 	["Talk, dock, reach", [["E"]], "Y"],
-	["The chart", [["M"]], "Back"],
+	["The chart", [["M"]], "View"],
 	["The locker", [["I"]], "X"],
 	["Swap bait", [["Q"]], "LB"],
 	["The news", [["N"]], "RB"],
+	["This menu, any time", [["Esc"]], "Menu"],
 ]
 const IN_A_FIGHT: Array = [
-	["Fire", "F"], ["Volley", "V"], ["The Mega", "M"], ["Reload", "R"], ["Dodge", "D"], ["Repair kit", "S"],
-	["War drum", "B"], ["Next target", "Tab"], ["Lock the shot", "Space"], ["The full log", "L"], ["Flee", "X"],
+	["Fire", "F", "A"], ["Volley", "V", "A, then X"], ["The Mega", "M", "A, then Y"], ["Reload", "R", "X"], ["Dodge", "D", "B"], ["Special", "S", "Y"],
+	["Crew's orders", "1 to 6", "D-pad"], ["War drum", "B", "LB"], ["Next target", "Tab", "RB"], ["Lock the shot", "Space", "A"], ["The full log", "L", ""], ["Flee", "X", "View"],
 ]
 
 ## The choice just made, as "key/option": it keeps the focus.
@@ -301,11 +302,11 @@ func _controls(box: VBoxContainer, v: VBoxContainer) -> void:
 		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_field.gap(26, box)
-	_says(box, "Keys cannot be changed yet.")
+	_says(box, "You can't change the keys yet.")
 	_title(v, "In a fight")
 	_field.gap(12, v)
 	var g: GridContainer = GridContainer.new()
-	g.columns = 2
+	g.columns = 3
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	g.add_theme_constant_override("h_separation", 26)
 	g.add_theme_constant_override("v_separation", 9)
@@ -316,6 +317,7 @@ func _controls(box: VBoxContainer, v: VBoxContainer) -> void:
 		g.add_child(c)
 		var l: Label = Side.word(g, o[0], 28, Side.ink(true), true, "read")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		Side.word(g, o[2], 24, Side.soft(true)).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 func _line_of(box: VBoxContainer) -> HBoxContainer:

@@ -211,11 +211,11 @@ func _draw() -> void:
 	var wf: Font = Kit.font("cinzel", 700)
 	var fs2: int = 34
 	var ww: float = wf.get_string_size(word2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
-	var kw: float = Kit.font("karla", 800).get_string_size("Space", HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 14.0
+	var kw: float = Kit.font("karla", 800).get_string_size(Pad.word("Space"), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 14.0
 	var x0: float = size.x / 2.0 - (ww + 12.0 + kw) / 2.0
 	if _flash == "":
 		BattleLook.say(self, wf, x0 + ww / 2.0, by, word2, fs2, BattleLook.CREAM, 6)
-		BattleLook.keycap(self, Vector2(x0 + ww + 12.0 + kw / 2.0, by - 10.0), "Space")
+		BattleLook.keycap(self, Vector2(x0 + ww + 12.0 + kw / 2.0, by - 10.0), Pad.word("Space"))
 	# The streak, and what the enemy is doing to the dial.
 	var lines: Array = []
 	if streak_per > 0.0 and streak >= 1.0:

@@ -145,7 +145,7 @@ static func sea(host: Control, dim: float = 0.2, pool: Vector2 = Vector2(0.76, 0
 	water.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	water.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = load("res://game/water.gdshader")
+	m.shader = preload("res://game/water.gdshader")
 	m.set_shader_parameter("u_res", vp)
 	m.set_shader_parameter("u_zoom", 1.25)
 	m.set_shader_parameter("u_cam", Vector2(40000, 40000))
@@ -164,7 +164,7 @@ static func sea(host: Control, dim: float = 0.2, pool: Vector2 = Vector2(0.76, 0
 	over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var s: ShaderMaterial = ShaderMaterial.new()
-	s.shader = load("res://game/fx/side_sea.gdshader")
+	s.shader = preload("res://game/fx/side_sea.gdshader")
 	s.set_shader_parameter("dim", dim)
 	s.set_shader_parameter("pool", pool)
 	over.material = s
@@ -956,7 +956,7 @@ class Tag:
 ## sea, or on the bar of what is picked.
 static func shape(pic: CanvasItem, on_dark: bool) -> void:
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = load("res://game/fx/shape.gdshader")
+	m.shader = preload("res://game/fx/shape.gdshader")
 	m.set_shader_parameter("tint", Color(0.62, 0.76, 0.79, 0.34) if on_dark else Color(0.05, 0.13, 0.17, 0.3))
 	pic.material = m
 

@@ -45,7 +45,7 @@ func _ready() -> void:
 	_quad.size = Vector2(w * Explore.XFOG_CELL, h * Explore.XFOG_CELL)
 	_quad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mat = ShaderMaterial.new()
-	_mat.shader = load("res://game/fx/fog_bank.gdshader")
+	_mat.shader = preload("res://game/fx/fog_bank.gdshader")
 	_mat.set_shader_parameter("u_cover", _tex)
 	_mat.set_shader_parameter("u_span", _quad.size)
 	_quad.material = _mat

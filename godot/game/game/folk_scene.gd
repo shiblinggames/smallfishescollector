@@ -77,7 +77,7 @@ func _show_choices() -> void:
 	var can_chat: bool = not rap.get("chattedToday", false)
 	var first: Control = null
 	if _follow == null:
-		first = _choice("So how have you been?", ("They will have something new to say" if can_chat else "Come back tomorrow"),
+		first = _choice("So how have you been?", ("They will have something new to say" if can_chat else "Come back after sunrise"),
 			"+1 rapport" if can_chat else "Had today", can_chat, not can_chat, _chat)
 	if _follow != null:
 		var f: Dictionary = _follow

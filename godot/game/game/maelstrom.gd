@@ -90,7 +90,7 @@ func _ready() -> void:
 	white.fill(Color.WHITE)
 	_paint.texture = ImageTexture.create_from_image(white)
 	_paint_mat = ShaderMaterial.new()
-	_paint_mat.shader = load("res://game/fx/whirl.gdshader")
+	_paint_mat.shader = preload("res://game/fx/whirl.gdshader")
 	# Its lip is the very water it lies in.
 	_paint_mat.set_shader_parameter("u_sea", Chart.sea_at(position, 0.0)[1])
 	for k: Array in [["u_mid", "mid"], ["u_deep", "deep"], ["u_foam", "foam"], ["u_eye", "core"]]:

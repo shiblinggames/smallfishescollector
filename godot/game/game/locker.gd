@@ -57,7 +57,7 @@ func _ready() -> void:
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var vm: ShaderMaterial = ShaderMaterial.new()
-	vm.shader = load("res://game/fx/locker_veil.gdshader")
+	vm.shader = preload("res://game/fx/locker_veil.gdshader")
 	_veil.material = vm
 	add_child(_veil)
 	super()

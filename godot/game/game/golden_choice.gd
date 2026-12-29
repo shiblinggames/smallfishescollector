@@ -31,7 +31,7 @@ func _ready() -> void:
 		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		ResultCard.shine(pic, 5, true, false, true)
 		var m: ShaderMaterial = ShaderMaterial.new()
-		m.shader = load("res://game/golden.gdshader")
+		m.shader = preload("res://game/golden.gdshader")
 		pic.material = m
 		Motion.arrive(pic, "l")
 	Page.title(v, "A golden %s" % fish if fish != "" else "A golden fish")

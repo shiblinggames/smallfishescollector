@@ -187,7 +187,7 @@ static func gains(from: int, to: int) -> Array:
 				out.append(["Unlocked", "%s tier %d at the Shipyard" % [names.get(c2, c2), int(tk) + 1]])
 	var mm: int = int(Js.num(d["daily"].get("masterMinLevel")))
 	if mm > from and mm <= to:
-		out.append(["Unlocked", "A fourth daily challenge, the Master"])
+		out.append(["Unlocked", "A fourth order, the Master"])
 	for s: Dictionary in Rules.skills():
 		if int(s["level"]) > from and int(s["level"]) <= to:
 			out.append(["Learned", "%s: %s" % [s["name"], s["text"]]])

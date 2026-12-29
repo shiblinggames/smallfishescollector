@@ -46,7 +46,7 @@ func _ready() -> void:
 	# Bent as they swim (so the quad needs joints along it).
 	(_fish.multimesh.mesh as QuadMesh).subdivide_width = 8
 	var fm0: ShaderMaterial = ShaderMaterial.new()
-	fm0.shader = load("res://game/fx/fish_under.gdshader")
+	fm0.shader = preload("res://game/fx/fish_under.gdshader")
 	_fish.material = fm0
 	add_child(_fish)
 	_drift = _layer(140, _fleck_tex(), true)

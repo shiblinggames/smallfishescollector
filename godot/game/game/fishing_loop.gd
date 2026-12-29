@@ -561,7 +561,7 @@ func _catch_note(r: Dictionary, perfect: bool) -> void:
 	ResultCard.shine(art, rar, golden, fish["habitat"] == "ancient_deep")
 	if golden:
 		var gm: ShaderMaterial = ShaderMaterial.new()
-		gm.shader = load("res://game/golden.gdshader")
+		gm.shader = preload("res://game/golden.gdshader")
 		art.material = gm
 	var col: VBoxContainer = VBoxContainer.new()
 	col.add_theme_constant_override("separation", 1)

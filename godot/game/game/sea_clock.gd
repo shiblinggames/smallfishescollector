@@ -8,6 +8,35 @@ extends RefCounted
 const CYCLE_MS: float = 48.0 * 60.0 * 1000.0
 const NIGHT_FRACTION: float = 1.0 / 3.0
 const FADE: float = 0.09
+## Sunrise, into each cycle: when a sea day begins (the market's prices, the
+## Crew Hall's board, everything that is "once a day").
+const SUNRISE_MS: float = CYCLE_MS * 2.0 / 3.0
+const WEEK: int = 7
+
+
+## THE SEA DAY AND THE SEA WEEK (Kong, 2026-12-29: "switch everything to sea
+## days"). Nothing in the port waits on a real day or a real Monday: a day
+## turns at sunrise, and a week is seven of them.
+static func day(now_ms: float) -> int:
+	return int(floor((now_ms - SUNRISE_MS) / CYCLE_MS))
+
+
+static func week(now_ms: float) -> int:
+	return int(floor(float(day(now_ms)) / WEEK))
+
+
+## When the next week begins, in words: "in 3 sea days", or "at sunrise".
+static func next_week(now_ms: float) -> String:
+	var left: int = WEEK - posmod(day(now_ms), WEEK)
+	return "at sunrise" if left == 1 else "in %d sea days" % left
+
+
+## A NEW GAME BEGINS IN THE MORNING (Kong, 2026-12-29: "force a day start"):
+## how far to move this game's clock on so it is just past dawn now. Kept in
+## the save (a solo captain's, or the Charter's from when it first sails) and
+## set on Clock.shift whenever that game is at sea.
+static func morning_shift() -> float:
+	return fposmod(CYCLE_MS * (0.5 + NIGHT_FRACTION / 2.0 + FADE + 0.004) - Time.get_unix_time_from_system() * 1000.0, CYCLE_MS)
 
 
 ## { t, phase, darkness, warmth }.

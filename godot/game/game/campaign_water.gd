@@ -681,7 +681,10 @@ class Span:
 		var want: float = 1.0 if cleared else 0.0
 		_open = want if _open < 0.0 else move_toward(_open, want, delta * 0.7)
 		visible = _open < 0.999
-		queue_redraw()
+		var a: Vector2 = Vector2(float(info["ends"]["a"]["x"]), float(info["ends"]["a"]["y"]))
+		var b: Vector2 = Vector2(float(info["ends"]["b"]["x"]), float(info["ends"]["b"]["y"]))
+		if visible and Motion.in_view(self, (a + b) / 2.0, a.distance_to(b) / 2.0 + 260.0):
+			queue_redraw()
 
 	func _draw() -> void:
 		var a: Vector2 = Vector2(float(info["ends"]["a"]["x"]), float(info["ends"]["a"]["y"]))

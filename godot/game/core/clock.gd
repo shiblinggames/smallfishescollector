@@ -8,12 +8,15 @@ extends RefCounted
 ## every number in them is a double.
 
 static var _scripted: Callable = Callable()
+## This game's own hour (SeaClock.morning_shift): added to the computer's
+## clock, never to a scripted one. Main sets it as a captain goes to sea.
+static var shift: float = 0.0
 
 
 static func now_ms() -> float:
 	if _scripted.is_valid():
 		return float(_scripted.call())
-	return Time.get_unix_time_from_system() * 1000.0
+	return Time.get_unix_time_from_system() * 1000.0 + shift
 
 
 ## Script the clock (an empty Callable goes back to the system clock).

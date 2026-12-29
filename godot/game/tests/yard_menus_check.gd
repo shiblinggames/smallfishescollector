@@ -195,7 +195,7 @@ func _init() -> void:
 	await _press(gw, "Paint her")
 	check(p.get("equipped_ship_skin") == "galaxy_hull", "painted")
 	gw.close()
-	await _wait(20)
+	await create_timer(1.0).timeout
 	check(not is_instance_valid(gw), "the Gunwharf closes")
 	print("yard menus ok" if bad == 0 else "yard menus: %d FAILED" % bad)
 	main.queue_free()

@@ -172,7 +172,7 @@ static func tone(c: Color) -> Color:
 
 static func _shader() -> Shader:
 	if _mat_cache == null:
-		_mat_cache = load("res://game/fx/paper.gdshader")
+		_mat_cache = preload("res://game/fx/paper.gdshader")
 	return _mat_cache
 
 

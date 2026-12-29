@@ -201,14 +201,14 @@ class Herd:
 			_fluke = Sprite2D.new()
 			_fluke.texture = Skipper.tex("sea/life/fluke.png")
 			var fm: ShaderMaterial = ShaderMaterial.new()
-			fm.shader = load("res://game/fx/beast.gdshader")
+			fm.shader = preload("res://game/fx/beast.gdshader")
 			_fluke.material = fm
 			_fluke.visible = false
 			add_child(_fluke)
 
 	func _material(tex: Texture2D, m: Dictionary) -> ShaderMaterial:
 		var mat: ShaderMaterial = ShaderMaterial.new()
-		mat.shader = load("res://game/fx/beast.gdshader")
+		mat.shader = preload("res://game/fx/beast.gdshader")
 		mat.set_shader_parameter("phase", m["ph"])
 		match str(e["id"]):
 			"shadow":

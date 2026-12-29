@@ -84,7 +84,7 @@ func _ready() -> void:
 	_fog.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fm: ShaderMaterial = ShaderMaterial.new()
-	fm.shader = load("res://game/fx/fog_veil.gdshader")
+	fm.shader = preload("res://game/fx/fog_veil.gdshader")
 	_fog.material = fm
 	_fog.visible = false
 	add_child(_fog)

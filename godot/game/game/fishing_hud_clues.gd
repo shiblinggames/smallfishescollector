@@ -100,7 +100,7 @@ func _clue_question(tier: String, qid: String) -> void:
 				h.toast("Right. The note gives up its next line.")
 			else:
 				Sound.slack()
-				h.toast("Wrong. The ink has run; look again tomorrow."))
+				h.toast("Wrong. The ink has run; look again after sunrise."))
 		v.add_child(ob)
 	var back: Button = Paper.button("Not yet")
 	back.pressed.connect(close)

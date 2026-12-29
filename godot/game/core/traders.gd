@@ -51,7 +51,7 @@ class Stream:
 
 
 static func sea_day(now: float) -> int:
-	return int(floor(now / 86400000.0))
+	return int(floor(now / 86400000.0)) if Rules.web_only else SeaClock.day(now)
 
 
 static func _pick(arr: Array, rnd: Stream) -> Variant:

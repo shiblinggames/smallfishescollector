@@ -199,7 +199,7 @@ static func draw_north(o: Sea) -> void:
 		var arch: bool = r[0] == North.ARCH
 		var gap: Vector2 = North.ARCH_GAP if arch else Vector2.ZERO
 		var m: ShaderMaterial = ShaderMaterial.new()
-		m.shader = load("res://game/fx/rock_foot.gdshader")
+		m.shader = preload("res://game/fx/rock_foot.gdshader")
 		m.set_shader_parameter("foot", Shore.foot_of(t, gap)["strip"])
 		m.set_shader_parameter("size", t.get_size() * sc)
 		m.set_shader_parameter("seed", randf() * 50.0)
@@ -272,7 +272,11 @@ static func dock(o: Sea, id: String) -> void:
 			o._open_locker("orders", "")
 		"gunwharf":
 			dock_bell()
-			open_room(o, GunwharfSheet.new(), func() -> void:
+			# Somebody to seat or something to mount: straight to Your ship.
+			var gs: GunwharfSheet = GunwharfSheet.new()
+			if NextStep.to_fit(o.session.store, o.session.uid):
+				gs._tab = "ship"
+			open_room(o, gs, func() -> void:
 				o._open_sea_gate()
 				reship(o))
 		_:

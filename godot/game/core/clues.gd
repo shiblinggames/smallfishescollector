@@ -52,7 +52,7 @@ static func on() -> bool:
 
 
 static func sea_day(now: float) -> int:
-	return int(floor(now / SeaClock.CYCLE_MS))
+	return SeaClock.day(now)
 
 
 # ── The bottles ────────────────────────────────────────────────────────────────
@@ -247,7 +247,7 @@ static func answer(db: CaptainStore, uid: String, tier: String, chosen: float) -
 		return { "error": "That note asks nothing." }
 	var day: int = sea_day(Clock.now_ms())
 	if int(s.get("locked_day", -1)) == day:
-		return { "error": "The ink has run. Look again tomorrow (the next sea day)." }
+		return { "error": "The ink has run. Look again after sunrise." }
 	var q: Dictionary = Parlor.question(str(s["qid"]))
 	if not q.is_empty() and int(chosen) == int(q["correct_index"]):
 		var r: Dictionary = advance(db, uid, tier)

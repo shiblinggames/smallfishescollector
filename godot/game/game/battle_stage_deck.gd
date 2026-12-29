@@ -169,12 +169,14 @@ static func _paint_actions(bs: BattleStage) -> void:
 			top.add_child(_word_key(bs, "Back", "Esc", true, false, "", BattleLook.MUTED, func() -> void: _close_menu(bs), "back"))
 		"surgery":
 			# Field Surgery: which ship.
+			var nth: int = 0
 			for i: int in (bs.b["seats"] as Array).size():
 				var st: Dictionary = bs.b["seats"][i]
 				if not Battle.alive(bs.b).has(st):
 					continue
 				var at: int = i
-				var sk: BattleLook.ActionKey = _word_key(bs, "Your ship" if i == bs.me else str(st["name"]), "", true, false, "%d / %d hull" % [int(st["hp"]), int(st["max"])], BattleLook.HEAL, func() -> void:
+				nth += 1
+				var sk: BattleLook.ActionKey = _word_key(bs, "Your ship" if i == bs.me else str(st["name"]), str(nth), true, false, "%d / %d hull" % [int(st["hp"]), int(st["max"])], BattleLook.HEAL, func() -> void:
 					bs._menu = ""
 					bs._plan["ally"] = at
 					_choose(bs, "order"), "special")
@@ -244,6 +246,7 @@ static func _word_key(bs: BattleStage, word: String, key: String, on: bool, prim
 	k.big = primary
 	k.label = word
 	k.key_hint = key
+	k.pad_hint = Pad.fight_word(bs._menu, key)
 	k.primary = on and primary
 	k.accent = accent
 	k.disabled = not on
@@ -254,6 +257,35 @@ static func _word_key(bs: BattleStage, word: String, key: String, on: bool, prim
 	k.custom_minimum_size = Vector2(maxf(104.0, ww + 26.0), 88)
 	k.pressed.connect(f)
 	return k
+
+
+## The D-pad's place in the crew's row: left and right move it, up orders.
+static func _pick(bs: BattleStage, bt: BattleLook.CrewCard) -> void:
+	bt.picked = bs._pad_crew == int(bt.get_meta("n", -1)) and bs._menu == ""
+	bt.pad_hint = "Up" if bt.picked else ""
+
+
+static func _pad_row(bs: BattleStage, step: int) -> void:
+	var n: int = (bs.b["seats"][bs.me]["crew"] as Array).size()
+	if n == 0 or bs._menu != "":
+		return
+	bs._pad_crew = posmod(bs._pad_crew + step, n)
+	Sound.plip()
+	for c: Node in bs._crew_row.get_children():
+		if c is BattleLook.CrewCard and c.has_meta("n"):
+			_pick(bs, c)
+
+
+## Field Surgery's nth ship still afloat.
+static func _mend(bs: BattleStage, n: int) -> void:
+	var up: Array = []
+	for i: int in (bs.b["seats"] as Array).size():
+		if Battle.alive(bs.b).has(bs.b["seats"][i]):
+			up.append(i)
+	if n < up.size():
+		bs._menu = ""
+		bs._plan["ally"] = up[n]
+		_choose(bs, "order")
 
 
 static func _order_card(bs: BattleStage, s: Dictionary, c: Dictionary, i: int = 0) -> Control:
@@ -267,6 +299,8 @@ static func _order_card(bs: BattleStage, s: Dictionary, c: Dictionary, i: int = 
 	# A chooser open (Fire, Special): 1 and 2 mean other things there, so the
 	# crew's keys are hidden until it closes.
 	bt.key_hint = str(i + 1) if i < 6 and bs._menu == "" else ""
+	bt.set_meta("n", i)
+	_pick(bs, bt)
 	bt.state = ("Ordered" if chosen else str(cls.get("shortLabel", ""))) if why == "" else ("Used" if why.begins_with("Already") else why)
 	bt.disabled = why != ""
 	bt.title = str(cls.get("shortLabel", cls.get("name", "")))
@@ -436,9 +470,29 @@ static func _unhandled_input(bs: BattleStage, e: InputEvent) -> void:
 				bs._open_captain_card(i)
 				return
 		return
-	if bs._busy or not (e is InputEventKey) or not (e as InputEventKey).pressed or (e as InputEventKey).echo:
+	var kc: int = 0
+	if e is InputEventJoypadButton:
+		# Nothing on the pad falls through to the menu but Start.
+		if (e as InputEventJoypadButton).button_index == JOY_BUTTON_START:
+			return
+		bs.get_viewport().set_input_as_handled()
+		if bs._busy or not e.is_pressed():
+			if bs._busy:
+				Pad.reach(e, bs)
+			return
+		match (e as InputEventJoypadButton).button_index:
+			JOY_BUTTON_DPAD_LEFT: _pad_row(bs, -1)
+			JOY_BUTTON_DPAD_RIGHT: _pad_row(bs, 1)
+			JOY_BUTTON_DPAD_UP:
+				if bs._menu == "":
+					kc = KEY_1 + bs._pad_crew
+			_: kc = int((Pad.FIGHT.get(bs._menu, {}) as Dictionary).get((e as InputEventJoypadButton).button_index, 0))
+		if kc == 0:
+			return
+	elif bs._busy or not (e is InputEventKey) or not (e as InputEventKey).pressed or (e as InputEventKey).echo:
 		return
-	var kc: int = (e as InputEventKey).keycode
+	else:
+		kc = (e as InputEventKey).keycode
 	if kc == KEY_TAB and bs._field():
 		bs.get_viewport().set_input_as_handled()
 		var fs3: Array = Battle.foes(bs.b)
@@ -471,6 +525,7 @@ static func _unhandled_input(bs: BattleStage, e: InputEvent) -> void:
 				_: hit = false
 		"surgery":
 			match kc:
+				KEY_1, KEY_2, KEY_3, KEY_4: _mend(bs, kc - KEY_1)
 				KEY_ESCAPE: _open_menu(bs, "special")
 				_: hit = false
 		_:

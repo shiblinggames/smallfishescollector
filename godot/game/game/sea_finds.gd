@@ -153,7 +153,7 @@ static func reflect(owner: Node2D, spr: Sprite2D, waterline: float) -> Node2D:
 	var g: CanvasGroup = CanvasGroup.new()
 	g.fit_margin = 10.0
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = load("res://game/fx/hull_mirror.gdshader")
+	m.shader = preload("res://game/fx/hull_mirror.gdshader")
 	g.material = m
 	g.position = Vector2(0, waterline * 1.55)
 	g.scale = Vector2(1.0, -0.55)

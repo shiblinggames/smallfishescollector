@@ -114,7 +114,7 @@ func share_wake(w: Wake) -> void:
 
 static func _gain(g: float) -> ShaderMaterial:
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = load("res://game/fx/field_add.gdshader")
+	m.shader = preload("res://game/fx/field_add.gdshader")
 	m.set_shader_parameter("gain", g)
 	return m
 
@@ -227,8 +227,13 @@ func texture() -> Texture2D:
 class FlowPainter:
 	extends Node2D
 
+	## One mesh a lane (it was two polygons a stretch, hundreds of draws every
+	## frame for lanes mostly nowhere near).
 	func _draw() -> void:
 		for L: Dictionary in SeaFlow.lanes():
+			var at: PackedVector2Array = PackedVector2Array()
+			var col: PackedColorArray = PackedColorArray()
+			var ix: PackedInt32Array = PackedInt32Array()
 			var pts: PackedVector2Array = L["pts"]
 			var dist: PackedFloat32Array = L["dist"]
 			var half: float = float(L["half"])
@@ -258,4 +263,9 @@ class FlowPainter:
 				for side: float in [-1.0, 1.0]:
 					var na: Vector2 = tang[i - 1].orthogonal() * halves[i - 1] * side
 					var nb: Vector2 = tang[i].orthogonal() * halves[i] * side
-					draw_polygon(PackedVector2Array([mids[i - 1], mids[i], mids[i] + nb, mids[i - 1] + na]), PackedColorArray([ca, cb, eb, ea]))
+					var k: int = at.size()
+					at.append_array([mids[i - 1], mids[i], mids[i] + nb, mids[i - 1] + na])
+					col.append_array([ca, cb, eb, ea])
+					ix.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
+			if not ix.is_empty():
+				RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), ix, at, col)

@@ -234,11 +234,27 @@ func _approach(delta: float, f: Dictionary, now: float, cam: Vector2, shown: boo
 
 # ── Drawing ───────────────────────────────────────────────────────────────────
 
+static var _ring_tex: Texture2D = null
+
+
+## A thin soft ring, its line at 1/1.1 of the way out.
+static func _ring() -> Texture2D:
+	if _ring_tex == null:
+		var img: Image = Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		for y: int in 64:
+			for x: int in 64:
+				var d: float = Vector2(x - 31.5, y - 31.5).length() - 32.0 / 1.1
+				img.set_pixel(x, y, Color(1, 1, 1, clampf(2.4 - absf(d), 0.0, 1.0)))
+		_ring_tex = ImageTexture.create_from_image(img)
+	return _ring_tex
+
+
 func _draw_world() -> void:
 	for r: Array in _rings:
 		var u: float = float(r[1]) / 0.55
 		var rad: float = float(r[2]) * (0.25 + 0.75 * u)
-		_world.draw_arc(r[0], rad, 0.0, TAU, 14, Color(0.86, 0.92, 0.98, 0.4 * (1.0 - u)), 1.4, true)
+		# (A picture of a ring, so the lot go down in one draw.)
+		_world.draw_texture_rect(_ring(), Rect2((r[0] as Vector2) - Vector2.ONE * rad * 1.1, Vector2.ONE * rad * 2.2), false, Color(0.86, 0.92, 0.98, 0.4 * (1.0 - u)))
 	for s: Array in _streaks:
 		var u2: float = float(s[1]) / float(s[3])
 		var a: float = sin(u2 * PI) * 0.32

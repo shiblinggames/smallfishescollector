@@ -134,5 +134,7 @@ static func make(captain_name: String, color: String = "default") -> Session:
 		s.profile()["username"] = captain_name.strip_edges()
 	# One of the free starting colours (the web's first-visit setup).
 	s.profile()["character_color"] = color
+	# Their first sight of the sea is in daylight.
+	s.save["sky_shift"] = SeaClock.morning_shift()
 	s.persist()
 	return s

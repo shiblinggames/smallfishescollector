@@ -102,8 +102,8 @@ func _draw() -> void:
 	# The key, small and quiet, to the right of the word.
 	if not disabled:
 		var kf: Font = Kit.font("title", 800)
-		var kw: float = kf.get_string_size(KEY_HINT, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		var kw: float = kf.get_string_size(Pad.word(KEY_HINT), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var kx: float = c.x + tw / 2.0 + 24.0
 		var ky: float = c.y + 7.0
 		Side.slip(self, PackedVector2Array([Vector2(kx - 9, ky - 20), Vector2(kx + kw + 8, ky - 21), Vector2(kx + kw + 10, ky + 7), Vector2(kx - 7, ky + 8)]), Color(Side.OUTLINE, 0.5))
-		draw_string(kf, Vector2(kx, ky), KEY_HINT, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Side.ink(true))
+		draw_string(kf, Vector2(kx, ky), Pad.word(KEY_HINT), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Side.ink(true))

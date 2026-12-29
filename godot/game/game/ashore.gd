@@ -17,7 +17,7 @@ const ROWS: Array = [
 	], [
 		["parlor", "The Parlor", "Trivia for doubloons", "sea/parlor.png"],
 		["den", "The Den", "Blackjack, slots and the wheel", "sea/den.png"],
-		["chart_room", "The Chart Room", "Weekly puzzles", "sea/charting.png"],
+		["chart_room", "The Chart Room", "Four puzzles to crack", "sea/charting.png"],
 	],
 ]
 

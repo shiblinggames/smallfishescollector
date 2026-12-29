@@ -307,7 +307,7 @@ func _ready() -> void:
 	clock_row.move_child(chart, 0)
 	_chart_btn = chart
 	# A new captain who has not opened it yet is asked to, once.
-	_chart_call = Side.word(tr, "There's a lot of sea out there.\nPress M to see your chart.", 24, Kit.SEA_GOLD, true, "read")
+	_chart_call = Side.word(tr, CHART_CALL % Pad.word("M"), 24, Kit.SEA_GOLD, true, "read")
 	_chart_call.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_chart_call.visible = false
 	tr.move_child(_chart_call, clock_row.get_index() + 1)
@@ -454,10 +454,11 @@ func _ready() -> void:
 	_reach_btn.pressed.connect(_press_reach)
 	add_child(_reach_btn)
 	_reach_l = Side.word(_reach_btn, "", 27, Side.ink(false))
-	var key: Label = SettingsSheet.Cap.new("E", false, 20)
+	var key: Label = SettingsSheet.Cap.new(Pad.word("E"), false, 20)
 	key.name = "Key"
 	_reach_btn.add_child(key)
 
+	add_to_group("pad_hints")
 	_notes.build()
 	_level_seen = session.level()
 	refresh()
@@ -1069,6 +1070,20 @@ const CALL_AFTER: float = 8.0
 var _chart_btn: SeaTag
 var _chart_call: Label
 var _call_t: float = 0.0
+
+
+const CHART_CALL: String = "There's a lot of sea out there.\nPress %s to see your chart."
+
+
+## The player picked up a controller, or put it down (Pad).
+func pad_changed() -> void:
+	(_reach_btn.get_node("Key") as Label).text = Pad.word("E")
+	_chart_call.text = CHART_CALL % Pad.word("M")
+	# Laid out again round its new key.
+	var t: String = _reach_text
+	if _reach_btn.visible:
+		_reach_text = ""
+		set_reach(t, _reach_act)
 
 
 static func chart_key(uid: String) -> String:

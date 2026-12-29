@@ -26,7 +26,7 @@ static func on(pic: CanvasItem, who: String, fish: float, first: Variant) -> Pai
 	var p: PaintIn = PaintIn.new()
 	p.key = k
 	p._mat = ShaderMaterial.new()
-	p._mat.shader = load("res://game/fx/fish_paint.gdshader")
+	p._mat.shader = preload("res://game/fx/fish_paint.gdshader")
 	p._mat.set_shader_parameter("seed", fmod(fish * 7.31, 40.0))
 	pic.material = p._mat
 	pic.add_child(p)

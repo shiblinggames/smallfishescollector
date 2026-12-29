@@ -169,7 +169,7 @@ func _ready() -> void:
 	var tex: Dictionary = {
 		"body": _body_tex(), "ripA": _ripple_tex(71, 4, 7, 1.6), "ripB": _ripple_tex(113, 5, 5, 1.3), "ripC": _ripple_tex(197, 3, 4, 1.1),
 	}
-	var shader: Shader = load("res://game/fx/current_strip.gdshader")
+	var shader: Shader = preload("res://game/fx/current_strip.gdshader")
 	for L: Dictionary in lanes():
 		var pts: PackedVector2Array = L["pts"]
 		var dist: PackedFloat32Array = L["dist"]
@@ -327,7 +327,7 @@ func _lay_kelp() -> void:
 	var mat: Texture2D = Skipper.tex("sea/kelp-canopy.webp")
 	if deep == null or mat == null:
 		return
-	var shader: Shader = load("res://game/fx/kelp_mul.gdshader")
+	var shader: Shader = preload("res://game/fx/kelp_mul.gdshader")
 	for k: Dictionary in flow()["kelp"]:
 		var seed: int = int(k["seed"])
 		var r: int = (seed * 2654435761) & 0xFFFFFFFF

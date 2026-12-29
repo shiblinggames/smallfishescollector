@@ -67,7 +67,7 @@ func show_fish(r: Dictionary, perfect: bool, shot: Dictionary) -> void:
 		shine(pic, rarity, golden, ancient, true)
 		if golden:
 			var m: ShaderMaterial = ShaderMaterial.new()
-			m.shader = load("res://game/golden.gdshader")
+			m.shader = preload("res://game/golden.gdshader")
 			pic.material = m
 		Motion.arrive(pic, "m")
 	_beats.append(Side.fit(Side.bare(Side.word(self, fish["name"], 54, Side.ink(true), true)), WIDE, 54, 30))

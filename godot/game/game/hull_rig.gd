@@ -109,7 +109,7 @@ func _ready() -> void:
 	_mirror = CanvasGroup.new()
 	_mirror.fit_margin = 12.0
 	var mm: ShaderMaterial = ShaderMaterial.new()
-	mm.shader = load("res://game/fx/hull_mirror.gdshader")
+	mm.shader = preload("res://game/fx/hull_mirror.gdshader")
 	_mirror.material = mm
 	_mirror.add_child(_twin)
 	add_child(_mirror)

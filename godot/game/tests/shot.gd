@@ -16,6 +16,8 @@ func _finalize() -> void:
 
 
 func _init() -> void:
+	# PAD=1: as a player with a controller in hand sees it.
+	Pad.on = OS.get_environment("PAD") == "1"
 	Captains.dir_override = "user://shot_captains"
 	# SHOT_SAVE: play a real captain's save (a copy; the file is untouched),
 	# e.g. a converted web captain, to see screens with a full game's data.

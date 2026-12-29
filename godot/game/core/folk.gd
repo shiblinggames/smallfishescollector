@@ -78,7 +78,7 @@ static func favourite_by_id(f: Dictionary, fish_id: Variant) -> Dictionary:
 # ── The store's side (lib/data/local/seaLocal) ─────────────────────────────────
 
 static func _today() -> String:
-	return Js.iso(Clock.now_ms()).substr(0, 10)
+	return Js.iso(Clock.now_ms()).substr(0, 10) if Rules.web_only else "sea-%d" % SeaClock.day(Clock.now_ms())
 
 
 static func _row(db: CaptainStore, id: String) -> Dictionary:

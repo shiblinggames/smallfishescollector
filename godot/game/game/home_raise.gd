@@ -314,7 +314,7 @@ func garden(box: VBoxContainer, v: VBoxContainer) -> void:
 	room._picture(v, Skipper.tex("home_garden.png"), 0.44)
 	room._title(v, "The garden")
 	if n <= 0:
-		room._words(v, "Picked clean. More tomorrow.", 28)
+		room._words(v, "Picked clean. More at sunrise.", 28)
 		return
 	Side.numbers(v, [[str(n), "Worms ready"]], BIG)
 	room._field.gap(8, v)

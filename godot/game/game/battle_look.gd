@@ -417,7 +417,13 @@ class ActionKey:
 	var kind: String = ""
 	var label: String = ""
 	var sub: String = ""
+	## Its key, and its button on a controller: the prompt shows whichever hand
+	## the player is using.
 	var key_hint: String = ""
+	var pad_hint: String = ""
+	var hint: String:
+		get:
+			return pad_hint if Pad.on else key_hint
 	var primary: bool = false
 	var chosen: bool = false
 	var accent: Color = BattleLook.GOLD
@@ -428,9 +434,13 @@ class ActionKey:
 	## The main action's disc: larger, whether or not it can be pressed now.
 	var big: bool = false
 
+	func pad_changed() -> void:
+		queue_redraw()
+
 	func _init() -> void:
 		flat = true
 		focus_mode = Control.FOCUS_NONE
+		add_to_group("pad_hints")
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 	func _process(delta: float) -> void:
@@ -469,18 +479,18 @@ class ActionKey:
 			tx = r.position.x + 22.0 + ic * 2.0
 		var f: Font = Kit.font("karla", 800)
 		var fs: int = 23
-		var avail: float = r.end.x - tx - (26.0 if key_hint != "" else 8.0)
+		var avail: float = r.end.x - tx - (26.0 if hint != "" else 8.0)
 		while fs > 11 and f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > avail:
 			fs -= 1
 		var cy: float = r.get_center().y
 		draw_string(f, Vector2(tx, cy + (-2.0 if sub != "" else 7.0)), label, HORIZONTAL_ALIGNMENT_LEFT, avail, fs, ink)
 		if sub != "":
 			draw_string(Kit.font("karla", 600), Vector2(tx, cy + 20.0), sub, HORIZONTAL_ALIGNMENT_LEFT, avail + 20.0, 19, Color(Side.soft(false) if chosen else BattleLook.MUTED, a))
-		if key_hint != "":
-			var kw: float = maxf(15.0, Kit.font("karla", 800).get_string_size(key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 8.0)
+		if hint != "":
+			var kw: float = maxf(15.0, Kit.font("karla", 800).get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 8.0)
 			var kr: Rect2 = Rect2(Vector2(r.end.x - 7.0 - kw, r.position.y + 7 if sub != "" else r.get_center().y - 7.5), Vector2(kw, 15))
 			BattleLook.slab(self, kr, Color(1, 1, 1, 0.08 * a))
-			BattleLook.say(self, Kit.font("karla", 800), kr.get_center().x, kr.end.y - 4.0, key_hint, 10, Color(BattleLook.MUTED, a))
+			BattleLook.say(self, Kit.font("karla", 800), kr.get_center().x, kr.end.y - 4.0, hint, 10, Color(BattleLook.MUTED, a))
 
 
 	## Words on the water (Kong, 2026-10-05: no discs, no icons): the action in
@@ -507,8 +517,8 @@ class ActionKey:
 		if sub != "":
 			BattleLook.say(self, Kit.font("karla", 800), cx, y2 + 6.0, sub, 20, Color(BattleLook.CREAM, 0.85 * a), 5)
 			y2 += 22.0
-		if key_hint != "":
-			BattleLook.keycap(self, Vector2(cx, y2 + 8.0), key_hint, (1.0 if not disabled else 0.35))
+		if hint != "":
+			BattleLook.keycap(self, Vector2(cx, y2 + 8.0), hint, (1.0 if not disabled else 0.35))
 
 
 ## A CREW HAND STANDING UP OUT OF THE DECK (Kong, 2026-10-05: the orders were
@@ -523,7 +533,13 @@ class CrewCard:
 	var tex: Texture2D
 	var hand: String = ""
 	var state: String = ""
+	## Its key, and its button on a controller: the prompt shows whichever hand
+	## the player is using.
 	var key_hint: String = ""
+	var pad_hint: String = ""
+	var hint: String:
+		get:
+			return pad_hint if Pad.on else key_hint
 	## Shown over them on hover: the order's name and what it does (or, when
 	## spent, why).
 	var title: String = ""
@@ -536,6 +552,8 @@ class CrewCard:
 	var _cap: float = 0.0
 	## Tests and films: the caption shown as if hovered.
 	var pin_caption: bool = false
+	## The one a controller is on (the D-pad moves it): as if hovered.
+	var picked: bool = false
 	## After a fight (Kong, 2026-10-05: "the dopamine of getting xp"): their XP
 	## rising off them, a level reached flashing gold, the new order's words.
 	var gain: String = ""
@@ -544,19 +562,23 @@ class CrewCard:
 	var _gt: float = -1.0
 	const LIGHT: Color = Color(1.0, 0.86, 0.6)
 
+	func pad_changed() -> void:
+		queue_redraw()
+
 	func _init() -> void:
 		flat = true
 		focus_mode = Control.FOCUS_NONE
+		add_to_group("pad_hints")
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		custom_minimum_size = Vector2(138, 186)
 
 	func _process(delta: float) -> void:
 		_t += delta
-		_hover = lerpf(_hover, 1.0 if is_hovered() and not disabled else 0.0, Motion.hover_k(delta))
+		_hover = lerpf(_hover, 1.0 if (is_hovered() or (picked and Pad.on)) and not disabled else 0.0, Motion.hover_k(delta))
 		var want: float = 18.0 if chosen else (-6.0 if disabled else 6.0 * _hover)
 		_lift = lerpf(_lift, want, Motion.hover_k(delta))
 		_on = lerpf(_on, 1.0 if chosen else 0.0, 1.0 - exp(-delta * 10.0))
-		_cap = move_toward(_cap, 1.0 if is_hovered() or pin_caption else 0.0, delta * 9.0)
+		_cap = move_toward(_cap, 1.0 if is_hovered() or pin_caption or (picked and Pad.on) else 0.0, delta * 9.0)
 		if gain != "":
 			_gt += delta
 		# Its caption over the neighbours while it shows.
@@ -588,13 +610,13 @@ class CrewCard:
 		# Their key (drawn as a key), their name; their order under.
 		var f: Font = Kit.font("cinzel", 800)
 		var fs: int = 24
-		var cap_w: float = 0.0 if key_hint == "" or grey else 36.0
+		var cap_w: float = 0.0 if hint == "" or grey else (36.0 if hint.length() < 2 else 50.0)
 		while fs > 17 and f.get_string_size(hand, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w - 8.0 - cap_w:
 			fs -= 1
 		var nw: float = f.get_string_size(hand, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var x0: float = w * 0.5 - (nw + cap_w) * 0.5
 		if cap_w > 0.0:
-			BattleLook.keycap(self, Vector2(x0 + 14.0, floor_y + 15.0), key_hint)
+			BattleLook.keycap(self, Vector2(x0 + cap_w * 0.5 - 4.0, floor_y + 15.0), hint)
 		BattleLook.say(self, f, x0 + cap_w + nw * 0.5, floor_y + 23.0, hand, fs, Color(BattleLook.CREAM, 0.6 if grey else 1.0), 6)
 		f = Kit.font("karla", 800)
 		var ss: int = 21
@@ -634,7 +656,7 @@ class CrewCard:
 		var cx: float = size.x * 0.5
 		var body: Font = Kit.font("karla", 600)
 		var lines: Array = BattleLook.wrap(body, desc, 23, cw)
-		var h: float = 36.0 + 28.0 * lines.size() + (28.0 if key_hint != "" and not disabled else 0.0)
+		var h: float = 36.0 + 28.0 * lines.size() + (28.0 if hint != "" and not disabled else 0.0)
 		var top: float = floor_y - 138.0 - _lift - h
 		draw_texture_rect(FxSheet.glow(), Rect2(Vector2(cx - cw * 0.75, top - 26.0), Vector2(cw * 1.5, h + 52.0)), false, Color(0, 0, 0, 0.75 * a))
 		BattleLook.say(self, Kit.font("cinzel", 700), cx, top + 18.0, title, 30, Color(BattleLook.CREAM, a), 5)
@@ -642,10 +664,10 @@ class CrewCard:
 		for ln: String in lines:
 			BattleLook.say(self, body, cx, y, ln, 23, Color(BattleLook.CREAM, a), 6)
 			y += 28.0
-		if key_hint != "" and not disabled:
+		if hint != "" and not disabled:
 			var pw: float = Kit.font("karla", 800).get_string_size("Press", HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
 			BattleLook.say(self, Kit.font("karla", 800), cx - 12.0 - pw * 0.5 + 6.0, y + 9.0, "Press", 21, Color(BattleLook.CREAM, 0.85 * a), 5)
-			BattleLook.keycap(self, Vector2(cx + 32.0, y + 3.0), key_hint, a)
+			BattleLook.keycap(self, Vector2(cx + 32.0, y + 3.0), hint, a)
 
 
 ## THE DAB a painted picture sits on in the dives' dark menus (Kong,

@@ -848,9 +848,9 @@ func _king_page() -> void:
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var lines: Dictionary = {
 		"active": "%s questions, easier to harder. A wrong answer drops you to the last safe rung, or you can walk away with what you have climbed to." % _count_word(prizes.size()).capitalize(),
-		"crowned": "You climbed all %s this week: %s ⟡. A new ladder on Monday." % [_count_word(prizes.size()), Js.thousands(float(k["awarded"]))],
-		"busted": "You fell this week with %s ⟡. A new ladder on Monday." % Js.thousands(float(k["awarded"])),
-		"walked": "You walked away this week with %s ⟡. A new ladder on Monday." % Js.thousands(float(k["awarded"])),
+		"crowned": "You climbed all %s this week: %s ⟡. A new ladder %s." % [_count_word(prizes.size()), Js.thousands(float(k["awarded"])), SeaClock.next_week(Clock.now_ms())],
+		"busted": "You fell this week with %s ⟡. A new ladder %s." % [Js.thousands(float(k["awarded"])), SeaClock.next_week(Clock.now_ms())],
+		"walked": "You walked away this week with %s ⟡. A new ladder %s." % [Js.thousands(float(k["awarded"])), SeaClock.next_week(Clock.now_ms())],
 	}
 	var copy: Label = _words(v, str(lines.get(status, "")), "body", PP.CHALK_SOFT, true)
 	copy.add_theme_font_size_override("font_size", 23)

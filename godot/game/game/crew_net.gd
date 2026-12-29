@@ -788,7 +788,7 @@ func _take_aboard(id: int, k: String, s: Session, as_name: String) -> void:
 func _info() -> Dictionary:
 	# With the founder's name: a crewmate's game remembers whose it is.
 	var founder: String = str(charter.berth_of(str(charter.data.get("founder", ""))).get("name", captain_name))
-	return { "id": charter.id(), "name": charter.data["name"], "hardcore": charter.data.get("hardcore", false), "sailed": charter.sailed(), "founder": founder }
+	return { "id": charter.id(), "name": charter.data["name"], "hardcore": charter.data.get("hardcore", false), "sailed": charter.sailed(), "founder": founder, "sky": Js.num(charter.data.get("sky_shift")) }
 
 
 func roster() -> Array:
@@ -828,7 +828,7 @@ func set_sail() -> void:
 	# Only the crew: one still asking to join is not sailing yet.
 	for id: Variant in _members:
 		if int(id) != 1:
-			_sail.rpc_id(int(id))
+			_sail.rpc_id(int(id), Js.num(charter.data.get("sky_shift")))
 	sailing.emit()
 
 
@@ -944,7 +944,8 @@ func _roster(list: Array) -> void:
 
 
 @rpc("authority", "reliable")
-func _sail() -> void:
+func _sail(sky: float) -> void:
+	joined_info["sky"] = sky
 	sailing.emit()
 
 

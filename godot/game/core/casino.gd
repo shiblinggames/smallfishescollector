@@ -43,8 +43,11 @@ static func _now_iso() -> String:
 	return Js.iso(Clock.now_ms())
 
 
+## The moment today began: midnight (the web), or the last sunrise at sea.
 static func day_start() -> String:
-	return _now_iso().split("T")[0]
+	if Rules.web_only:
+		return _now_iso().split("T")[0]
+	return Js.iso(SeaClock.day(Clock.now_ms()) * SeaClock.CYCLE_MS + SeaClock.SUNRISE_MS)
 
 
 static func _is_int(v: Variant) -> bool:

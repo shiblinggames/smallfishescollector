@@ -278,6 +278,9 @@ func set_sail() -> void:
 	data["sailed"] = true
 	## When it sailed: the hardcore end card counts the days from here.
 	if not data.has("sailed_at"):
+		# A Charter first sails in the morning too, for everyone aboard (one
+		# who joins later comes into its day as it stands).
+		data["sky_shift"] = SeaClock.morning_shift()
 		data["sailed_at"] = Js.iso(Clock.now_ms())
 	if data.get("hardcore", false) and not data.has("lives"):
 		data["lives"] = float(lives_max())

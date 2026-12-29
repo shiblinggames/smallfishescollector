@@ -254,7 +254,7 @@ static func keepsakes(db: CaptainStore, uid: String, w: Dictionary) -> void:
 # ── The garden ────────────────────────────────────────────────────────────────
 
 static func _day() -> float:
-	return floor(Clock.now_ms() / 86400000.0)
+	return float(SeaClock.day(Clock.now_ms()))
 
 
 ## Days of bait waiting for this captain in the garden (three at most, one the
@@ -271,7 +271,7 @@ static func pick_garden(db: CaptainStore, uid: String) -> Dictionary:
 	if not has(db, "garden"):
 		return { "error": "There is no garden yet." }
 	if d <= 0:
-		return { "error": "Nothing is ready. Come back tomorrow." }
+		return { "error": "Nothing's ready yet. There's more at sunrise." }
 	db.update_profile(uid, { "garden_day": _day() })
 	var g: Dictionary = perk("garden")
 	db.add_bait(uid, str(g["bait"]), float(d) * float(g["n"]))

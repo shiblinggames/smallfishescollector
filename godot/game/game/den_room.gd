@@ -204,7 +204,7 @@ func paint_purse(chips_override: float = -1.0) -> void:
 	var chips: float = float(w["chips"]) if chips_override < 0.0 else chips_override
 	_chips_l.text = "%s" % Js.thousands(chips)
 	_paint_stack(chips)
-	_left_l.text = "%s ⟡ in your purse. You can buy %s more chips today." % [Js.thousands(float(w["doubloons"])), Js.thousands(float(w["dailyRemaining"]))]
+	_left_l.text = "%s ⟡ in your purse. You can buy %s more chips before sunrise." % [Js.thousands(float(w["doubloons"])), Js.thousands(float(w["dailyRemaining"]))]
 	for c: Node in _buys.get_children():
 		c.queue_free()
 	var left: float = float(w["dailyRemaining"])

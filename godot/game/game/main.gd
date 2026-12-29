@@ -50,6 +50,14 @@ func _ready() -> void:
 	_bind("chart", [KEY_M], [JOY_BUTTON_BACK], -1, 0.0)
 	_bind("locker", [KEY_I], [JOY_BUTTON_X], -1, 0.0)
 	_bind("swap", [KEY_Q], [JOY_BUTTON_LEFT_SHOULDER], -1, 0.0)
+	_bind("menu", [], [JOY_BUTTON_START], -1, 0.0)
+	# The engine ties no pad button to "press the button you are on": A is it,
+	# in every menu, as Space is.
+	for o: Array in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var press: InputEventJoypadButton = InputEventJoypadButton.new()
+		press.button_index = o[1]
+		if not InputMap.action_has_event(o[0], press):
+			InputMap.action_add_event(o[0], press)
 	_bind("news", [KEY_N], [JOY_BUTTON_RIGHT_SHOULDER], -1, 0.0)
 	_bind("ping", [KEY_G], [], -1, 0.0)
 	GameSettings.apply()
@@ -114,6 +122,7 @@ func _show(n: Node) -> void:
 
 ## The title screen, with a note (why a Charter dropped, say).
 func title(note: String) -> void:
+	Clock.shift = 0.0
 	var t: Title = Title.new()
 	t.note = note
 	t.play.connect(func(id: String) -> void:
@@ -403,6 +412,12 @@ func menu_open() -> bool:
 
 
 func _sea(s: Session, crewed: bool) -> void:
+	# This game's own hour (a new one began in the morning): the Charter's, or
+	# the solo captain's.
+	if crewed:
+		Clock.shift = Js.num(net.charter.data.get("sky_shift") if net.hosting and net.charter != null else net.joined_info.get("sky"))
+	else:
+		Clock.shift = Js.num(s.save.get("sky_shift"))
 	var sea: Sea = Sea.new()
 	sea.session = s
 	sea.net = net if crewed else null
@@ -427,10 +442,21 @@ var _fps: Label
 
 ## Esc with nothing else to close, out on the sea: the menu.
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("fish_back") or not (_screen is Sea):
+	# A screen open over the sea and nothing picked on it: the pad picks one.
+	if _screen is Sea and event is InputEventJoypadButton:
+		var s: Sea = _screen
+		if (s._hud.busy() or s.stage != null or s._chart != null or s._locker != null) and Pad.reach(event, self):
+			get_viewport().set_input_as_handled()
+			return
+	if not (event.is_action_pressed("fish_back") or event.is_action_pressed("menu")) or not (_screen is Sea):
 		return
 	get_viewport().set_input_as_handled()
 	_open_menu()
+
+
+## Which hand the player is using: the prompts follow it (Pad).
+func _input(event: InputEvent) -> void:
+	Pad.heard(event, get_tree())
 
 
 ## The Esc menu (Esc, or the settings button at the top right of the sea).

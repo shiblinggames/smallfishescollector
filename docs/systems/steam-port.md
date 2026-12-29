@@ -5302,3 +5302,18 @@ Kong: "Are there helpful tips when you get stuck?" and "a slightly bigger nudge 
 - **The chart's call** (`FishingHud._chart_step`): under Fishing 10, never having opened it, the Chart button breathes gold with one line under it after 8 seconds at sea. Opening it stops that for good (kept per captain in Prefs, `chart_opened:<uid>`). The first opening draws back from the boat to the whole sea and says what the clouds are.
 - **Free worms** (Kong: "free worms you can claim each day at the tackle shop"): 20 at the Bait shelf, once from one sea sunrise to the next, so nobody is stranded with no bait, coin or fish. `Harbour.claim_worms`, stamped in `last_worm_claim`. The Bait tab is marked while they wait, and the no-bait tip points at them.
 - **Test:** `tests/next_step_check.gd`; photographs with `stuck` and `STUCK=full|gate|call|chart`.
+
+### The nine from the sweep: smoother, sea days, mornings, controllers (2026-12-29)
+
+Kong said yes to all nine after a sweep of the game.
+
+- **Smoothness.** A frame at sea in a gale went from 14 to 16 ms down to about 5.5 (uncapped, 1080p); the chart opens in 4.5 ms (was 20), 13 the first time (was 31).
+  - Finn's line reread a picture from disk every frame (`Skipper.shift_for` now remembers it).
+  - **Shaders are `preload`ed, never `load`ed where they are used.** With nobody holding one, `load` reads and parses the file again every time: 35 places did, among them every side panel and the aim bar.
+  - Rain rings are one picture, not 108 drawn arcs. The currents are one mesh a lane. Hotspots and the campaign's booms stand still off screen (`Motion.in_view`). `WorldMap.warm` builds the chart's shaders when the sea opens.
+- **Sea days everywhere (DEPARTURE FROM THE WEB, Kong: "switch everything to sea days").** `SeaClock.day` turns at sunrise, `SeaClock.week` is seven of them: 48 real minutes and 5.6 real hours. Now on it: the Chart Room's puzzles, Pirate King, the capstan, the Den's chips, traders and their deals, talk with the regulars, clues, the garden and the spare kit. Old saves' dated weeks sort before the new keys ("w0000100"). The parity rig still runs the web's days (`Rules.web_only`). Weekly prizes therefore come round about 30 times as often as the web's in real time.
+- **A new game starts in the morning.** `SeaClock.morning_shift` is kept in the save (`sky_shift`) and added to the clock (`Clock.shift`, set in `Main._sea`). A Charter takes its own when it first sails and sends it to the crew; one who joins later comes into its day as it stands. Captains from before have no shift.
+- **The Gunwharf opens on Your ship** when there is a crewmate to seat or an item to mount (`NextStep.to_fit`), else on Hull. The voyage board's "Navigation" stat is **Dodge**, as everywhere else.
+- **After a loss, one light tip** (`NextStep.stronger`): the cheapest thing this captain can do now for a stronger ship. Never about the enemy, never the same line twice running if there is another.
+- **Controllers (`game/pad.gd`).** Prompts follow whichever was pressed last. Before this a fight could not be played on a pad, and A pressed no button in any menu (this Godot ties none to `ui_accept`; `Main` now does). In a fight: A fire and lock, X reload, B dodge, Y special, the D-pad picks a crewmate and Up orders them, RB next target, View flee. Start is the menu anywhere. With nothing picked on a screen, the first press picks something (`Pad.reach`).
+- **Test:** `tests/day_and_pad_check.gd`.

@@ -64,6 +64,20 @@ var _fog_t: float = 99.0
 var _pins: Array = []
 
 
+## The chart's two shaders drawn once, unseen, when the sea opens, so the first
+## opening of the chart does not stop to build them.
+static func warm(on: Node) -> void:
+	for sh: Shader in [preload("res://game/fx/chart_paper.gdshader"), preload("res://game/fx/chart_fog.gdshader")]:
+		var dot: ColorRect = ColorRect.new()
+		dot.size = Vector2.ONE
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = sh
+		dot.material = m
+		on.add_child(dot)
+		on.get_tree().create_timer(0.5).timeout.connect(dot.queue_free)
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -72,7 +86,7 @@ func _ready() -> void:
 	_paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pm: ShaderMaterial = ShaderMaterial.new()
-	pm.shader = load("res://game/fx/chart_paper.gdshader")
+	pm.shader = preload("res://game/fx/chart_paper.gdshader")
 	_paper.material = pm
 	add_child(_paper)
 	# The campaign's bays: each a wash of its own water, under the land.
@@ -115,7 +129,7 @@ func _ready() -> void:
 	_xcloud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_xcloud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var xm: ShaderMaterial = ShaderMaterial.new()
-	xm.shader = load("res://game/fx/chart_fog.gdshader")
+	xm.shader = preload("res://game/fx/chart_fog.gdshader")
 	xm.set_shader_parameter("u_side", 1)
 	_xcloud.material = xm
 	add_child(_xcloud)
@@ -123,7 +137,7 @@ func _ready() -> void:
 	_fog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fm: ShaderMaterial = ShaderMaterial.new()
-	fm.shader = load("res://game/fx/chart_fog.gdshader")
+	fm.shader = preload("res://game/fx/chart_fog.gdshader")
 	_fog.material = fm
 	add_child(_fog)
 	_marks = Control.new()
@@ -524,9 +538,9 @@ func _card_lines(m: Dictionary) -> Array:
 		"buyer":
 			return ["Buys the whole hold."]
 		"stranger":
-			return [str(Rules.data()["traders"]["kindLabel"].get(d.get("kind", ""), "")), "Moved on by tomorrow."]
+			return [str(Rules.data()["traders"]["kindLabel"].get(d.get("kind", ""), "")), "Gone at sunrise."]
 		"salter":
-			return ["Buys the whole hold. Moved on by tomorrow."]
+			return ["Buys the whole hold. Gone at sunrise."]
 		"mate":
 			return ["Sailing in your Charter."]
 		"hotspot":

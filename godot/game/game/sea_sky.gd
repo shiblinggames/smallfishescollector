@@ -62,7 +62,7 @@ func attach(world: Node2D) -> void:
 		sh.region_enabled = true
 		sh.texture = _sheet
 		var mul: ShaderMaterial = ShaderMaterial.new()
-		mul.shader = load("res://game/fx/cloud_shadow.gdshader")
+		mul.shader = preload("res://game/fx/cloud_shadow.gdshader")
 		sh.material = mul
 		sh.z_index = 3
 		sh.set_meta("ambient", true)

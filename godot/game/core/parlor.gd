@@ -20,7 +20,6 @@ extends RefCounted
 ## the web's ranks (their gem rewards are retired; what a rank grants instead
 ## is to be settled).
 
-const DAY_MS: float = 86400000.0
 static var _bank: Dictionary = {}
 static var _by_id: Dictionary = {}
 
@@ -58,9 +57,7 @@ static func _now() -> float:
 
 
 static func week_key(now: float) -> String:
-	var d: Dictionary = Time.get_datetime_dict_from_unix_time(int(now / 1000.0))
-	var wd: int = (int(d["weekday"]) + 6) % 7
-	return Js.iso(floor(now / DAY_MS) * DAY_MS - wd * DAY_MS).split("T")[0]
+	return "w%07d" % SeaClock.week(now)
 
 
 static func timed_out(revealed_at: float, now: float) -> bool:
