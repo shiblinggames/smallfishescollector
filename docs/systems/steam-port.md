@@ -4954,3 +4954,23 @@ Rules in `core/home_boosts.gd`, numbers in port_rules `homeBoosts`, the page in
   gets +2 to +4 a shot.
 - Checked with `tests/boost_balance_sim.gd` (bots, raids they win about half the time): hull +12% is
   worth about 20 more wins in a hundred, the damage boost about 5 to 20, least on stacked ships.
+
+PORTALS AND SAILING (2026-12-28, Kong: portals in the new style "with a satisfying animation when you
+use them"; "make sure sailing around feels fun and smooth and satisfying").
+- **A portal is painted water**: `game/well_paint.gd` with `fx/well.gdshader`, the sea's flat strokes
+  wound into a calm swirl. The way home on the campaign's water is the same swirl. Without a portal
+  stone it lies still.
+- **"Where to?"** (`game/portal_sheet.gd`) is a SideMenu: the five waters as swirls, the picked one
+  large, with what is there and the level it wants. The unused `art/sea/home-portal.png` is not drawn.
+- **The ride** (`game/portal_ride.gd`, `fx/passage.gdshader`, about 2.5 seconds): she spirals in, the
+  water closes over and rushes past, and she bursts out of a swirl at the other end with spray.
+- **The wake** (`game/wake_paint.gd`, `fx/wake_paint.gdshader`): one ribbon per hull along her track,
+  so it bends through turns. Two arms, a boil under the stern, hard edges; it breaks apart with age,
+  never fades to a blur. Wake's own marks are no longer drawn, but still press the water (SeaField).
+  Only ribbons on the screen are built.
+- **Shores**: she slides along (`Boat._glance`). Met at a slant, the shore turns her bow along it and
+  she keeps most of her way; met head on she stops. (She used to lose most of her speed every frame.)
+- **Spray** off the outside bow in a hard turn, a few flecks at full sail (`Boat._bow_spray`).
+- **Water along her side**: `sfx/sail_water.ogg`, a ten second loop, louder and brighter with speed
+  and in turns (`Sound.sailing`). It dies away by itself when the sea stops asking for it.
+- `tests/sailing_check.gd`; photos with `wake` (ZOOM, WTURN), `portal` (RIDE), `portalsheet` (PTIER).

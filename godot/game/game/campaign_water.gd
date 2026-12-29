@@ -634,14 +634,17 @@ class WayHome:
 	var info: Dictionary = {}
 	var open: bool = false
 	var gather: bool = false
-	var _t: float = randf() * 4.0
-	var _g: float = 0.0
+	var _water: WellPaint
 	var _label: Label
 	var lift: Color = Color.WHITE
 
 	func _ready() -> void:
 		position = Vector2(float(info["at"]["x"]), float(info["at"]["y"]))
 		z_index = -1
+		# Painted smaller than its reach, so it sits quietly by the berth.
+		_water = WellPaint.new(PORTAL_REACH * 0.62, Chart.sea_at(position, 0.0)[1], HOME_GLOW)
+		_water.add_to_group("wells")
+		add_child(_water)
 		var holder: Node2D = Node2D.new()
 		holder.scale = Vector2(1.0, 1.0 / Chart.GROUND)
 		holder.position = Vector2(0, PORTAL_REACH * 0.7)
@@ -652,26 +655,10 @@ class WayHome:
 		_label.resized.connect(func() -> void: _label.position = Vector2(-_label.size.x / 2.0, 0))
 
 	func _process(delta: float) -> void:
-		_t += delta
-		_g = move_toward(_g, 1.0 if gather else 0.0, delta * 2.0)
 		visible = open
 		_label.modulate = lift
-		queue_redraw()
-
-	func _draw() -> void:
-		var r: float = PORTAL_REACH
-		var c: Color = HOME_GLOW
-		var hot: float = 1.5 + _g * 1.2
-		var spin: float = -_t * (0.4 + _g * 0.9)
-		draw_circle(Vector2.ZERO, r, Color(c, 0.08 + 0.08 * _g))
-		draw_circle(Vector2.ZERO, r * 0.4, Color(c, 0.12 + 0.18 * _g))
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 128, Color(c, 0.5 + 0.3 * _g), 4.0, true)
-		for k: int in 5:
-			var a0: float = spin + k * TAU / 5.0
-			for s: int in 3:
-				var arm: Color = c.lightened(0.3) * hot
-				arm.a = (0.3 - s * 0.08) * (0.7 + 0.5 * _g)
-				draw_arc(Vector2.ZERO, r * (0.88 - s * 0.22), a0 + s * 0.5, a0 + s * 0.5 + 0.9, 24, arm, 3.0 - s * 0.6, true)
+		if open:
+			_water.turn(delta, gather)
 
 
 # ── The Coffers' gate and boom: iron across the channel until it is beaten ───

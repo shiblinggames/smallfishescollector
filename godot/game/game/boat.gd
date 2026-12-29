@@ -72,6 +72,9 @@ signal held_at_bay(line: String)
 ## lost, an old save) sails free, so she can always come home.
 var level_wall: Dictionary = { "r": INF, "line": "" }
 var _lane: String = ""
+## The turn she is carving (-1 to 1), for the spray off her bow.
+var _carve: float = 0.0
+var _flip_t: float = 0.0
 var _in_lane: bool = false
 var _kelp_keep: float = 1.0
 var _cue_t: float = 0.0
@@ -292,6 +295,8 @@ func steer(input: Vector2, delta: float) -> void:
 	# In a fight (BattleStage) the stage moves her; nothing else does.
 	if hold_still:
 		velocity = Vector2.ZERO
+		if _bow != null:
+			_bow.emitting = false
 		return
 	var top: float = SPEED * hull * boat_speed * weather_speed
 	# THE SHIP'S WEIGHT (Kong, 2026-10-09): a ship picks up slower, carries her
@@ -351,13 +356,13 @@ func steer(input: Vector2, delta: float) -> void:
 	# Every island's shore stops the hull.
 	var off: Dictionary = Chart.off_shore(next)
 	if off["hit"]:
+		_glance(next, off["at"], delta)
 		next = off["at"]
-		velocity *= 0.2
 	# The reef (through the arch only) and the anchorage's wall (North).
 	var held: Dictionary = North.hold(position, next)
 	if held["hit"]:
+		_glance(next, held["at"], delta)
 		next = held["at"]
-		velocity *= 0.2
 		if held["why"] == "gate":
 			held_at_gate.emit()
 	# A shut bay of the campaign: back on its rim, sliding along it.
@@ -390,6 +395,12 @@ func steer(input: Vector2, delta: float) -> void:
 	var heel: float = clampf(turn_rate * way * 4.0, -7.0, 7.0) * signf(velocity.x if absf(velocity.x) > 1.0 else 1.0)
 	var pitch: float = -signf(velocity.x) * way * 2.8 if absf(velocity.x) > 8.0 else 0.0
 	skipper.sway(delta, rough, heel, pitch)
+	# How hard she is turning at speed, eased so the spray swells and dies.
+	_carve = lerpf(_carve, clampf(turn_rate * way * way / 1.3, -1.0, 1.0), 1.0 - exp(-delta * 7.0))
+	var spray_k: float = maxf(smoothstep(0.35, 1.0, absf(_carve)) * 0.9, 0.22 * smoothstep(0.75, 1.0, way) + (0.12 if cue["full"] else 0.0))
+	_flip_t += delta
+	var side: float = -signf(_carve) if absf(_carve) > 0.2 else (1.0 if fmod(_flip_t, 0.24) < 0.12 else -1.0)
+	_bow_spray(0.0 if hush or speed < 60.0 else spray_k, side)
 	var rk: float = rush()
 	_rush.amount_ratio = rk
 	_rush.emitting = rk > 0.01
@@ -420,6 +431,95 @@ func steer(input: Vector2, delta: float) -> void:
 			_ship_rig.aim(Vector2(_facing * absf(velocity.x), velocity.y))
 		_ship_rig.rough = rough
 		_ship_rig.lean_deg = (heel + pitch) * lerpf(0.9, 0.6, _ship_rig.heft)
+
+
+## ALONG A SHORE, NOT STUCK ON IT (Kong, 2026-12-28: sailing should feel
+## smooth): only the way she has on into the rock is lost, with a little rub,
+## so she slides along it. (She used to lose most of her speed every frame she
+## touched.) want: where she was going; at: where the shore put her.
+func _glance(want: Vector2, at: Vector2, delta: float) -> void:
+	var out: Vector2 = (at - want).normalized()
+	var spd: float = velocity.length()
+	var inward: float = -velocity.dot(out)
+	if inward > 0.0:
+		velocity += out * inward
+	# Met at a slant, the shore turns her: her bow comes round along it and
+	# much of her way goes with it. Met head on, she stops.
+	var along: Vector2 = out.orthogonal()
+	if along.dot(Vector2.from_angle(heading)) < 0.0:
+		along = -along
+	var slant: float = along.dot(Vector2.from_angle(heading))
+	if inward > 0.0 and velocity.dot(along) > 0.0:
+		var kept: float = lerpf(velocity.length(), spd, slant * 0.75)
+		# (Eased down over a few frames, never a jolt.)
+		if slant > 0.35:
+			kept = maxf(kept, spd - 1000.0 * delta)
+		velocity = along * kept
+	if Vector2.from_angle(heading).dot(out) < 0.0:
+		heading += wrapf(along.angle() - heading, -PI, PI) * (1.0 - exp(-10.0 * slant * slant * delta))
+	velocity *= exp(-0.4 * delta)
+
+
+## WHITE WATER OFF THE BOW: a few flecks at a good pace, a sheet of them off
+## the outside of a hard turn, thrown up and falling back. k: how much, 0 to 1.
+var _bow: GPUParticles2D
+
+
+func _bow_spray(k: float, side: float) -> void:
+	if _bow == null:
+		_bow = GPUParticles2D.new()
+		_bow.amount = 54
+		_bow.lifetime = 0.55
+		_bow.local_coords = false
+		_bow.texture = _fleck()
+		_bow.z_index = 1
+		var m: ParticleProcessMaterial = ParticleProcessMaterial.new()
+		m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		m.emission_box_extents = Vector3(20, 8, 0)
+		m.spread = 24.0
+		m.gravity = Vector3(0, 900.0 / Chart.GROUND, 0)
+		m.scale_min = 0.25
+		m.scale_max = 0.8
+		m.angle_max = 360.0
+		var sc: Curve = Curve.new()
+		sc.add_point(Vector2(0, 0.7))
+		sc.add_point(Vector2(0.35, 1.0))
+		sc.add_point(Vector2(1, 0.0))
+		var st: CurveTexture = CurveTexture.new()
+		st.curve = sc
+		m.scale_curve = st
+		m.color = Color(0.87, 0.95, 0.92, 0.85)
+		_bow.process_material = m
+		add_child(_bow)
+	_bow.amount_ratio = clampf(k, 0.0, 1.0)
+	_bow.emitting = k > 0.02
+	if k <= 0.02:
+		return
+	var c: Dictionary = wake_contact()
+	_bow.position = Vector2(float(c["x"]), float(c["y"])) - position
+	var h: Vector2 = Vector2.from_angle(heading)
+	var out: Vector2 = h.orthogonal() * side
+	var big: float = 1.0 if _ship_rig == null else 1.5
+	var throw: Vector2 = velocity * 0.45 + out * (110.0 + 130.0 * k) + Vector2(0.0, -(230.0 + 150.0 * k) / Chart.GROUND)
+	var pm: ParticleProcessMaterial = _bow.process_material
+	pm.direction = Vector3(throw.x, throw.y, 0)
+	pm.initial_velocity_min = throw.length() * 0.55 * big
+	pm.initial_velocity_max = throw.length() * big
+
+
+static var _fleck_tex: ImageTexture
+
+
+## A drop as a brush leaves it: flat, hard-edged, longer than it is wide.
+static func _fleck() -> ImageTexture:
+	if _fleck_tex == null:
+		var im: Image = Image.create(20, 12, false, Image.FORMAT_RGBA8)
+		for y: int in 12:
+			for x: int in 20:
+				var d: float = Vector2((x - 9.5) / 9.0, (y - 5.5) / 5.0).length()
+				im.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - d) * 6.0, 0.0, 1.0)))
+		_fleck_tex = ImageTexture.create_from_image(im)
+	return _fleck_tex
 
 
 ## Where her wake starts (SeaMap.tsx): the cutwater, 40px toward the bow and

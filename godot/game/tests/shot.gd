@@ -430,6 +430,9 @@ func _init() -> void:
 			if what != "deadportal":
 				sea.session.save["discoveries"] = ["shallows-0", "open_waters-0", "deep-0"]
 				p["portal_tier"] = 3.0
+			else:
+				sea.session.save["discoveries"] = []
+				p["portal_tier"] = 1.0
 			sea._portal_state()
 			sea._boat.position = Vector2(float(Portal.AT["x"]) - 80.0, float(Portal.AT["y"]) + 60.0)
 			for f: int in 3:
@@ -438,8 +441,11 @@ func _init() -> void:
 				sea._open_portal()
 				await process_frame
 				var sh: PortalSheet = sea._hud_layer.get_child(sea._hud_layer.get_child_count() - 1)
-				sh._sel = Portal.tier_def(4)
-				sh._build()
+				sh._choose(int(OS.get_environment("PTIER")) if OS.get_environment("PTIER") != "" else 4)
+			# RIDE: seconds into the passage to Open Waters.
+			if OS.get_environment("RIDE") != "":
+				sea._warp(0.0, 5350.0, Color(str(Portal.tier_def(int(OS.get_environment("PTIER")) if OS.get_environment("PTIER") != "" else 2)["accent"])))
+				await create_timer(float(OS.get_environment("RIDE"))).timeout
 		"front", "frontedge":
 			# A front of the kind FRONT_KIND (default tempest), the view at its
 			# heart or (frontedge) on its leading edge.
@@ -771,8 +777,15 @@ func _init() -> void:
 				sea._sky._next = 0.0
 				sea._boat.heading = 0.3
 				sea._boat.target = Vector2(2500, 3800)
+				if OS.get_environment("ZOOM") != "":
+					sea._zoom_to = float(OS.get_environment("ZOOM"))
 				for f: int in 160:
 					await process_frame
+				# WTURN: then hard over, for this many frames.
+				if OS.get_environment("WTURN") != "":
+					sea._boat.target = sea._boat.position + Vector2(-900, 1500)
+					for f: int in int(OS.get_environment("WTURN")):
+						await process_frame
 			else:
 				sea._zoom_to = 1.6
 				for f: int in 200:

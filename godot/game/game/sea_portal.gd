@@ -30,37 +30,14 @@ static func open_portal(o: Sea) -> void:
 	o._hold(sh, o._hud_layer)
 
 
-## THE PASSAGE: the light comes up, she moves under it, it clears, and the
-## water she lands in rings out from where she broke it. Portal and recall both.
+## THE PASSAGE (PortalRide): drawn into the well, through, and thrown up out
+## of another where she is going. Portal, recall and every other way.
 static func warp(o: Sea, x: float, y: float, accent: Color) -> void:
 	if o._warping:
 		return
 	o._warping = true
 	o._portal_armed = false
-	Rumble.buzz([14, 60, 22, 60, 30])
-	Sound.portal()
-	var veil: ColorRect = ColorRect.new()
-	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	veil.color = Color(accent.lerp(Color.WHITE, 0.55), 0.0)
-	veil.mouse_filter = Control.MOUSE_FILTER_STOP
-	o._room_layer.add_child(veil)
-	var tw: Tween = o.create_tween()
-	tw.tween_property(veil, "color:a", 1.0, Motion.VEIL).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	await tw.finished
-	o._boat.position = Vector2(x, y)
-	o._boat.velocity = Vector2.ZERO
-	o._boat.target = null
-	o._camera.position = Vector2(x, y * Chart.GROUND)
-	o._camera.reset_smoothing()
-	var ring: Surfacing = Surfacing.new()
-	ring.color = accent
-	ring.position = Vector2(x, y)
-	o._world.add_child(ring)
-	o._trader_cell = ""
-	var out: Tween = o.create_tween()
-	out.tween_property(veil, "color:a", 0.0, Motion.VEIL).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	await out.finished
-	veil.queue_free()
+	await PortalRide.go(o, x, y, accent)
 	o._warping = false
 	o._flush_position()
 
@@ -95,26 +72,3 @@ static func warp_to_gunwharf(o: Sea) -> void:
 		return
 	var at: Vector2 = (o._berths["gunwharf"] as Node2D).position
 	o._warp(at.x, at.y, Color(0.85, 0.75, 0.6))
-
-
-## Where she came up: light under the hull, then the swell running out.
-class Surfacing:
-	extends Node2D
-	var color: Color = Color.WHITE
-	var _t: float = 0.0
-
-	func _process(delta: float) -> void:
-		_t += delta
-		if _t > 1.4:
-			queue_free()
-		queue_redraw()
-
-	func _draw() -> void:
-		var glow: float = clampf(1.0 - _t / 0.6, 0.0, 1.0)
-		draw_circle(Vector2.ZERO, 120.0, Color(color, 0.35 * glow))
-		for k: int in 2:
-			var u: float = clampf((_t - 0.19 - k * 0.2) / 1.0, 0.0, 1.0)
-			if u <= 0.0 or u >= 1.0:
-				continue
-			var e: float = 1.0 - pow(1.0 - u, 3.0)
-			draw_arc(Vector2.ZERO, 60.0 + e * 340.0, 0.0, TAU, 96, Color(color.lightened(0.3), 0.6 * (1.0 - e)), 4.0, true)

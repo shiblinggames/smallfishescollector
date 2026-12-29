@@ -286,15 +286,20 @@ func _init() -> void:
 	await process_frame
 	var ps: PortalSheet = _find(sea, PortalSheet)
 	check(ps != null, "stepping through opens Where to?")
-	ps._sel = Portal.tier_def(2)
+	check(ps.reached(1) and not ps.reached(2) and ps.wants(Portal.tier_def(2)) == "", "Open Waters is ready to open (%s)" % ps.wants(Portal.tier_def(2)))
+	check(ps.wants(Portal.tier_def(4)) == "Open the way to the Deep first", "the Abyss waits its turn (%s)" % ps.wants(Portal.tier_def(4)))
 	await ps._build()
-	check(Js.num(p.get("portal_tier")) == 2.0, "the next rung is built (%s)" % ps._err.text)
+	check(Js.num(p.get("portal_tier")) == 2.0, "the next rung is built (%s)" % ps._note)
 	ps._go(Portal.tier_def(2))
-	await create_timer(1.3).timeout
+	while sea._warping:
+		await process_frame
+	check(sea._boat.visible and not sea._boat.hold_still and sea._boat.scale == Vector2.ONE and sea._boat.modulate == Color.WHITE, "she comes out whole, with her helm")
+	check(sea.punch == 0.0 and get_nodes_in_group("wells").size() >= 1, "the view is let go")
 	# (Open Waters' arrival sits in the ring current, which carries her a little.)
 	check(sea._boat.position.distance_to(Vector2(0, 5350)) < 300.0 and not sea._warping, "the portal sails her to Open Waters (%s)" % str(sea._boat.position))
 	await sea._press_recall()
-	await create_timer(1.3).timeout
+	while sea._warping:
+		await process_frame
 	check(sea._boat.position.distance_to(Vector2(float(Portal.HOME_TO["x"]), float(Portal.HOME_TO["y"]))) < 5.0, "the recall takes her home")
 	sea._boat.position = Vector2(0, 3000)
 	await sea._press_recall()

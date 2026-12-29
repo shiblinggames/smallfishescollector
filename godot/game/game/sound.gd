@@ -34,6 +34,10 @@ static var _held: bool = false
 
 var _sfx: Array[AudioStreamPlayer] = []
 var _dial: AudioStreamPlayer
+## The water along her side (sailing): how loud it is wanted this frame, and is.
+var _sail: AudioStreamPlayer
+var _sail_want: float = 0.0
+var _sail_is: float = 0.0
 var _music: Array[AudioStreamPlayer] = []
 var _music_on: int = 0
 var _track: String = ""
@@ -56,6 +60,9 @@ func _ready() -> void:
 	_dial.volume_db = -4.0
 	_dial.bus = "SFX"
 	add_child(_dial)
+	_sail = AudioStreamPlayer.new()
+	_sail.bus = "SFX"
+	add_child(_sail)
 	# The music on its own bus, through a low-pass that stays wide open
 	# except under the reef's arch (muffle).
 	if AudioServer.get_bus_index("Music") == -1:
@@ -74,6 +81,32 @@ func _ready() -> void:
 		m.volume_db = -80.0
 		add_child(m)
 		_music.append(m)
+
+
+## WATER ALONG HER SIDE while she sails: quiet at a crawl, fuller and brighter
+## the faster she goes and the harder she turns. way and carve are 0 to 1. Told
+## every frame by the sea; when nobody tells it, it dies away by itself.
+static func sailing(way: float, carve: float) -> void:
+	if _me != null:
+		_me._sail_want = clampf(way * way * 0.75 + carve * way * 0.35, 0.0, 1.0)
+
+
+func _process(delta: float) -> void:
+	_sail_is = lerpf(_sail_is, _sail_want, 1.0 - exp(-delta * (3.5 if _sail_want > _sail_is else 2.2)))
+	_sail_want = 0.0
+	if _sail_is < 0.01:
+		if _sail.playing:
+			_sail.stop()
+		return
+	if not _sail.playing:
+		var s: AudioStream = _stream("sfx/sail_water.ogg")
+		if s == null:
+			return
+		(s as AudioStreamOggVorbis).loop = true
+		_sail.stream = s
+		_sail.play(randf() * s.get_length())
+	_sail.volume_db = linear_to_db(_sail_is) - 7.0
+	_sail.pitch_scale = 0.86 + 0.26 * _sail_is
 
 
 ## Let go of the recordings with the player, or they are "still in use" at quit.

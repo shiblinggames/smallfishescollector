@@ -478,6 +478,8 @@ func _process(delta: float) -> void:
 	if input.length() > 0.1:
 		_course.helm_taken()
 	_boat.steer(input, delta)
+	if not _boat.hold_still:
+		Sound.sailing(clampf(_boat.velocity.length() / (Boat.SPEED * _boat.hull * _boat.boat_speed * 1.1), 0.0, 1.0), absf(_boat._carve))
 	_course.step(delta)
 	_course_t += delta
 	_home_tick(delta)

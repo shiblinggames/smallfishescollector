@@ -178,5 +178,15 @@
       "seconds": 1.8,
       "fade_out": 0.4
     }
+  },
+  "sail_water.ogg": {
+    "prompt": "Steady continuous water rushing along the side of a small wooden sailing boat under way, soft gurgling bow wave and light splashing, close and gentle, constant level from start to end, no wind, no voices, no birds, no music",
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "CedQvj0O75WKAMydNRT3",
+    "cut": {
+      "start": 0.5,
+      "seconds": 10,
+      "loop": "the last 1.5 seconds crossfaded into the first"
+    }
   }
 }

@@ -58,7 +58,7 @@ edges and broken foam lines. No blur, smoke or glitter; light on the water is st
 Night is dark blue, never black. Anything new on the water is drawn the same way.
 
 The cloud over unsailed water (`fx/fog_bank.gdshader`) is round puffs heaped in rows with lit tops, and
-the maelstroms (`fx/whirl.gdshader`) are the sea's own strokes wound into a funnel seen from the chart's own angle
+the portals (`fx/well.gdshader`) and every hull's wake (`fx/wake_paint.gdshader`) are painted in the same flat, hard-edged strokes, and the maelstroms (`fx/whirl.gdshader`) are the sea's own strokes wound into a funnel seen from the chart's own angle
 (far wall open to view, near lip hiding the bottom; never a tilted plate): three flat tones,
 drawn edges, no smoke and no glowing layers.
 

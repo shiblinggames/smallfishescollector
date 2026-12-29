@@ -33,6 +33,7 @@ const STYLE: Dictionary = {
 
 var _marks: MultiMeshInstance2D
 var _rings: MultiMeshInstance2D
+var _paint: WakePaint
 ## Per mark: [x, y, ang, side, force, scale, age, life, wobble, drift, churn, bow]
 var _m: Array = []
 var _r: Array = []
@@ -47,6 +48,10 @@ func _ready() -> void:
 	_rings = _layer(RING_CAP, _ring_tex())
 	add_child(_rings)
 	add_child(_marks)
+	# The marks press the water (SeaField); what is seen is painted.
+	_marks.visible = false
+	_paint = WakePaint.new()
+	add_child(_paint)
 	for i: int in CAP:
 		_m.append([0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0, 0.0, 1.0, false, false, Color.WHITE])
 		_hide(_marks.multimesh, i)
@@ -188,6 +193,7 @@ func _process(delta: float) -> void:
 			s["ang"] = st["ang"]
 		var force: float = float(s["force"]) if s.has("force") else minf(1.0, float(st["speed"]) / 210.0)
 		var under_way: bool = float(s["force"]) > 0.02 if s.has("force") else float(st["speed"]) > UNDER_WAY
+		_paint.lay(id, Vector2(x, y), Vector2(float(s.get("cx", x)), float(s.get("cy", y))), float(s["ang"]), maxf(0.15, force) if under_way else 0.0, float(s.get("scale", 1.0)), d)
 		if under_way:
 			st["since"] = float(st["since"]) + d * 1000.0
 			st["ring"] = 1e9
@@ -211,6 +217,8 @@ func _process(delta: float) -> void:
 	for id: String in _seen.keys():
 		if not alive.has(id):
 			_seen.erase(id)
+			_paint.gone(id)
+	_paint.step(d)
 
 	var rm: MultiMesh = _rings.multimesh
 	for i: int in RING_CAP:
