@@ -275,15 +275,23 @@ func _build_foot() -> void:
 	_foot.add_child(row)
 	for f: Array in FIGURES:
 		var one: VBoxContainer = VBoxContainer.new()
-		one.custom_minimum_size.x = 250
+		one.custom_minimum_size.x = 310
 		one.add_theme_constant_override("separation", -4)
 		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(one)
-		var big: Label = Side.word(one, "", 46, Side.ink(true), true)
-		big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		# As she is, then (a choice held over) an arrow and what it would be.
+		var pair: HBoxContainer = HBoxContainer.new()
+		pair.alignment = BoxContainer.ALIGNMENT_CENTER
+		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pair.add_theme_constant_override("separation", 10)
+		one.add_child(pair)
+		var big: Label = Side.word(pair, "", 42, Side.ink(true), true)
+		var arrow: Label = Side.word(pair, "→", 30, Side.ink(true), true)
+		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var next: Label = Side.word(pair, "", 42, Side.ink(true), true)
 		var small: Label = Side.word(one, str(f[1]), 23, Side.ink(true), true, "read")
 		small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_cells[f[0]] = { "big": big, "small": small, "word": f[1] }
+		_cells[f[0]] = { "big": big, "arrow": arrow, "next": next }
 
 
 static func totals(db: CaptainStore, uid: String) -> Dictionary:
@@ -292,9 +300,12 @@ static func totals(db: CaptainStore, uid: String) -> Dictionary:
 	return { "hull": float(seat["max"]), "least": float(r["hitMin"]), "damage": float(r["pmax"]), "dodge": float(seat["nav"]), "fortune": float(seat["fortune"]) }
 
 
+func _figure(key: String, x: float, least: float) -> String:
+	return "%d-%d" % [int(least), int(round(x))] if key == "damage" else Js.thousands(round(x))
+
+
 func _write(key: String, x: float, least: float) -> void:
-	var l: Label = _cells[key]["big"]
-	l.text = "%d to %d" % [int(least), int(x)] if key == "damage" else Js.thousands(round(x))
+	_cells[key]["big"].text = _figure(key, x, least)
 
 
 func _set_now() -> void:
@@ -309,13 +320,21 @@ func _set_now() -> void:
 	_compare({})
 
 
-## Beside each number, how much more or less it would be ({} for as she is).
+## What each number would turn into: "44 -> 52", the new one green or red
+## (Kong, 2026-12-29, of "Dodge, 8 more": "confusing and not intuitive"). One
+## that stays the same says nothing. {} for as she is.
 func _compare(then: Dictionary) -> void:
 	for f: Array in FIGURES:
-		var d: int = 0 if then.is_empty() else int(round(then[f[0]])) - int(round(_now[f[0]]))
-		var l: Label = _cells[f[0]]["small"]
-		l.text = str(f[1]) if d == 0 else "%s, %d %s" % [f[1], absi(d), "more" if d > 0 else "less"]
-		l.add_theme_color_override("font_color", Side.ink(true) if d == 0 else (SideMenu.GOOD if d > 0 else SideMenu.BAD))
+		var k: String = f[0]
+		var c: Dictionary = _cells[k]
+		var was: String = _figure(k, _now[k], _now["least"])
+		var to: String = was if then.is_empty() else _figure(k, then[k], then["least"])
+		c["arrow"].visible = to != was
+		c["next"].visible = to != was
+		c["next"].text = to
+		var up: bool = not then.is_empty() and (float(then[k]) > float(_now[k]) or (then[k] == _now[k] and k == "damage" and float(then["least"]) > float(_now["least"])))
+		c["next"].add_theme_color_override("font_color", SideMenu.GOOD if up else SideMenu.BAD)
+		c["big"].add_theme_color_override("font_color", Side.ink(true) if to == was else Side.soft(true))
 
 
 ## Your ship with this done to a copy of the save.

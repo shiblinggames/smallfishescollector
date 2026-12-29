@@ -147,7 +147,7 @@ func _hull(box: VBoxContainer, v: VBoxContainer) -> void:
 		var one: Array = [n + int(o[2]), o[1]]
 		if not mine:
 			var d2: int = n - int(Js.num(now.get(o[0])))
-			one.append_array(["Same" if d2 == 0 else "%d %s" % [absi(d2), "more" if d2 > 0 else "less"], Side.ink(true) if d2 == 0 else (GOOD if d2 > 0 else BAD)])
+			one.append_array([" " if d2 == 0 else "%+d" % d2, Side.ink(true) if d2 == 0 else (GOOD if d2 > 0 else BAD)])
 		each.append(one)
 	Side.numbers(v, each, 50)
 	_field.gap(14, v)

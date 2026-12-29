@@ -2048,6 +2048,8 @@ func _init() -> void:
 				for n: Node in sea._room_layer.get_children():
 					if n is GunwharfSheet:
 						n._tab = OS.get_environment("GW_TAB")
+						if OS.get_environment("GW_PICK") != "":
+							n._picks[n._tab] = int(OS.get_environment("GW_PICK"))
 						if OS.get_environment("GW_REWALK") != "":
 							p["ship_classes"] = { "thread": "master_gunner", "sunken_hand": "master_gunner_ii", "the_coffers": "ironside" }
 							if not Js.includes(n.session.store.save["clears"], "the_throne"):

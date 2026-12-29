@@ -5204,7 +5204,9 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   party (the right hand first and biggest) and the items. (First built with the crew on her deck and the items
   along her side: Kong found it "too jumbled". Nothing goes on the ship's picture.) An empty place is a faint plus. Press a place and what
   fits there slides up from the bottom. Held over, a choice says what it does, what comes off for it, and what
-  Hull, Damage, Dodge and Fortune would come to (the real rules run on a copy of the save, `_trial`); pressed, it
+  Hull, Damage, Dodge and Fortune would come to, as "44 → 52" with the new number green or red, never "8 more"
+  (Kong: "confusing and not intuitive"; the hull shop and voyage board say +25 or -2 under a number). The real
+  rules run on a copy of the save (`_trial`); pressed, it
   goes on. An item takes the place that was pressed, not the last one. Crew who are training, trawling or at sea
   come last, dimmed, with the reason. Test: `yard_menus_check`. Photos:
   `campaign` with GW_TAB=ship, GW_TIER, GW_FULL, GW_EMPTY, GW_OPEN=crew=0, GW_HOT=1.

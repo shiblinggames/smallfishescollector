@@ -205,7 +205,7 @@ func _hand_side(v: VBoxContainer, h: Dictionary, here: Dictionary) -> void:
 		var one: Array = [int(h[o[0]]), o[1]]
 		if not here.is_empty() and not mine:
 			var d: int = int(h[o[0]]) - int(here[o[0]])
-			one.append_array(["Same" if d == 0 else "%d %s" % [absi(d), "more" if d > 0 else "less"], Side.ink(true) if d == 0 else (GOOD if d > 0 else BAD)])
+			one.append_array([" " if d == 0 else "%+d" % d, Side.ink(true) if d == 0 else (GOOD if d > 0 else BAD)])
 		each.append(one)
 	Side.numbers(v, each)
 	if not here.is_empty() and not mine:
