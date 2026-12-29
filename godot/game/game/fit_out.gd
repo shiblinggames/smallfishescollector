@@ -2,42 +2,26 @@ class_name FitOut
 extends Control
 ## YOUR SHIP, FITTED OUT (Kong, 2026-12-29: equipping items and raid parties
 ## "feel too much like every other menu"): the Gunwharf's one tab with no list.
-## Your own ship stands large in the water; the raid party on her deck, the
-## right hand biggest and nearest the bow; her items along her side. An empty
-## place is a faint plus. Press a place and what fits there slides up from the
-## bottom: held over, it says what it does and what your ship would come to;
-## pressed, it goes on. Every change is the rules' own call.
+## Your own ship stands in the water at the left, and beside her two sections:
+## the raid party, the right hand biggest, and her items. (Not on her picture:
+## he found that "too jumbled".) An empty place is a faint plus. Press a place
+## and what fits there slides up from the bottom: held over, it says what it
+## does and what your ship would come to; pressed, it goes on. Every change is
+## the rules' own call.
 
-## Each ship's places, as shares of her side picture (HullViews).
-##   wide    how wide she stands on the screen
-##   seats   where each seat's crewmate comes up from behind the rail, the
-##           right hand first
-##   rail    the top of the near rail, stern to bow: what is under it is drawn
-##           again over the crew, so they stand on the deck and not on her
-##   mounts  the row of items: from, to, and how far down
-const PLACES: Dictionary = {
-	"sloop": { "wide": 620.0, "seats": [[0.73, 0.80], [0.36, 0.825], [0.17, 0.80]],
-		"rail": [[0.055, 0.765], [0.16, 0.79], [0.3, 0.815], [0.5, 0.826], [0.65, 0.812], [0.78, 0.782], [0.88, 0.725], [0.94, 0.655]],
-		"mounts": [0.13, 0.80, 0.862] },
-	"schooner": { "wide": 680.0, "seats": [[0.80, 0.775], [0.62, 0.815], [0.36, 0.815], [0.11, 0.715]],
-		"rail": [[0.02, 0.675], [0.10, 0.70], [0.2, 0.735], [0.225, 0.77], [0.26, 0.80], [0.38, 0.822], [0.5, 0.83], [0.65, 0.815], [0.76, 0.79], [0.87, 0.72], [0.95, 0.63]],
-		"mounts": [0.13, 0.84, 0.874] },
-	"brigantine": { "wide": 780.0, "seats": [[0.72, 0.735], [0.585, 0.765], [0.375, 0.765], [0.26, 0.755], [0.13, 0.475]],
-		"rail": [[0.02, 0.45], [0.145, 0.50], [0.15, 0.73], [0.3, 0.755], [0.5, 0.772], [0.62, 0.765], [0.73, 0.74], [0.82, 0.685], [0.85, 0.64]],
-		"mounts": [0.13, 0.75, 0.835] },
-	"galleon": { "wide": 880.0, "seats": [[0.74, 0.655], [0.61, 0.715], [0.51, 0.72], [0.38, 0.718], [0.29, 0.70], [0.11, 0.475]],
-		"rail": [[0.01, 0.45], [0.19, 0.49], [0.2, 0.64], [0.265, 0.695], [0.4, 0.712], [0.5, 0.714], [0.625, 0.71], [0.63, 0.655], [0.8, 0.655], [0.84, 0.58]],
-		"mounts": [0.13, 0.76, 0.81] },
-	"man-o-war": { "wide": 940.0, "seats": [[0.665, 0.745], [0.565, 0.79], [0.475, 0.795], [0.385, 0.795], [0.295, 0.79], [0.205, 0.78], [0.085, 0.60]],
-		"rail": [[0.01, 0.57], [0.16, 0.615], [0.17, 0.765], [0.3, 0.782], [0.45, 0.788], [0.58, 0.782], [0.65, 0.75], [0.72, 0.71], [0.82, 0.64]],
-		"mounts": [0.105, 0.70, 0.862] },
-}
-const HAND: float = 158.0
-const CREW: float = 128.0
-const MOUNT: float = 92.0
+## How wide each ship stands on the screen (HullViews).
+const WIDE: Dictionary = { "sloop": 390.0, "schooner": 420.0, "brigantine": 470.0, "galleon": 510.0, "man-o-war": 550.0 }
+const HAND: float = 138.0
+const CREW: float = 112.0
+const MOUNT: float = 108.0
+## Where the two sections stand, and how much room there is across.
+const LEFT_AT: float = 770.0
+const ROOM: float = 770.0
 ## Where she meets the water, with the tray away and with it up.
-const WATER: float = 730.0
+const WATER: float = 690.0
 const WATER_UP: float = 462.0
+const SIDE_AT: float = 196.0
+const SIDE_UP: float = 104.0
 const TRAY: float = 318.0
 const FIGURES: Array = [["hull", "Hull"], ["damage", "Damage"], ["dodge", "Dodge"], ["fortune", "Fortune"]]
 
@@ -47,10 +31,8 @@ var open: String = ""
 var _world: Node2D
 var _rig: HullRig
 var _name: String = "sloop"
-var _to: float = 1.0
 var _zoom: float = 1.0
-var _crew_on: Node2D
-var _items_on: Node2D
+var _side: Control
 var _spots: Dictionary = {}
 ## Who and what stood where when it was last drawn (for the hop aboard).
 var _stood: Dictionary = {}
@@ -111,39 +93,18 @@ func _build_ship() -> void:
 	_name = HullViews.ship_of(tex.resource_path)
 	if _name == "":
 		_name = "brigantine"
-	var place: Dictionary = PLACES[_name]
 	_world = Node2D.new()
-	_zoom = float(place["wide"]) / HullViews.size(_name).x
-	_world.position = Vector2(get_viewport_rect().size.x * 0.55, WATER)
+	_zoom = float(WIDE[_name]) / HullViews.size(_name).x
+	_world.position = Vector2(get_viewport_rect().size.x * 0.245, WATER)
 	add_child(_world)
 	_rig = HullRig.new()
 	_rig.tex = tex
 	_rig.rough = 0.35
 	_world.add_child(_rig)
-	# Everything aboard is laid out in her picture's own pixels, and rides with it.
-	var px: Vector2 = tex.get_size()
-	_to = px.x / float(place["wide"])
-	_crew_on = Node2D.new()
-	_rig._hull.add_child(_crew_on)
-	var near: Polygon2D = Polygon2D.new()
-	var pts: PackedVector2Array = PackedVector2Array()
-	for r: Array in place["rail"]:
-		pts.append(Vector2(r[0], r[1]) * px)
-	pts.append(Vector2(px.x, pts[-1].y))
-	pts.append(px)
-	pts.append(Vector2(0, px.y))
-	pts.append(Vector2(0, pts[0].y))
-	near.polygon = pts
-	near.uv = pts
-	near.texture = tex
-	near.use_parent_material = true
-	_rig._hull.add_child(near)
-	_items_on = Node2D.new()
-	_rig._hull.add_child(_items_on)
-
-
-func _tex_px() -> Vector2:
-	return _rig.tex.get_size()
+	_side = Control.new()
+	_side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_side.position = Vector2(LEFT_AT, SIDE_AT)
+	add_child(_side)
 
 
 # ── Drawn again ───────────────────────────────────────────────────────────────
@@ -194,46 +155,50 @@ func _draw_top() -> void:
 		bar.move_child(Side.word(bar, str(o[2]) % Js.thousands(float(o[1])), 32, Paper.NIGHT_GOLD, true), 0)
 
 
-# ── The places on her ─────────────────────────────────────────────────────────
+# ── The two sections ──────────────────────────────────────────────────────────
 
 func _lay_places() -> void:
-	for h: Node2D in [_crew_on, _items_on]:
-		for c: Node in h.get_children():
-			h.remove_child(c)
-			c.queue_free()
+	for c: Node in _side.get_children():
+		_side.remove_child(c)
+		c.queue_free()
 	_spots.clear()
 	var was: Dictionary = _stood
 	_stood = {}
-	var place: Dictionary = PLACES[_name]
-	var seats: Array = place["seats"]
-	# From the stern forward, so the right hand stands in front.
-	for k: int in range(mini(Crew.party_slots(sheet._p), seats.size()) - 1, -1, -1):
+	_section("Raid party", 0.0)
+	var seats: int = Crew.party_slots(sheet._p)
+	var step: float = minf(CREW + 24.0, (ROOM - HAND - 14.0) / maxf(1.0, seats - 1))
+	for k: int in seats:
 		var m: Dictionary = Js.obj(_sat.get(k))
-		var big: float = HAND if k == 0 else CREW
-		var sp: Spot = Spot.new("crew:%d" % k, Vector2(big * 0.86, big * 1.05), false)
-		_crew_on.add_child(sp)
-		sp.stand(Vector2(seats[k][0], float(seats[k][1]) + 0.022) * _tex_px(), _to, true)
+		var big: float = HAND if k == 0 else minf(CREW, step - 12.0)
+		var sp: Spot = Spot.new("crew:%d" % k, Vector2(big, big), false)
+		_side.add_child(sp)
+		sp.position = Vector2(0.0 if k == 0 else HAND + 14.0 + step * (k - 1), 46.0 + HAND - big)
 		if not m.is_empty():
 			sp.show_crew(GunwharfSheet._face(m), big, GunwharfSheet._crew_shine(m, _skins))
 			_stood[sp.key] = str(m["id"])
+			var l: Label = Side.fit(Side.word(_side, str(m["name"]), 21, Side.ink(true), true, "read"), maxf(big, step - 4.0) if k > 0 else big, 21, 16)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.size.x = big
+			l.position = Vector2(sp.position.x, 46.0 + HAND + 2.0)
 		_wire(sp, was)
-	var row: Array = place["mounts"]
+	_section("Items", 224.0)
 	var n: int = Armory.slots(sheet._p)
-	var fin: bool = Armory.finale_mount(sheet._p)
-	var all: int = n + (1 if fin else 0)
-	var long: float = (float(row[1]) - float(row[0])) * float(place["wide"])
-	var step: float = minf(132.0, long / all)
-	var x0: float = (float(row[0]) + float(row[1])) * 0.5 * float(place["wide"]) - step * (all - 1) * 0.5
+	var all: int = n + (1 if Armory.finale_mount(sheet._p) else 0)
+	var wide: float = minf(MOUNT + 24.0, ROOM / all)
 	for k: int in all:
 		var last: bool = k == n
 		var id: String = _last if last else (str(_normal[k]) if k < _normal.size() else "")
-		var sp: Spot = Spot.new("last" if last else "item:%d" % k, Vector2.ONE * minf(MOUNT, step), true)
-		_items_on.add_child(sp)
-		sp.stand(Vector2((x0 + step * k) * _to, float(row[2]) * _tex_px().y), _to, false)
+		var sp: Spot = Spot.new("last" if last else "item:%d" % k, Vector2.ONE * minf(MOUNT, wide - 14.0), true)
+		_side.add_child(sp)
+		sp.position = Vector2(wide * k, 268.0)
 		if id != "":
-			sp.show_item(SideMenu.item_tex(id))
+			sp.show_item(SideMenu.item_tex(id), SideMenu.item_shine(id))
 			_stood[sp.key] = id
 		_wire(sp, was)
+
+
+func _section(t: String, y: float) -> void:
+	Side.word(_side, t, 32, Side.ink(true), true).position = Vector2(0, y)
 
 
 func _wire(sp: Spot, was: Dictionary) -> void:
@@ -250,7 +215,7 @@ func _wire(sp: Spot, was: Dictionary) -> void:
 		sig.connect(func() -> void:
 			if open == "":
 				_tell(""))
-	# Just come aboard: a hop onto the deck, or bolted to her side.
+	# Just come aboard: a hop aboard, or bolted on.
 	if not was.is_empty() and _stood.has(sp.key) and was.get(sp.key) != _stood[sp.key]:
 		sp.come_aboard()
 
@@ -365,7 +330,7 @@ func _tell(t: String) -> void:
 		if sheet._note != "":
 			t = sheet._note
 		elif open == "" and _sat.is_empty():
-			t = "The Sea Gate opens once your right hand is aboard."
+			t = "The Sea Gate opens once your right hand is seated."
 	var l: Label = _told if open == "" or _tray_told == null else _tray_told
 	_told.text = ""
 	l.text = t
@@ -423,16 +388,19 @@ func _lay_tray() -> void:
 			away.tween_callback(old.queue_free)
 	var water: float = WATER_UP if up else WATER
 	var foot: float = tall - TRAY - 92.0 - 34.0 if up else tall - 132.0
-	# The biggest stand a little farther off, clear of the tabs.
-	var z: Vector2 = Vector2(_zoom, _zoom * Chart.GROUND) * (0.86 if up and float(PLACES[_name]["wide"]) > 800.0 else 1.0)
+	# With the tray up she stands farther off, whole, clear of the tabs.
+	var high: float = HullViews.size(_name).y * _zoom
+	var z: Vector2 = Vector2(_zoom, _zoom * Chart.GROUND) * (minf(1.0, 340.0 / high) if up else 1.0)
 	if _foot.position.y == 0.0:
 		_world.position.y = water
 		_world.scale = z
+		_side.position.y = SIDE_UP if up else SIDE_AT
 		_foot.position.y = foot
 		return
 	_tw = create_tween().set_parallel()
 	Motion.ease_rise(_tw, _world, "position:y", water, 0.32)
 	Motion.ease_rise(_tw, _world, "scale", z, 0.32)
+	Motion.ease_rise(_tw, _side, "position:y", SIDE_UP if up else SIDE_AT, 0.32)
 	Motion.ease_rise(_tw, _foot, "position:y", foot, 0.32)
 	if up:
 		Motion.ease_rise(_tw, _tray, "position:y", tall - TRAY, 0.32)
@@ -604,7 +572,7 @@ func _item_tiles(row: HBoxContainer, here: String) -> void:
 		var g: int = sheet._item_grade(id)
 		var n: int = held.count(id)
 		var w: Array = _with(id)
-		_tile(row, on, SideMenu.item_tex(id), SideMenu.item_name(id), "On her now" if on else ("%d held" % n if n > 1 else ("+%d" % g if g > 0 else "")), SideMenu.item_shine(id),
+		_tile(row, on, SideMenu.item_tex(id), SideMenu.item_name(id), "Mounted" if on else ("%d held" % n if n > 1 else ("+%d" % g if g > 0 else "")), SideMenu.item_shine(id),
 			func() -> String:
 				var off: Array = [] if on else (w[1] as Array).map(func(x: Variant) -> String: return SideMenu.item_name(str(x)))
 				return "%s. %s%s" % [_item_name(id), _item_words(id), "" if off.is_empty() else " %s." % (GunwharfSheet._and(Array(off, TYPE_STRING, "", null)) + (" comes off" if off.size() == 1 else " come off"))],
@@ -639,12 +607,7 @@ func _do(op: String, args: Array, good: Callable) -> void:
 	if filled:
 		for k: String in _spots:
 			if k != mine and k.get_slice(":", 0) == mine.get_slice(":", 0) and not _stood.has(k):
-				var first: String = k
-				# (The crew are laid from the stern: the lowest seat first.)
-				for o: String in _spots:
-					if o.get_slice(":", 0) == k.get_slice(":", 0) and not _stood.has(o) and o.get_slice(":", 1).to_int() < first.get_slice(":", 1).to_int():
-						first = o
-				open = first
+				open = k
 				for o: String in _spots:
 					(_spots[o] as Spot).light(o == open, true)
 				_lay_tray()
@@ -678,11 +641,6 @@ class Spot:
 		for sig: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]:
 			sig.connect(_warm)
 
-	## At this point of her picture: by its foot, or by its middle.
-	func stand(at: Vector2, to: float, by_foot: bool) -> void:
-		scale = Vector2.ONE * to
-		position = at - Vector2(size.x * 0.5, size.y if by_foot else size.y * 0.5) * to
-
 	func _put(tex: Texture2D, room: Vector2, shine: String) -> void:
 		pic = Side.picture(self, tex, room.y, room.x)
 		pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -706,10 +664,10 @@ class Spot:
 		var at: AtlasTexture = AtlasTexture.new()
 		at.atlas = tex
 		at.region = r
-		_put(at, r.size * minf(big / r.size.y, big * 1.3 / r.size.x), shine if shine in ["legendary", "chase"] else "")
+		_put(at, r.size * minf(big / r.size.y, big / r.size.x), shine)
 
-	func show_item(tex: Texture2D) -> void:
-		_put(tex, size * 0.94, "")
+	func show_item(tex: Texture2D, shine: String) -> void:
+		_put(tex, size * 0.94, shine)
 
 	## The one that is open; the others stand back in the shade.
 	func light(on: bool, any: bool) -> void:
@@ -733,7 +691,7 @@ class Spot:
 			pic.scale = Vector2.ONE * (1.0 + 0.09 * _hot)
 			pic.self_modulate = Color.WHITE.lerp(Color(1.12, 1.12, 1.1), _hot)
 
-	## A hop onto the deck, or set hard against her side.
+	## A hop aboard, or bolted on.
 	func come_aboard() -> void:
 		if pic == null:
 			return
@@ -753,10 +711,6 @@ class Spot:
 
 	func _draw() -> void:
 		var c: Vector2 = size * 0.5
-		if item:
-			# A little shade on the planks, so whatever is there stands off them.
-			var s: Vector2 = size * 0.72
-			draw_texture_rect(FxSheet.glow(), Rect2(c - s, s * 2.0), false, Color(0.04, 0.03, 0.03, 0.62))
 		if lit or _hot > 0.0:
 			var w: Vector2 = size * 0.86
 			draw_texture_rect(FxSheet.glow(), Rect2(c - w, w * 2.0), false, Color(SideMenu.LAMP, 0.42 * _hot))
