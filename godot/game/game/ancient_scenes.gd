@@ -132,8 +132,11 @@ func _slain() -> void:
 func _great() -> void:
 	var b: Breach = _stage()
 	var sp: Dictionary = Finn._species(float(data["speciesId"]))
-	# Cut to the fish itself, so it is as large as it can be and sits in the water.
-	var pic: Texture2D = _fish(str(sp.get("name", "")))
+	# Its own painting (port_art/fish), or its kind's until it has one. Cut to the
+	# fish itself, so it is as large as it can be and sits in the water.
+	var pic: Texture2D = Skipper.tex("fish/great-%s.png" % data.get("id", ""))
+	if pic == null:
+		pic = _fish(str(sp.get("name", "")))
 	var cut: AtlasTexture = AtlasTexture.new()
 	cut.atlas = pic
 	cut.region = Rect2(pic.get_image().get_used_rect())

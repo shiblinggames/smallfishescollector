@@ -15,7 +15,8 @@ static func all() -> Dictionary:
 
 
 static func def(id: Variant) -> Dictionary:
-	return Js.obj(all().get(str(id)))
+	var d: Dictionary = Js.obj(all().get(str(id)))
+	return d.merged({ "id": str(id) }) if not d.is_empty() else {}
 
 
 ## The one Finn is waiting on, with its id, or {}: his open job, not yet done.

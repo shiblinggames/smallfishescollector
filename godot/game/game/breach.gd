@@ -111,6 +111,9 @@ func _process(delta: float) -> void:
 		# Up fast and past its height, back down, then on the swell.
 		var k: float = 1.0 - exp(-5.2 * u) * cos(4.4 * u)
 		var rest: float = size.y * (LINE + 0.055) - tall
+		if art.texture is AtlasTexture:
+			# Cut to the fish: a long one is held by its width, so it is let down to the water.
+			rest += maxf(tall - art.size.x * art.texture.get_height() / art.texture.get_width(), 0.0) / 2.0
 		art.position = Vector2(size.x * 0.2, lerpf(size.y * (LINE + 0.12), rest, k) + 6.0 * sin(u * 1.1))
 		art.pivot_offset = art.size * Vector2(0.5, 0.8)
 		art.rotation = 0.16 * exp(-3.0 * u) * sin(5.0 * u + 0.8) + 0.012 * sin(u * 0.8)

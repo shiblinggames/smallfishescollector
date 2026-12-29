@@ -5138,5 +5138,7 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   the "bring me a big one" job moves to job 15), III Longbill (blue marlin: reverse, split, both), IV Nightlight
   (anglerfish: lantern, shrink, then a flickering light). Test: `great_fish_check` (plays each through). Photos:
   `great` (GREAT_CHART), `greatfight` (GREAT_STAGE), `greatland`, with GREAT_JOB.
+  Each has its own painting, `port_art/fish/great-<id>.png` (its kind's own picture repainted on flat magenta, cut out with
+  `python tools/fish_cut.py in.png out.png`); without one the landing shows its kind's.
   THE CREW'S GREAT FISH is a separate thing, after these four (Kong: "a challenge mode sort of thing. Like a world
   boss in an mmo"): one enormous fish a whole crew fights at once, each on their own dial. Not designed in detail.
