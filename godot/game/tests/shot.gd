@@ -2015,6 +2015,33 @@ func _init() -> void:
 				p["equipped_raid_items"] = ["the_standing_wall", "bloodletter", "gunners_sight"]
 				p["owned_ship_skins"] = ["finndicate_hull", "galaxy_hull", "corsair_hull", "pitch_black_hull"]
 				p["ship_name"] = "The Salt Widow"
+				# GW_TIER: another ship. GW_FULL: every seat and mount there can
+				# be, all taken; GW_EMPTY: none. GW_OPEN: a place pressed
+				# ("crew=0", "item=1"), and GW_HOT the choice held over.
+				if OS.get_environment("GW_TIER") != "":
+					p["ship_tier"] = float(OS.get_environment("GW_TIER"))
+					p["equipped_raid_items"] = p["equipped_raid_items"].slice(0, Armory.slots(p))
+				if OS.get_environment("GW_FULL") != "":
+					p["ship_classes"] = { "thread": "crew_quarters" }
+					p["has_sixth_berth"] = true
+					p["has_armory_expansion"] = true
+					p["finn_spoil_free"] = "nav"
+					p["raid_items"].append("borrowed_jaw")
+					var cards: Array = Crew.cards()
+					var crew: Array = cdb.save["crew"]
+					while crew.size() < 8:
+						var more: Dictionary = crew[0].duplicate(true)
+						more["id"] = 9000.0 + crew.size()
+						crew.append(more)
+					for k: int in crew.size():
+						crew[k]["card_id"] = float(cards[(k * 17 + 5) % cards.size()]["id"])
+						crew[k]["rarity"] = 1.0 + k % 4
+						crew[k]["raid_slot"] = float(k) if k < Crew.party_slots(p) else null
+					p["equipped_raid_items"] = ["the_standing_wall", "bloodletter", "gunners_sight", "war_drum", "navigators_compass", "chain_shot"].slice(0, Armory.slots(p)) + ["borrowed_jaw"]
+				if OS.get_environment("GW_EMPTY") != "":
+					p["equipped_raid_items"] = []
+					for c: Dictionary in cdb.save["crew"]:
+						c["raid_slot"] = null
 				sea._dock("gunwharf")
 				for f: int in 5:
 					await process_frame
@@ -2027,6 +2054,14 @@ func _init() -> void:
 								n.session.store.save["clears"].append("the_throne")
 							n._rewalk = { "thread": "helmsman" }
 						n._paint()
+						if OS.get_environment("GW_OPEN") != "":
+							n._fit.show_place(OS.get_environment("GW_OPEN").replace("=", ":"))
+							if OS.get_environment("GW_HOT") != "":
+								await process_frame
+								var tiles: Array = n._fit._tray.find_children("", "Button", true, false).filter(func(b: Node) -> bool: return b is Side.Row)
+								tiles[int(OS.get_environment("GW_HOT"))].mouse_entered.emit()
+						for f: int in 40:
+							await process_frame
 			if OS.get_environment("CAMP_CHART") != "":
 				sea._open_chart()
 				await process_frame

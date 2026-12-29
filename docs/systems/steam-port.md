@@ -5197,3 +5197,14 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   (charter.data crewFish). Strikes go straight down the line, not as saved actions. By the numbers: a crew
   hitting 4 perfects in 10 lands it in about 3:40, 6 in 10 in about 2:00, 2 in 10 almost never.
   Tests: `crew_hunt_check` (rules, and fights played out), `smoke_hunt` (two games over the network, --role).
+
+- YOUR SHIP, FITTED OUT (Kong, 2026-12-29: equipping items and raid parties "feel too much like every other
+  menu"): the Gunwharf's Raid party and Armory tabs are one, "Your ship" (game/fit_out.gd), the only tab with no
+  list. The captain's own ship in her own paint stands large in the water, the party on her deck (the right hand
+  biggest, nearest the bow) and her items along her side; an empty place is a faint plus. Press a place and what
+  fits there slides up from the bottom. Held over, a choice says what it does, what comes off for it, and what
+  Hull, Damage, Dodge and Fortune would come to (the real rules run on a copy of the save, `_trial`); pressed, it
+  goes on. An item takes the place that was pressed, not the last one. Crew who are training, trawling or at sea
+  come last, dimmed, with the reason. `PLACES` holds every ship's seats, rail and mounts: a new hull shape needs a
+  row there (what lies under the rail is drawn again over the crew). Test: `yard_menus_check`. Photos:
+  `campaign` with GW_TAB=ship, GW_TIER, GW_FULL, GW_EMPTY, GW_OPEN=crew=0, GW_HOT=1.

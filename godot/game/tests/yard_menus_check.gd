@@ -92,16 +92,26 @@ func _init() -> void:
 	field.text = "Saucy Sue"
 	await _press(gw, "Name her")
 	check(p.get("ship_name") == "Saucy Sue" and _says(gw, "Saucy Sue"), "named")
-	await _press(gw, "Armory")
+	await _press(gw, "Your ship")
+	var fit: FitOut = gw._fit
 	check(p["equipped_raid_items"] == ["gunners_sight"], "the armory opens as she sails")
 	for name: String in ["Reinforced Hull", "Emberfrost Cannonball", "Navigator's Compass"]:
+		if fit.open == "":
+			fit._spots["item:1"].pressed.emit()
+			await _wait()
 		await _press(gw, name)
-		await _press(gw, "Mount it")
 	check(Js.list(p["equipped_raid_items"]).size() == 4, "four mounts filled (%s)" % str(p["equipped_raid_items"]))
-	await _press(gw, "Corsair's Prime Cannon")
+	fit.show_place("item:%d" % p["equipped_raid_items"].find("gunners_sight"))
+	await _wait()
+	var was: String = JSON.stringify(s.save)
+	_hold(gw, "Corsair's Prime Cannon")
 	check(_says(gw, "Gunner's Sight comes off"), "a full ship says what comes off")
-	await _press(gw, "Mount it")
+	check(JSON.stringify(s.save) == was, "holding over a choice changes nothing")
+	await _press(gw, "Corsair's Prime Cannon")
 	check(Js.list(p["equipped_raid_items"]).has("corsair_prime_cannon") and not Js.list(p["equipped_raid_items"]).has("gunners_sight"), "and it does")
+	fit.show_place("item:0")
+	await _wait()
+	_hold(gw, "Take it off")
 	await _press(gw, "Take it off")
 	check(Js.list(p["equipped_raid_items"]).size() == 3, "taken off")
 	# The Primeval Maw rides tagged with its level: it must stay when another
@@ -110,8 +120,11 @@ func _init() -> void:
 	p["raid_items"].append("borrowed_jaw")
 	p["equipped_raid_items"].append("borrowed_jaw")
 	gw._paint()
+	fit.show_place("item:3")
+	await _wait()
 	await _press(gw, "Gunner's Sight")
-	await _press(gw, "Mount it")
+	check(fit._spots.has("last") and fit._stood.get("last") == "borrowed_jaw", "the Maw stands on the last mount")
+	check(gw._step_back() and fit.open == "" and not gw._step_back(), "Esc puts the tray away, then leaves")
 	check(Js.list(p["equipped_raid_items"]).has("borrowed_jaw") and Js.list(p["equipped_raid_items"]).has("gunners_sight"), "the Maw stays on (%s)" % str(p["equipped_raid_items"]))
 	await _press(gw, "Repair kit")
 	await _press(gw, "Buy for")
@@ -156,13 +169,17 @@ func _init() -> void:
 		if names.size() < 2 and not names.has(str(c["name"])):
 			await s.act("recruitCrew", [c["id"]])
 			names.append(str(c["name"]))
-	await _press(gw, "Raid party")
+	await _press(gw, "Your ship")
+	fit = gw._fit
+	fit._spots["crew:0"].pressed.emit()
+	await _wait()
 	for n: String in names:
 		await _press(gw, n)
 	st = RulesApi.run(s.store, s.uid, "getCrewState", [])
 	var seated: Array = Js.list(st["roster"]).filter(func(m: Dictionary) -> bool: return m.get("raidSlot") != null)
 	check(seated.size() == names.size() and names.size() > 0, "pressing crew seats them (%d of %d)" % [seated.size(), names.size()])
-	await _press(gw, "Right hand")
+	fit.show_place("crew:0")
+	await _wait()
 	await _press(gw, "Send ")
 	st = RulesApi.run(s.store, s.uid, "getCrewState", [])
 	check(Js.list(st["roster"]).filter(func(m: Dictionary) -> bool: return m.get("raidSlot") != null).size() == names.size() - 1, "and one is sent back")
@@ -207,6 +224,14 @@ func _press(menu: Node, words: String) -> void:
 				await _wait()
 				return
 	check(false, "there is a \"%s\" to press" % words)
+
+
+## Hold the pointer over the first button that says this.
+func _hold(menu: Node, words: String) -> void:
+	for b: Button in menu.find_children("", "Button", true, false):
+		if b.text.begins_with(words) or b.find_children("", "Label", true, false).any(func(l: Label) -> bool: return l.text.begins_with(words)):
+			b.mouse_entered.emit()
+			return
 
 
 func _says(menu: Node, words: String) -> bool:

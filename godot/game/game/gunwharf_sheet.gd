@@ -5,8 +5,8 @@ extends SideMenu
 ## (game/side_menu.gd; Kong, 2026-12-28): pictures to press at the left, and
 ## the ship, crew or gun picked large on the sea with its numbers.
 ##   HULL      every hull, hers marked; the next for sale. Her name.
-##   PARTY     the seats on the sea; press a seat, then who sits in it.
-##   ARMORY    her mounts, then the hold; Mount it or Take it off.
+##   SHIP      the raid party on her deck and her items along her side, with
+##             no list (game/fit_out.gd).
 ##   ULTIMATE  the three weapons: build, change, retool; the full schematics.
 ##   KIT       the repair kits.
 ##   YARD      the extra seat, the extra mount, and the Refit (every Captain's
@@ -16,8 +16,8 @@ extends SideMenu
 
 ## The Refit being chosen: { chapter: class } so far, or null.
 var _rewalk: Variant = null
-## The seat the next press fills.
-var _seat: int = 0
+## The ship, fitted out: in place of the field and the sea on its own tab.
+var _fit: FitOut = null
 var _p: Dictionary = {}
 
 
@@ -26,7 +26,32 @@ func _init() -> void:
 	_tab = "hull"
 
 
+## Your ship has the whole screen to itself.
+func _paint() -> void:
+	if _field == null or not is_inside_tree() or Motion.closing(self):
+		return
+	if _tab in ["crew", "armory"]:
+		_tab = "ship"
+	var fit: bool = _tab == "ship"
+	_field.visible = not fit
+	_right.visible = not fit
+	if not fit:
+		if _fit != null:
+			_fit.queue_free()
+			_fit = null
+		super._paint()
+		return
+	_p = session.profile()
+	if _fit == null:
+		_fit = FitOut.new(self)
+		add_child(_fit)
+	else:
+		_fit.refresh()
+
+
 func _step_back() -> bool:
+	if _fit != null and _fit.step_back():
+		return true
 	if _rewalk is Dictionary:
 		_rewalk = null
 		_paint()
@@ -44,7 +69,7 @@ func _place() -> String:
 
 func _tabs() -> Array:
 	_p = session.profile()
-	return [["hull", "Hull"], ["crew", "Raid party"], ["armory", "Armory"], ["ultimate", "Ultimate"], ["kit", "Repair kit"], ["yard", "Refits"], ["look", "Paint"]]
+	return [["hull", "Hull"], ["ship", "Your ship"], ["ultimate", "Ultimate"], ["kit", "Repair kit"], ["yard", "Refits"], ["look", "Paint"]]
 
 
 func _purses() -> Array:
@@ -55,8 +80,6 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	match _tab:
 		"hull":
 			_hull(box, v)
-		"armory":
-			_armory(box, v)
 		"ultimate":
 			_ultimate(box, v)
 		"kit":
@@ -68,8 +91,6 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 				_yard(box, v)
 		"look":
 			_look(box, v)
-		_:
-			_party(box, v)
 
 
 ## A rules call, saved; good: the sound when it goes through.
@@ -151,64 +172,6 @@ func _hull(box: VBoxContainer, v: VBoxContainer) -> void:
 
 # ── The raid party ────────────────────────────────────────────────────────────
 
-func _party(box: VBoxContainer, v: VBoxContainer) -> void:
-	var st: Dictionary = RulesApi.run(session.store, session.uid, "getCrewState", [])
-	var skins: Dictionary = Js.obj(Js.obj(RulesApi.run(session.store, session.uid, "skinsState", [])).get("equipped"))
-	var roster: Array = Js.list(st.get("roster"))
-	var slots: int = Crew.party_slots(_p)
-	var sat: Dictionary = {}
-	for m: Dictionary in roster:
-		if m.get("raidSlot") != null:
-			sat[int(m["raidSlot"])] = m
-	_seat = clampi(_seat, 0, slots - 1)
-	if roster.is_empty():
-		_says(box, "Nobody aboard yet. Hire a crew at the Crew Hall.")
-	else:
-		_says(box, "Press a seat, then who sits in it. One of each fish.")
-	var g: GridContainer = _shelf(box, 3)
-	for m: Dictionary in roster:
-		var at: Variant = m.get("raidSlot")
-		var here: bool = at != null and int(at) == _seat
-		var words: String = "Level %d" % Crew.level(Js.num(m.get("xp")))
-		if at != null:
-			words = "Right hand" if int(at) == 0 else "Seat %d" % (int(at) + 1)
-		_thing(g, 190.0, here, _face(m), str(m["name"]), words, _crew_shine(m, skins), func() -> void: _sit(m, here, sat, slots))
-	# The seats, on the sea.
-	var cols: int = mini(slots, 3)
-	var tall: float = 206.0 if slots > 3 else 250.0
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = cols
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 8)
-	v.add_child(grid)
-	for k: int in slots:
-		var who: Dictionary = Js.obj(sat.get(k))
-		var b: Side.Row = Side.tile(_field, grid, tall, tall, k == _seat, _face(who) if not who.is_empty() else null, str(who.get("name", "Empty")), "Right hand" if k == 0 else "Seat %d" % (k + 1))
-		if who.is_empty():
-			_plus(b.get_meta("pic") as Control, Color(b.ink(), 0.4))
-		else:
-			Side.shine(b.get_meta("pic") as Control, _crew_shine(who, skins), k == _seat)
-		b.pressed.connect(func() -> void:
-			_seat = k
-			Rumble.tap(8)
-			_say("")
-			_paint())
-	_field.gap(10, v)
-	var cur: Dictionary = Js.obj(sat.get(_seat))
-	if cur.is_empty():
-		_words(v, "Nobody sits here yet.", 26)
-	else:
-		var full: Dictionary = Crew.leveled_stats({ "power": cur.get("power"), "dodge": cur.get("dodge"), "fortune": cur.get("fortune"), "xp": cur.get("xp", 0.0), "effects": Js.list(cur.get("effects")) })
-		Side.numbers(v, [[int(full["power"]), "Power"], [int(full["dodge"]), "Dodge"], [int(full["fortune"]), "Fortune"]], 48)
-	_words(v, "Your right hand gives you all of their stats." if _seat == 0 else "This seat gives you 80% of their stats.", 22)
-	if not cur.is_empty():
-		_field.gap(4, v)
-		_button(v, "Send %s back to the hall" % str(cur["name"]), func() -> void: _run("benchCrew", [cur["id"]], Sound.plip), false, true)
-	elif sat.is_empty():
-		_words(v, "The Sea Gate opens once your right hand is seated.", 22)
-
-
 static func _face(m: Dictionary) -> Texture2D:
 	return Skipper.tex("card_thumbs/%s.png" % str(m["filename"]).get_basename())
 
@@ -216,27 +179,6 @@ static func _face(m: Dictionary) -> Texture2D:
 static func _crew_shine(m: Dictionary, skins: Dictionary) -> String:
 	var skin: Dictionary = Skins.by_id(skins.get(str(m.get("slug", ""))))
 	return Skins.tier_of(skin) if not skin.is_empty() else str(CrewHall.RARITY_NAMES[clampi(int(Js.num(m.get("rarity"))), 1, 4) - 1])
-
-
-## A crewmate pressed: into the seat, or out of it; then the next empty seat.
-func _sit(m: Dictionary, here: bool, sat: Dictionary, slots: int) -> void:
-	if here:
-		_run("benchCrew", [m["id"]], Sound.plip)
-		return
-	var seat: int = _seat
-	var next: int = -1
-	for k: int in slots:
-		if next < 0 and k != seat and not sat.has(k):
-			next = k
-	var r: Variant = await session.act("assignToRaid", [m["id"], float(seat)])
-	session.persist()
-	if _refused(r):
-		Sound.slack()
-	else:
-		Sound.plip()
-		if next >= 0:
-			_seat = next
-	_paint()
 
 
 # ── The armory ────────────────────────────────────────────────────────────────
@@ -250,107 +192,8 @@ static func _is_finale(id: Variant) -> bool:
 	return Armory.item(str(id)).get("finaleSlotOnly") == true
 
 
-func _armory(box: VBoxContainer, v: VBoxContainer) -> void:
-	var cap: int = Armory.slots(_p)
-	var eq: Array = Armory.live_items(_p)
-	var on_her: Array = eq.map(_bare)
-	var held: Array = Js.list(_p.get("raid_items"))
-	var hold: Array = []
-	for id: Variant in held:
-		if not hold.has(id) and not on_her.has(str(id)):
-			hold.append(id)
-	hold.sort_custom(func(a: Variant, b: Variant) -> bool: return item_name(str(a)) < item_name(str(b)))
-	var keys: Array = on_her + hold.map(func(x: Variant) -> String: return str(x))
-	var pick: String = str(_picked(keys, keys[0] if not keys.is_empty() else ""))
-	var normal: Array = eq.filter(func(id: Variant) -> bool: return not _is_finale(id))
-	_head(box, "On your ship, %d of %d" % [normal.size(), cap])
-	var g: GridContainer = _shelf(box, 3)
-	for id: Variant in normal:
-		_item_tile(g, _bare(id), pick, 1)
-	for k: int in maxi(0, cap - normal.size()):
-		_empty(g, "Empty mount")
-	if Armory.finale_mount(_p):
-		var fin: Array = eq.filter(_is_finale)
-		if fin.is_empty():
-			_empty(g, "The last mount")
-		else:
-			_item_tile(g, _bare(fin[0]), pick, 1)
-	_head(box, "In the hold")
-	if hold.is_empty():
-		_says(box, "Nothing else. Raid crates and the caches out on the water fill it.")
-	else:
-		var g2: GridContainer = _shelf(box, 3)
-		for id: Variant in hold:
-			_item_tile(g2, str(id), pick, held.count(id))
-	if pick != "":
-		_item_side(v, pick, on_her, normal, cap)
-
-
 func _item_grade(id: String) -> int:
 	return int(Js.num(Js.obj(_p.get("raid_item_grades")).get(id)))
-
-
-func _item_tile(g: GridContainer, id: String, pick: String, n: int) -> void:
-	var r: Side.Row = _thing(g, 172.0, id == pick, item_tex(id), item_name(id), ("%d held" % n) if n > 1 else ("+%d" % _item_grade(id) if _item_grade(id) > 0 else ""), item_shine(id), func() -> void: _choose(id))
-	r.tooltip_text = item_tip(id, _item_grade(id))
-
-
-func _empty(g: GridContainer, t: String) -> void:
-	var v: VBoxContainer = VBoxContainer.new()
-	v.custom_minimum_size = Vector2(floorf((INNER - GAP * 2) / 3.0), 172)
-	v.add_theme_constant_override("separation", 1)
-	g.add_child(v)
-	var room: Control = Control.new()
-	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(room)
-	_plus(room, Color(Side.soft(true), 0.45))
-	Side.word(v, t, 21, Side.soft(true), false, "read").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_field.gap(8, v)
-
-
-## Room for one more: a large faint plus.
-static func _plus(on: Control, col: Color) -> void:
-	var l: Label = Side.word(on, "+", 84, col)
-	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-
-
-func _item_side(v: VBoxContainer, id: String, on_her: Array, normal: Array, cap: int) -> void:
-	_picture(v, item_tex(id), 0.42, item_shine(id))
-	_title(v, item_name(id) + ("  +%d" % _item_grade(id) if _item_grade(id) > 0 else ""))
-	if id == "borrowed_jaw":
-		_words(v, str(Armory.item(id).get("description", "")), 22)
-	else:
-		_does(v, id, _item_grade(id))
-	_field.gap(14, v)
-	var next: Array = on_her.duplicate()
-	if on_her.has(id):
-		next.erase(id)
-		_button(v, "Take it off", func() -> void: _save(next))
-		return
-	if _is_finale(id) and not Armory.finale_mount(_p):
-		_button(v, "Needs the last mount", Callable(self, "_paint"), true)
-		return
-	# What comes off for it: whatever cannot ride beside it, then (every mount
-	# full) the last one mounted.
-	var off: Array = Armory.conflicts(id, on_her)
-	if _is_finale(id):
-		off.append_array(on_her.filter(_is_finale))
-	else:
-		var left: Array = normal.map(_bare).filter(func(x: Variant) -> bool: return not off.has(x))
-		if left.size() >= cap:
-			off.append(left[-1])
-	for x: Variant in off:
-		next.erase(x)
-	next.push_front(id)
-	_button(v, "Mount it", func() -> void: _save(next))
-	if not off.is_empty():
-		_words(v, "%s comes off." % " and ".join(PackedStringArray(off.map(func(x: Variant) -> String: return item_name(str(x))))), 23)
-
-
-func _save(next: Array) -> void:
-	_run("saveEquippedRaidItems", [next], func() -> void: Sound.seal(true))
 
 
 # ── The ultimate ──────────────────────────────────────────────────────────────

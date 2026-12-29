@@ -583,7 +583,7 @@ func _armory() -> void:
 	_items_owned()
 	var gw: GunwharfSheet = GunwharfSheet.new()
 	gw.session = sea.session
-	gw._tab = "armory"
+	gw._tab = "ship"
 	sea._room_layer.add_child(gw)
 	for f: int in 30:
 		await tree.process_frame
