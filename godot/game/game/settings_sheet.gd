@@ -2,42 +2,44 @@ class_name SettingsSheet
 extends SideMenu
 ## SETTINGS (Godot port, 2026-10-04; Kong: "a much more robust settings page"),
 ## with no panel (game/side_menu.gd, 2026-12-28), opened from the title screen
-## or the Esc menu, on that menu's side. The field: every setting, a picture
-## and what changes it. On the sea: the one you are at, large, with how it
-## stands and what it does. Tabs:
+## or the Esc menu, on that menu's side. Plain on purpose (Kong, 2026-12-29:
+## "it should be more simple for settings"): a name and what changes it, no
+## pictures, and a line under the name only where the name does not say it all.
 ##   SOUND     everything, music, effects, the sea, quiet in the background.
 ##   DISPLAY   window mode and size, VSync, the frame limit, the FPS counter.
-##   PLAY      the bite timer (this captain's), rumble, reduced flashes, the
-##             combat log, how the story is told.
+##   PLAY      the bite timer (this captain's), rumble, softer flashes, the
+##             combat log, the news.
+##   STORY     how the story is told.
 ##   CONTROLS  every key and button: at sea in the field, a fight's on the sea.
 ##   ABOUT     the build, the saves and logs folders, the credits and licences.
 ## Kept by GameSettings (Prefs); applied as they change.
 
-## Each setting: its picture, its name, what it does.
+## Each setting: its name, and what it does where the name leaves a doubt.
 const WHAT: Dictionary = {
-	"vol_master": ["set_bell.png", "Everything", "Every sound in the game, all together."],
-	"vol_music": ["set_music.png", "Music", "The tunes at sea, in port and in a fight."],
-	"vol_sfx": ["set_cannon.png", "Sound effects", "Reels, splashes, cannons and coins."],
-	"vol_amb": ["set_shell.png", "The sea", "Waves, wind, gulls and rain."],
-	"quiet_unfocused": ["set_hush.png", "Hush when away", "No sound while another window is in front."],
-	"window_mode": ["set_port.png", "Window", "Whether the game fills the screen."],
-	"window_size": ["set_frame.png", "Window size", "How big the window is."],
-	"vsync": ["set_cogs.png", "VSync", "Matches the frames to your screen, so the picture never tears."],
-	"fps_cap": ["set_reel.png", "Frame limit", "The most frames drawn in a second. Fewer is easier on your machine."],
-	"show_fps": ["navigatorscompass.png", "Show the frame count", "A small counter in the corner."],
-	"bite_timer": ["set_watch.png", "Bite timer", "While a line is out, how long until something bites. For this captain only."],
-	"rumble": ["set_drum.png", "Rumble", "The controller shakes with your catches, fights and presses."],
-	"reduce_flash": ["set_lantern.png", "Softer flashes", "Gentler bursts and lightning in fights."],
-	"combat_log_open": ["set_log.png", "Full combat log", "Fights start with the whole log open down the right. L opens and shuts it."],
-	"news": ["set_bell.png", "News", "What happens while you sail: finds, achievements, your crew. Shown as it comes, or only counted on the News button."],
-	"story_speed": ["set_quill.png", "Story speed", "How fast the story's words are written out."],
-	"story_auto": ["set_book.png", "Story turns itself", "Each line moves on by itself once you have had time to read it."],
-	"story_voices": ["set_horn.png", "Voices", "A soft sound under each speaker's words."],
+	"vol_master": ["Everything", ""],
+	"vol_music": ["Music", ""],
+	"vol_sfx": ["Sound effects", ""],
+	"vol_amb": ["Sea and weather", ""],
+	"quiet_unfocused": ["Mute when away", "No sound while another window is in front"],
+	"window_mode": ["Window", ""],
+	"window_size": ["Window size", ""],
+	"vsync": ["VSync", "Stops the picture tearing"],
+	"fps_cap": ["Frame limit", "Fewer frames are easier on your machine"],
+	"show_fps": ["Show the frame count", ""],
+	"bite_timer": ["Bite timer", "Counts down to the next bite, for this captain"],
+	"rumble": ["Controller rumble", ""],
+	"reduce_flash": ["Softer flashes", "Gentler bursts and lightning in fights"],
+	"combat_log_open": ["Full combat log", "Fights start with it open. L opens and shuts it"],
+	"news": ["News", "Finds, achievements and your crew"],
+	"story_speed": ["Text speed", ""],
+	"story_auto": ["Turn pages by itself", "Moves on once you have had time to read"],
+	"story_voices": ["Voices", "A soft sound under each speaker's words"],
 }
 const TABS: Dictionary = {
 	"sound": ["vol_master", "vol_music", "vol_sfx", "vol_amb", "quiet_unfocused"],
 	"display": ["window_mode", "window_size", "vsync", "fps_cap", "show_fps"],
-	"play": ["bite_timer", "rumble", "reduce_flash", "combat_log_open", "news", "story_speed", "story_auto", "story_voices"],
+	"play": ["bite_timer", "rumble", "reduce_flash", "combat_log_open", "news"],
+	"story": ["story_speed", "story_auto", "story_voices"],
 }
 ## What is done, its keys (a list per way of doing it), and its button on a pad.
 const AT_SEA: Array = [
@@ -55,10 +57,6 @@ const IN_A_FIGHT: Array = [
 	["War drum", "B"], ["Next target", "Tab"], ["Lock the shot", "Space"], ["The full log", "L"], ["Flee", "X"],
 ]
 
-var _col: VBoxContainer
-## The setting shown on the sea, and the words saying how it stands.
-var _shown: String = ""
-var _value: Label
 ## The choice just made, as "key/option": it keeps the focus.
 var _hold: String = ""
 
@@ -70,7 +68,7 @@ func _init() -> void:
 
 
 func _tabs() -> Array:
-	return [["sound", "Sound"], ["display", "Display"], ["play", "Play"], ["controls", "Controls"], ["about", "About"]]
+	return [["sound", "Sound"], ["display", "Display"], ["play", "Play"], ["story", "Story"], ["controls", "Controls"], ["about", "About"]]
 
 
 func _opened() -> void:
@@ -84,8 +82,6 @@ func _top_bar() -> void:
 
 
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
-	_col = v
-	_shown = ""
 	if _tab == "controls":
 		_controls(box, v)
 	elif _tab == "about":
@@ -96,7 +92,6 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 			return (k != "bite_timer" or session != null) and (k != "window_size" or str(_now("window_mode")) == "windowed"))
 		for k: String in keys:
 			_setting(box, k)
-		_show(str(_picked(keys, keys[0])))
 	_hold = ""
 
 
@@ -129,44 +124,42 @@ static func options(key: String) -> Array:
 	return []
 
 
-func _stands(key: String) -> String:
-	var now: Variant = _now(key)
-	if key.begins_with("vol_"):
-		return "%d%%" % int(round(float(now) * 100.0))
-	for o: Array in options(key):
-		if (int(o[0]) == int(now)) if key == "fps_cap" else (str(o[0]) == str(now)):
-			return "No limit" if key == "fps_cap" and int(now) == 0 else str(o[1])
-	return "On" if now is bool and now else "Off"
-
-
 # ── A setting ─────────────────────────────────────────────────────────────────
 
 func _setting(box: VBoxContainer, key: String) -> void:
-	var r: Side.Row = Side.Row.new(_field, 88.0, false)
+	var r: Side.Row = Side.Row.new(_field, 80.0, false)
 	# What changes it takes the focus, not the line.
 	r.focus_mode = Control.FOCUS_NONE
 	r.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	r.set_meta("key", key)
-	r.mouse_entered.connect(_show.bind(key))
 	box.add_child(r)
 	var h: HBoxContainer = r.inside(20)
-	Side.picture(h, Skipper.tex(WHAT[key][0]), 72.0, 76.0).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var l: Label = Side.word(h, WHAT[key][1], 28, r.ink())
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var t: VBoxContainer = VBoxContainer.new()
+	t.add_theme_constant_override("separation", -2)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(t)
+	Side.word(t, WHAT[key][0], 28, r.ink())
+	if WHAT[key][1] != "":
+		Side.word(t, WHAT[key][1], 21, Side.soft(night), false, "read")
 	if key.begins_with("vol_"):
 		var s: Slide = Slide.new(night, float(_now(key)))
+		var pc: Label = Side.word(h, "%d%%" % int(round(s.value * 100.0)), 24, Side.ink(night))
+		pc.custom_minimum_size = Vector2(72, 0)
+		pc.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		s.value_changed.connect(func(to: float) -> void:
 			_put(key, to)
-			_show(key))
+			pc.text = "%d%%" % int(round(to * 100.0)))
 		s.drag_ended.connect(func(_c: bool) -> void: Sound.plip())
 		_control(h, s, key)
+		h.move_child(pc, -1)
 	elif options(key).is_empty():
 		var sw: Switch = Switch.new(night, bool(_now(key)))
 		sw.toggled.connect(func(to: bool) -> void:
 			Sound.plip()
-			await _put(key, to)
-			_show(key))
+			_put(key, to))
 		_control(h, sw, key)
 		r.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		r.pressed.connect(func() -> void: sw.button_pressed = not sw.button_pressed)
@@ -181,7 +174,6 @@ func _setting(box: VBoxContainer, key: String) -> void:
 			b.pressed.connect(func() -> void:
 				Sound.plip()
 				_put(key, to)
-				_picks[_tab] = key
 				_hold = name_of
 				_paint())
 			_control(h, b, key)
@@ -192,29 +184,7 @@ func _setting(box: VBoxContainer, key: String) -> void:
 func _control(h: HBoxContainer, c: Control, key: String) -> void:
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	c.set_meta("key", key)
-	c.mouse_entered.connect(_show.bind(key))
-	c.focus_entered.connect(_show.bind(key))
 	h.add_child(c)
-
-
-## The setting you are at, large on the sea.
-func _show(key: String) -> void:
-	if Motion.closing(self) or not is_instance_valid(_col):
-		return
-	if key == _shown:
-		_value.text = _stands(key)
-		return
-	_shown = key
-	_picks[_tab] = key
-	for c: Node in _col.get_children():
-		_col.remove_child(c)
-		c.queue_free()
-	_picture(_col, Skipper.tex(WHAT[key][0]), 0.4)
-	_field.gap(10, _col)
-	_title(_col, WHAT[key][1])
-	_value = Side.word(_col, _stands(key), 46, Paper.NIGHT_GOLD, true)
-	_field.gap(4, _col)
-	_words(_col, WHAT[key][2], 26)
 
 
 ## A VOLUME: a flat slip that fills, dragged or moved with left and right.

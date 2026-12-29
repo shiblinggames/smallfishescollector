@@ -63,13 +63,11 @@ func _guide(s: Session) -> void:
 	check(_says(g, "Yours."), "a level passed is yours")
 	g._tab = "skills"
 	for sk: Dictionary in Rules.skills():
-		check(LevelsSheet.SKILL_ART.has(sk["id"]) and Skipper.tex(LevelsSheet.SKILL_ART[sk["id"]]) != null, "a picture for the skill %s" % sk["id"])
 		g._choose(str(sk["id"]))
 		check(_says(g, str(sk["text"])), "%s says what it does" % sk["name"])
 	g._tab = "renown"
-	for k: String in LevelsSheet.RENOWN_ART:
-		check(Skipper.tex(LevelsSheet.RENOWN_ART[k]) != null, "a picture for %s" % k)
 	g._paint()
+	check(_says(g, "a point"), "a stat with no points says what one gives")
 	check(_bar(g, "Fishing") == [19.0, 100.0], "Renown waits for level 100")
 	p["fishing_xp"] = float((Rules.data()["xpTable"] as Array)[99]) + 400000.0
 	p["doubloons"] = Renown.RESPEC_COST

@@ -174,15 +174,12 @@ func _foot() -> void:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
-## One line of the list: boats, a name, a few words under it.
-func _entry(box: VBoxContainer, key: String, on: bool, looks: Array, tex: Texture2D, name: String, sub: String) -> void:
+## One line of the list: boats (none for something to do), a name, a few words.
+func _entry(box: VBoxContainer, key: String, on: bool, looks: Array, name: String, sub: String) -> void:
 	var r: Side.Row = Side.line(_field, box, ROW_H, on, null, name, sub)
 	r.set_meta("key", key)
-	var pic: Control
-	if tex != null:
-		pic = Side.picture(null, tex, 0.0, 124.0)
-	else:
-		pic = Control.new()
+	if not looks.is_empty():
+		var pic: Control = Control.new()
 		pic.custom_minimum_size = Vector2(124, 0)
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var n: int = mini(looks.size(), 3)
@@ -190,9 +187,9 @@ func _entry(box: VBoxContainer, key: String, on: bool, looks: Array, tex: Textur
 			var tall: float = 122.0 if n == 1 else 84.0
 			var at: float = 0.5 if n == 1 else 0.24 + 0.52 * i / (n - 1)
 			boat(pic, looks[i], tall, Vector2(124.0 * at, ROW_H * (0.55 if n == 1 else 0.44 + 0.16 * (i % 2))))
-	var h: Control = r.get_child(0)
-	h.add_child(pic)
-	h.move_child(pic, 0)
+		var h: Control = r.get_child(0)
+		h.add_child(pic)
+		h.move_child(pic, 0)
 	_pressing(r, on, func() -> void: _choose(key))
 
 
@@ -281,10 +278,10 @@ func _captains(box: VBoxContainer, v: VBoxContainer) -> void:
 	var pick: String = _picked(keys, keys[0])
 	for c: Dictionary in _solo:
 		if c.has("error"):
-			_entry(box, c["id"], c["id"] == pick, [{ "color": "gray" }], null, c["id"], "This save would not open")
+			_entry(box, c["id"], c["id"] == pick, [{ "color": "gray" }], c["id"], "This save would not open")
 		else:
-			_entry(box, c["id"], c["id"] == pick, [c["look"]], null, c["name"], "Sailed %s" % _ago(int(c["at"])))
-	_entry(box, "new", pick == "new", [{ "color": _color }], null, "New captain", "A sea of their own")
+			_entry(box, c["id"], c["id"] == pick, [c["look"]], c["name"], "Sailed %s" % _ago(int(c["at"])))
+	_entry(box, "new", pick == "new", [{ "color": _color }], "New captain", "A sea of their own")
 	# A test build takes a captain brought from the web (Playtest).
 	if not Playtest.release():
 		_field.gap(10, box)
@@ -409,11 +406,13 @@ func _charters(box: VBoxContainer, v: VBoxContainer) -> void:
 	for key: String in each:
 		var c: Dictionary = each[key]
 		if key.begins_with("ch:"):
-			_entry(box, key, key == pick, c["looks"], null, c["name"], "At sea" if c["sailed"] else "Gathering its crew")
+			_entry(box, key, key == pick, c["looks"], c["name"], "At sea" if c["sailed"] else "Gathering its crew")
 		else:
-			_entry(box, key, key == pick, [_look_in(c)], null, str(c.get("name", "A Charter")), "%s hosts" % str(c.get("founder", "The founder")))
-	_entry(box, "found", pick == "found", [], Skipper.tex("set_log.png"), "Start a Charter", "You host it")
-	_entry(box, "join", pick == "join", [], Skipper.tex("set_horn.png"), "Join a friend", "They host it")
+			_entry(box, key, key == pick, [_look_in(c)], str(c.get("name", "A Charter")), "%s hosts" % str(c.get("founder", "The founder")))
+	if not each.is_empty():
+		_field.gap(16, box)
+	_entry(box, "found", pick == "found", [], "Start a Charter", "You host it")
+	_entry(box, "join", pick == "join", [], "Join a friend", "They host it")
 	match pick:
 		"found":
 			_found_form(v)
@@ -561,7 +560,6 @@ func _found_form(v: VBoxContainer) -> void:
 
 
 func _join_form(v: VBoxContainer) -> void:
-	_picture(v, Skipper.tex("set_horn.png"), 0.3)
 	_title(v, "Join a friend")
 	if SteamLayer.up:
 		_words(v, "Accept your friend's invite in Steam, or choose Join Game on their name in your friends list.", 25)

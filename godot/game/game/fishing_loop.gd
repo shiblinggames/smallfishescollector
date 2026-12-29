@@ -466,7 +466,7 @@ func _fish_card(r: Dictionary, perfect: bool) -> void:
 			h.news("finds", "That is the fish", "Step %d of %d. %s" % [int(sd["stepNo"]), int(sd["of"]), str(sd["next"]["text"])], Skipper.tex("sea/sea-bottle.png"))
 	# An order this catch finished.
 	for lbl: Variant in Js.list(r.get("ordersDone")):
-		h.news("finds", "Order done", "%s. Claim it under Orders." % str(lbl), Skipper.tex("set_quill.png"))
+		h.news("finds", "Order done", "%s. Claim it under Orders." % str(lbl))
 	# The Log has something new to show.
 	if r.get("isNewSpecies") == true or r.get("isPB") == true or str(r.get("sizeTier", "")) == "trophy" or r.get("isShiny") == true:
 		h._log_dot = true
@@ -703,7 +703,7 @@ func _after_catch(from_catch: bool, shiny: bool = false, wait_bar: bool = false)
 		var floors: Variant = await h.session.act("levelFloors")
 		if floors is Array and not (floors as Array).is_empty():
 			for f: Array in floors:
-				h.news("feats", "%s upgraded for free" % { "hull_speed_tier": "Hull", "hull_handling_tier": "Rudder", "hull_accel_tier": "Rig" }.get(f[0], f[0]), "For reaching Fishing %d." % int(f[2]), Skipper.tex("set_cogs.png"))
+				h.news("feats", "%s upgraded for free" % { "hull_speed_tier": "Hull", "hull_handling_tier": "Rudder", "hull_accel_tier": "Rig" }.get(f[0], f[0]), "For reaching Fishing %d." % int(f[2]), Skipper.tex({ "hull_speed_tier": "refit_speed.png", "hull_handling_tier": "refit_turning.png", "hull_accel_tier": "refit_pickup.png" }.get(f[0], "refit_hold.png")))
 		h.session.persist()
 		_level_seen = h.session.level()
 		if claim.has("error"):

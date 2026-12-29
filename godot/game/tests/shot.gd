@@ -991,7 +991,7 @@ func _init() -> void:
 		"news":
 			# NEWS: "note" (three at once, one note), "fold" (going away),
 			# "open" (the menu; NEWS_KIND the line picked).
-			var nw: Array = [["finds", "Order done", "Land 5 Bluegill. Claim it under Orders.", "set_quill.png"], ["finds", "Wooden crate stowed", "3 in your Locker, under Crates.", "crateclosed.png"], ["crew", "Ben_the_Bold is on the water", "", ""], ["feats", "First Mate", "Recruit your first hand  ·  +5 points", ""], ["feats", "Deep Pockets", "Fill the hold  ·  +10 points", ""], ["feats", "Night Owl", "Land a fish after dark  ·  +5 points", ""]]
+			var nw: Array = [["finds", "Order done", "Land 5 Bluegill. Claim it under Orders.", ""], ["finds", "Wooden crate stowed", "3 in your Locker, under Crates.", "crateclosed.png"], ["crew", "Ben_the_Bold is on the water", "", ""], ["feats", "First Mate", "Recruit your first hand  ·  +5 points", ""], ["feats", "Deep Pockets", "Fill the hold  ·  +10 points", ""], ["feats", "Night Owl", "Land a fish after dark  ·  +5 points", ""]]
 			hud._notes.told.clear()
 			hud._notes._news_q.clear()
 			for o_n: Array in nw if OS.get_environment("NEWS") == "open" else nw.slice(3):

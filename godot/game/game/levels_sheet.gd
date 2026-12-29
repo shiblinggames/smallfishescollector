@@ -12,12 +12,12 @@ var _busy: bool = false
 ## Which badges are listed.
 var _earned: bool = false
 
+## A skill among the things a level brings (its own page is words alone: Kong,
+## 2026-12-29, a picture that only stands for an idea is one more thing to read).
 const SKILL_ART: Dictionary = { "merchants_eye": "sea/market.png", "set_course": "boost_chart.png", "storm_glass": "set_watch.png",
 	"full_sail": "boost_wind.png", "autopilot": "refit_turning.png", "quick_sell": "boost_purse.png", "market_sense": "sea/market.png",
 	"sky_reader": "telltaleglass.png", "second_recall": "sea/home-house-2.webp", "quick_sell_2": "boost_purse.png", "quick_recall": "sea/home-house-2.webp",
 	"quick_sell_3": "boost_purse.png" }
-const RENOWN_ART: Dictionary = { "bounty": "sea/market.png", "wisdom": "set_book.png", "patience": "set_watch.png", "providence": "crateclosed.png",
-	"plunder": "boost_purse.png", "might": "boost_blade.png", "bulwark": "reinforcedhull.png", "command": "boost_toast.png" }
 const BADGE_ORDER: Array = ["rookie", "seasoned", "veteran", "master", "grandmaster"]
 
 
@@ -190,14 +190,11 @@ func _skills(box: VBoxContainer, v: VBoxContainer) -> void:
 	for s: Dictionary in all:
 		var id: String = s["id"]
 		var got: bool = int(s["level"]) <= lv
-		var r: Side.Row = _line(box, 92.0, id == pick, Skipper.tex(str(SKILL_ART.get(id, "set_book.png"))), str(s["name"]), "", "Yours" if got else "Fishing %d" % int(s["level"]), func() -> void: _choose(id))
-		if not got:
-			_dim(r)
+		_line(box, 76.0, id == pick, null, str(s["name"]), "", "Yours" if got else "Fishing %d" % int(s["level"]), func() -> void: _choose(id))
 		if id != pick:
 			continue
-		_picture(v, Skipper.tex(str(SKILL_ART.get(id, "set_book.png"))), 0.34)
 		_title(v, str(s["name"]))
-		_words(v, str(s["text"]), 27)
+		_words(v, str(s["text"]), 32)
 		_field.gap(14, v)
 		if got:
 			_words(v, "Yours, for good.", 27, GOOD)
@@ -223,19 +220,16 @@ func _renown(box: VBoxContainer, v: VBoxContainer) -> void:
 		for s: Dictionary in Renown.STATS[sk]:
 			var id: String = s["id"]
 			var pts: float = Js.num(Js.obj(st["alloc"]).get(id))
-			var r: Side.Row = _line(box, 84.0, id == pick, Skipper.tex(RENOWN_ART[id]), str(s["name"]), Renown.total_text(s, pts) if pts > 0.0 else str(s["unit"]).capitalize(), "%d point%s" % [int(pts), "" if pts == 1.0 else "s"] if pts > 0.0 else "", func() -> void: _choose(id))
-			if not st["reached"]:
-				_dim(r)
+			_line(box, 90.0, id == pick, null, str(s["name"]), Renown.total_text(s, pts) if pts > 0.0 else "%s a point" % Renown.total_text(s, 1.0), "%d point%s" % [int(pts), "" if pts == 1.0 else "s"] if pts > 0.0 else "", func() -> void: _choose(id))
 			if id == pick:
 				_renown_side(v, sk, s, st, pts)
 
 
 func _renown_side(v: VBoxContainer, sk: String, s: Dictionary, st: Dictionary, pts: float) -> void:
 	var title: String = "Fishing" if sk == "fishing" else "Navigation"
-	_picture(v, Skipper.tex(RENOWN_ART[s["id"]]), 0.28)
 	_title(v, str(s["name"]))
 	_words(v, str(s["blurb"]), 25)
-	Side.word(v, Renown.total_text(s, pts if pts > 0.0 else 1.0), 56, Paper.NIGHT_GOLD, true)
+	Side.word(v, Renown.total_text(s, pts if pts > 0.0 else 1.0), 76, Paper.NIGHT_GOLD, true)
 	_words(v, "Each point adds %s." % Renown.total_text(s, 1.0) if pts > 0.0 else "for each point", 25)
 	_field.gap(10, v)
 	if not st["reached"]:

@@ -1985,7 +1985,14 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   place; rebinding later), ABOUT (the build stamp, open the saves and logs folders, credits with
   the Godot, GodotSteam, Steamworks and font notices). Sound runs on buses: SFX, and the game's
   Music and SeaAmb sending through UserMusic and UserAmb so the player's volume never fights the
-  game's fades. THE ESC MENU (game/pause_menu.gd): Esc or B with nothing else to close, at sea:
+  game's fades. KEPT PLAIN (Kong, 2026-12-29: "it should be more
+  simple for settings"): a name and its control, no pictures, a line under the name only where the
+  name leaves a doubt, nothing repeated on the sea; how the story is told has its own STORY tab.
+  THE SAME RULE ELSEWHERE (Kong, the same day): a picture shows THE THING ITSELF (a rod, a fish, a
+  badge, a crewmate) or is not there. One that only stands for an idea (a watch for Patience, a horn
+  for joining) is one more thing to read. So words alone: the guide's Skills and Renown, the
+  Almanac's Stats lines, the News kinds, and Start a Charter and Join a friend on the title.
+  THE ESC MENU (game/pause_menu.gd): Esc or B with nothing else to close, at sea:
   Resume, Settings, Captains (or Leave the Charter), Quit to Desktop (saved); nothing pauses (a
   Charter's crew sail on). Closing the window saves the captain at sea. The title screen shows the
   build and has Settings and Quit.

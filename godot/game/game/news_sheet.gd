@@ -46,18 +46,21 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 		if each.is_empty():
 			continue
 		var fresh: int = int(_fresh.get(k, 0))
-		_line(box, 96.0, k == on, Skipper.tex(HudNotes.KINDS[k]["art"]), str(HudNotes.KINDS[k]["name"]), str(each[0]["title"]), "%d new" % fresh if fresh > 0 else str(each.size()), func() -> void:
+		_line(box, 90.0, k == on, null, str(HudNotes.KINDS[k]["name"]), str(each[0]["title"]), "%d new" % fresh if fresh > 0 else str(each.size()), func() -> void:
 			_picks[""] = k
 			_paint())
 	Side.word(v, str(HudNotes.KINDS[on]["name"]), 46, Side.ink(true), true)
 	var each: Array = _of(on)
+	# Room for a picture only where one of them has its own.
+	var pics: bool = each.slice(0, MOST).any(func(n: Dictionary) -> bool: return n["art"] != null)
 	for n: Dictionary in each.slice(0, MOST):
 		var h: HBoxContainer = HBoxContainer.new()
 		h.add_theme_constant_override("separation", 20)
 		h.custom_minimum_size = Vector2(620, 92)
 		h.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(h)
-		Side.picture(h, n["art"], 76.0, 76.0).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if pics:
+			Side.picture(h, n["art"], 76.0, 76.0).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var c: VBoxContainer = VBoxContainer.new()
 		c.add_theme_constant_override("separation", -2)
 		c.alignment = BoxContainer.ALIGNMENT_CENTER

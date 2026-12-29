@@ -1,6 +1,6 @@
 extends SceneTree
 ## THE ESC MENU AND THE SETTINGS, PRESSED (Godot port): every setting shown
-## with its picture, a volume, a switch and a choice changed and kept, every tab
+## by name alone, a volume, a switch and a choice changed and kept, every tab
 ## opened, the menu resumed, and leaving a Charter asking before it goes. It
 ## keeps its settings in a file of its own, never this machine's.
 ##
@@ -53,10 +53,12 @@ func _settings(session: Session) -> void:
 			s._paint()
 			for key: String in SettingsSheet.TABS[tab]:
 				var w: Array = SettingsSheet.WHAT[key]
-				check(Skipper.tex(w[0]) != null, "a picture for %s" % key)
-				s._show(key)
-				await _wait(1)
-				check(_says(s._col, w[2]) and s._value.text == s._stands(key), "%s says what it does" % key)
+				if key != "window_size":
+					check(_says(s, w[0]) and (w[1] == "" or _says(s, w[1])), "%s is named" % key)
+			# (A scroll area has two of its own, for its edges.)
+			check(s._scroll.find_children("", "TextureRect", true, false).all(func(n: Node) -> bool: return n.get_parent() is ScrollContainer), "no pictures in %s" % tab)
+			await _wait(2)
+			check(s._scroll.get_v_scroll_bar().max_value <= s._scroll.size.y + 1.0, "%s fits without scrolling" % tab)
 		s._tab = "controls"
 		s._paint()
 		check(_says(s, "At sea") and _says(s, "In a fight"), "the keys are listed")
@@ -73,13 +75,13 @@ func _settings(session: Session) -> void:
 	check(sl != null, "the music has a volume")
 	sl.value = 0.35
 	await _wait()
-	check(is_equal_approx(float(GameSettings.value("vol_music")), 0.35) and s._value.text == "35%", "the volume is kept and shown")
+	check(is_equal_approx(float(GameSettings.value("vol_music")), 0.35) and _says(s, "35%"), "the volume is kept and shown")
 	# A choice: it stands picked and keeps the focus.
 	s._tab = "display"
 	s._paint()
 	_say(s, "60").pressed.emit()
 	await _wait()
-	check(int(GameSettings.value("fps_cap")) == 60 and s._value.text == "60" and _say(s, "60").under and _say(s, "60").has_focus(), "the frame limit is kept and shown")
+	check(int(GameSettings.value("fps_cap")) == 60 and _say(s, "60").under and _say(s, "60").has_focus(), "the frame limit is kept and shown")
 	check(_say(s, "1280×720") != null, "a window has a size")
 	_say(s, "Borderless").pressed.emit()
 	await _wait()
@@ -91,7 +93,7 @@ func _settings(session: Session) -> void:
 		var had: bool = bool(s._now(key))
 		(_of(s, key, "Switch") as Button).button_pressed = not had
 		await _wait(8)
-		check(bool(s._now(key)) == not had and s._value.text == ("Off" if had else "On"), "%s turns over" % key)
+		check(bool(s._now(key)) == not had and (_of(s, key, "Switch") as Button).button_pressed == not had, "%s turns over" % key)
 	check(session.profile().get("show_wait_timer") == false, "the bite timer is the captain's own")
 	var out: Array = [false]
 	s.closed.connect(func() -> void: out[0] = true)

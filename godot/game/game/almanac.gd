@@ -754,19 +754,19 @@ func _stats(box: VBoxContainer, v: VBoxContainer) -> void:
 		worth += float(e["count"]) * float(e["sellValue"])
 	var charted: int = all.filter(func(e: Dictionary) -> bool: return e["everCaught"]).size()
 	var top: Array = _by(all.filter(func(e: Dictionary) -> bool: return float(e["count"]) > 0.0), func(e: Dictionary) -> float: return -float(e["count"]))
-	var rod: Texture2D = Skipper.tex("%s_thumb.png" % Rules.rod(Js.num(session.profile().get("rod_tier"))).get("slug", ""))
+	# Numbers, so words alone; the fish, crates and bait themselves show beside.
 	var pages: Array = [
-		["career", rod, "The career", "%s catches" % Js.thousands(catches)],
-		["ledger", Skipper.tex("refit_hold.png"), "The ledger", "%s ⟡ earned selling" % Js.thousands(float(st["doubloonsFromFish"]))],
-		["caught", Skipper.tex(_art(top[0]["name"]).replace("fish/", "fish_thumbs/")) if not top.is_empty() else Skipper.tex("hook_gold_big.png"), "Most caught", str(top[0]["name"]) if not top.is_empty() else "Nothing yet"],
-		["crates", Skipper.tex("goldcrateclosed.png"), "Crates opened", Js.thousands(float(st["cratesOpened"]))],
-		["bait", Skipper.tex("chum.png"), "Bait used", "%d kinds" % (st["baitUsed"] as Dictionary).size()],
+		["career", "The career", "%s catches" % Js.thousands(catches)],
+		["ledger", "The ledger", "%s ⟡ earned selling" % Js.thousands(float(st["doubloonsFromFish"]))],
+		["caught", "Most caught", str(top[0]["name"]) if not top.is_empty() else "Nothing yet"],
+		["crates", "Crates opened", Js.thousands(float(st["cratesOpened"]))],
+		["bait", "Bait used", "%d kinds" % (st["baitUsed"] as Dictionary).size()],
 	]
 	var now: String = _picked(pages.map(func(p: Array) -> String: return p[0]), "career")
 	for p: Array in pages:
-		_line(box, 104.0, p[0] == now, p[1], p[2], p[3], "", func() -> void: _choose(p[0]))
+		_line(box, 90.0, p[0] == now, null, p[1], p[2], "", func() -> void: _choose(p[0]))
 		if p[0] == now:
-			_title(v, p[2])
+			_title(v, p[1])
 			_field.gap(18, v)
 	var each: Array = []
 	match now:

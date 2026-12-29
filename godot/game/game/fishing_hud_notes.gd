@@ -57,10 +57,10 @@ func build() -> void:
 ##     opens all of it, by kind (game/news_sheet.gd).
 ## Settings, Play, News: "count" shows no notes, only the count.
 const KINDS: Dictionary = {
-	"feats": { "name": "Achievements", "many": "%d achievements", "art": "set_horn.png" },
-	"finds": { "name": "Finds and orders", "many": "%d finds and orders", "art": "sea/sea-bottle.png" },
-	"crew": { "name": "Your Charter", "many": "%d from your Charter", "art": "set_lantern.png" },
-	"sea": { "name": "Around the sea", "many": "%d around the sea", "art": "navigatorscompass.png" },
+	"feats": { "name": "Achievements", "many": "%d achievements" },
+	"finds": { "name": "Finds and orders", "many": "%d finds and orders" },
+	"crew": { "name": "Your Charter", "many": "%d from your Charter" },
+	"sea": { "name": "Around the sea", "many": "%d around the sea" },
 }
 const KEEP: int = 60
 ## How long the news lets itself gather before it is told.
@@ -114,9 +114,10 @@ var _badge_note: Control
 static var _film_quiet: bool = OS.get_environment("FILM_QUIET") != ""
 
 
-## Something happened. kind: one of KINDS.
+## Something happened. kind: one of KINDS. art: the thing itself (the crate, the
+## badge, a crewmate's face), never a picture that only stands for it.
 func news(kind: String, title: String, line: String = "", art: Texture2D = null) -> void:
-	var n: Dictionary = { "kind": kind, "title": title, "line": line, "art": art if art != null else Skipper.tex(KINDS[kind]["art"]), "at": Time.get_ticks_msec(), "new": true }
+	var n: Dictionary = { "kind": kind, "title": title, "line": line, "art": art, "at": Time.get_ticks_msec(), "new": true }
 	told.push_front(n)
 	if told.size() > KEEP:
 		told.resize(KEEP)
@@ -155,13 +156,13 @@ static func told_as(q: Array) -> Array:
 		var said: String = ", ".join(names.slice(0, 3))
 		if names.size() > 3:
 			said += " and %d more" % (names.size() - 3)
-		out.append({ "title": str(KINDS[k]["many"]) % each.size(), "line": said, "art": (each[0] as Dictionary)["art"] })
+		out.append({ "title": str(KINDS[k]["many"]) % each.size(), "line": said, "art": null })
 	if out.size() < 3:
 		return out
 	var parts: PackedStringArray = PackedStringArray()
 	for k: String in by:
 		parts.append(str(KINDS[k]["many"]) % (by[k] as Array).size() if (by[k] as Array).size() > 1 else str((by[k] as Array)[0]["title"]))
-	return [{ "title": "%d pieces of news" % q.size(), "line": ", ".join(parts), "art": (q[0] as Dictionary)["art"] }]
+	return [{ "title": "%d pieces of news" % q.size(), "line": ", ".join(parts), "art": null }]
 
 
 var _to_show: Array = []

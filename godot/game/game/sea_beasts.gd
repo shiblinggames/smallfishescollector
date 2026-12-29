@@ -69,7 +69,7 @@ func _seen(id: String) -> void:
 	sea.session.persist()
 	if r["first"] and is_instance_valid(sea) and sea.is_inside_tree():
 		Sound.shimmer()
-		sea._hud.news("finds", "First sighting: %s" % Sightings.def(id)["name"], "It is in your Log.")
+		sea._hud.news("finds", "First sighting: %s" % Sightings.def(id)["name"], "It is in your Log.", Skipper.tex(Sightings.def(id)["art"]))
 
 
 ## How loud something there is, from the boat.
