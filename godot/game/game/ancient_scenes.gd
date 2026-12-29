@@ -3,13 +3,15 @@ extends Control
 ## THE ANCIENT DEEP'S CEREMONY (Godot port of AncientSlainCinematic, FinnScene,
 ## AncientRankUp and VigilCapstone, fishing pass 3). One scene at a time, each a
 ## full-screen moment that ends with `done`:
-##   slain     a giant's first landing: letterbox, rings, the giant rising, its
-##             name and the count of the six ("The Apex Falls" for Megalodon,
-##             "The Wall Is Complete" at six); closes itself after 2.9s (3.4s)
+##   slain     a giant's first landing: it bursts up out of its own dark sea
+##             (game/breach.gd), its name in the water under it and the six in a
+##             row, this one just joined to them, the rest question marks;
+##             closes itself after 4.6s (5.6s for the greatest)
 ##   finn      Finn's words for that giant, a line at a time, he and the giant
-##             side by side on a warm golden sea, his words on a strip of paper
-##   rank_up   a released giant brought back on a perfect: its new rank and frame
-##   capstone  all six mastered: the wall lights in gold, then the pet it pays
+##             side by side on a warm evening sea, his words on a strip of paper
+##   rank_up   a released giant brought back on a perfect: up it comes, and its new
+##             rank is brushed in beside the old ones, in what it is mounted in
+##   capstone  all six mastered: they turn to gold one by one, then the pet it pays
 
 signal done
 
@@ -41,6 +43,8 @@ var _voice_v: int = 0
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# Over any news still on the screen.
+	z_index = 5
 	theme = UiTheme.make()
 	_col = VBoxContainer.new()
 	_col.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -59,33 +63,19 @@ func _ready() -> void:
 			_capstone()
 
 
-func _label(text: String, px: int, col: Color, title: bool = true, wrap: bool = false) -> Label:
-	var l: Label = Sheet.text(_col, text, px, col, title, wrap)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if wrap:
-		l.custom_minimum_size = Vector2(640, 0)
-		l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	return l
+## A giant's picture.
+static func _fish(named: String) -> Texture2D:
+	return Skipper.tex("fish/%s" % ResultCard.fish_art_path(named).get_file())
 
 
-func _art(path: String, h: float) -> TextureRect:
-	var t: TextureRect = TextureRect.new()
-	t.texture = Skipper.tex(path)
-	t.custom_minimum_size = Vector2(0, h)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_col.add_child(t)
-	return t
-
-
-func _rise(n: Control, from_y: float, seconds: float) -> void:
-	n.modulate.a = 0.0
-	var tw: Tween = create_tween().set_parallel(true)
-	tw.tween_property(n, "modulate:a", 1.0, seconds * 0.5)
-	n.position.y += from_y
-	tw.tween_property(n, "position:y", n.position.y - from_y, seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+## The water it comes up from.
+func _stage() -> Breach:
+	var b: Breach = Breach.new()
+	add_child(b)
+	move_child(b, 0)
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
+	return b
 
 
 # ── The giant slain ────────────────────────────────────────────────────────────
@@ -94,28 +84,50 @@ func _slain() -> void:
 	var count: int = int(data["count"])
 	var total: int = int(data.get("total", 6))
 	var apex: bool = float(data["id"]) == 143.0 or count >= total
-	var accent: Color = Color("#fb7185") if apex else Color("#a855f7")
-	Rumble.buzz([60, 40, 60, 40, 120] if apex else [40, 30, 90])
-	var eyebrow: String = "The Apex Falls" if float(data["id"]) == 143.0 else ("The Wall Is Complete" if count >= total else "Ancient Slain")
-	_label(eyebrow.to_upper(), 16, accent)
-	var art: TextureRect = _art("fish/%s" % ResultCard.fish_art_path(data["name"]).get_file(), 240)
-	art.pivot_offset = Vector2(size.x / 2.0, 120)
-	art.scale = Vector2(0.7, 0.7)
-	var tw: Tween = create_tween()
-	tw.tween_property(art, "scale", Vector2(1.06, 1.06), 0.6)
-	tw.tween_property(art, "scale", Vector2.ONE, 0.3)
-	_label(data["name"], 40, Color("#fdf4e3"))
-	_label("%s / %s" % [ROMAN[clampi(count, 0, 6)], ROMAN[clampi(total, 0, 6)]], 20, accent)
-	_label("Every giant on the wall" if count >= total else "Giants of the Ancient Deep", 15, Color(1, 1, 1, 0.6), false)
+	var b: Breach = _stage()
+	b.rise(_fish(data["name"]), 0.4, 1.12 if apex else 1.0)
+	b.up.connect(func() -> void: Rumble.buzz([60, 40, 60, 40, 120] if apex else [40, 30, 90]))
+	b.say(Side.fit(Side.word(b.words, data["name"], 96, Side.ink(true), true), 1300.0, 96, 60), 0.75)
+	b.say(Side.word(b.words, "All six giants landed" if count >= total else "%d of %d giants landed" % [count, total], 34, Side.ink(true), true, "read"), 1.15)
+	# The six, as many as are landed; this one the last to take its place.
+	# (One not landed is never shown, not even its shape.)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 26)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.words.add_child(row)
+	b.say(row, 1.15)
+	for named: String in data.get("wall", []):
+		var box: CenterContainer = CenterContainer.new()
+		box.custom_minimum_size = Vector2(104, 92)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(box)
+		if named == "":
+			Side.word(box, "?", 56, Color(Side.ink(true), 0.4))
+			continue
+		var pic: TextureRect = Side.picture(box, _fish(named), 96.0, 110.0)
+		if named == data["name"]:
+			pic.pivot_offset = Vector2(55, 48)
+			# (Unseen, not shrunk: the row sets its size back when it settles.)
+			pic.modulate.a = 0.0
+			var tw: Tween = create_tween()
+			tw.tween_callback(func() -> void: pic.modulate.a = 1.0).set_delay(1.7)
+			tw.tween_property(pic, "scale", Vector2.ONE, 0.45).from(Vector2(0.2, 0.2)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_callback(func() -> void:
+				Rumble.tap(8)
+				if count >= total:
+					Sound.fanfare()
+				else:
+					Sound.bell())
 	_closable = true
-	get_tree().create_timer(3.4 if apex else 2.9).timeout.connect(_finish)
+	get_tree().create_timer(5.6 if apex else 4.6).timeout.connect(_finish)
 
 
 # ── Finn ───────────────────────────────────────────────────────────────────────
 
 func _finn() -> void:
 	# A warm golden sea (port_art/longcast), Finn on the left facing the giant
-	# you landed on the right, each with a soft warm light behind, and his words
+	# you landed on the right, and his words
 	# typed on a slip of paper across the foot: the fishing story's own
 	# register, sunlit, never the expedition's dark stage (2026-10-16).
 	var bg: TextureRect = TextureRect.new()
@@ -174,17 +186,9 @@ func _finn() -> void:
 	_line_t = -1.0
 
 
-## Art set on the golden sea in `r`, a warm light behind it, arriving from
-## `dx` to the side after `delay`.
+## Art set on the evening sea in `r`, arriving from `dx` to the side after
+## `delay`.
 func _figure(t: Texture2D, r: Rect2, dx: float, delay: float) -> TextureRect:
-	var glow: TextureRect = TextureRect.new()
-	glow.texture = Glow.radial(256, Color(1.0, 0.9, 0.62), true)
-	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	glow.size = r.size * 1.3
-	glow.position = r.position - r.size * 0.15
-	glow.modulate.a = 0.0
-	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(glow)
 	var f: TextureRect = TextureRect.new()
 	f.texture = t
 	f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -196,7 +200,6 @@ func _figure(t: Texture2D, r: Rect2, dx: float, delay: float) -> TextureRect:
 	f.set_meta("y", r.position.y)
 	add_child(f)
 	var tw: Tween = create_tween().set_parallel()
-	tw.tween_property(glow, "modulate:a", 0.55, 0.8).set_delay(delay)
 	tw.tween_property(f, "modulate:a", 1.0, 0.5).set_delay(delay)
 	tw.tween_property(f, "position:x", r.position.x, 0.7).set_delay(delay).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	return f
@@ -227,79 +230,83 @@ func _advance() -> void:
 # ── The rank-up ────────────────────────────────────────────────────────────────
 
 func _rank_up() -> void:
-	var from: int = int(data["from"])
-	var to: int = int(data["to"])
-	var fr: Array = FRAME[clampi(to, 1, 5)]
-	var accent: Color = Color(fr[1])
-	Rumble.buzz([30, 40, 60] if to >= 4 else [20, 40])
-	_label("IT COMES UP", 13, Color(1, 1, 1, 0.55))
-	_label("Mastered" if to >= 5 else "Mounted", 22, accent)
-	var art: TextureRect = _art("fish/%s" % ResultCard.fish_art_path(data["name"]).get_file(), 190)
-	art.modulate = Color(0.35, 0.35, 0.35)
-	var reveal: Tween = create_tween()
-	reveal.tween_interval([0, 0, 0.9, 1.05, 1.2, 1.5][clampi(to, 0, 5)])
-	reveal.tween_property(art, "modulate", Color.WHITE, 0.32)
-	if to >= 5:
-		var m: ShaderMaterial = ShaderMaterial.new()
-		m.shader = load("res://game/golden.gdshader")
-		reveal.tween_callback(func() -> void: art.material = m)
-	_label(data["name"], 30, Color("#fdf4e3"))
-	_label("Rank V · Struck in gold" if to >= 5 else "Rank %s → %s" % [ROMAN[from], ROMAN[to]], 18, accent)
-	_label(fr[0], 14, Color(1, 1, 1, 0.6), false)
-	_label("It has nothing left to teach you. The wall keeps it in gold." if to >= 5 else "Back on the wall, and heavier than it was. Let it go again when you want the next rung.", 15, Color(1, 1, 1, 0.75), false, true)
-	_label("Press to continue", 12, Color(1, 1, 1, 0.45), false)
+	var to: int = clampi(int(data["to"]), 1, 5)
+	var b: Breach = _stage()
+	b.rise(_fish(data["name"]), 0.4, 1.0)
+	b.up.connect(func() -> void: Rumble.buzz([30, 40, 60] if to >= 4 else [20, 40]))
+	b.say(Side.fit(Side.word(b.words, data["name"], 84, Side.ink(true), true), 1300.0, 84, 56), 0.75)
+	# Its ranks, a bar each in what the wall mounts it in; the new
+	# one is laid on last.
+	var marks: Marks = Marks.new()
+	marks.rank = to
+	marks.custom_minimum_size = Vector2(0, 52)
+	b.words.add_child(marks)
+	b.say(marks, 0.95)
+	b.say(Side.word(b.words, "Rank %s, framed in %s" % [ROMAN[to], ["", "driftwood", "iron", "verdigris brass", "blood-dark wood", "gold"][to]], 40, Side.ink(true), true), 1.9)
+	b.say(Side.word(b.words, "It has nothing left to teach you." if to >= 5 else "Back on your wall. Give it back again when you want Rank %s." % ROMAN[to + 1], 28, Side.ink(true), true, "read"), 2.2)
+	b.say(Side.word(b.words, "Press to go on", 24, Side.soft(true), true, "read"), 2.7)
+	var tw: Tween = create_tween()
+	tw.tween_interval(1.4)
+	tw.tween_callback(func() -> void:
+		Rumble.tap(10)
+		Sound.paint_wash())
+	tw.tween_property(marks, "laid", 1.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func() -> void:
+		if to >= 5:
+			_gild(b.art)
+			Sound.fanfare()
+		else:
+			Sound.bell())
 	_closable = true
+
+
+static func _gild(pic: TextureRect) -> void:
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load("res://game/golden.gdshader")
+	pic.material = m
 
 
 # ── The capstone ───────────────────────────────────────────────────────────────
 
 func _capstone() -> void:
-	_label("THE LONG VIGIL", 16, Color("#fbcc4a"))
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 12)
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_col.add_child(grid)
-	var counter: Label = _label("0 of 6", 16, Color(1, 1, 1, 0.7), false)
+	var b: Breach = _stage()
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.anchor_bottom = Breach.LINE
+	b.add_child(row)
 	var tiles: Array[TextureRect] = []
 	for id: float in Vigil.ANCIENT_IDS:
 		var f: Variant = (data["species"] as Callable).call(id)
-		var t: TextureRect = TextureRect.new()
-		t.texture = Skipper.tex("fish/%s" % ResultCard.fish_art_path((f as Dictionary)["name"] if f != null else "").get_file())
-		t.custom_minimum_size = Vector2(180, 100)
-		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		t.modulate = Color(0.3, 0.3, 0.3)
-		grid.add_child(t)
-		tiles.append(t)
+		tiles.append(Side.picture(row, _fish((f as Dictionary)["name"] if f != null else ""), 230.0, 220.0))
+	var first: Array[Label] = [
+		Side.word(b.words, "The Long Vigil", 84, Side.ink(true), true),
+		Side.word(b.words, "0 of 6 mastered", 36, Side.ink(true), true, "read"),
+	]
 	var tw: Tween = create_tween()
 	for i: int in tiles.size():
-		tw.tween_interval(0.42 if i == 0 else 0.3)
-		var t: TextureRect = tiles[i]
-		var n: int = i + 1
+		tw.tween_interval(0.7 if i == 0 else 0.34)
 		tw.tween_callback(func() -> void:
-			var m: ShaderMaterial = ShaderMaterial.new()
-			m.shader = load("res://game/golden.gdshader")
-			t.material = m
-			t.modulate = Color.WHITE
-			counter.text = "%d of 6" % n)
-	tw.tween_interval(0.7)
+			_gild(tiles[i])
+			Sound.streak(i + 1)
+			first[1].text = "%d of 6 mastered" % (i + 1) if i < 5 else "All six, mastered")
+	tw.tween_interval(0.5)
+	tw.tween_callback(func() -> void: Rumble.buzz([0, 18, 40, 22]))
+	tw.tween_interval(1.1)
+	for n: CanvasItem in [row, first[0], first[1]]:
+		tw.parallel().tween_property(n, "modulate:a", 0.0, 0.35)
 	tw.tween_callback(func() -> void:
-		counter.text = "All six, mastered"
-		Rumble.buzz([0, 18, 40, 22]))
-	tw.tween_interval(0.62)
-	tw.tween_callback(func() -> void:
-		for c: Node in _col.get_children():
-			c.queue_free()
-		_label("THE VIGIL IS KEPT", 16, Color("#e0455a"))
-		var pet: TextureRect = _art("plesiosaur_baby.png", 210)
-		_rise(pet, 120.0, 1.15)
-		_label("Baby Plesiosaurus", 32, Color("#fdf4e3"))
-		_label("Earned, never found", 14, Color("#e0455a"), false)
-		_label("It rides the bow, so it sails alongside whatever pet you already keep. No crate will ever hand out another.", 15, Color(1, 1, 1, 0.75), false, true)
-		_label("Press to continue", 12, Color(1, 1, 1, 0.45), false)
+		row.queue_free()
+		for l: Label in first:
+			l.queue_free()
+		b.rise(Skipper.tex("plesiosaur_baby.png"), 0.15, 0.85)
+		b.say(Side.word(b.words, "Baby Plesiosaurus", 84, Side.ink(true), true), 0.5)
+		b.say(Side.word(b.words, "Yours for keeping the Long Vigil. No crate holds another.", 32, Side.ink(true), true, "read"), 0.9)
+		b.say(Side.word(b.words, "It rides at the bow, beside whatever pet you already have.", 32, Side.ink(true), true, "read"), 1.2)
+		b.say(Side.word(b.words, "Press to go on", 24, Side.soft(true), true, "read"), 1.8)
+		Sound.fanfare()
 		_closable = true)
 
 
@@ -323,22 +330,6 @@ func _process(delta: float) -> void:
 		_hint.modulate.a = move_toward(_hint.modulate.a, 1.0 if _typed >= _at.size() and _line_t > 0.0 else 0.0, delta * 4.0)
 	for i: int in _bob.size():
 		_bob[i].position.y = float(_bob[i].get_meta("y")) + sin(_t * (0.9 + 0.25 * i) + i * 1.7) * 5.0
-	queue_redraw()
-
-
-func _draw() -> void:
-	if kind == "finn":
-		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.01, 0.03, 0.92))
-	if kind == "slain" or kind == "rank_up":
-		var bars: float = size.y * 0.13 * clampf(_t / 0.5, 0.0, 1.0)
-		draw_rect(Rect2(0, 0, size.x, bars), Color.BLACK)
-		draw_rect(Rect2(0, size.y - bars, size.x, bars), Color.BLACK)
-		var c: Vector2 = size / 2.0
-		for n: int in 3:
-			var u: float = clampf((_t - 0.15 * n) / 1.2, 0.0, 1.0)
-			if u > 0.0 and u < 1.0:
-				draw_arc(c, 130.0 * lerpf(1.0, 2.4, u), 0.0, TAU, 96, Color(0.66, 0.33, 0.97, 0.5 * (1.0 - u)), 2.0, true)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -383,3 +374,30 @@ class Foot:
 		pts.append(Vector2(size.x, size.y + 60.0))
 		pts.append(Vector2(0, size.y + 60.0))
 		Side.slip(self, pts, Side.paper(false))
+
+
+## A giant's five ranks: one flat bar each, the ones it has in what it was
+## mounted in, the newest only as far across as it is `laid`.
+class Marks:
+	extends Control
+
+	var rank: int = 1
+	var laid: float = 0.0:
+		set(v):
+			laid = v
+			queue_redraw()
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var w: float = 108.0
+		for i: int in 5:
+			var a: Vector2 = Vector2(size.x * 0.5 + (i - 2.5) * (w + 14.0) + 7.0, size.y * 0.5 + 2.0 * sin(i * 2.1))
+			_slab(a, w, Color(Side.ink(true), 0.16))
+			var far: float = 1.0 if i + 1 < rank else (laid if i + 1 == rank else 0.0)
+			if far > 0.01:
+				_slab(a, w * far, Color(str(AncientScenes.FRAME[i + 1][1])))
+
+	func _slab(a: Vector2, w: float, c: Color) -> void:
+		Side.slip(self, PackedVector2Array([a + Vector2(4, -10), a + Vector2(w, -12), a + Vector2(w - 4, 10), a + Vector2(0, 11)]), c)

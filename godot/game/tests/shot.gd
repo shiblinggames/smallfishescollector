@@ -29,7 +29,7 @@ func _init() -> void:
 	var out: String = args[0] if args.size() > 0 else "user://shot.png"
 	var night: bool = args.has("night")
 	var what: String = "dial"
-	for w: String in ["dial", "card", "crate", "golden", "level", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor", "news"]:
+	for w: String in ["dial", "card", "crate", "golden", "level", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "capstone", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor", "news"]:
 		if args.has(w):
 			what = w
 	var cycle: float = SeaClock.CYCLE_MS
@@ -177,7 +177,7 @@ func _init() -> void:
 	hud._mods = hud._tackle()
 	for f: int in 20:
 		await process_frame
-	if what in ["loadout", "hold", "wheel", "almanac", "giants", "boss", "slain", "finn", "rankup"]:
+	if what in ["loadout", "hold", "wheel", "almanac", "giants", "boss", "slain", "finn", "rankup", "capstone"]:
 		# A captain with something to show: catches, clothes, pets and giants.
 		var save: Dictionary = sea.session.save
 		for id: int in [1, 2, 3, 4, 5, 7, 9, 12, 16, 20]:
@@ -823,10 +823,13 @@ func _init() -> void:
 			hud._bite()
 			# (Its zones, not a blackout, in the photo.)
 			hud._dial.blackout_chance = 0.0
-		"slain", "finn", "rankup":
+		"slain", "finn", "rankup", "capstone":
 			var a: AncientScenes = AncientScenes.new()
-			a.kind = { "slain": "slain", "finn": "finn", "rankup": "rank_up" }[what]
-			a.data = { "id": 146.0, "name": "Mosasaurus", "count": 3, "total": 6, "beat": (Rules.data()["finnAncientBeats"] as Dictionary)["146"], "from": 2.0, "to": 3.0 }
+			a.kind = { "slain": "slain", "finn": "finn", "rankup": "rank_up", "capstone": "capstone" }[what]
+			a.data = { "id": 146.0, "name": "Mosasaurus", "count": 3, "total": 6, "beat": (Rules.data()["finnAncientBeats"] as Dictionary)["146"], "from": 2.0, "to": 3.0, "wall": ["", "Dunkleosteus", "Mosasaurus", "Basilosaurus", "", ""], "species": func(id: float) -> Variant: return sea.session.store.species(id) }
+			# RANK: the rank it came up to; SHOT_F: frames in.
+			if OS.get_environment("RANK") != "":
+				a.data["to"] = float(OS.get_environment("RANK"))
 			hud.add_child(a)
 			# FINN_LINE: that line of his, all of it said.
 			if OS.get_environment("FINN_LINE") != "":
@@ -2700,6 +2703,8 @@ func _init() -> void:
 		quit()
 		return
 	var wait: int = 150 if what == "crate" else (160 if what in ["card", "finn", "rankup", "slain"] else 50)
+	if what in ["rankup", "slain", "capstone"] and OS.get_environment("SHOT_F") != "":
+		wait = int(OS.get_environment("SHOT_F"))
 	for f: int in wait:
 		await process_frame
 	# LAYOUT=1: the screen as it stands checked for words that do not fit,

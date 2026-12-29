@@ -661,8 +661,14 @@ func _ceremony(r: Dictionary) -> void:
 	var fish: Dictionary = r["fish"]
 	var scenes: Array = []
 	if r.get("isNewSpecies") == true:
-		var count: int = Js.list(h.session.profile().get("ancient_catches")).size()
-		scenes.append(["slain", { "id": fish["id"], "name": fish["name"], "count": count, "total": 6 }])
+		var landed: Array = Js.list(h.session.profile().get("ancient_catches"))
+		var count: int = landed.size()
+		# The six in their order: a name for one landed, "" for one that is not.
+		var wall: Array[String] = []
+		for id: float in Vigil.ANCIENT_IDS:
+			var had: bool = landed.any(func(v: Variant) -> bool: return Js.num(v) == id)
+			wall.append(str((h.session.store.species(id) as Dictionary)["name"]) if had else "")
+		scenes.append(["slain", { "id": fish["id"], "name": fish["name"], "count": count, "total": 6, "wall": wall }])
 		var beat: Variant = (Rules.data()["finnAncientBeats"] as Dictionary).get(Js.key(fish["id"]))
 		if beat != null:
 			scenes.append(["finn", { "beat": beat, "name": fish["name"] }])

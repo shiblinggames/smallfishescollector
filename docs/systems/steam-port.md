@@ -5123,3 +5123,8 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   its distance in chapter I; chapter V shows six dark rings on the water and never the giants. On the card the picture
   fills the left of the band to a clean slanted cut and is brushed in (fx/wash_bloom). The sky behind Finn after a
   giant (w-ancient-triumph) is painted to match. Photos: `chaptercard` with CARD_CH 1 to 5.
+  THE GIANTS' SCREENS (2026-12-29; `Breach` in game/breach.gd, used by `AncientScenes`): landing one, a rank and the Long
+  Vigil were small capitals on black with rings. Now the giant bursts up through flat painted waves under a dusk sky, its
+  name large in the water below. Landing: the six in a row, landed ones pictured, the rest question marks. Rank: five
+  bars, each in what the wall frames it in, the new one laid on last. The Vigil: six turning gold, then the pet comes up
+  the same way. They stand over any news. Photos: `slain`, `rankup` (RANK), `capstone`, each with SHOT_F.
