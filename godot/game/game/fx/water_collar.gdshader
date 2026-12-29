@@ -84,7 +84,7 @@ void fragment() {
 		// streams aft along her side and boils behind the stern.
 		float u = (UV.x - span.x) / max(span.y - span.x, 0.001);
 		float in_x = smoothstep(-0.05, 0.06, u) * smoothstep(1.05, 0.94, u);
-		float shade = in_x * smoothstep(-0.3, 0.2, dy) * (1.0 - smoothstep(0.3, 2.6, dy)) * 0.42;
+		float shade = in_x * smoothstep(-0.3, 0.2, dy) * (1.0 - smoothstep(0.2, 2.8, dy)) * 0.5;
 		float px = UV.x * aspect * ref;
 		float n = speck(vec2(px * 7.0 + TIME * (0.15 + way * 1.6), dy * 2.6 - TIME * 0.2)) * 0.65
 			+ speck(vec2(px * 16.0 + TIME * (0.25 + way * 2.6), dy * 4.5)) * 0.35;
@@ -97,7 +97,7 @@ void fragment() {
 		float here = max(mid, way * max(bow, aft));
 		float band = exp(-pow((dy - wide * 0.35) / wide, 2.0)) * here;
 		float white = smoothstep(0.55, 0.64, n * 0.8 + band * 0.4) * smoothstep(0.08, 0.3, band);
-		float wa = white * (0.24 + 0.22 * way);
+		float wa = white * (0.1 + 0.36 * way);
 		a = max(shade, wa) * (1.0 - own) * strength;
 		col = mix(trough.rgb, foam.rgb, wa / max(max(shade, wa), 0.0001));
 		a = max(a, wa * (1.0 - own));

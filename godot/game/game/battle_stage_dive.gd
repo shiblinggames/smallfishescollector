@@ -36,7 +36,7 @@ static func _sheet_aside(bs: BattleStage) -> void:
 static func _ahead(bs: BattleStage) -> Vector2:
 	if not bs._foe_pos.is_empty():
 		return bs._foe_pos[0]
-	return bs.sea._boat.position + Vector2(620, -40)
+	return bs.sea._boat.position + Vector2(BattleStage.GAP, -40)
 
 
 ## Where the party rides, the middle of its hulls.

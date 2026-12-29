@@ -117,7 +117,7 @@ static func raid_stage(o: Sea, raid_id: String, node_id: String, coop: bool, my_
 	var mark: CampaignWater.Ship = o._campaign.ship(node_id) if node_id != "" else null
 	if mark != null:
 		st.mark = mark
-		st.dock = mark.dock()
+		st.dock = BattleStage.line_from(mark.position)
 	var before: String = o._campaign.next_id
 	st.finished.connect(func(_won: bool) -> void:
 		o._campaign.refresh()

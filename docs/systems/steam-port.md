@@ -5035,3 +5035,14 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   (`BattleLook.under`, `EnemyCard.helps`); the stat cards' pictures stand on the same two. The dice, the
   voyage chances and a lost hand use them too. The boosts stay plain: all of them help. Fight words are
   15 and up in plain case, plates are `BattleStage.PLATE`, and alone nothing says "Waiting on you".
+- **Room between the ships in a fight** (Kong, 2026-12-28: "a little bit close"). The sides lie
+  `BattleStage.GAP` (900, was 620) apart, each side's own ships about a sixth further, and the frame is
+  wider, not further off, so the ships keep their size. A boss at anchor is fought from the same way
+  off (`FROM_MARK`; it was 340), and `line_from` moves the line a little where an island would touch any
+  ship of a four a side fight, the same on every screen. `tests/battle_open_check.gd` checks every spot.
+- **The ships' waterline** (Kong, 2026-12-28: "don't look right" in fights). The quick little laps, a hard
+  cut and foam at rest read as white lace at that distance. A ship now meets the water as the small boats
+  do (`waterline.gdshader`, `eased`): a few long swells from bow to stern, a soft edge, her planks
+  darkening under it, a broken lip of light, and foam only once she has way on. She rides
+  high, her round belly in sight (`HullViews` `sink`, about a third of what it was: Kong, "the boats look
+  like they're sinking").

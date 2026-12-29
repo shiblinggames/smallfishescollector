@@ -159,7 +159,7 @@ func _wait(s: float) -> void:
 ## recoil), on_land(k) as each ball comes down. Returns when the last lands.
 func shot(from: Vector2, to: Vector2, landing: String, n: int = 1, big: bool = false, on_fire: Callable = Callable(), on_land: Callable = Callable()) -> void:
 	var dir: float = signf(to.x - from.x) if to.x != from.x else 1.0
-	var dur: float = clampf(from.distance_to(to) / 1250.0, 0.42, 0.66)
+	var dur: float = clampf(from.distance_to(to) / 1250.0, 0.42, 0.72)
 	var gap: float = 0.13 if n > 1 else 0.0
 	for k: int in n:
 		# Guns down the length of the hull, stern to bow.

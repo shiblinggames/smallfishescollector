@@ -1398,13 +1398,24 @@ func _init() -> void:
 			s1["key"] = "ben"
 			if OS.get_environment("COOP_TIER") != "":
 				Dice.install(Dice.Mulberry32.new(int(OS.get_environment("COOP_SEED")) if OS.get_environment("COOP_SEED") != "" else 5))
-			var kb: Dictionary = Battle.begin("corsairs_reckoning", [s0, s1], OS.get_environment("COOP_TIER") if OS.get_environment("COOP_TIER") != "" else "normal")
+			# COOP_FULL: four in the line.
+			var kseats: Array = [s0, s1]
+			for extra_k: String in ["cal", "dee"] if OS.get_environment("COOP_FULL") != "" else []:
+				var sx1: Dictionary = Battle.seat_for(kdb, ku, extra_k.capitalize())
+				sx1["key"] = extra_k
+				kseats.append(sx1)
+			var kb: Dictionary = Battle.begin("corsairs_reckoning", kseats, OS.get_environment("COOP_TIER") if OS.get_environment("COOP_TIER") != "" else "normal")
 			var mate: Shipmate = sea._mate("ben")
 			mate.set_mate_name("Ben")
 			mate.set_look(Skipper.look_of(p))
 			var gate: Vector2 = North.SEA_GATE + Vector2(-300, -1300)
 			var mp: Vector2 = gate + BattleStage._offset(1)
 			mate.state({ "x": mp.x, "y": mp.y, "facing": 1.0 })
+			for si9: int in range(2, kseats.size()):
+				var m9: Shipmate = sea._mate(str(kseats[si9]["key"]))
+				m9.set_look(Skipper.look_of(p))
+				var p9: Vector2 = gate + BattleStage._offset(si9)
+				m9.state({ "x": p9.x, "y": p9.y, "facing": 1.0 })
 			sea._boat.position = gate + Vector2(-400, 200)
 			var seq: Array = [1]
 			var push: Callable = func(ph: String, ev: Array, extra: Dictionary) -> void:
@@ -1819,6 +1830,23 @@ func _init() -> void:
 				await process_frame
 				sea._chart._scale_to = float(OS.get_environment("CAMP_CHART"))
 				sea._chart._center = Vector2(0, -11000)
+			# CAMP_FIGHT: the raid at CAMP_AT (its id), its boss's fight.
+			if OS.get_environment("CAMP_FIGHT") != "":
+				sea._launch(OS.get_environment("CAMP_FIGHT"), at_id)
+				for f: int in 10:
+					await process_frame
+				for n: Node in sea._hud_layer.get_children():
+					if n is BattleStage:
+						var fst: BattleStage = n
+						fst._spoke = true
+						for f: int in 200:
+							await process_frame
+						var g2: int = 0
+						while not fst.b["enemy"]["boss"] and g2 < 20:
+							g2 += 1
+							Battle.next_fight(fst.b)
+						fst._enemy_enters()
+						fst._frame()
 			if OS.get_environment("CAMP_OPEN") != "":
 				if OS.get_environment("CAMP_NOINTRO") != "":
 					NodeSheet._intro_seen[OS.get_environment("CAMP_OPEN")] = true
@@ -1827,7 +1855,7 @@ func _init() -> void:
 				if OS.get_environment("CAMP_PICK") != "":
 					for f: int in 40:
 						await process_frame
-					for ns: Node in sea._hud_layer.find_children("", "", true, false):
+					for ns: Node in sea.find_children("*", "", true, false):
 						if ns is NodeSheet:
 							(ns as NodeSheet)._choose(OS.get_environment("CAMP_PICK"))
 				# CAMP_PRESS: the sheet's button that begins with these words.

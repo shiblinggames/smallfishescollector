@@ -49,4 +49,8 @@ func _init() -> void:
 		for f: int in 30:
 			await process_frame
 	print("  battle open check: %s" % ("ok" if bad == 0 else "%d FAILED" % bad))
+	# No ship of a full fight, four a side, lies against an island.
+	for e: Dictionary in Campaign.water()["encounters"]:
+		var line: Vector2 = BattleStage.line_from(Vector2(float(e["at"]["x"]), float(e["at"]["y"])))
+		check(BattleStage.room_at(line) >= 60.0, "the line off %s is clear of the isles (%d)" % [e["node"], int(BattleStage.room_at(line))])
 	quit(1 if bad > 0 else 0)

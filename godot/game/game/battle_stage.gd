@@ -46,6 +46,11 @@ const BattleStageSync = preload("res://game/battle_stage_sync.gd")
 const BattleStageDive = preload("res://game/battle_stage_dive.gd")
 
 const BAR: float = 74.0
+## The water between the two sides, lead ship to lead ship (Kong, 2026-12-28:
+## the boats felt "a little bit close" at 620), and where the line lies from a
+## ship at anchor on the campaign's water: the same way off.
+const GAP: float = 900.0
+const FROM_MARK: Vector2 = Vector2(-GAP, 250)
 ## A ship's plate: how wide and how tall.
 const PLATE: Vector2 = Vector2(290, 74)
 ## The fight's shared colours come from BattleLook (aliases of the Kit and
@@ -198,7 +203,7 @@ func _ready() -> void:
 	_from = sea._boat.position
 	_began_ms = Time.get_ticks_msec()
 	_at = dock if dock != Vector2.INF else North.SEA_GATE + Vector2(-300, -1300)
-	_enemy_at = _at + Vector2(620, -40)
+	_enemy_at = _at + Vector2(GAP, -40)
 	sea._boat.velocity = Vector2.ZERO
 	sea._boat.target = null
 	sea._boat.hold_still = true
@@ -278,7 +283,7 @@ func _ready() -> void:
 	await sail.finished
 	# Where she actually lies (a rock may have held her short).
 	_at = sea._boat.position - _offset(me)
-	_enemy_at = _at + Vector2(620, -40)
+	_enemy_at = _at + Vector2(GAP, -40)
 	if _from_mark():
 		_enemy_at = mark.position
 	_frame()
@@ -304,7 +309,8 @@ func _ready() -> void:
 
 ## The camera's frame on the fight: centred between the two, zoomed so the
 ## pair fills the middle of the screen.
-const FRAME_FILL: Vector2 = Vector2(0.56, 0.47)
+## (Wider, not taller, since the sides moved apart: the ships keep their size.)
+const FRAME_FILL: Vector2 = Vector2(0.7, 0.49)
 func _frame() -> void:
 	var vp: Vector2 = get_viewport_rect().size
 	# Every ship in the line in the frame (together), the enemy facing them.
@@ -439,9 +445,39 @@ func _screen(world_p: Vector2) -> Vector2:
 	return sea._world.get_global_transform_with_canvas() * world_p
 
 
+## Where the line lies to fight the ship at anchor here: FROM_MARK, moved a
+## little where an island would touch any ship of a full fight. The same on
+## every screen of a Charter (all the isles count, charted or not).
+static func line_from(anchor: Vector2) -> Vector2:
+	var best: Vector2 = anchor + FROM_MARK
+	var best_room: float = -INF
+	for off: Vector2 in [Vector2.ZERO, Vector2(0, 80), Vector2(0, -80), Vector2(-80, 0), Vector2(80, 0), Vector2(0, 160), Vector2(0, -160), Vector2(-160, 0), Vector2(160, 0), Vector2(-120, 120), Vector2(-120, -120), Vector2(120, 120), Vector2(120, -120)]:
+		var at: Vector2 = anchor + FROM_MARK + off
+		var room: float = room_at(at)
+		if room >= 60.0:
+			return at
+		if room > best_room:
+			best_room = room
+			best = at
+	return best
+
+
+## How far the nearest island's shore is from any ship of a full fight, four a
+## side, with the line at `at`.
+static func room_at(at: Vector2) -> float:
+	var room: float = INF
+	for p: Dictionary in Chart.ports() + (Rules.data()["isles"] as Array) + (Campaign.water()["isles"] as Array):
+		var c: Vector2 = Vector2(float(p["x"]), float(p["y"]))
+		var shore: float = float(p["r"]) * Chart.SHORE + Chart.HULL
+		for i: int in 4:
+			room = minf(room, (at + _offset(i)).distance_to(c) - shore)
+			room = minf(room, (at + Vector2(GAP, 60) + _foe_offset(i)).distance_to(c) - shore)
+	return room
+
+
 ## Where seat i rides in the line, from the first seat's place.
 static func _offset(i: int) -> Vector2:
-	return [Vector2.ZERO, Vector2(-300, 340), Vector2(-300, -340), Vector2(-600, 0)][clampi(i, 0, 3)]
+	return [Vector2.ZERO, Vector2(-360, 400), Vector2(-360, -400), Vector2(-720, 0)][clampi(i, 0, 3)]
 
 
 func _seat_at(i: int) -> Vector2:
@@ -504,7 +540,7 @@ func _enemy_enters() -> void:
 	_foe_tex = []
 	var fs: Array = Battle.foes(b)
 	var at_anchor: bool = _from_mark()
-	var lead_at: Vector2 = mark.position if at_anchor else _at + Vector2(620, 60 if mark != null else -40)
+	var lead_at: Vector2 = mark.position if at_anchor else _at + Vector2(GAP, 60 if mark != null else -40)
 	var tw: Tween = null
 	# A gauntlet's lead boss or elite comes on its own way (GauntletMoments).
 	var lead_kind: String = ""
@@ -592,7 +628,7 @@ func _enemy_enters() -> void:
 
 ## Where the j-th enemy of a field rides, from the lead's place.
 static func _foe_offset(j: int) -> Vector2:
-	return [Vector2.ZERO, Vector2(260, 340), Vector2(260, -340), Vector2(520, 0)][clampi(j, 0, 3)]
+	return [Vector2.ZERO, Vector2(320, 400), Vector2(320, -400), Vector2(640, 0)][clampi(j, 0, 3)]
 
 
 func _foe_at(j: int) -> Vector2:
