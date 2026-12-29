@@ -23,7 +23,7 @@ const WATER_UP: float = 462.0
 const SIDE_AT: float = 196.0
 const SIDE_UP: float = 104.0
 const TRAY: float = 318.0
-const FIGURES: Array = [["hull", "Hull"], ["damage", "Damage"], ["dodge", "Dodge"], ["fortune", "Fortune"]]
+const FIGURES: Array = [["hull", "Hull"], ["damage", "Most damage"], ["dodge", "Dodge"], ["fortune", "Fortune"]]
 
 var sheet: GunwharfSheet
 ## The place pressed: "crew:2", "item:0", "last", or "" with the tray away.
@@ -297,15 +297,11 @@ func _build_foot() -> void:
 static func totals(db: CaptainStore, uid: String) -> Dictionary:
 	var seat: Dictionary = Battle.seat_for(db, uid)
 	var r: Dictionary = Battle.shot_range(float(seat["shipMin"]), float(seat["power"]))
-	return { "hull": float(seat["max"]), "least": float(r["hitMin"]), "damage": float(r["pmax"]), "dodge": float(seat["nav"]), "fortune": float(seat["fortune"]) }
+	return { "hull": float(seat["max"]), "damage": float(r["pmax"]), "dodge": float(seat["nav"]), "fortune": float(seat["fortune"]) }
 
 
-func _figure(key: String, x: float, least: float) -> String:
-	return "%d-%d" % [int(least), int(round(x))] if key == "damage" else Js.thousands(round(x))
-
-
-func _write(key: String, x: float, least: float) -> void:
-	_cells[key]["big"].text = _figure(key, x, least)
+func _write(key: String, x: float) -> void:
+	_cells[key]["big"].text = Js.thousands(round(x))
 
 
 func _set_now() -> void:
@@ -313,26 +309,26 @@ func _set_now() -> void:
 	_now = totals(sheet.session.store, sheet.session.uid)
 	for f: Array in FIGURES:
 		var k: String = f[0]
-		var least: float = _now["least"]
-		_write(k, _now[k], least)
+		_write(k, _now[k])
 		if was.has(k) and was[k] != _now[k]:
-			Motion.count(_cells[k]["big"], was[k], _now[k], func(x: float) -> void: _write(k, x, least))
+			Motion.count(_cells[k]["big"], was[k], _now[k], func(x: float) -> void: _write(k, x))
 	_compare({})
 
 
 ## What each number would turn into: "44 -> 52", the new one green or red
 ## (Kong, 2026-12-29, of "Dodge, 8 more": "confusing and not intuitive"). One
-## that stays the same says nothing. {} for as she is.
+## that stays the same says nothing. Damage is one number, the most a plain hit
+## does (two ranges side by side were "still kinda weird"). {} for as she is.
 func _compare(then: Dictionary) -> void:
 	for f: Array in FIGURES:
 		var k: String = f[0]
 		var c: Dictionary = _cells[k]
-		var was: String = _figure(k, _now[k], _now["least"])
-		var to: String = was if then.is_empty() else _figure(k, then[k], then["least"])
+		var was: String = Js.thousands(round(_now[k]))
+		var to: String = was if then.is_empty() else Js.thousands(round(then[k]))
 		c["arrow"].visible = to != was
 		c["next"].visible = to != was
 		c["next"].text = to
-		var up: bool = not then.is_empty() and (float(then[k]) > float(_now[k]) or (then[k] == _now[k] and k == "damage" and float(then["least"]) > float(_now["least"])))
+		var up: bool = not then.is_empty() and float(then[k]) > float(_now[k])
 		c["next"].add_theme_color_override("font_color", SideMenu.GOOD if up else SideMenu.BAD)
 		c["big"].add_theme_color_override("font_color", Side.ink(true) if to == was else Side.soft(true))
 
