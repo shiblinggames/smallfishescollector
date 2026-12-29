@@ -2632,6 +2632,12 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   (Sound.hit, Sound.portal...) and falls back to the made sound it replaced. The made cannon,
   impact, splash, clunk, bell and slack stay for the menus and tables that use them, except that
   every Sound.cannon() is the recorded one. tests/sound_check.gd says if one is missing.
+- THE HELM AFTER A FIGHT (2026-12-29, Kong: "it froze and I cannot sail anywhere"). The ship is eased
+  home over 2s and the helm handed back as she arrives; that tween was the fight screen's own, and the
+  screen is freed after half a second, so after a win (or a dive) she never sailed again until the game
+  was restarted. It is the boat's tween now (BattleStage._ease_home), and a new fight stops it.
+  RULE: a step something OUTSIDE a screen waits on never rides that screen's own tween.
+  `tests/fight_helm_check.gd` wins, loses, dives and sails off after each; the soak checks it too.
 - FIGHT FEEDBACK (Kong, 2026-10-09). The rack's loaded balls are lit iron (they were near black
   on the dark plate) and a ball just loaded pops in (BattleLook.ball pop). Fire is one of the row,
   not the bigger gold word. A CREW ORDER GIVEN SHOWS AT ONCE (it still goes first in the round,

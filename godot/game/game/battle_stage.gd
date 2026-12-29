@@ -206,6 +206,9 @@ func _ready() -> void:
 	_enemy_at = _at + Vector2(GAP, -40)
 	sea._boat.velocity = Vector2.ZERO
 	sea._boat.target = null
+	if sea._boat.has_meta("easing_home"):
+		(sea._boat.get_meta("easing_home") as Tween).kill()
+		sea._boat.remove_meta("easing_home")
 	sea._boat.hold_still = true
 	# The line faces the enemy, off to the east.
 	sea._boat.face_to(1.0)
@@ -980,9 +983,7 @@ func _end(won: bool, fled: bool = false) -> void:
 	# Home: back to where she lay (sunk, to the Gunwharf's berth).
 	var home: Vector2 = _from
 	if gauntlet != "":
-		var back0: Tween = create_tween()
-		back0.tween_property(sea._boat, "position", home, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		back0.tween_callback(func() -> void: sea._boat.hold_still = false)
+		_ease_home(home)
 	elif not won and dock != Vector2.INF:
 		# Out on the campaign's water: she wakes at the Gunwharf.
 		sea._boat.hold_still = false
@@ -990,9 +991,7 @@ func _end(won: bool, fled: bool = false) -> void:
 	else:
 		if not won and sea._berths.has("gunwharf"):
 			home = (sea._berths["gunwharf"] as Node2D).position
-		var back: Tween = create_tween()
-		back.tween_property(sea._boat, "position", home, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		back.tween_callback(func() -> void: sea._boat.hold_still = false)
+		_ease_home(home)
 	# The bars leave as they came, mirrored (CUBIC in), the deck dimming with
 	# them; then the sea's HUD fades back in.
 	var tw: Tween = create_tween()
@@ -1006,6 +1005,18 @@ func _end(won: bool, fled: bool = false) -> void:
 	Motion.ease_fade(hw, hud, "modulate:a", 1.0, 0.35)
 	finished.emit(won and not fled)
 	queue_free()
+
+
+## Back to where she lay, and the helm handed back as she gets there. ON THE
+## BOAT'S OWN TWEEN: this screen is freed in half a second, and a tween of its
+## own went with it, so after a win she could never sail again (2026-12-29,
+## tests/fight_helm_check.gd). A new fight begun first stops it (_ready).
+func _ease_home(home: Vector2) -> void:
+	var boat: Boat = sea._boat
+	var back: Tween = boat.create_tween()
+	back.tween_property(boat, "position", home, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	back.tween_callback(func() -> void: boat.hold_still = false)
+	boat.set_meta("easing_home", back)
 
 
 # ── Drawing (game/battle_stage_hud.gd): its state ────────────────────────────

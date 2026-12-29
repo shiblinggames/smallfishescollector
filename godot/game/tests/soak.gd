@@ -407,6 +407,7 @@ func _do_fight() -> void:
 	_must(await _until(func() -> bool: return _stage() == null, 900.0), "the raid is fought to its end")
 	# The sea catches up: spoils, the next heading, the chapter's title.
 	await _pass(5.0)
+	_must(not sea._boat.hold_still, "the helm is back after the raid")
 
 
 ## Two solo dives, played by hand (the fight's autoplay leaves out the dive's
