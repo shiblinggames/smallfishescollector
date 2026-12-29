@@ -23,7 +23,7 @@ const WATER_UP: float = 462.0
 const SIDE_AT: float = 196.0
 const SIDE_UP: float = 104.0
 const TRAY: float = 318.0
-const FIGURES: Array = [["hull", "Hull"], ["damage", "Most damage"], ["dodge", "Dodge"], ["fortune", "Fortune"]]
+const FIGURES: Array = [["hull", "Hull"], ["damage", "Average hit"], ["dodge", "Dodge"], ["fortune", "Fortune"]]
 
 var sheet: GunwharfSheet
 ## The place pressed: "crew:2", "item:0", "last", or "" with the tray away.
@@ -291,13 +291,13 @@ func _build_foot() -> void:
 		var next: Label = Side.word(pair, "", 42, Side.ink(true), true)
 		var small: Label = Side.word(one, str(f[1]), 23, Side.ink(true), true, "read")
 		small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_cells[f[0]] = { "big": big, "arrow": arrow, "next": next }
+		_cells[f[0]] = { "big": big, "arrow": arrow, "next": next, "small": small }
 
 
 static func totals(db: CaptainStore, uid: String) -> Dictionary:
 	var seat: Dictionary = Battle.seat_for(db, uid)
 	var r: Dictionary = Battle.shot_range(float(seat["shipMin"]), float(seat["power"]))
-	return { "hull": float(seat["max"]), "damage": float(r["pmax"]), "dodge": float(seat["nav"]), "fortune": float(seat["fortune"]) }
+	return { "hull": float(seat["max"]), "damage": (float(r["hitMin"]) + float(r["pmax"])) / 2.0, "least": float(r["hitMin"]), "most": float(r["pmax"]), "dodge": float(seat["nav"]), "fortune": float(seat["fortune"]) }
 
 
 func _write(key: String, x: float) -> void:
@@ -317,8 +317,10 @@ func _set_now() -> void:
 
 ## What each number would turn into: "44 -> 52", the new one green or red
 ## (Kong, 2026-12-29, of "Dodge, 8 more": "confusing and not intuitive"). One
-## that stays the same says nothing. Damage is one number, the most a plain hit
-## does (two ranges side by side were "still kinda weird"). {} for as she is.
+## that stays the same says nothing. Damage is the average plain hit (any from
+## the least to the most is as likely), the range once, in its label: two ranges
+## side by side were "still kinda weird", the most alone "one side of the story".
+## {} for as she is.
 func _compare(then: Dictionary) -> void:
 	for f: Array in FIGURES:
 		var k: String = f[0]
@@ -331,6 +333,9 @@ func _compare(then: Dictionary) -> void:
 		var up: bool = not then.is_empty() and float(then[k]) > float(_now[k])
 		c["next"].add_theme_color_override("font_color", SideMenu.GOOD if up else SideMenu.BAD)
 		c["big"].add_theme_color_override("font_color", Side.ink(true) if to == was else Side.soft(true))
+		if k == "damage":
+			var of: Dictionary = _now if then.is_empty() else then
+			c["small"].text = "%s, %d to %d" % [f[1], int(of["least"]), int(of["most"])]
 
 
 ## Your ship with this done to a copy of the save.

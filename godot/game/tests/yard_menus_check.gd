@@ -107,7 +107,7 @@ func _init() -> void:
 	_hold(gw, "Corsair's Prime Cannon")
 	check(_says(gw, "Gunner's Sight comes off"), "a full ship says what comes off")
 	check(JSON.stringify(s.save) == was, "holding over a choice changes nothing")
-	fit._compare({ "hull": fit._now["hull"], "damage": fit._now["damage"], "dodge": fit._now["dodge"] - 3.0, "fortune": fit._now["fortune"] + 8.0 })
+	fit._compare({ "hull": fit._now["hull"], "damage": fit._now["damage"], "least": fit._now["least"], "most": fit._now["most"], "dodge": fit._now["dodge"] - 3.0, "fortune": fit._now["fortune"] + 8.0 })
 	check(fit._cells["fortune"]["next"].visible and int(fit._cells["fortune"]["next"].text) == int(fit._now["fortune"]) + 8 and not fit._cells["hull"]["next"].visible, "a number that would change shows what it turns into, and no other does")
 	await _press(gw, "Corsair's Prime Cannon")
 	check(Js.list(p["equipped_raid_items"]).has("corsair_prime_cannon") and not Js.list(p["equipped_raid_items"]).has("gunners_sight"), "and it does")
