@@ -112,6 +112,8 @@ var table: Node = null
 var my_key: String = ""
 ## A gauntlet dive: its descent ("davy" or "don"), and the sheet between fights.
 var gauntlet: String = ""
+## Criticals in a row: from two the aiming bar burns, as the fishing dial does.
+var _crit_run: int = 0
 var _ov: GauntletOverlay = null
 ## The dive's moments on the water (game/gauntlet_moments.gd), each staged
 ## before its sheet comes up; the phase the sheet shows; what has been staged.
@@ -224,6 +226,7 @@ func _ready() -> void:
 	sail.tween_property(sea._boat, "position", _at + _offset(me), 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	sea._hud.visible = false
 	_fx = BattleFx.new()
+	_fx.face = AimBar.face_for(str(b.get("raidId", "")), gauntlet)
 	_fx.field = sea._field
 	_fx.z_index = 6
 	_fx.set_meta("fight", true)
@@ -339,7 +342,7 @@ func _frame() -> void:
 	# "very zoomed in" at 0.72 / 0.6, eased out about a fifth).
 	var z: float = clampf(minf(vp.x * FRAME_FILL.x / span, vp.y * FRAME_FILL.y / tall), 0.35, 1.5)
 	var mid: Vector2 = Vector2((lo.x + ehi.x) / 2.0, (lo.y + hi.y) / 2.0) - (_at + _offset(me))
-	sea.stage = { "zoom": z, "shift": Vector2(mid.x, mid.y * Chart.GROUND - 40.0) * z }
+	sea.stage = { "zoom": z, "shift": Vector2(mid.x, mid.y * Chart.GROUND - 40.0) * z, "foe": _enemy_at }
 
 
 func _process(delta: float) -> void:

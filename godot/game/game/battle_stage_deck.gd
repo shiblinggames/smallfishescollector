@@ -513,6 +513,8 @@ static func _choose(bs: BattleStage, act: String) -> void:
 		# Finn's fight aims on the dial (aimStyle "dial"), fed by fishing gear.
 		var on_dial: bool = str(Battle.raid_def(str(bs.b.get("raidId", ""))).get("aimStyle", "")) == "dial"
 		var bar: AimBar = AimDial.new() if on_dial else AimBar.new()
+		bar.face = AimBar.face_for(str(bs.b.get("raidId", "")), bs.gauntlet)
+		bar.hot = bs._crit_run >= 2
 		bar.enemy_speed = float(bs.b["enemy"]["speed"])
 		bar.nav = float(s["nav"])
 		var sh: Dictionary = s["sharp"]
@@ -566,6 +568,7 @@ static func _choose(bs: BattleStage, act: String) -> void:
 		bs._aiming = null
 		_deck_paper(bs, true)
 		bs._plan["aim"] = res
+		bs._crit_run = bs._crit_run + 1 if res == "critical" else 0
 		bs._plan["target"] = bs._target
 		# The lock's feedback (its word, ring and embers) plays out first.
 		if is_instance_valid(bar) and not bar._settled:

@@ -563,12 +563,12 @@ func _process(delta: float) -> void:
 	_reach(cam_world)
 	_hotspots(delta, now)
 	_finds(delta, now, lift)
+	_lead_over(delta)
 	if net != null:
 		_look_t += delta
 		if _look_t > 1.0:
 			_look_t = 0.0
-			var look: Dictionary = Skipper.look_of(session.profile())
-			if look != _last_look:
+			if _my_look() != _last_look:
 				_send_look()
 		_status_t += delta
 		if _status_t > 1.0:
@@ -827,10 +827,35 @@ func _plates_apart() -> void:
 			m._plate.visible = true
 
 
+## What the crew sees of you: what you wear, and who leads your raid party.
+func _my_look() -> Dictionary:
+	var l: Dictionary = Skipper.look_of(session.profile())
+	l["raidCaptain"] = CaptainFace.of(session)
+	return l
+
+
+## Who leads the raid party, over the ship; put away while a fight or a
+## screen on the sea has the view.
+var _lead_t: float = 1.0
+var _leader: String = ""
+
+
+func _lead_over(delta: float) -> void:
+	_lead_t += delta
+	if _lead_t > 0.5:
+		_lead_t = 0.0
+		_leader = CaptainFace.of(session)
+	_boat.lead(_leader, stage != null)
+	for k: String in _mates:
+		var m: Shipmate = _mates[k]
+		if is_instance_valid(m) and m._hull != null:
+			m._hull.captain_away(stage != null)
+
+
 func _send_look() -> void:
 	if net != null:
-		_last_look = Skipper.look_of(session.profile())
-		net.send_look(Skipper.look_of(session.profile()), session.captain_name())
+		_last_look = _my_look()
+		net.send_look(_last_look, session.captain_name())
 
 
 # ── Forwarders to the parts (called from other files, or bound as Callables) ──

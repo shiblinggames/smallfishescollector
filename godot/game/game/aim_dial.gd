@@ -161,13 +161,26 @@ func _draw() -> void:
 	var nu: Vector2 = Vector2.from_angle(_ang(_pos))
 	var side: Vector2 = Vector2(-nu.y, nu.x)
 	var tip: Vector2 = c + nu * (BAND_R + BAND_W / 2.0 + 6.0)
-	draw_line(c + nu * 18.0, tip, ncol, 4.0, true)
-	for sx: float in [-1.0, 1.0]:
-		var b0: Vector2 = tip + side * sx * 9.0
-		draw_polyline(PackedVector2Array([b0 - nu * 6.0, b0, b0 - side * sx * 5.0 + nu * 0.0]), ncol, 2.0, true)
+	# A critical: strokes of gold thrown out round the shot.
+	if _flash == "critical" and _burst > 0.0:
+		var hitp: Vector2 = c + Vector2.from_angle(_ang(_burst_x)) * BAND_R
+		for k: int in 10:
+			var d: Vector2 = Vector2.from_angle(TAU * k / 10.0 + 0.2)
+			var from: float = 20.0 + 90.0 * (1.0 - _burst)
+			FxSheet.stroke(self, hitp + d * from, hitp + d * (from + 60.0 * _burst), 8.0 * _burst, Color(CRIT_C, 0.9 * _burst), true)
+	# The critical wears the perfect's star.
+	if not _done and (blind <= 0.0 or absf(_pos - cc) < blind):
+		_star(c + Vector2.from_angle(_ang(cc)) * (BAND_R + BAND_W / 2.0 + 12.0), 9.0, CRIT_C)
+	# (The fishing dial's needle: a taper from the hub, its point the band's.)
+	var pale: Color = Color(0.96, 0.93, 0.86)
+	var mids: Vector2 = c + nu * BAND_R * 0.6
+	var blade: PackedVector2Array = PackedVector2Array([c + side * 6.0, mids + side * 3.6, tip, mids - side * 3.6, c - side * 6.0])
+	draw_colored_polygon(PackedVector2Array(Array(blade).map(func(v: Vector2) -> Vector2: return v + Vector2(3, 3))), Color(0, 0, 0, 0.4))
+	draw_polygon(blade, PackedColorArray([pale, pale, ncol, pale, pale]))
 	# The hub.
-	draw_circle(c, 18.0, Paper.tone(PANEL).lightened(0.08))
-	draw_circle(c, 9.0, ncol, true, -1.0, true)
+	draw_circle(c, 18.0, pale, true, -1.0, true)
+	draw_circle(c, 9.0, ncol if lit > 0 else Paper.tone(PANEL), true, -1.0, true)
+	_draw_bits()
 	# A lock's shockwave out from the tip.
 	if _ring >= 0.0:
 		var ru: float = _ring / 0.6
@@ -191,8 +204,8 @@ func _draw() -> void:
 		var u2: float = clampf(_flash_t / 0.5, 0.0, 1.0)
 		var fs: int = int(lerpf(46.0, 38.0, u2))
 		var tw: float = f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string_outline(f, Vector2(c.x - tw / 2.0, c.y + 12.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.75))
-		draw_string(f, Vector2(c.x - tw / 2.0, c.y + 12.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c2)
+		draw_string_outline(f, Vector2(c.x - tw / 2.0, c.y - 40.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.75))
+		draw_string(f, Vector2(c.x - tw / 2.0, c.y - 40.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c2)
 	var by: float = c.y + R + 46.0
 	var word2: String = "Volley" if volley else "Fire"
 	var wf: Font = Kit.font("cinzel", 700)

@@ -2632,10 +2632,20 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   (Sound.hit, Sound.portal...) and falls back to the made sound it replaced. The made cannon,
   impact, splash, clunk, bell and slack stay for the menus and tables that use them, except that
   every Sound.cannon() is the recorded one. tests/sound_check.gd says if one is missing.
-- THE CAPTAIN ABOARD (Kong, 2026-12-29: "so it doesn't look like you're just sailing an empty ship"):
-  game/helmsman.gd stands them at the stern of the expedition ship in their own color and hat, behind the
-  near rail (fx/railed.gdshader), one place per ship and view; every skin shares the Man-o-War's. As big as
-  on the fishing boat. A crewmate's ship carries theirs (HullRig.captain); an enemy's carries nobody.
+- THE CAPTAIN OVER THE SHIP (Kong, 2026-12-29: "like how portraits of the enemy show up above their
+  ships"; "whoever is the captain of the raid group"). game/captain_face.gd: the crewmate in the raid
+  party's FIRST SEAT, in the skin they wear, over the expedition ship as she sails, sized and swaying as
+  an enemy's portrait. Not the player's own avatar, and nobody on the deck (built and turned down the
+  same day). Put away in a fight. A crewmate's ship shows theirs (look.raidCaptain, sent with the look).
+- A FIGHT'S LOOK (Kong, 2026-12-29: "the same UI and visual upgrade" as the dial and perfect catches).
+  AimBar.FACES: each fleet's bar is made of something of theirs (planks, barnacles, a chart, ribs, coins,
+  a ledger, roots, pinstripe; the deep for Davy's dive), FLEETS says which raid wears which. The bands
+  keep their colors on all of them. The fishing dial's needle, ticks and perfect's star; a critical throws
+  gold strokes and bits of the card; two criticals in a row light the card's head. On the ship a critical
+  is a painted ring and strokes (BattleFx._draw_criticals, solid paint, so it stands against mist), and an
+  enemy's splinters carry its fleet's color. Finn's dial has the needle, star and strokes. Only the look:
+  the needle's motion and the judging are untouched. Foggy weather is thinned to 0.3 in a fight, and the
+  campaign's cloud bank opens round the enemy too (sea.stage.foe; nothing is charted by it).
 - WHAT A DROP DOES (Kong, 2026-12-29: "you can't see what the drops actually do"). Every drop listed
   (the raid's ready screen, a campaign raid's stop, a gauntlet's rarest finds) is `SideMenu._prize_tile`:
   held over it says what it does, pressed it stands large on the sea with its numbers until pressed again

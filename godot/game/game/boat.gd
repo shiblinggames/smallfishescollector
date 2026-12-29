@@ -162,6 +162,17 @@ var _about_t: float = 0.0
 var _swap_tw: Tween
 
 
+## Whose picture stands over the expedition ship (CaptainFace.of), or "".
+var raid_captain: String = ""
+
+
+func lead(file: String, away: bool) -> void:
+	raid_captain = file
+	if _ship_rig != null:
+		_ship_rig.captain_is(file)
+		_ship_rig.captain_away(away)
+
+
 func set_ship(on: bool, tex: Texture2D = null, animate: bool = false) -> void:
 	on_ship = on
 	if _swap_tw != null and _swap_tw.is_valid():
@@ -204,8 +215,8 @@ func set_ship(on: bool, tex: Texture2D = null, animate: bool = false) -> void:
 	rig.phase = _ship_phase
 	rig.face = _facing
 	rig.field = field
-	rig.captain = skipper
 	add_child(rig)
+	rig.captain_is(raid_captain)
 	_ship_rig = rig
 	_rush_size(rig.box / SPRITE_W)
 	if animate:

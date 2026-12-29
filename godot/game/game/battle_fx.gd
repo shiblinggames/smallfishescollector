@@ -184,7 +184,7 @@ func shot(from: Vector2, to: Vector2, landing: String, n: int = 1, big: bool = f
 		var side: Vector2 = Vector2.ZERO if landing in ["miss", "dodge"] else Vector2(0, -30.0 / GROUND)
 		# Low enough to pass under the ships' plates.
 		_balls.append({ "a": at_port, "b": aim + side, "t": 0.0, "dur": dur, "h": 60.0 + from.distance_to(to) * 0.085, "big": big, "land": landing, "k": k })
-		_land_later(aim, landing, dur, k, on_land)
+		_land_later(aim, landing, dur, k, on_land, dir > 0.0)
 		if gap > 0.0 and k < n - 1:
 			await _wait(gap)
 	await _wait(dur + 0.02)
@@ -205,7 +205,7 @@ static func port(from: Vector2, dir: float, box: float, back: float = 0.0) -> Ve
 	return from + Vector2(box * (0.34 - back) * dir, -box * 0.12 / GROUND)
 
 
-func _land_later(at: Vector2, landing: String, dur: float, k: int, on_land: Callable) -> void:
+func _land_later(at: Vector2, landing: String, dur: float, k: int, on_land: Callable, theirs: bool = false) -> void:
 	if landing == "dodge":
 		await _wait(dur - DODGE_LEAD)
 		if on_land.is_valid():
@@ -217,7 +217,7 @@ func _land_later(at: Vector2, landing: String, dur: float, k: int, on_land: Call
 	if landing == "miss":
 		splash(at)
 	else:
-		burst(at, landing == "crit")
+		burst(at, landing == "crit", theirs)
 	if on_land.is_valid():
 		on_land.call(k)
 
@@ -334,12 +334,17 @@ func splash(at: Vector2) -> void:
 
 ## A hit: a flash, splinters as tumbling shards, embers, smoke; a crit a gold
 ## shockwave and a spray of sparks.
-func burst(at: Vector2, crit: bool) -> void:
+## `theirs`: it struck the enemy, whose hull throws up what their bar is made
+## of (AimBar.FACES) among the splinters.
+var face: String = ""
+
+
+func burst(at: Vector2, crit: bool, theirs: bool = false) -> void:
 	var u: Vector2 = up(at) + Vector2(0, -30)
 	var n: int = 22 if crit else 13
 	for k: int in n:
 		var a: float = randf_range(-PI, 0.0)
-		_bits.append({ "p": u, "v": Vector2.from_angle(a) * randf_range(140, 360 if crit else 240), "t": 0.0, "life": 1.0, "r": randf_range(3.0, 6.0), "c": Color(0.5, 0.34, 0.18) if k % 3 else Color(0.72, 0.52, 0.3), "shard": true, "spin": randf_range(-14, 14), "rot": randf() * TAU })
+		_bits.append({ "p": u, "v": Vector2.from_angle(a) * randf_range(140, 360 if crit else 240), "t": 0.0, "life": 1.0, "r": randf_range(3.0, 6.0), "c": (Color(0.5, 0.34, 0.18) if k % 3 else Color(0.72, 0.52, 0.3)) if not theirs or k % 2 == 0 else (AimBar.FACES[face][5] as Color), "shard": true, "spin": randf_range(-14, 14), "rot": randf() * TAU })
 	for k: int in (10 if crit else 5):
 		_bits.append({ "p": u, "v": Vector2.from_angle(randf_range(-PI, 0.0)) * randf_range(120, 300), "t": 0.0, "life": 0.7, "r": randf_range(1.5, 2.8), "c": Color(1.0, 0.72, 0.3), "g": 200.0, "ember": true, "rot": randf() * TAU })
 	for k: int in (8 if crit else 5):
@@ -350,6 +355,7 @@ func burst(at: Vector2, crit: bool) -> void:
 		for k2: int in 5:
 			paint("spark", u, Vector2.from_angle(randf_range(-PI, 0.0)) * randf_range(160, 300), 0.5, 34.0, 10.0, Color(1.0, 0.9, 0.55), { "drag": 3.0, "spin": randf_range(-6, 6) })
 		_rings.append({ "p": at, "t": 0.0, "life": 0.6, "r": 150.0, "gold": true })
+		mark("critical", at, Color(1.0, 0.8, 0.36), 0.6)
 		for k: int in 12:
 			_sparks.append({ "kind": "streak", "a": u, "v": Vector2.from_angle(randf() * TAU) * randf_range(400, 760), "t": 0.0, "life": 0.25 + randf() * 0.15, "c": Color(1.0, 0.88, 0.5) })
 	if field != null:
@@ -533,9 +539,34 @@ func _draw() -> void:
 		if not LIGHT.has(pp["k"]) and float(pp["t"]) >= 0.0:
 			_paint_one(self, pp)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_criticals()
 
 
 ## The light: flashes, embers, flames, sparks and fireballs, added.
+## THE CRITICAL, the perfect catch's moment on a ship: a painted ring opening
+## off the hull and strokes of gold thrown out through it. Solid paint, not
+## light, so it stands against pale mist as well as dark water.
+func _draw_criticals() -> void:
+	draw_set_transform_matrix(Transform2D(0.0, Vector2(1.0, 1.0 / GROUND), 0.0, Vector2.ZERO))
+	for mk: Dictionary in _marks:
+		if str(mk["kind"]) != "critical":
+			continue
+		var u: float = clampf(float(mk["t"]) / float(mk["life"]), 0.0, 1.0)
+		var o: float = 1.0 - pow(1.0 - u, 3.0)
+		var f: float = 1.0 - smoothstep(0.35, 1.0, u)
+		var mid: Vector2 = up(mk["p"]) + Vector2(0, -36)
+		for pass_k: int in 2:
+			# A dark stroke under each gold one.
+			var c: Color = Color(0.2, 0.12, 0.05, 0.45 * f) if pass_k == 0 else Color(mk["c"], f)
+			var m: Vector2 = mid + (Vector2(2, 4) if pass_k == 0 else Vector2.ZERO)
+			FxSheet.brush_ring(self, m, 40.0 + 92.0 * o, 17.0 * f, c, 5.0, 0.4 * u)
+			for k: int in 12:
+				var an: float = TAU * k / 12.0 + 0.13
+				var from: float = 50.0 + (150.0 if k % 2 == 0 else 100.0) * o
+				FxSheet.stroke(self, m + Vector2.from_angle(an) * from, m + Vector2.from_angle(an) * (from + (84.0 if k % 2 == 0 else 50.0) * f), 14.0 * f, c, true)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
 func _draw_light() -> void:
 	for p: Dictionary in _puffs:
 		if not p.get("flash", false) or float(p["t"]) < 0.0:

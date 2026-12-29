@@ -85,6 +85,19 @@ func _process(_delta: float) -> void:
 				now_lifted.append(i)
 	if not now_lifted.is_empty():
 		lifted.emit(now_lifted)
+	# A FIGHT CLEARS ROUND THE ENEMY TOO (Kong's playthrough, 2026-12-29: a
+	# first fight in new water had it half lost in the bank). Only to look at:
+	# nothing is charted by it.
+	if sea.stage is Dictionary and (sea.stage as Dictionary).has("foe"):
+		var foe: Vector2 = sea.stage["foe"]
+		if foe.is_finite() and Explore.in_exp_water(foe.y):
+			for ci: Variant in Explore.xfog_near(foe):
+				var j: int = int(ci)
+				var thin: float = Explore.xfog_cover(j, foe)
+				if thin < _alpha[j]:
+					_alpha[j] = thin
+					_cover[j] = _byte(thin)
+					changed = true
 	# Only ever down: lifting is the only way anything here may go. The cover
 	# starts at each cell's target (read from the bits in _ready, which Sea sets
 	# before adding the fog) and only the loop above lowers it, so there is no

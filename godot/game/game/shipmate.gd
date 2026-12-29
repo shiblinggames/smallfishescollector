@@ -102,8 +102,8 @@ func _side() -> void:
 	_hull = HullRig.new()
 	_hull.face = -signf(skipper.scale.x) if skipper.scale.x != 0.0 else 1.0
 	_hull.tex = tex
-	_hull.captain = skipper
 	add_child(_hull)
+	_hull.captain_is(str(_look.get("raidCaptain", "")))
 	move_child(_hull, 0)
 
 

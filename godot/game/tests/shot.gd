@@ -1971,6 +1971,9 @@ func _init() -> void:
 			var ids3: Array = (RulesApi.run(cdb, cu, "getCrewState", [])["roster"] as Array).map(func(m: Dictionary) -> float: return float(m["id"]))
 			for k: int in mini(3, ids3.size()):
 				RulesApi.run(cdb, cu, "assignToRaid", [ids3[k], float(k)])
+			# (The first seat last: two of one fish cannot both sit.)
+			if not ids3.is_empty():
+				RulesApi.run(cdb, cu, "assignToRaid", [ids3[int(OS.get_environment("CAPTAIN")) if OS.get_environment("CAPTAIN") != "" else 0], 0.0])
 			var upto: String = OS.get_environment("CAMP_UPTO")
 			if upto != "":
 				var cl: Array = []

@@ -273,6 +273,10 @@ static func weather(o: Sea, delta: float, now: float, at: Vector2, dark: float) 
 		power = lerpf(power, 1.0 if o._theme_last.get("storm", false) else 0.5, o._theme_k)
 		fog_amt *= 1.0 - o._theme_k
 		wind *= 1.0 - o._theme_k
+	# A fight thins it: it lies clear only round your own ship, and had the
+	# enemy half lost (2026-12-29).
+	if o.stage is Dictionary and (o.stage as Dictionary).has("foe"):
+		fog_amt *= 0.3
 	o._storm = lerpf(o._storm, cloud, 1.0 - exp(-delta * 0.55))
 	# A bay written as a standing storm strikes however light its rain.
 	var storm_floor: float = 0.6 * o._ch_k if o._ch_k > 0.0 and o._ch_look.get("storm", false) and not o.cine_clear else 0.0
