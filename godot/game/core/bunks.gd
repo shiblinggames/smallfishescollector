@@ -154,7 +154,7 @@ static func bunk(db: CaptainStore, uid: String, crew_id: float, slot: float, hou
 		return { "error": "Every bunk is taken. Build another." }
 	var want: int = int(floor(slot))
 	if not slots.has(want):
-		return { "error": "That bunk is not open yet." }
+		return { "error": "That bunk isn't open yet." }
 	if rows.any(func(r: Dictionary) -> bool: return r.get("slot") != null and int(Js.num(r["slot"])) == want):
 		return { "error": "That bunk is taken." }
 	var cap: float = cap_hours(prof.get("crew_stores_level"))

@@ -23,21 +23,21 @@ const CHANCE: Dictionary = { "shallows": 0.15, "open_waters": 0.032, "deep": 0.0
 ## w: weight among the others that could be there, r: the room it needs.
 const LIST: Array = [
 	{ "id": "turtle", "name": "Sea Turtle", "art": "sea/life/turtle.png", "waters": ["shallows"], "time": "day", "when": "The Shallows, by day",
-		"line": "Older than most ships, and in no hurry to pass you.", "n": [1, 2], "speed": 26.0, "dur": 110.0, "w": 3.0, "r": 90.0 },
+		"line": "Probably older than your ship. It's not in any hurry.", "n": [1, 2], "speed": 26.0, "dur": 110.0, "w": 3.0, "r": 90.0 },
 	{ "id": "dolphins", "name": "Dolphins", "art": "sea/life/dolphin.png", "waters": ["shallows", "open_waters"], "time": "day", "when": "The Shallows and Open Waters, by day",
-		"line": "They will race any hull that is moving. They have never lost, and they are good about it.", "n": [4, 6], "speed": 110.0, "dur": 80.0, "w": 8.0, "r": 140.0 },
+		"line": "They'll race anything that moves. They always win, and they're nice about it.", "n": [4, 6], "speed": 110.0, "dur": 80.0, "w": 8.0, "r": 140.0 },
 	{ "id": "rays", "name": "A Fever of Rays", "art": "sea/life/ray.png", "waters": ["open_waters", "deep"], "time": "any", "when": "Open Waters and the Deep, day or night",
-		"line": "A fever is the proper word for a lot of them. They fly, only lower down.", "n": [6, 9], "speed": 48.0, "dur": 95.0, "w": 1.5, "r": 200.0 },
+		"line": "A fever is what you call a lot of rays. Nobody knows who came up with that.", "n": [6, 9], "speed": 48.0, "dur": 95.0, "w": 1.5, "r": 200.0 },
 	{ "id": "humpback", "name": "Humpback Whale", "art": "sea/life/humpback.png", "waters": ["open_waters", "deep"], "time": "day", "when": "Open Waters and the Deep, by day",
-		"line": "First the breath, then the back, then the tail. Then the sea is very quiet.", "n": [1, 2], "speed": 40.0, "dur": 104.0, "w": 3.0, "r": 280.0 },
+		"line": "It came up for air right next to the boat. You could smell its breath.", "n": [1, 2], "speed": 40.0, "dur": 104.0, "w": 3.0, "r": 280.0 },
 	{ "id": "orcas", "name": "Orcas", "art": "sea/life/orca.png", "waters": ["deep"], "time": "day", "when": "The Deep, by day",
-		"line": "They travel as a family. If you are being looked at, all of them are looking.", "n": [3, 5], "speed": 88.0, "dur": 85.0, "w": 2.5, "r": 200.0 },
+		"line": "They go everywhere as a family. If one's looking at you, they all are.", "n": [3, 5], "speed": 88.0, "dur": 85.0, "w": 2.5, "r": 200.0 },
 	{ "id": "jellies", "name": "Moon Jellies", "art": "sea/life/jelly.png", "waters": ["deep", "abyss"], "time": "night", "when": "The Deep and the Abyss, by night",
-		"line": "On dark nights they come up by the dozen and light the water from underneath.", "n": [12, 17], "speed": 5.0, "dur": 112.0, "w": 5.0, "r": 340.0 },
+		"line": "On dark nights they come up in dozens, and the whole sea glows.", "n": [12, 17], "speed": 5.0, "dur": 112.0, "w": 5.0, "r": 340.0 },
 	{ "id": "blue", "name": "Blue Whale", "art": "sea/life/blue.png", "waters": ["abyss"], "time": "any", "when": "The Abyss, day or night",
-		"line": "It goes by underneath you, and it takes a while to finish.", "n": [1, 1], "speed": 42.0, "dur": 104.0, "w": 2.5, "r": 420.0 },
+		"line": "It swam under the boat. It took a while.", "n": [1, 1], "speed": 42.0, "dur": 104.0, "w": 2.5, "r": 420.0 },
 	{ "id": "shadow", "name": "A Shadow Below", "art": "sea/life/mosasaur.png", "waters": ["ancient_deep"], "time": "any", "when": "The Ancient Deep, day or night",
-		"line": "The gulls knew first. Whatever it was, it did not look up.", "n": [1, 1], "speed": 86.0, "dur": 60.0, "w": 1.0, "r": 700.0 },
+		"line": "The gulls left first. Whatever it was, it didn't look up.", "n": [1, 1], "speed": 86.0, "dur": 60.0, "w": 1.0, "r": 700.0 },
 ]
 
 static var _rolled: Dictionary = {}

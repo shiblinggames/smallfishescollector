@@ -188,7 +188,7 @@ func _beside(v: VBoxContainer) -> void:
 		return
 	var t: String = "Put two raid items on the anvil and see if they fuse."
 	if _slots[0] != "" and _slots[1] != "":
-		t = "They would fuse, but only at the Abyssal Forge, from the Don's Locker." if _outcome.get("kind") == "abyssal_locked" else "These two will not fuse."
+		t = "They would fuse, but only at the Abyssal Forge, from the Don's Locker." if _outcome.get("kind") == "abyssal_locked" else "These two won't fuse."
 	elif _slots[0] != "" or _slots[1] != "":
 		t = "Now one more."
 	_words(v, t, 30)
@@ -288,7 +288,7 @@ func _forge(op: String, arg: String, res: String) -> void:
 	if not (r is Dictionary and (r as Dictionary).get("ok") == true):
 		_work.striking = false
 		Sound.slack()
-		_say(str((r as Dictionary).get("error", "That did not work.")) if r is Dictionary else "That did not work.")
+		_say(str((r as Dictionary).get("error", "That didn't work.")) if r is Dictionary else "That didn't work.")
 		_paint()
 		return
 	Motion.ease_fade(_right.create_tween(), _right, "modulate:a", 0.0, 0.15)
@@ -311,7 +311,7 @@ func _do(op: String, args: Array, ok: String) -> void:
 		_say(ok, GOOD)
 	else:
 		Sound.slack()
-		_say(str((r as Dictionary).get("error", "That did not work.")) if r is Dictionary else "That did not work.")
+		_say(str((r as Dictionary).get("error", "That didn't work.")) if r is Dictionary else "That didn't work.")
 	_paint()
 
 
@@ -465,7 +465,7 @@ func _item_side(v: VBoxContainer, id: String) -> void:
 		return
 	_field.gap(4, v)
 	if n == 1 and mounted:
-		_words(v, "Your last copy is on your ship, so it cannot be broken down.", 21)
+		_words(v, "Your last copy is on your ship, so it can't be broken down.", 21)
 		return
 	var ask: bool = n == 1 and _sure == id
 	var sb: Side.Tag = _button(v, "Your only one. Press again" if ask else "Break one down for %d scrap" % int(worth), func() -> void:

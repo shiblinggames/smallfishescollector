@@ -283,7 +283,7 @@ static func dock(o: Sea, id: String) -> void:
 				o._show_find(SeaFinds.panel(o._room_layer, str(Js.obj(p.get("plate")).get("art", "")).trim_prefix("/"), "Moored", str(p.get("name", "")),
 					[[str(p.get("blurb", "")).replace("’", "'"), "body_strong"], [North.COMING[id], "note"], ["Its rooms come in a later build of the port.", "small"]], []))
 			else:
-				o._hud.toast("%s is not built yet in this build." % p.get("name", "That port"))
+				o._hud.toast("%s isn't built yet in this build." % p.get("name", "That port"))
 
 
 static func go_ashore(o: Sea) -> void:

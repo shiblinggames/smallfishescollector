@@ -106,7 +106,7 @@ static func resume(t: GauntletTable) -> Dictionary:
 		return { "error": "The held dive needs its whole crew: waiting on %s." % ", ".join(PackedStringArray(missing)) }
 	for k2: String in here:
 		if not (h["keys"] as Array).has(k2):
-			return { "error": "%s was not in the held dive." % t._names().get(k2, "A captain") }
+			return { "error": "%s wasn't in the held dive." % t._names().get(k2, "A captain") }
 	t._r["run"] = (h["run"] as Dictionary).duplicate(true)
 	t._r["caps"] = (h["caps"] as Dictionary).duplicate(true)
 	var seats: Array = (h["seats"] as Array).duplicate(true)

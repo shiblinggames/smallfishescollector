@@ -192,7 +192,7 @@ func _paint_derby() -> void:
 	if final and mine_at > 0:
 		_line("You came %s" % _ordinal(mine_at + 1), 18, Kit.SEA_GOLD)
 	elif final and mine_at < 0 and not rows.is_empty():
-		_line("You did not land one this time", 15, Kit.SEA_INK)
+		_line("You didn't land one this time", 15, Kit.SEA_INK)
 	if final:
 		Sound.streak(3)
 

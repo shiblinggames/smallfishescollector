@@ -33,7 +33,7 @@ func _ready() -> void:
 	Room.picture(v, "rod_completionist_thumb.png", Vector2(0, 230))
 	var n: Label = Room.text(v, rod_name, 30, PRISM[1], true)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var line: Label = Room.text(v, "You have seen every fish the sea holds. Every gift it gave you now folds into one rod, yours to forge as you please.", 15, Color("#d8d2c4"), false, true)
+	var line: Label = Room.text(v, "You've caught every fish there is. This rod can do what your other rods do. You pick which ones.", 15, Color("#d8d2c4"), false, true)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var flow: HFlowContainer = HFlowContainer.new()
 	flow.alignment = FlowContainer.ALIGNMENT_CENTER

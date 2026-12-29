@@ -20,12 +20,12 @@ const VIEWS: Array = [["water", "By water"], ["new", "New"], ["missing", "Missin
 const FRAME: Array[String] = ["", "Rope and driftwood", "Iron banding", "Verdigris brass", "Blood-dark", "Struck in gold"]
 const ROMAN: Array[String] = ["", "I", "II", "III", "IV", "V"]
 const TELL: Dictionary = {
-	143: "Perfect or nothing, every phase. No dark to fight, just your own hands.",
-	144: "The ring circles you the whole way down.",
-	145: "The armored ram. Every phase comes faster than the last.",
-	146: "It coils, and the ring rocks like a swell.",
-	147: "It bears down: the ring drifts and the needle quickens together.",
-	148: "The breathing jaw. The window closes and opens as you watch.",
+	143: "Only perfects count, the whole way through.",
+	144: "The ring never stops going round.",
+	145: "It gets faster every phase.",
+	146: "The ring rocks back and forth.",
+	147: "The ring drifts, and the needle speeds up with it.",
+	148: "The gap opens and closes while you watch.",
 }
 
 var _d: Dictionary = {}
@@ -401,7 +401,7 @@ func _water(v: VBoxContainer, z: Array, here: Array) -> void:
 			_asking = true
 			_paint())
 		return
-	_words(v, "Your log of %s is wiped and cannot be brought back. Your goldens stay. In return, %s." % [_the(z[1]), gives])
+	_words(v, "Your log of %s is wiped and can't be brought back. Your goldens stay. In return, %s." % [_the(z[1]), gives])
 	var two: HBoxContainer = _row(v, 16)
 	_button(two, "Yes, wipe it", func() -> void:
 		var r: Dictionary = await session.act("prestigeZone", [z[0]])
@@ -421,7 +421,7 @@ func _goldens(box: VBoxContainer, v: VBoxContainer) -> void:
 	var kept: Array = all.filter(func(g: Dictionary) -> bool: return g["status"] != "sold")
 	if kept.is_empty():
 		_title(v, "No goldens yet" if all.is_empty() else "Nothing on the wall")
-		_words(v, "A perfect catch rolls 1 in 1,000 for a golden. Land enough perfects and the sea pays one out." if all.is_empty() else "You have landed %d in your time and sold every one. Keep the next." % all.size())
+		_words(v, "A perfect catch rolls 1 in 1,000 for a golden. Keep landing perfects and you'll get one." if all.is_empty() else "You have landed %d in your time and sold every one. Keep the next." % all.size())
 		return
 	var sold: float = 0.0
 	for g: Dictionary in all:
@@ -451,7 +451,7 @@ func _giants(box: VBoxContainer, v: VBoxContainer) -> void:
 	var unlocked: bool = _d["vigilUnlocked"]
 	var vigil: Dictionary = _d["vigil"]
 	var caught: Array = _d["ancientCatches"]
-	_says(box, "Finn is done, and the six are stirring again. Put one back in the water and it will come up harder than it did the first time." if unlocked else "Six things that should not still be down there. They fetch nothing at market because nobody would dare buy one.")
+	_says(box, "You can put them back now, if you like. They'll be harder to catch the second time." if unlocked else "There are six of them. The Market won't buy one. Where would they put it?")
 	var ids: Array = Vigil.ANCIENT_IDS.map(func(x: Variant) -> int: return int(x))
 	var first: int = ids[0]
 	for id: int in ids:
@@ -499,11 +499,11 @@ func _giant(v: VBoxContainer, id: float, name: String, got: bool, rank: int, awa
 	Side.numbers(v, [[ROMAN[rank], "rank"], ["%d of 30" % int(total), "the Long Vigil"]])
 	_field.gap(4, v)
 	if away:
-		_words(v, "It is out there now, and it will not come up for ordinary bait. Take a Golden or Luminous Lure down to the Ancient Deep and land it on a perfect to raise its rank.")
+		_words(v, "It is out there now, and it won't come up for ordinary bait. Take a Golden or Luminous Lure down to the Ancient Deep and land it on a perfect to raise its rank.")
 		return
 	_words(v, "Mounted in: %s" % FRAME[rank].to_lower(), 21, Side.soft(true))
 	if rank >= 5:
-		_words(v, "Mastered. There is nothing left this one can teach you.")
+		_words(v, "That's the top rank.")
 		return
 	_words(v, TELL.get(int(id), ""))
 	if not _asking:
@@ -591,7 +591,7 @@ func _let_go(id: float, name: String) -> void:
 	if not is_inside_tree():
 		return
 	if not _refused(r):
-		_say("%s opens its eye and turns for the dark. It will only rise for a Golden or Luminous Lure." % name, GOOD)
+		_say("%s swims off into the dark. It only comes up for a Golden or Luminous Lure." % name, GOOD)
 	_reload()
 
 

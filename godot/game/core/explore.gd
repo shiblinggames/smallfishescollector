@@ -545,7 +545,7 @@ static func dig_here(db: CaptainStore, uid: String, site_id: String) -> Dictiona
 	if not band.is_empty() and level < _band_min(site["band"]):
 		return { "ok": false, "error": "%s is shut until Fishing %d." % [band["name"], int(_band_min(site["band"]))] }
 	if not _near_enough(profile, float(site["x"]), float(site["y"]), DIG_RANGE * 2.0):
-		return { "ok": false, "error": "You are not over it." }
+		return { "ok": false, "error": "You aren't over it." }
 	_add_dig_bearing(db, site_id)
 	var row: Dictionary = {}
 	for d: Dictionary in db.save["digs"]:

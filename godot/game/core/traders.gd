@@ -305,7 +305,7 @@ static func strike_deal(db: CaptainStore, uid: String, key: String) -> Dictionar
 		return { "error": "They have nothing to trade." }
 	var detail: Dictionary = { "deal": "bait", "baitType": tr["baitType"], "qty": tr["qty"], "cost": tr["cost"] } if tr["deal"] == "bait" else { "deal": "buy", "rate": tr["rate"] }
 	if tr["deal"] == "bait" and doubloons < float(tr["cost"]):
-		return { "error": "%s wants %s and you have not got it." % [tr["name"], Js.thousands(float(tr["cost"]))] }
+		return { "error": "%s wants %s and you haven't got it." % [tr["name"], Js.thousands(float(tr["cost"]))] }
 	if _claim(db, { "trader_key": key, "sea_day": float(today), "kind": tr["kind"], "detail": detail }) == "taken":
 		return { "error": "You have already dealt with them." }
 	if tr["deal"] == "bait":
@@ -315,7 +315,7 @@ static func strike_deal(db: CaptainStore, uid: String, key: String) -> Dictionar
 		var bal: Variant = db.deduct_doubloons(uid, float(tr["cost"]))
 		if bal == null:
 			_release(db, key)
-			return { "error": "You have not got the coin." }
+			return { "error": "You haven't got the coin." }
 		db.add_bait(uid, tr["baitType"], float(tr["qty"]))
 		db.ledger(uid, -float(tr["cost"]), "Bought %d %s from %s" % [int(tr["qty"]), bait["name"], tr["name"]])
 		return { "ok": true, "spent": tr["cost"], "baitType": tr["baitType"], "qty": tr["qty"], "doubloons": float(bal) }
@@ -357,7 +357,7 @@ static func wager(db: CaptainStore, uid: String, key: String) -> Dictionary:
 	var bal: Variant = db.deduct_doubloons(uid, float(tr["stake"]))
 	if bal == null:
 		_release(db, cut_key)
-		return { "error": "He wants %s on the table and you have not got it." % Js.thousands(float(tr["stake"])) }
+		return { "error": "He wants %s on the table and you haven't got it." % Js.thousands(float(tr["stake"])) }
 	var won: bool = Dice.next() < float(tr["odds"])
 	if won and db.rod_give(uid, rod["id"]):
 		db.ledger(uid, -float(tr["stake"]), "Won the %s off a blockade runner" % rod["name"])

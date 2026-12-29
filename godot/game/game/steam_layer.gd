@@ -22,12 +22,12 @@ static func start() -> void:
 		why = "no Steam App ID configured"
 		return
 	if not ClassDB.class_exists("Steam"):
-		why = "GodotSteam is not loaded"
+		why = "GodotSteam isn't loaded"
 		return
 	var steam: Object = Engine.get_singleton("Steam")
 	var r: Dictionary = steam.call("steamInitEx", app_id, true)
 	if int(r.get("status", 1)) != 0:
-		why = "Steam did not start: %s" % r.get("verbal", "")
+		why = "Steam didn't start: %s" % r.get("verbal", "")
 		return
 	up = true
 	why = ""

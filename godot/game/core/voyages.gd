@@ -34,7 +34,7 @@ static var _data: Dictionary = {}
 
 static func data() -> Dictionary:
 	if _data.is_empty():
-		_data = JSON.parse_string(FileAccess.get_file_as_string("res://content/voyages.json"))
+		_data = Words.over(JSON.parse_string(FileAccess.get_file_as_string("res://content/voyages.json")), "@voyages")
 	return _data
 
 
@@ -252,7 +252,7 @@ static func reveal(db: CaptainStore, uid: String, id: float) -> Dictionary:
 	if v.get("status") == "revealed":
 		return { "error": "Already revealed." }
 	if not back(v):
-		return { "error": "Your crew has not returned yet." }
+		return { "error": "Your crew hasn't returned yet." }
 	v["status"] = "revealed"
 	v["revealed_ms"] = Clock.now_ms()
 	var p: Dictionary = db.me(uid)

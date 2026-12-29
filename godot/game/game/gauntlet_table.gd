@@ -1136,7 +1136,7 @@ func _invite_refusal(s: Session) -> String:
 	if str(_r.get("mode", "solo")) == "solo":
 		return "Switch the dive to Co-op to bring the crew."
 	var why: String = shut(s, str(_r["variant"]))
-	return "They have not opened this descent yet." if why != "" else ""
+	return "They haven't opened this descent yet." if why != "" else ""
 
 
 ## The copy sent to a captain back on the line: the next fight kept back.

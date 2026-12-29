@@ -61,7 +61,7 @@ static func _write(v: Variant, out: PackedStringArray) -> void:
 				_write(item, out)
 			out.append("]")
 		_:
-			push_error("JsJson: cannot write a %s" % type_string(typeof(v)))
+			push_error("JsJson: can't write a %s" % type_string(typeof(v)))
 			out.append("null")
 
 

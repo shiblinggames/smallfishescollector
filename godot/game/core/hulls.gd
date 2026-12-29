@@ -55,7 +55,7 @@ static func buy(db: CaptainStore, uid: String) -> Dictionary:
 static func rename(db: CaptainStore, uid: String, name: String) -> Dictionary:
 	var t: String = name.strip_edges().left(32)
 	if t.is_empty():
-		return { "error": "Name cannot be empty." }
+		return { "error": "Name can't be empty." }
 	db.update_profile(uid, { "ship_name": t })
 	return { "ok": true }
 
@@ -76,7 +76,7 @@ static func equip_skin(db: CaptainStore, uid: String, id: Variant) -> Dictionary
 	if id != null:
 		var p: Dictionary = db.me(uid)
 		if not skins_owned(p).has(id) or skin(str(id)).is_empty():
-			return { "error": "That paint is not yours." }
+			return { "error": "That paint isn't yours." }
 		if tier_of(p) < SKIN_TIER:
 			return { "error": "Paint shows on the Man-o-War only." }
 	db.update_profile(uid, { "equipped_ship_skin": id })

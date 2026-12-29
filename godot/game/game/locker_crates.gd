@@ -162,7 +162,7 @@ static func crate(o: Locker, v: VBoxContainer, tier: String, stowed: int, got: A
 			for w: Dictionary in Chart.WATERS:
 				if w["id"] == h:
 					waters.append(w["name"])
-	o._words(v, "Comes up in %s." % ", ".join(PackedStringArray(waters)) if not waters.is_empty() else "Does not come up in any water.")
+	o._words(v, "Comes up in %s." % ", ".join(PackedStringArray(waters)) if not waters.is_empty() else "Doesn't come up in any water.")
 	o._field.gap(10, v)
 	var w: Dictionary = c["outcomeWeights"][tier]
 	var tot: float = float(w["doubloons"]) + float(w["bait"]) + float(w["cosmetic"])
@@ -235,7 +235,7 @@ static func after_crate(cs: CrateSurface, h: FishingHud, r: Dictionary, lk: Lock
 	for kv: Variant in Js.obj(r.get("vouchers")):
 		var vd: Dictionary = Skins.kind_def(str(kv))
 		Sound.chest(kv == "captain")
-		h.news("finds", "A %s!" % vd.get("name", kv), "Open it in the Crew Hall's Trunk for a crew skin you do not own yet.", Skipper.tex(str(vd.get("art", ""))))
+		h.news("finds", "A %s!" % vd.get("name", kv), "Open it in the Crew Hall's Trunk for a crew skin you don't own yet.", Skipper.tex(str(vd.get("art", ""))))
 	h.refresh()
 	if is_instance_valid(lk) and lk.is_inside_tree() and lk.tab == "crates":
 		lk._show_tab("crates")

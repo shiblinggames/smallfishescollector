@@ -51,7 +51,7 @@ static func buy_tier(db: CaptainStore, uid: String) -> Dictionary:
 	if next.is_empty():
 		return { "error": "The portal already reaches the Ancient Deep." }
 	if not has_stone_for(int(next["tier"]), discovered):
-		return { "error": "No stone for %s yet. There is one in a chest out in %s. Sail it the long way first, then the portal will remember the road." % [next["name"], next["name"]] }
+		return { "error": "No stone for %s yet. There is one in a chest out in %s. Go the long way first, and bring it back." % [next["name"], next["name"]] }
 	# The port's rule: the portal to a water needs that water's Fishing level.
 	if not Js.obj(Rules.data().get("levelGates")).is_empty():
 		var need: int = int(Js.num((Rules.data()["zones"]["minLevel"] as Dictionary).get(next["band"])))
@@ -67,7 +67,7 @@ static func buy_tier(db: CaptainStore, uid: String) -> Dictionary:
 	var bal: Variant = db.deduct_doubloons(uid, cost)
 	if bal == null:
 		prof["portal_tier"] = float(current)
-		return { "error": "The payment did not go through." }
+		return { "error": "The payment didn't go through." }
 	db.ledger(uid, -cost, "Homestead Portal: %s" % next["name"])
 	return { "ok": true, "tier": next["tier"], "doubloons": float(bal) }
 

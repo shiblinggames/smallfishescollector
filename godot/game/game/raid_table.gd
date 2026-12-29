@@ -228,7 +228,7 @@ func _call(key: String, s: Session, p: Dictionary) -> Dictionary:
 	var node_id: String = str(p.get("nodeId", ""))
 	var raid_id: String = str(p.get("raidId", ""))
 	if Battle.raid_def(raid_id).is_empty() or not eligible(s, node_id):
-		return { "error": "Your map has not reached that raid." }
+		return { "error": "Your map hasn't reached that raid." }
 	if not near(node_id, p):
 		return { "error": "Sail to the raid to call the crew to it." }
 	_r = { "phase": "muster", "seq": int(_r["seq"]) + 1, "left": -1.0, "raidId": raid_id, "nodeId": node_id, "by": key, "tier": "normal",
@@ -265,7 +265,7 @@ func _join(key: String, s: Session, p: Dictionary) -> Dictionary:
 	if mem.size() >= MAX_SEATS:
 		return { "error": "The line is full." }
 	if not eligible(s, str(_r["nodeId"])):
-		return { "error": "Your map has not reached that raid yet." }
+		return { "error": "Your map hasn't reached that raid yet." }
 	var base: String = str(_r["raidId"]).trim_suffix("_challenge")
 	if base != str(_r["raidId"]) and s.store.clear_count(s.uid, base) <= 0:
 		return { "error": "Beat the raid itself before its Challenge." }
@@ -582,10 +582,10 @@ func _settle_saves() -> void:
 
 func _invite_refusal(s: Session) -> String:
 	if not eligible(s, str(_r["nodeId"])):
-		return "Their map has not reached this raid."
+		return "Their map hasn't reached this raid."
 	var base: String = str(_r["raidId"]).trim_suffix("_challenge")
 	if base != str(_r["raidId"]) and s.store.clear_count(s.uid, base) <= 0:
-		return "They have not beaten the raid itself yet."
+		return "They haven't beaten the raid itself yet."
 	return ""
 
 

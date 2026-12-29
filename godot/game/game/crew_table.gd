@@ -450,7 +450,7 @@ func _invite(key: String, who: String) -> Dictionary:
 		if c["key"] == who:
 			row = c
 	if row.is_empty():
-		return { "error": "They are not aboard." }
+		return { "error": "They aren't aboard." }
 	if str(row["can"]) != "":
 		return { "error": str(row["can"]) }
 	if not _r.has("invites"):

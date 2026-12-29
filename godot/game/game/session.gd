@@ -46,7 +46,7 @@ static func open_latest() -> Session:
 		var loaded: Dictionary = Captains.open(id)
 		if not loaded.has("error"):
 			return Session.new(loaded["save"], loaded["carried"])
-		push_warning("captain %s would not open: %s" % [id, loaded["error"]])
+		push_warning("captain %s wouldn't open: %s" % [id, loaded["error"]])
 	var fresh: Dictionary = Captains.create(Captains.new_id())
 	var s: Session = Session.new(fresh["save"], fresh["carried"])
 	s.persist()
@@ -70,7 +70,7 @@ func act(op: String, args: Array = []) -> Variant:
 func adopt(text: String) -> void:
 	var loaded: Dictionary = SaveFile.deserialize(text, save["species"])
 	if loaded.has("error"):
-		push_error("the founder sent a save that would not open: %s" % loaded["error"])
+		push_error("the founder sent a save that wouldn't open: %s" % loaded["error"])
 		return
 	var fresh: Dictionary = loaded["save"]
 	for k: Variant in save.keys():
@@ -92,7 +92,7 @@ func persist() -> void:
 		return
 	var err: Error = Captains.write(save, carried)
 	if err != OK:
-		push_error("the save did not write: %s" % error_string(err))
+		push_error("the save didn't write: %s" % error_string(err))
 
 
 func profile() -> Dictionary:

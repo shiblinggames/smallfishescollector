@@ -333,7 +333,7 @@ func _handed(why: String) -> void:
 	if _members.get(from) != _hand_to:
 		return
 	if why != "":
-		push_error("a handover did not take: " + why)
+		push_error("a handover didn't take: " + why)
 		_handing = false
 		charter.busy_why = ""
 		hand_failed.emit(why)
@@ -490,7 +490,7 @@ func _reset_tables() -> void:
 
 func _on_lobby_created(ok: int, lobby: int) -> void:
 	if ok != 1:
-		_drop("Steam would not open a lobby.")
+		_drop("Steam wouldn't open a lobby.")
 		return
 	lobby_id = lobby
 	var steam: Object = SteamLayer.steam()
@@ -508,7 +508,7 @@ func _on_lobby_joined(lobby: int, _perms: int, _locked: bool, response: int) -> 
 	if hosting:
 		return
 	if response != 1:
-		_drop("That Charter's lobby would not let you in.")
+		_drop("That Charter's lobby wouldn't let you in.")
 		return
 	lobby_id = lobby
 	SteamLayer.charter_name = str(SteamLayer.steam().call("getLobbyData", lobby, "charter"))
@@ -921,7 +921,7 @@ func _my_look(as_name: String, color: String) -> void:
 func _welcome(info: Dictionary, captain: String) -> void:
 	var loaded: Dictionary = SaveFile.deserialize(captain, Captains._species())
 	if loaded.has("error"):
-		_drop("Your captain would not open: %s" % loaded["error"])
+		_drop("Your captain wouldn't open: %s" % loaded["error"])
 		return
 	var s: Session = Session.new(loaded["save"], loaded["carried"])
 	s.remote = self
@@ -960,7 +960,7 @@ func _left(k: String, how: String) -> void:
 ## founder sends back before returning, so the screens read the new state.
 func request(op: String, args: Array) -> Variant:
 	if multiplayer.multiplayer_peer == null:
-		return { "error": "The founder's game is not answering." }
+		return { "error": "The founder's game isn't answering." }
 	_next += 1
 	var n: int = _next
 	_open[n] = true
@@ -973,7 +973,7 @@ func request(op: String, args: Array) -> Variant:
 	get_tree().create_timer(wait).timeout.connect(func() -> void:
 		if _open.has(n):
 			_open.erase(n)
-			_answered.emit(n, { "error": "The founder's game did not answer. Try again." }))
+			_answered.emit(n, { "error": "The founder's game didn't answer. Try again." }))
 	while true:
 		# A signal with two arguments awaits as an array of them.
 		var pair: Array = await _answered
@@ -990,7 +990,7 @@ func _req(n: int, op: String, args: Array) -> void:
 	var k: Variant = _members.get(id)
 	var s: Session = charter.session_for(k) if k != null else null
 	if s == null:
-		_res.rpc_id(id, n, { "error": "You are not aboard this Charter." }, "", false)
+		_res.rpc_id(id, n, { "error": "You aren't aboard this Charter." }, "", false)
 		return
 	if _handing:
 		_res.rpc_id(id, n, { "error": HANDING }, "", false)
@@ -1000,7 +1000,7 @@ func _req(n: int, op: String, args: Array) -> void:
 	_answering[k] = int(_answering.get(k, 0)) + 1
 	var r: Variant = await charter.run(s, op, args)
 	if r is String and r == "not ported":
-		r = { "error": "That is not in this build yet." }
+		r = { "error": "That isn't in this build yet." }
 	_answering[k] = int(_answering.get(k, 1)) - 1
 	if int(_answering[k]) <= 0:
 		_answering.erase(k)

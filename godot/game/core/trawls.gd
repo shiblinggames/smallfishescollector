@@ -260,7 +260,7 @@ static func collect(db: CaptainStore, uid: String, key: String) -> Dictionary:
 	if t.is_empty():
 		return { "error": "No trawl to collect there." }
 	if float(t["ends_ms"]) > Clock.now_ms():
-		return { "error": "Your crew has not returned yet." }
+		return { "error": "Your crew hasn't returned yet." }
 	active.erase(t)
 	var v: Dictionary = { "name": "Your crew", "savvy": 5.0, "fortune": 5.0 }
 	for m: Dictionary in Crew.live(db):

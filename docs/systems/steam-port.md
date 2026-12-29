@@ -5258,3 +5258,15 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   great fish, the twist, what is on which isle. Append lines at the END of a tier (heard lines are saved by place).
   Read or mark up all of it in `docs/npc-script.md` (`node godot/game/tools/npc_script.mjs`). Test: `folk_text_check`.
   Photos: `talk` with FT_WHO, FT_TIER, FT_LINE; `tavern` with TV_LINES. The tavern's tray now takes five lines.
+
+### Plain words everywhere (2026-12-29)
+
+Kong: "make sure across descriptions of things and menus that nothing sounds or looks too AI". 932 lines of descriptions were rewritten: gear, bait, raid items, repair kits, ship classes, crew orders, crew skins, powers and curses, the Lockers, tides, elites, boss warnings, Davy's and the Don's taunts, the World Chart, market moods, isle notes, golden fish, some voyage tales, bounty ranks and the Homestead.
+
+- **Where they live:** `content/words.json`, old words on the left and new on the right, a group for each part of `rules.json` and an `@` group for each content file (`@voyages`, `@journey`, `@bounties`, `@homestead`). `core/words.gd` lays it over last. Never edit `rules.json`. Read it as `docs/plain-words.md` (`node tools/words_script.mjs`).
+- **The voice:** what it does, in words you'd say out loud, with every number the same. A joke if there's a small true one. No grand opening line, no saying at the end, no "forged from", contractions always.
+- **Davy and the Don:** Davy is old, bored and forgetful. The Don runs a family business and takes things personally.
+- **In the code:** enemy cards, sightings, the giants' page and menu sentences say "can't" and "doesn't". The 13 refusals the parity rig compares with the web keep the web's words.
+- **Left alone:** Finn's lines, the campaign scenes, and Matty, Dennis and Yoon (all Kong's own).
+- **A tide's description** still opens with what helps and ends with what it costs, each its own sentence (`TideCard.lines_of`).
+- **Test:** `tests/words_check.gd` fails if a left side stops matching or the old voice comes back.

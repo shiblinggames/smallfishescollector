@@ -15,7 +15,7 @@ static var _data: Dictionary = {}
 
 static func data() -> Dictionary:
 	if _data.is_empty():
-		_data = JSON.parse_string(FileAccess.get_file_as_string("res://content/journey.json"))
+		_data = Words.over(JSON.parse_string(FileAccess.get_file_as_string("res://content/journey.json")), "@journey")
 	return _data
 
 

@@ -204,7 +204,7 @@ static func _weapon(a: Dictionary) -> Array:
 		"railgun":
 			return [["%d%%" % int(Js.round(float(Armory.aug()["railgunGraze"]) * 100.0)), "Even if they dodge"], "It never misses outright, and no armor stops it."]
 		"barrage":
-			return [[Js.list(a.get("hits")).size(), "Hits in one"], "Every hit can burn, freeze or weaken. A dodge only softens it."]
+			return [[Js.list(a.get("hits")).size(), "Hits in one"], "Every hit can burn, freeze or weaken. Dodging it only takes some of the damage off."]
 		"nuke":
 			return [[int(Js.num(Js.obj(a.get("fallout")).get("turns"))), "Turns burning"], "The hardest hit there is. A dodge wastes the whole shot."]
 	return [[], Kit.clean_copy(str(a.get("identity", "")))]

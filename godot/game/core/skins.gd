@@ -228,9 +228,9 @@ static func equip(db: CaptainStore, uid: String, slug: String, skin_id: Variant)
 	else:
 		var k: Dictionary = by_id(skin_id)
 		if k.is_empty() or k["slug"] != slug:
-			return { "error": "That skin is not for this crew." }
+			return { "error": "That skin isn't for this crew." }
 		if not owned(prof).has(k["id"]):
-			return { "error": "You do not own that skin." }
+			return { "error": "You don't own that skin." }
 		eq[slug] = k["id"]
 	db.update_profile(uid, { "equipped_crew_skins": eq })
 	return { "ok": true, "equipped": eq }

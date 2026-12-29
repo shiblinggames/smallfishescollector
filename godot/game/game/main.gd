@@ -119,7 +119,7 @@ func title(note: String) -> void:
 	t.play.connect(func(id: String) -> void:
 		var loaded: Dictionary = Captains.open(id)
 		if loaded.has("error"):
-			title("That captain's save would not open: %s" % loaded["error"])
+			title("That captain's save wouldn't open: %s" % loaded["error"])
 			return
 		_sea(Session.new(loaded["save"], loaded["carried"]), false))
 	t.new_captain.connect(func(n: String, color: String) -> void: _sea(Captains.make(n, color), false))
@@ -167,12 +167,12 @@ func _join_failed(why: String, no_answer: bool = true) -> void:
 func host(id: String) -> bool:
 	var c: Charter = Charter.open(id)
 	if c == null:
-		title("That Charter's file would not open.")
+		title("That Charter's file wouldn't open.")
 		return false
 	var err: Error = net.host(c)
 	if err != OK:
 		var first: int = CrewNet.base_port()
-		title("No port was free to host on (%d to %d): another game on this computer is already hosting a Charter. Close it, then try again." % [first, first + CrewNet.PORTS - 1] if err == ERR_ALREADY_IN_USE else "The Charter could not open to the crew.")
+		title("No port was free to host on (%d to %d): another game on this computer is already hosting a Charter. Close it, then try again." % [first, first + CrewNet.PORTS - 1] if err == ERR_ALREADY_IN_USE else "The Charter couldn't open to the crew.")
 		return false
 	if c.sailed():
 		_sea(c.session_for(net.key), true)
@@ -196,7 +196,7 @@ func join(address: String, cap: String) -> void:
 		return
 	var err: Error = net.join_address(address, cap)
 	if err != OK:
-		_join_failed("Could not find %s. An address looks like 192.168.1.39, or 192.168.1.39:%d with the port the founder's harbour shows." % [_join_addr if _join_addr != "" else "that address", CrewNet.base_port() + 1], false)
+		_join_failed("Couldn't find %s. An address looks like 192.168.1.39, or 192.168.1.39:%d with the port the founder's harbour shows." % [_join_addr if _join_addr != "" else "that address", CrewNet.base_port() + 1], false)
 		return
 	# THE HAILING CARD (it was a bare grey screen for 30 seconds): who is being
 	# hailed, Cancel (Esc) back to the join form with the address kept.

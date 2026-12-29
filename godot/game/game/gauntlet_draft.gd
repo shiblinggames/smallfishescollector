@@ -322,7 +322,7 @@ static func banish(t: GauntletTable, key: String, i: int) -> Dictionary:
 	if float(c["filters"]) <= 0.0:
 		return { "error": "No banishments left this run." }
 	if i < 0 or i >= (d["cards"] as Array).size() or d["stamps"].has(str(i)) or d["cards"][i]["card"] != "boon":
-		return { "error": "That card cannot be banished." }
+		return { "error": "That card can't be banished." }
 	c["filters"] = float(c["filters"]) - 1.0
 	(t._r["run"]["banned"] as Array).append(d["cards"][i]["id"])
 	var shown: Array = (d["cards"] as Array).map(func(x: Dictionary) -> String: return str(x.get("id", "")))

@@ -193,7 +193,7 @@ static func land(o: Sea, isle: Dictionary) -> void:
 	if res.get("salvage") != null:
 		lines.append(["Salvaged: %s. Nobody sells one. It is waiting at the Homestead." % res["salvage"]["name"], "body"])
 	if res.get("stone") != null:
-		lines.append(["A portal stone for %s. The Homestead portal will remember the road." % res["stone"]["name"], "body"])
+		lines.append(["A portal stone for %s. The portal at your Homestead can take you there now." % res["stone"]["name"], "body"])
 	Sound.chest(not haul.is_empty())
 	o._show_find(SeaFinds.panel(o._room_layer, "sea/isle-note.png" if note != null else "sea/isle-chest-open.png", "Ashore", res["name"], lines, haul))
 	o._hud.refresh()

@@ -146,7 +146,7 @@ static func claim(db: CaptainStore, uid: String, i: int) -> Dictionary:
 		if m.is_empty():
 			return { "error": "The Master order opens at Fishing %d." % int(Rules.data()["daily"]["masterMinLevel"]) }
 		if float(o["mp"]) < float(m["target"]):
-			return { "error": "That order is not done yet." }
+			return { "error": "That order isn't done yet." }
 		# A new Master order is dealt at once; the crate goes to the stash.
 		var tier: String = _weighted(MASTER_WEIGHTS)
 		o["master"] = float(o["master"]) + 1.0
@@ -162,7 +162,7 @@ static func claim(db: CaptainStore, uid: String, i: int) -> Dictionary:
 	if o["claimed"][i] == true:
 		return { "error": "Already claimed." }
 	if float(o["p"][i]) < float(c["target"]):
-		return { "error": "That order is not done yet." }
+		return { "error": "That order isn't done yet." }
 	o["claimed"][i] = true
 	db.update_profile(uid, { "orders": o })
 	var bal: float = db.grant(uid, "doubloons", float(c["reward"]))

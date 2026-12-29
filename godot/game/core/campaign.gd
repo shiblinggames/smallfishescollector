@@ -633,12 +633,12 @@ static func pick_class(db: CaptainStore, uid: String, nid: String, class_id: Str
 		return { "error": "Class already picked for this chapter" }
 	if CaptainClass.on():
 		if not CaptainClass.offered(picks).has(class_id):
-			return { "error": "That is not on this chapter's menu" }
+			return { "error": "That isn't on this chapter's menu" }
 	elif n["classPick"].get("options") != null:
 		if not Js.list(n["classPick"]["options"]).has(class_id):
-			return { "error": "That choice is not on this menu" }
+			return { "error": "That choice isn't on this menu" }
 	elif not offered_classes(picks).has(class_id):
-		return { "error": "That class is not available to you" }
+		return { "error": "That class isn't available to you" }
 	picks[ch] = class_id
 	db.update_profile(uid, { "ship_classes": picks, "raid_node_progress": _with_clear(_prog(p), nid) })
 	if nid == "chapter_2_class" and Rules.web_only:
@@ -657,7 +657,7 @@ static func refit_cost(used: float) -> float:
 ## validateClassPicks: a loadout the picker itself could have produced.
 static func validate_class_picks(next: Dictionary, allowed: Array) -> String:
 	if next.size() != allowed.size() or next.keys().any(func(k: Variant) -> bool: return not allowed.has(k)):
-		return "That is not the set of chapters you have sailed."
+		return "That isn't the set of chapters you have sailed."
 	var so_far: Dictionary = {}
 	var classes: Dictionary = Rules.data()["shipClasses"]["classes"]
 	for ch: Variant in Rules.data()["shipClasses"]["chapterOrder"]:
@@ -667,7 +667,7 @@ static func validate_class_picks(next: Dictionary, allowed: Array) -> String:
 		if not classes.has(id):
 			return "Unknown class."
 		if not offered_classes(so_far).has(id):
-			return "%s is not on the menu at that point." % classes[id]["name"]
+			return "%s isn't on the menu at that point." % classes[id]["name"]
 		so_far[ch] = id
 	return ""
 

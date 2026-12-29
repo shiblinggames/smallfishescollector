@@ -149,8 +149,8 @@ func _draw_offer(deal: String, rod: Dictionary) -> void:
 	match deal:
 		"wager":
 			if _cut != null:
-				_tell(("He turns the card, looks at it for a long moment, and hands the %s across. Equip it from the tackle shop." % _cut["rodName"]) if _cut["won"]
-					else "He turns the card, shakes his head once, and pockets your stake. That is the deal you agreed to. Come back tomorrow.")
+				_tell(("He turns the card over, sighs, and hands you the %s. Equip it from the tackle shop." % _cut["rodName"]) if _cut["won"]
+					else "He turns the card over and puts your stake in his pocket. Better luck tomorrow.")
 				return
 			Side.numbers(_stage, [["%s ⟡" % Js.thousands(float(trader["stake"])), "the stake"], ["1 in %d" % int(Js.round(1.0 / float(trader["odds"]))), "your odds"]])
 			if _owned(rod):

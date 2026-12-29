@@ -170,13 +170,13 @@ static func deliver(db: CaptainStore, uid: String, folk_id: String) -> Dictionar
 	db.me(uid)
 	var before: Dictionary = _row(db, f["id"])
 	if before.is_empty() or before.get("want_fish_id") == null or not Js.truthy(before.get("want_asked_at")):
-		return { "error": "%s has not asked you for anything." % f["short"] }
+		return { "error": "%s hasn't asked you for anything." % f["short"] }
 	var fav: Dictionary = favourite_by_id(f, before["want_fish_id"])
 	if fav.is_empty():
-		return { "error": "%s has not asked you for anything." % f["short"] }
+		return { "error": "%s hasn't asked you for anything." % f["short"] }
 	var caught: Variant = _last_caught(db, float(fav["id"]))
 	if caught == null or not (Js.parse_ms(caught) > Js.parse_ms(before["want_asked_at"])):
-		return { "error": "You have not landed a %s since they asked. One out of the hold does not count." % fav["name"] }
+		return { "error": "You haven't landed a %s since they asked. One out of the hold doesn't count." % fav["name"] }
 	var old_points: float = Js.num(before.get("points"))
 	var old_gifts: float = Js.num(before.get("gifts_given"))
 	var asked_at: Variant = before["want_asked_at"]
@@ -215,12 +215,12 @@ static func buy_rod(db: CaptainStore, uid: String, folk_id: String) -> Dictionar
 	if rod.is_empty():
 		return { "error": "The deal fell through." }
 	if tier_for(Js.num(_row(db, f["id"]).get("points"))) < 4:
-		return { "error": "%s is not going to part with that for you yet." % f["short"] }
+		return { "error": "%s isn't going to part with that for you yet." % f["short"] }
 	if db.rod_held(uid, rod["id"]) > 0.0:
 		return { "error": "You already carry the %s." % rod["name"] }
 	var bal: Variant = db.deduct_doubloons(uid, float(rod["cost"]))
 	if bal == null:
-		return { "error": "They want %s and you have not got it." % Js.thousands(float(rod["cost"])) }
+		return { "error": "They want %s and you haven't got it." % Js.thousands(float(rod["cost"])) }
 	db.rod_give(uid, rod["id"])
 	db.ledger(uid, -float(rod["cost"]), "Bought the %s from %s at sea" % [rod["name"], f["short"]])
 	return { "ok": true, "rodTier": f["rodTier"], "rodName": rod["name"], "spent": rod["cost"], "doubloons": float(bal) }

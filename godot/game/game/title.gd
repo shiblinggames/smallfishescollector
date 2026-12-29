@@ -278,7 +278,7 @@ func _captains(box: VBoxContainer, v: VBoxContainer) -> void:
 	var pick: String = _picked(keys, keys[0])
 	for c: Dictionary in _solo:
 		if c.has("error"):
-			_entry(box, c["id"], c["id"] == pick, [{ "color": "gray" }], c["id"], "This save would not open")
+			_entry(box, c["id"], c["id"] == pick, [{ "color": "gray" }], c["id"], "This save wouldn't open")
 		else:
 			_entry(box, c["id"], c["id"] == pick, [c["look"]], c["name"], "Sailed %s" % _ago(int(c["at"])))
 	_entry(box, "new", pick == "new", [{ "color": _color }], "New captain", "A sea of their own")
@@ -299,7 +299,7 @@ func _captains(box: VBoxContainer, v: VBoxContainer) -> void:
 func _captain(c: Dictionary, v: VBoxContainer) -> void:
 	var id: String = c["id"]
 	if c.has("error"):
-		_title(v, "This save would not open")
+		_title(v, "This save wouldn't open")
 		_words(v, str(c["error"]))
 	else:
 		_fleet(v, [c["look"]], get_viewport_rect().size.y * 0.42)
@@ -459,7 +459,7 @@ func _charter(c: Dictionary, v: VBoxContainer) -> void:
 		# The founder can free a crewmate's berth.
 		if founder and i < keys.size() and keys[i] != mine:
 			_once(col, "release|%s|%s" % [id, keys[i]], "Release", "Release for good?", func() -> void: _release(id, str(keys[i]), names[i]),
-				"Free this berth. Their captain stays in the Charter's file but sails no more.%s" % (" A hardcore Charter that has sailed cannot fill it again." if locked else " Somebody new can take it."))
+				"Free this berth. Their captain stays in the Charter's file but sails no more.%s" % (" A hardcore Charter that has sailed can't fill it again." if locked else " Somebody new can take it."))
 	# Released captains, said plainly (they no longer vanish without a word).
 	var gone: Array = c.get("released", [])
 	if not gone.is_empty():
@@ -564,7 +564,7 @@ func _join_form(v: VBoxContainer) -> void:
 	if SteamLayer.up:
 		_words(v, "Accept your friend's invite in Steam, or choose Join Game on their name in your friends list.", 25)
 		return
-	_words(v, "Steam is not running, so Charters sail over this network. Your friend's harbor shows the address to type here.", 24)
+	_words(v, "Steam isn't running, so Charters sail over this network. Your friend's harbor shows the address to type here.", 24)
 	_field.gap(10, v)
 	# The address and name are kept across a failed join; a new form starts on
 	# the address last hailed.

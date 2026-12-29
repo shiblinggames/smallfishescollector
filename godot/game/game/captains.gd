@@ -103,7 +103,7 @@ static func import_file(file_path: String) -> Dictionary:
 		return { "error": "Importing is for test builds only." }
 	var loaded: Dictionary = SaveFile.deserialize(FileAccess.get_file_as_string(file_path), _species())
 	if loaded.has("error"):
-		return { "error": "That file is not a captain's save (%s)." % loaded["error"] }
+		return { "error": "That file isn't a captain's save (%s)." % loaded["error"] }
 	var save: Dictionary = loaded["save"]
 	if str(save.get("uid", "")) == "":
 		return { "error": "That save has no captain in it." }
@@ -113,7 +113,7 @@ static func import_file(file_path: String) -> Dictionary:
 		DirAccess.copy_absolute(at, at + ".bak")
 	var err: Error = write(save, loaded["carried"])
 	if err != OK:
-		return { "error": "It could not be written: %s" % error_string(err) }
+		return { "error": "It couldn't be written: %s" % error_string(err) }
 	return { "name": str(Js.nz((save["profile"] as Dictionary).get("username"), "Captain")) }
 
 

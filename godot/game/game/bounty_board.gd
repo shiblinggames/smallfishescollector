@@ -111,7 +111,7 @@ func _news() -> String:
 
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	if _st.is_empty():
-		_says(box, "The board could not be read.")
+		_says(box, "The board couldn't be read.")
 		return
 	if not _st["unlocked"]:
 		_says(box, str(_st["lockReason"]))

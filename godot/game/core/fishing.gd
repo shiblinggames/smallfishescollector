@@ -571,7 +571,7 @@ static func sell_golden_trophy(db: CaptainStore, uid: String, shiny_id: float) -
 		return { "error": "Trophy has no value" }
 	var sold: Dictionary = db.resolve_shiny(shiny_id, { "status": "sold", "sold_at": _now_iso(), "sold_for": earned })
 	if sold["failed"]:
-		return { "error": "Could not sell that one. Try again." }
+		return { "error": "Couldn't sell that one. Try again." }
 	if not sold["claimed"]:
 		return { "error": "Trophy already resolved" }
 	var now: float = db.grant(uid, "doubloons", earned)
@@ -591,7 +591,7 @@ static func mount_golden_trophy(db: CaptainStore, uid: String, shiny_id: float) 
 		return { "error": "Already mounted" }
 	var mounted: Dictionary = db.resolve_shiny(shiny_id, { "status": "mounted", "sold_at": _now_iso() })
 	if mounted["failed"]:
-		return { "error": "Could not mount that one. Try again." }
+		return { "error": "Couldn't mount that one. Try again." }
 	db.set_golden(uid, float(row["fish_id"]))
 	return { "ok": true, "fishId": row["fish_id"] }
 

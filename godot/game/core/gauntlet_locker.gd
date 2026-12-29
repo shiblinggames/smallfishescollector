@@ -29,8 +29,8 @@ const NOT_SOLD: Array = ["dg_daily_tribute", "dg_crimson_tithe"]
 ## (core/forge.gd): no recipe toll, no gems, no day's wait.
 const PORT_WORDS: Dictionary = {
 	"forge": "Opens the anvil at the forge island: put two raid items on it to find the recipes that fuse them, forge what you find, temper spare copies to +1, +2 and +3, and break unwanted copies into scrap.",
-	"dg_abyssal_forge": "Lets the anvil fuse two forged items into a tier-3 Abyssal item, carrying both effect sets in a single mount. The endgame forge.",
-	"dg_abyssal_accel": "Transmuting at the anvil: an epic boss item, a second copy of itself and 25 scrap become its legendary chase counterpart at once.",
+	"dg_abyssal_forge": "Lets the anvil fuse two forged items into a tier-3 Abyssal item, with the effects of both.",
+	"dg_abyssal_accel": "Transmuting at the anvil: an epic boss item, a second copy of itself and 25 scrap become its legendary version.",
 }
 
 
@@ -168,7 +168,7 @@ static func buy_lure(db: CaptainStore, uid: String, bait_type: String) -> Dictio
 	var cost: float = Js.num(b.get("fathomCost"))
 	var bundle: float = Js.num(b.get("fathomBundle"))
 	if b.get("type") != bait_type or cost <= 0.0 or bundle <= 0.0:
-		return { "error": "That lure is not for sale here." }
+		return { "error": "That lure isn't for sale here." }
 	if Js.num(db.me(uid).get("gauntlet_fathoms")) < cost:
 		return { "error": "Not enough Fathoms." }
 	db.bump_stat(uid, "gauntlet_fathoms", -cost)

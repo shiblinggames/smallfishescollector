@@ -55,7 +55,7 @@ static func buy(db: CaptainStore, uid: String) -> Dictionary:
 		db.update_profile(uid, { "owned_repair_kits": ["basic_repair_kit"] })
 	if not db.add_to_list(uid, "owned_repair_kits", nx["id"]):
 		db.grant(uid, "doubloons", float(nx["cost"]))
-		return { "error": "Could not complete the purchase." }
+		return { "error": "Couldn't complete the purchase." }
 	db.update_profile(uid, { "equipped_repair_kit": nx["id"] })
 	db.ledger(uid, -float(nx["cost"]), "Bought %s" % nx["name"])
 	return { "ok": true, "equippedRepairKit": nx["id"], "ownedRepairKits": owned(db.me(uid)), "doubloons": bal }
@@ -64,6 +64,6 @@ static func buy(db: CaptainStore, uid: String) -> Dictionary:
 ## Wear an owned kit.
 static func equip(db: CaptainStore, uid: String, id: String) -> Dictionary:
 	if not owned(db.me(uid)).has(id) or by_id(id).is_empty():
-		return { "error": "That kit is not yours." }
+		return { "error": "That kit isn't yours." }
 	db.update_profile(uid, { "equipped_repair_kit": id })
 	return { "ok": true }

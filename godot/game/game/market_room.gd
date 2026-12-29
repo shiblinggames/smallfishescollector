@@ -471,7 +471,7 @@ func _after_sale(r: Dictionary) -> void:
 		return
 	if r.has("error"):
 		_purse_from = -1.0
-		toast(str(Js.nz(r.get("error"), "The sale did not go through.")), Kit.DOWN)
+		toast(str(Js.nz(r.get("error"), "The sale didn't go through.")), Kit.DOWN)
 		rebuild()
 		return
 	session.persist()

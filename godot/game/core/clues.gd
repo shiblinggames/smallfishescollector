@@ -375,9 +375,9 @@ static func search(db: CaptainStore, uid: String, tier: String) -> Dictionary:
 		"speak":
 			var at: Vector2 = folk_at(str(s["folk"]), Clock.now_ms())
 			if at == Vector2.INF or here.distance_to(at) > SPEAK_RANGE * 1.6:
-				return { "ok": false, "error": "They are not here." }
+				return { "ok": false, "error": "They aren't here." }
 		_:
-			return { "ok": false, "error": "This step is not found by searching." }
+			return { "ok": false, "error": "This step isn't found by searching." }
 	return advance(db, uid, tier)
 
 

@@ -202,7 +202,7 @@ func _refits(box: VBoxContainer, v: VBoxContainer) -> void:
 	for l: Array in LADDERS:
 		_refit(box, l)
 	_your_boat(v, 0.5)
-	_words(v, "A refit cannot be undone or refunded.", 25)
+	_words(v, "A refit can't be undone or refunded.", 25)
 
 
 ## One stat: its part of the boat, its steps, what it gives, and the next step.
@@ -314,7 +314,7 @@ func _fit_out(l: Array) -> void:
 	if r is Dictionary and (r as Dictionary).has("error"):
 		_error = str(r["error"])
 	elif r == null:
-		_error = "That did not go through. Try again."
+		_error = "That didn't go through. Try again."
 	else:
 		session.persist()
 		Sound.clunk()

@@ -740,7 +740,7 @@ func _after_catch(from_catch: bool, shiny: bool = false, wait_bar: bool = false)
 		# In a Charter act() can come back as { error } (no peer, or the line
 		# timed out): that is told, never read as a claim or a golden.
 		var got: Variant = await h.session.act("claimFishingLevelRewards")
-		var claim: Dictionary = got if got is Dictionary else { "error": "The level rewards did not come through." }
+		var claim: Dictionary = got if got is Dictionary else { "error": "The level rewards didn't come through." }
 		# Fishing levels raise the ship's upgrades for free (port rules).
 		var floors: Variant = await h.session.act("levelFloors")
 		if floors is Array and not (floors as Array).is_empty():

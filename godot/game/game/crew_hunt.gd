@@ -100,7 +100,7 @@ func handle(key: String, args: Array) -> Dictionary:
 		drop(key)
 		return { "ok": true }
 	if verb != "call" and verb != "join":
-		return { "error": "That is not an order for this fish." }
+		return { "error": "That isn't an order for this fish." }
 	var s: Session = charter.session_for(key)
 	var bait: String = str(args[1]) if args.size() > 1 else ""
 	var lock: String = Finn.water_lock(str(def()["zone"]), int(Rules.level_from_xp(Js.num(s.profile().get("fishing_xp")))), Js.list(s.profile().get("finn_quests_done")))

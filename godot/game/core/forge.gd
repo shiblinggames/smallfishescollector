@@ -256,7 +256,7 @@ static func temper(db: CaptainStore, uid: String, id: String) -> Dictionary:
 	if not has_forge(p):
 		return { "error": "The Forge is locked." }
 	if not temperable(id):
-		return { "error": "Tempering cannot strengthen this one." }
+		return { "error": "Tempering can't strengthen this one." }
 	var g: int = grade_of(p, id)
 	if g >= MAX_GRADE:
 		return { "error": "It is tempered as far as it goes." }
@@ -280,7 +280,7 @@ static func salvage(db: CaptainStore, uid: String, id: String) -> Dictionary:
 	var it: Dictionary = Armory.item(id)
 	var worth: float = float(SALVAGE.get(str(it.get("rarity", "")), 0.0))
 	if worth <= 0.0:
-		return { "error": "That one cannot be broken down." }
+		return { "error": "That one can't be broken down." }
 	var n: int = int(counts(Js.list(p.get("raid_items"))).get(id, 0))
 	if n < 1:
 		return { "error": "You don't hold that." }

@@ -204,7 +204,7 @@ func _boat_page(box: VBoxContainer, v: VBoxContainer) -> void:
 			_words(v, _next_fit(l, at, top))
 	if fit == "":
 		LockerLoadout.name_plate(self, v)
-		_words(v, "A look and nothing more. Her fittings are what make her faster.")
+		_words(v, "This is only how she looks. Refits are what make her faster.")
 		LockerLoadout.try_on(self, [])
 	# Under her, not at the foot of the screen.
 	_field.gap(150 if fit != "" else 250, v)

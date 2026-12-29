@@ -62,7 +62,7 @@ static func press_recall(o: Sea) -> void:
 	elif r is Dictionary and r.get("readyAt") != null:
 		o._hud.toast("Recall ready in %dm" % maxi(1, int(ceil((Js.parse_ms(r["readyAt"]) - Clock.now_ms()) / 60000.0))))
 	else:
-		o._hud.toast("The recall did not go through")
+		o._hud.toast("The recall didn't go through")
 
 
 ## Back to the Gunwharf's berth (a lost fight, a gate that held): the sea

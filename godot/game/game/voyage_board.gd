@@ -295,7 +295,7 @@ func _haul_page(box: VBoxContainer, v: VBoxContainer) -> void:
 		_aboard(g, float(id), "Lost", true)
 	for n: Variant in Js.list(_haul.get("crewLostNames")):
 		_field.gap(12, box)
-		Side.word(_field.pad(0, box), "%s did not come home. They are remembered in the Crew Hall." % str(n), 24, BAD, false, "read", true)
+		Side.word(_field.pad(0, box), "%s didn't come home. They are remembered in the Crew Hall." % str(n), 24, BAD, false, "read", true)
 	# What else came back, as pictures.
 	var found: Array = []
 	for b: Dictionary in Js.list(_haul.get("earnedBait")):

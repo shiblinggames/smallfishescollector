@@ -1,0 +1,1947 @@
+# Plain words
+
+Every description rewritten on 2026-12-29 so it doesn't sound AI-written. The line is what the game says now; the one under it is what it said before.
+
+To change one, edit the RIGHT side in `godot/game/content/words.json`, then run `node tools/words_script.mjs` in `godot/game`.
+
+## Rods
+
+- **Heavy, and it takes a while to get a bite. The thick tip gives you a wider catch zone.**
+  - was: Heavy and slow, but the wide tip gives you a more forgiving catch window.
+- **Lighter than bamboo, with a softer tip. Gives you a wider catch zone.**
+  - was: Lighter than bamboo with a wider tip. Gives you a more forgiving catch window.
+- **Bites come a little quicker.**
+  - was: Responsive and fast. Bites come a little quicker than the baseline.
+- **It's very long. That's the whole trick. Rarer fish bite more often.**
+  - was: Extends deep. Something about the length draws rarer fish to the surface.
+- **Whittled from driftwood on a full moon, or so the shop says. Quicker bites and a wider catch zone.**
+  - was: Carved from driftwood blessed by a full moon. Quicker bites and a wider catch window.
+- **Light and stiff. Bites come noticeably quicker.**
+  - was: Lightweight and stiff. Noticeably quicker bites.
+- **A good deep-sea rod. Quick bites and a wider catch zone.**
+  - was: A well-balanced deep-sea rod. Good speed and a wider catch zone.
+- **Made for quick bites, and that's what you get.**
+  - was: Precision-engineered for quick, snappy bites.
+- **Made for the Abyss. Fast bites and a wide catch zone.**
+  - was: Built for the abyss. Fast bites and a wide catch window.
+- **Cut from the mast of a sunken galleon. Faster bites, and better odds of the rarest fish.**
+  - was: Forged from the mast of a sunken galleon. Faster bites, and the rarest fish cannot resist.
+- **Two hooks on one line. Sometimes they both catch something.**
+  - was: Two hooks on one line. When luck strikes, they both bite.
+- **When you miss, sometimes the fish stays on anyway.**
+  - was: Stubborn rod. When you miss, sometimes it refuses to let go.
+- **Somebody wrapped a rod in gold leaf. Every catch brings up two.**
+  - was: Hand-rolled in gold leaf. Every catch brings two.
+- **Every cast has a small chance to bring up 100 fish. The shallower the water, the better the chance. The rest of the time it's just a rod.**
+  - was: Roll the dice every cast for a 100-fish haul, and the odds climb the shallower you fish. The rest of the time? Just a regular catch.
+- **For a captain who has caught everything. Pick up to three rods you own and it does what they do. You can change your picks later, for a price.**
+  - was: Forged from the soul of every species in the sea. A master's tool on its own, and a vessel besides: fit up to three rods you own into it to carry their gifts, and re-forge whenever you like.
+- **Crates love it. You're twice as likely to hook one.**
+  - was: Lures the deep’s lost hoards. Doubles your chance of hooking a crate.
+- **Perfect catches pay double XP, on top of what your streak adds.**
+  - was: Rewards flawless form: perfect catches grant double XP, and it scales with your streak.
+- **After any catch, you can swap it for a different fish from the same water. It might be better. It might be worse. You keep what comes up.**
+  - was: Spun from cosmic thread. After any catch, open a wormhole and reroll it into a different fish from the same waters. Fortune or folly, you take what surfaces.
+- **It hums a bit. Fish come straight to the light, so most casts get a bite almost at once.**
+  - was: A blade of pure energy. Fish are drawn to the light: most casts bite almost the instant your line touches the water.
+- **For a hot streak. 3 perfect catches in a row bring quicker bites, 5 land three fish at a time, and 10 bring even quicker bites and rarer fish. One miss and you start over.**
+  - was: Rewards a hot hand. Chain perfect catches to LOCK IN: 3 in a row quickens your bites, 5 lands a triple haul on every catch, and 10 quickens them further into a rare-fish frenzy. Hold the streak to keep it all. One miss and you start over.
+
+## Bait
+
+- **Plain bait. Works on anything. You get 20 free from your Daily Bonus.**
+  - was: Reliable all-purpose bait. Claim 20 free from your Daily Bonus.
+- **Fish bite 15% faster, and your catch zone is 4° wider.**
+  - was: Fish bite 15% faster. Widens your catch zone by 4°: a bigger catch zone means more room to land the needle.
+- **Fish bite 35% faster, and your catch zone is 8° wider.**
+  - was: Fish bite 35% faster. Widens your catch zone by 8°: a bigger catch zone means more room to land the needle.
+- **Fish bite 40% faster, and your catch zone is 10° wider. You get it from expeditions and bounties, or for Fathoms in the Locker.**
+  - was: Fish bite 40% faster and the catch zone widens by 10°. Earned from expeditions and bounties, or bought with Fathoms in the Locker. Something ancient stirs when it glows.
+- **Something very old likes the look of it.**
+  - was: Something ancient stirs when it glows.
+- **Fish bite 45% faster, and your catch zone is 10° wider. A rare find, or sold for Fathoms in the Locker.**
+  - was: Fish bite 45% faster. Widens your catch zone by 10°. The finest lure in existence, a rare drop or bought with Fathoms in the Locker. The oldest things in the deep rise for its shine.
+- **The oldest things in the sea come up for this one.**
+  - was: The oldest things in the deep rise for its shine.
+
+## Line
+
+- **Ordinary line. It snags.**
+  - was: Standard line. Snags happen.
+- **A tighter weave. Fewer snags.**
+  - was: Stronger weave. Fewer snags.
+- **It stretches a bit before it snaps.**
+  - was: Blended nylon. More give, less break.
+- **Hard to see underwater, and hard to snag.**
+  - was: Nearly invisible underwater. Very snag-resistant.
+- **It hardly stretches at all. Not much stops it.**
+  - was: Near-zero stretch. Cuts through current like nothing.
+- **Made for the Abyss. Almost nothing breaks it.**
+  - was: Built for the abyss. Almost nothing breaks it.
+
+## Reels
+
+- **It works. The needle moves fast though.**
+  - was: Gets the job done. The needle moves fast though.
+- **Turns a bit smoother. The needle's a little slower.**
+  - was: Smoother drag. A little more time to react.
+- **The needle slows down noticeably.**
+  - was: Precision drag control. The needle slows noticeably.
+- **Made for salt water. The needle's slow and steady.**
+  - was: Built for the open sea. Solid drag, steady needle.
+- **You can feel every twitch on the line. Slower again.**
+  - was: Tournament-grade. You feel every twitch of the line.
+- **What they use in tournaments. The needle's slower still.**
+  - was: Competition-spec drag. The needle moves like it has something to prove.
+- **Made for the Deep. The needle takes its time.**
+  - was: Engineered for the deep. The needle barely hurries.
+- **Once it has hold of something, it doesn't let go. The needle gets very lazy.**
+  - was: Forged to hold something ancient. The needle drifts, almost lazy.
+- **The slowest needle there is. It's almost not fair.**
+  - was: Time itself seems to slow when you reel. Almost unfair.
+
+## Hooks
+
+- **A copper hook. It'll land your first fish.**
+  - was: A simple copper hook. Reliable enough to land your first catch.
+- **A bit sturdier than copper.**
+  - was: Forged bronze. A touch sturdier than copper.
+- **Solid iron. The catch zone is noticeably wider.**
+  - was: Solid iron. A noticeably wider catch window.
+- **Good steel. Holds up in any water.**
+  - was: Tempered steel. Reliable in any depth.
+- **Polished silver. Fish like shiny things.**
+  - was: Polished silver. Catches the light, and the fish.
+- **Polished gold. Fish really like shiny things.**
+  - was: Polished gold. Fish can't resist the shine.
+- **It glows a little. Nobody at the shop will say why.**
+  - was: Glows faintly. Something stirs in the deep.
+- **Black as anything. The catch zone is very wide.**
+  - was: Drawn from the dark. The catch window is remarkably wide.
+- **Somebody lost this at sea once, and it came back.**
+  - was: Said to have been lost at sea, and returned.
+
+## Specials
+
+- **It's still open, and it's still looking. It gets better in six steps as you earn Navigation XP with it seated, and it keeps everything from the steps before.**
+  - was: Cut out of him still open, and still looking. It gains a TIER for every stretch of Navigation XP you earn while it is seated, and each tier keeps everything the tiers below it unlocked. Six in all.
+- **Six steps, one new effect each**
+  - was: Six stacking tiers, one new effect each
+- **Throw back a hooked fish without breaking your perfect streak. It uses up your bait.**
+  - was: Skip a hooked fish during the catch phase without breaking your perfect streak. Your bait is consumed.
+- **25% chance to keep your bait on every cast. Adds to the bait you save with perfect catches.**
+  - was: 25% chance to save your bait on every cast. Stacks with perfect-catch saves.
+- **Every perfect catch pays 10 ⟡ for each one in your streak, up to 30 ⟡ from the third onward. You're paid as you reel it in.**
+  - was: Each Perfect catch pays a bonus 10 ⟡ times your current streak (capped at +30 from streak 3 onward), paid the moment you reel it in.
+- **Your Auto Caster, upgraded for good. It reels in common and uncommon fish on its own too. Rarer fish still need you. Stops when your hold is full or your bait runs out.**
+  - was: Your Auto Caster, upgraded for good: it now reels in common and uncommon fish on its own too. Rarer fish still need your hand. Stops when your hold or bait runs out.
+
+## Raid items
+
+- **The oldest teeth in the sea, bolted to your hull. They get better in six steps as you earn Fishing XP with them mounted, and they keep everything from the steps before.**
+  - was: The oldest teeth in the sea, cut back out of what wore them and bolted to your hull. It gains a TIER for every stretch of Fishing XP you earn while it is mounted, and each tier keeps everything the tiers below it unlocked. Six in all.
+- **+20% damage to raid bosses.**
+  - was: +20% damage to raid bosses. The captain-grade version of the Corsair Cannon.
+- **Once per raid, a hit that would sink you leaves you at 1 HP instead. It works in raids, not in skirmishes.**
+  - was: Once per raid, a killing blow leaves you at 1 HP instead of sinking. Raids only, never skirmishes.
+- **You take 10% less damage.**
+  - was: Cuts incoming enemy fire by 10%.
+- **You take 15% less damage. Krust hid behind this for years.**
+  - was: Cuts incoming enemy fire by 15%. The plated hide Krust himself hid behind for years.
+- **+15% damage on critical hits, but anything that isn't a critical does 15% less.**
+  - was: +15% damage on critical hits, but non-critical shots hit for 15% less. A trade for the steady-handed.
+- **+15% max HP in every raid.**
+  - was: +15% max HP at the start of every raid. Heavier strakes, slower to sink.
+- **Each hit has a 15% chance to set the enemy on fire for 2 turns. The bigger the hit, the worse it burns.**
+  - was: Each hit has a 15% chance to set the enemy ablaze, burning them for 2 turns (damage scaled to the hit that lit them).
+- **Each hit has a 15% chance to freeze the enemy, and it loses its next turn.**
+  - was: Each hit has a 15% chance to freeze the enemy solid, making them lose their next turn.
+- **50% chance to start each raid fight with a cannonball already loaded, so you can fire on the first turn.**
+  - was: 50% chance to start each raid fight with a cannonball already loaded, so you can fire on the opening bell.
+- **You start every raid fight with a cannonball already loaded.**
+  - was: Always start each raid fight with a cannonball already loaded. The Tollmaster never waits to take his cut.
+- **When you dodge a shot, there's a 30% chance to send 50% of it back.**
+  - was: On a successful dodge, 30% chance to deflect 50% of the incoming shot back at the attacker.
+- **When you dodge a shot, there's a 50% chance to send 75% of it back.**
+  - was: On a successful dodge, 50% chance to deflect 75% of the incoming shot back at the attacker. The Cartographer's own brass instrument, machined to a finer tolerance than any other in his cabin.
+- **Each hit has a 25% chance to leave the enemy Weakened (it deals 20% less damage) and Corroded (its barrier takes 30% more damage) for 2 rounds.**
+  - was: Landed hits have a 25% chance to fire a spread that tears both rigging and plating. WEAKENED: it deals 20% less damage. CORRODED: its barrier takes 30% more damage. Both for 2 rounds. Sal Brackwater's own answer, turned back on the Finndicate.
+- **Each hit has a 35% chance to leave the enemy Weakened (it deals 20% less damage), Corroded (its barrier takes 30% more damage) and Feeble (it takes 20% more damage) for 2 rounds.**
+  - was: Landed hits have a 35% chance to fire a spread of scrap iron. WEAKENED: it deals 20% less damage. CORRODED: its barrier takes 30% more damage. FEEBLE: it takes 20% more damage. All three, for 2 rounds. Sal's own rack, hauled off his wreck and turned around.
+- **A critical hit has a 20% chance to knock a loaded cannonball off the enemy, so its next shot comes later. The tooth is from one of the Don's own.**
+  - was: A tooth pried from one of the don’s court. On a CRITICAL hit, 20% chance to tear a loaded cannonball clean off the enemy’s rack, delaying its next shot.
+- **A critical hit has a 50% chance to knock a loaded cannonball off the enemy, so its next shot comes later. Every captain in the Finndicate has kissed this ring.**
+  - was: The ring every captain in the Finndicate answered to, and every gun in his court. On a CRITICAL hit, the command turns against them: 50% chance to tear a loaded cannonball off the enemy’s rack, delaying its next shot.
+- **+5% damage for every turn a fight goes on. It starts over with the next enemy.**
+  - was: Your damage climbs +5% every turn of a fight (resets when the next enemy draws alongside). Long fights end ugly for them.
+- **+20% damage to enemies that aren't bosses.**
+  - was: +20% damage to non-boss enemies. Tears through a crew before the captain ever shows his colors.
+- **Both of Davy's cannons on one mount. +4% damage for every turn a fight goes on, and +17% damage to enemies that aren't bosses.**
+  - was: Both Davy cannons forged onto one mount: damage climbs +4% each turn of a fight AND +17% damage to non-boss enemies. Tuned down a hair to share a single carriage.
+- **You heal 8% of the damage you deal.**
+  - was: The gun drinks every wound it opens: you heal 8% of the damage you deal. The deep gives nothing back but what you take by force.
+- **You heal 8% of the damage you deal, and you get +4% damage for every turn a fight goes on.**
+  - was: The blood gun wed to the long ramp: you heal 8% of the damage you deal AND your damage climbs +4% every turn of a fight. Bleed them slow.
+- **You heal 8% of the damage you deal, and you deal +17% damage to enemies that aren't bosses.**
+  - was: Heal 8% of the damage you deal and hit non-boss enemies for +17%. Reave through a crew and drink the whole time.
+- **Your first shot of every fight does +30% damage. The ones after it are normal, so a Volley or a Mega gets the most out of it.**
+  - was: Your FIRST shot of every fight lands for +30% damage, and every shot after is normal. The vanguard gun runs hot off the first pull, so lead with a loaded volley or Mega and open heavy.
+- **When one hit would take more than 25% of your max hull, there's a 50% chance it only takes 25%. Smaller hits aren't touched.**
+  - was: When a single hit would take more than 25% of your max hull, there is a 50% chance the plating dampens it back down to 25%. It blunts the heaviest blows, but the slow bleed still gets through.
+- **You deal +25% damage to an enemy that already has something wrong with it: burning, frozen, weakened, corroded and so on.**
+  - was: You deal +25% damage to any enemy already suffering a status: burning, frozen, weakened, corroded, or any hex you laid on it. The glass finds the crack in a hull that is already breaking.
+- **+17% damage to bosses, and +4% damage for every turn a fight goes on.**
+  - was: +17% damage to bosses AND your damage climbs +4% every turn of a fight. Built for the long guns against a heavy hull.
+- **+17% damage to enemies that aren't bosses, and +13% critical damage. Anything that isn't a critical does 13% less.**
+  - was: +17% damage to non-boss enemies AND +13% critical damage, but non-crit shots hit for 13% less. A crew-shredder for the steady-handed.
+- **+17% damage to bosses, and +13% critical damage. Anything that isn't a critical does 13% less.**
+  - was: +17% damage to bosses AND +13% critical damage, but non-crit shots hit for 13% less. The killing piece for a captain who lands his crits.
+- **+15% max HP, and you take 15% less damage.**
+  - was: +15% max HP AND cuts incoming enemy fire by 15%. Heavier strakes over the captain-grade plated hide.
+- **Once per raid, a hit that would sink you leaves you at 1 HP instead. You also get +15% max HP.**
+  - was: Once per raid, a killing blow leaves you at 1 HP instead of sinking, AND +15% max HP. The hull that refuses the deep.
+- **When you dodge a shot, there's a 50% chance to send 75% of it back. You also take 15% less damage.**
+  - was: On a successful dodge, 50% chance to deflect 75% of the shot back at the attacker, AND cuts incoming enemy fire by 15%.
+- **Adds 20% of your Savvy to your turn-order roll, so you strike first more often. You also start every fight with a cannonball already loaded.**
+  - was: Adds 20% of your Savvy to your turn-order roll so you strike first more often, AND always opens each fight with a cannonball already loaded.
+- **+17% damage to bosses, and +17% to everyone else.**
+  - was: +17% damage to bosses AND +17% damage to non-boss enemies. One gun that tears through anything under your sights.
+- **+17% damage to bosses, and you take 15% less damage.**
+  - was: +17% damage to bosses AND cuts incoming enemy fire by 15%. A heavy gun on a heavier hull, so trade blows with a captain and walk away.
+- **You take 15% less damage, and you start every fight with a cannonball already loaded.**
+  - was: Cuts incoming enemy fire by 15% AND always opens each fight with a cannonball already loaded. Weather the first blow, answer with your own.
+- **When you dodge a shot, there's a 50% chance to send 75% of it back. You also start every fight with a cannonball already loaded.**
+  - was: On a successful dodge, 50% chance to deflect 75% of the shot back at the attacker, AND always open each fight with a cannonball already loaded. Slip the blow and return it.
+- **When an enemy would dodge your shot, there's a 20% chance it hits anyway.**
+  - was: When an enemy would dodge your shot, 20% chance to read the feint and land it anyway.
+- **When an enemy would dodge your shot, there's a 35% chance it hits anyway.**
+  - was: When an enemy would dodge your shot, 35% chance to read the feint and land it anyway.
+- **Once per raid, beat the drum for a 40% chance to get a used crew ability back. It doesn't cost your turn.**
+  - was: Once per raid: beat the drum for a 40% chance to restore a random spent crew ability. Fires from the Special menu and does not cost your turn.
+- **Once per raid, beat the drum and get a used crew ability back. It doesn't cost your turn.**
+  - was: Once per raid: beat the drum to restore a random spent crew ability, guaranteed. Fires from the Special menu and does not cost your turn.
+- **Each plain hit has a 15% chance to become a critical.**
+  - was: Each of your normal hits has a 15% chance to become a critical hit for much bigger damage.
+- **Each time you reload, there's a 15% chance to load 2 cannonballs instead of 1.**
+  - was: Each time you reload, a 15% chance to load 2 cannonballs at once instead of 1.
+- **Each hit has an 18% chance to set the enemy on fire for 2 turns, and an 18% chance to freeze it so it loses its next turn. One shot can do both.**
+  - was: Each hit has an 18% chance to set the enemy ablaze for 2 turns, and an 18% chance to freeze them solid and cost them their next turn. Both can land on the same shot.
+- **Adds 25% of your Savvy to your turn-order roll. Once per raid, a hit that would sink you leaves you at 1 HP instead.**
+  - was: Adds 25% of your Savvy to your turn-order roll, and once per raid a killing blow leaves you at 1 HP instead of sinking. Strike first, and refuse to go down.
+- **+18% critical damage and +12% max HP. The Sight's penalty on other hits is gone.**
+  - was: +18% critical damage and +12% max HP, and none of the Sight’s non-crit penalty. The same steady hands, behind heavier strakes.
+- **+30% damage to bosses, and +4% damage for every turn a fight goes on. Every critical counts as another turn. Criticals do +13% damage, and anything else does 10% less.**
+  - was: +30% damage to bosses, your damage climbs +4% every turn of a fight, every critical hit advances that climb by one more turn, and +13% critical damage at the cost of 10% off your non-crits. The siege gun and the warlord’s piece welded into one barrel.
+- **+15% max HP, and you take 25% less damage. When you dodge a shot, there's a 50% chance to send 75% of it back. The first hit of every fight has a 35% chance to do nothing.**
+  - was: +15% max HP, cuts incoming enemy fire by 25%, on a successful dodge a 50% chance to deflect 75% of the shot back at the attacker, and a 35% chance the first blow of every fight is turned aside outright. Nothing the deep throws reaches the hull clean.
+- **+17% damage to everyone and +15% max HP. Once per raid, a hit that would sink you leaves you at 1 HP instead, and you deal +10% to elites for the rest of that fight.**
+  - was: +17% damage to bosses AND non-boss enemies, +15% max HP, and once per raid a killing blow leaves you at 1 HP instead of sinking. Cheat death that way and you deal a further +10% to elite hulls for the rest of the fight. The crown that will not be taken.
+- **Adds 20% of your Savvy to your turn-order roll. You start every fight with a cannonball loaded, and a 50% chance of a second. When you dodge a shot, there's a 50% chance to send 75% of it back.**
+  - was: Adds 20% of your Savvy to your turn-order roll, opens every fight with a cannonball loaded and a 50% chance of loading a second, and on a successful dodge a 50% chance to deflect 75% of the shot back. Strike first, and answer everything.
+- **Each hit has a 30% chance to leave the enemy Weakened, Corroded and Feeble. You deal +21% damage to an enemy with anything wrong with it.**
+  - was: 30% chance each hit to Weaken, Corrode and make the enemy Feeble, and you deal +21% damage to anything already suffering a status. It opens the wound and twists it.
+- **Your first shot each fight does +26% damage. A critical hit has a 45% chance to knock a loaded cannonball off the enemy.**
+  - was: Your first shot each fight lands +26% harder, and a critical hit has a 45% chance to tear a loaded cannonball off the enemy. Open loud, and disarm them while they reel.
+- **When one hit would take more than 25% of your max hull, there's a 50% chance it only takes 25%. Once per raid, you can beat the drum and get a used crew ability back.**
+  - was: A single hit over 25% of your max hull has a 50% chance to be dampened back to it, and once per raid you can beat the drum to bring a spent crew ability back. Hold the line, then rally.
+- **When an enemy would dodge your shot, there's a 30% chance it hits anyway. Each plain hit has a 13% chance to become a critical.**
+  - was: A 30% chance to see through a feint and land a shot the enemy would have dodged, and a 13% chance any clean hit sharpens into a crit. Nothing slips the glass.
+- **Your first shot each fight does +26% damage. You deal +21% damage to an enemy with anything wrong with it.**
+  - was: Your first shot each fight lands +26% harder, and you deal +21% damage to any enemy already suffering a status. Pick the wounded, and open on them hard.
+- **Each time you reload, there's a 15% chance to load a second cannonball. Once per raid, you can get a used crew ability back.**
+  - was: Each reload has a 15% chance to catch the wind and load a second cannonball, and once per raid you can rally a spent crew ability back to the line. Never lose your tempo.
+- **Each hit has a 35% chance to leave the enemy Weakened, Corroded and Feeble, and a critical has another 25% chance to do all three. You deal +25% damage to an enemy with anything wrong with it, and criticals do +15%.**
+  - was: 35% chance each hit to Weaken, Corrode and make the enemy Feeble, with a further 25% chance a critical hit lands all three on its own. You deal +25% damage to anything afflicted, and your criticals hit +15% harder. A rotting hull dies screaming.
+- **When one hit would take more than 25% of your max hull, there's a 60% chance it only takes 25%. Every hit you take has a 20% chance to load a cannonball. The first hit each raid that would sink you doesn't. Adds 25% of your Savvy to your turn-order roll, and once per raid you can get a used crew ability back.**
+  - was: A big hit has a 60% chance to be dampened to 25% of your hull, every hit that does reach you has a 20% chance to load a cannonball, the first killing blow each raid leaves you standing, 25% of your Savvy joins your turn-order roll, and once per raid you rally a spent ability. The deep does not let you fall.
+- **When an enemy would dodge your shot, there's a 35% chance it hits anyway, as a critical. Each plain hit has an 18% chance to become a critical. Criticals do +20% damage, and you get +12% max hull.**
+  - was: A 35% chance to see through a feint, and a shot that slips through one lands as a critical. An 18% chance a clean hit becomes a crit, criticals hit +20% harder, and +12% max hull. You see the shot before it is taken.
+- **Your first shot each fight does +35% damage, and so does your first shot in each new phase of a boss. A critical has a 50% chance to knock a loaded cannonball off the enemy. +22% damage to everyone.**
+  - was: Your first shot each fight lands +35% harder, and against a boss every new phase counts as a fresh opening shot. A crit has a 50% chance to strip a loaded cannonball, and you deal +22% to bosses AND non-bosses alike. When you open, the account is already settled.
+- **You start every fight behind a barrier worth 12% of your hull. Every Reload puts 50% of it back.**
+  - was: Opens every fight behind a barrier worth 12% of your hull, and every Reload braces 50% of it back. The Don does not need to be there for it to hold.
+- **You start every fight behind a barrier worth 16% of your hull, and every Reload puts 50% of it back. When one hit would take more than 25% of your max hull, there's a 50% chance it only takes 25%.**
+  - was: Opens every fight behind a barrier worth 16% of your hull and braces 50% of it back on every Reload, and a single hit over 25% of your max hull has a 50% chance to be dampened back to it. The chip and the haymaker, both answered.
+- **You start every fight behind a barrier worth 22% of your hull, and every Reload puts 60% of it back. When one hit would take more than 25% of your max hull, there's a 50% chance it only takes 25%. +15% max hull. Once per raid, a hit that would sink you leaves you at 1 HP with the barrier full again.**
+  - was: Opens every fight behind a barrier worth 22% of your hull and braces 60% of it back on every Reload, a single hit over 25% of your max hull has a 50% chance to be dampened back to it, +15% max hull, and once per raid a killing blow leaves you at 1 HP instead of sinking with the barrier restored to full. A wall does not fall twice.
+
+## Repair kits and enemy specials
+
+- **Hammer, nails and a roll of pitch. Every captain learns this one. Once per fight.**
+  - was: Hammer, nails, a roll of pitch. The patch every captain learns to make. Once per fight.
+- **Iron plates and tarred canvas. A lot better than just nails. Once per fight.**
+  - was: Bolted iron plates and tar-soaked canvas. Holds a hull together far better than nails alone. Once per fight.
+- **A shipwright's bag: clamps, oakum and copper sheet. Once per fight.**
+  - was: A master shipwright's satchel of clamps, oakum and copper sheeting. Serious repairs in the thick of a fight. Once per fight.
+- **Most of a drydock, packed into one chest. Don't ask how. Once per fight.**
+  - was: A full drydock's worth of timber and iron, somehow crammed into a chest. Mends deep hull wounds on the open sea. Once per fight.
+- **Iron plate and a forge to work it with. It takes two to lift. Once per fight.**
+  - was: Plated iron and a master's forge, hauled aboard in a single chest. The sturdiest patch on the seven seas. Once per fight.
+- **A rusty chain catches on your rail. Every hit does more to you.**
+  - was: Rusted chain wraps your rail: you take more from every blow.
+- **Pete's hull grows a fresh coat of barnacles.**
+  - was: Pete's hull crusts over with barnacles.
+- **The Hull Breaker rams your gunports. Your shots do less.**
+  - was: The Hull Breaker rams your gunports: your shots land softer.
+- **That got your rigging. You're slower to act.**
+  - was: A lash across your rigging: you are slower to act.
+- **Krust pulls back into his shell.**
+  - was: Krust pulls in behind his shell.
+- **Ink all over your sights. You can only see close to the needle.**
+  - was: A cloud of ink rolls over your sights: you see only near the needle.
+- **The Cartographer tips his ink into the water.**
+  - was: The Cartographer spills his inks across the water.
+- **Snapjaw bites down on your gun. The gold is narrower.**
+  - was: Snapjaw clamps your gun's arc: a smaller mark to hit.
+- **Spet wants his toll. It comes out of your aim.**
+  - was: Spet calls the toll: pay it in inches off your aim.
+- **Barb marks you for the rest of the fleet. They all hit you harder.**
+  - was: Barb paints you for the fleet: every gun finds you easier.
+- **Bristle's crew are getting worked up.**
+  - was: Bristle's crew work themselves into a fury.
+- **The Breaker chains your crew below. No orders for a while.**
+  - was: The Breaker chains your crew below: no orders for a while.
+
+## The great guns
+
+- **A beam of light that never misses outright.**
+  - was: A piercing lance of light that always finds its mark.
+- **The safe pick. It never misses outright.**
+  - was: The sure thing. It never fully misses.
+- **Four shots at once.**
+  - was: The whole broadside loosed at once — four hammer-blows in a heartbeat.
+- **Four hits, and each one can set off what you carry.**
+  - was: The combo weapon. It triggers everything you carry.
+- **One huge blast, and what's left keeps burning.**
+  - was: One devastating blast that leaves the wreck burning for turns.
+- **The biggest hit there is.**
+  - was: The finisher. Nothing else hits this hard.
+
+## Ship classes
+
+- **For captains who like to aim.**
+  - was: Make every shot count.
+- **Take the hits so nobody else has to.**
+  - was: Draw their guns and outlast them.
+- **Get the guns loaded, and bring home more gold.**
+  - was: Wind in every sail, gold in every hold.
+- **A bit of everything.**
+  - was: No specialty. No weak spot.
+- **More damage, less plate.**
+  - was: Deeper into the bargain. Hotter still.
+- **More plate, lighter guns.**
+  - was: Plate over plate. You will not sink.
+- **A fuller hold, and a slower ship.**
+  - was: The hold runs deeper.
+- **A bit more of everything.**
+  - was: A little better at everything. Again.
+- **More damage again, and thinner plate.**
+  - was: The last of the powder.
+- **More plate again, and lighter guns.**
+  - was: An anvil the sea cannot crack.
+- **A fuller hold again, and slower.**
+  - was: The richest hold on the water.
+- **And a bit more on top.**
+  - was: Better at everything. One last time.
+- **Room for one more raid item.**
+  - was: One more answer bolted to the deck.
+- **Room for one more of your crew.**
+  - was: One more hammock below decks.
+- **Your criticals hit harder.**
+  - was: Your crits bite deeper.
+- **Some plain hits turn into criticals.**
+  - was: A clean hit can find the weak spot.
+- **Light the keg and fire on the same turn.**
+  - was: Light it and keep firing.
+- **Your criticals hit harder still.**
+  - was: Your crits bite deepest.
+- **A bigger hull.**
+  - was: More hull to give.
+- **Every hit on you hurts less.**
+  - was: Every blow lands lighter.
+- **A much bigger hull.**
+  - was: Plate over plate.
+- **Draw Fire hurts a lot less.**
+  - was: Stand in the storm.
+- **Patch up your crewmates.**
+  - was: Keep the line afloat.
+- **Better heals and shields.**
+  - was: Every stitch holds better.
+- **A shield on top of the heal.**
+  - was: Patch and brace in one.
+- **Heal everybody at once.**
+  - was: No ship left behind.
+- **One very big heal.**
+  - was: Back from the brink.
+- **Full Sail works more often.**
+  - was: More canvas, more chances.
+- **More gold from raids.**
+  - was: Room for more.
+- **Full Sail works every time.**
+  - was: The wind never fails you.
+- **A lot more gold from raids.**
+  - was: Plunder fit for a crown.
+
+## Crew orders and the Crew Hall
+
+- **Patches your ship up.**
+  - was: Restores ship HP. Pure sustain.
+- **Heal 60% max HP and clear one thing the enemy put on you.**
+  - was: Heal 60% max HP and cleanse one enemy debuff.
+- **Makes the gold part of your aim bar wider for your next shots. At the top level, almost any clean hit is a critical.**
+  - was: Widens the gold crit zone on your next shots. By the top tiers, any clean hit crits.
+- **The gold is 60% wider on your next shot.**
+  - was: Next shot crit zone 60% wider.
+- **The gold is twice as wide on your next shot.**
+  - was: Next shot crit zone doubled.
+- **The gold is nearly three times as wide on your next shot.**
+  - was: Next shot crit zone nearly tripled.
+- **The gold is 3.5 times as wide on your next 2 shots.**
+  - was: Next 2 shots crit zone 3.5× wider.
+- **The gold is 4 times as wide on your next 2 shots.**
+  - was: Next 2 shots crit zone 4× wider.
+- **The gold is 4.5 times as wide on your next 3 shots. A clean hit is almost always a critical.**
+  - was: Next 3 shots crit zone 4.5× wider. A clean hit almost always crits.
+- **A chance to stop the enemy dodging for a few turns.**
+  - was: Disables the enemy's dodge for several turns. Always lands.
+- **20% chance the enemy can't dodge for 2 turns.**
+  - was: 20% chance to jam enemy dodge for 2 turns.
+- **30% chance the enemy can't dodge for 2 turns.**
+  - was: 30% chance to jam enemy dodge for 2 turns.
+- **40% chance the enemy can't dodge for 2 turns.**
+  - was: 40% chance to jam enemy dodge for 2 turns.
+- **48% chance the enemy can't dodge for 3 turns.**
+  - was: 48% chance to jam enemy dodge for 3 turns.
+- **54% chance the enemy can't dodge for 4 turns.**
+  - was: 54% chance to jam enemy dodge for 4 turns.
+- **60% chance the enemy can't dodge for 5 turns.**
+  - was: 60% chance to jam enemy dodge for 5 turns.
+- **Takes a good part of the next hit for you. It always works.**
+  - was: Absorbs a portion of the next incoming hit. Dependable wall, not a coin flip.
+- **The next hit on you does 20% less.**
+  - was: Reduce next incoming hit by 20%.
+- **The next hit on you does 30% less.**
+  - was: Reduce next incoming hit by 30%.
+- **The next hit on you does 45% less.**
+  - was: Reduce next incoming hit by 45%.
+- **The next hit on you does 60% less.**
+  - was: Reduce next incoming hit by 60%.
+- **The next hit on you does 80% less.**
+  - was: Reduce next incoming hit by 80%.
+- **The next hit on you does 95% less, even a critical.**
+  - was: Reduce next incoming hit by 95% (even crits).
+- **A chance to load a cannonball for free, right away. The chance goes up as they level.**
+  - was: Chance to grant the player a charge instantly. Better odds at higher levels.
+- **30% chance to load a cannonball for free.**
+  - was: 30% chance to gain +1 charge.
+- **40% chance to load a cannonball for free.**
+  - was: 40% chance to gain +1 charge.
+- **60% chance to load a cannonball for free.**
+  - was: 60% chance to gain +1 charge.
+- **80% chance to load a cannonball for free.**
+  - was: 80% chance to gain +1 charge.
+- **Always loads a cannonball for free. 20% chance of two.**
+  - was: Always gain +1 charge. 20% chance for +2.
+- **Always loads a cannonball for free. 50% chance of two.**
+  - was: Always gain +1 charge. 50% chance for +2.
+- **Heals your ship and puts a shield on it.**
+  - was: Heals the ship and grants a temporary damage shield. Heal now, brace for what's coming.
+- **Heal 14% max HP, and get a shield worth 5%.**
+  - was: Heal 14% max HP and grant a 5% max HP shield.
+- **Heal 20% max HP, and get a shield worth 8%.**
+  - was: Heal 20% max HP and grant an 8% max HP shield.
+- **Heal 30% max HP, and get a shield worth 11%.**
+  - was: Heal 30% max HP and grant an 11% max HP shield.
+- **Heal 40% max HP, and get a shield worth 14%.**
+  - was: Heal 40% max HP and grant a 14% max HP shield.
+- **Heal 50% max HP, and get a shield worth 17%.**
+  - was: Heal 50% max HP and grant a 17% max HP shield.
+- **Heal 60% max HP, get a shield worth 20%, and clear one thing the enemy put on you.**
+  - was: Heal 60% max HP, grant a 20% max HP shield, and cleanse one enemy debuff.
+- **Fires one huge extra shot, always a critical. It hits bosses and elites harder. Ordinary ships take a lot less from it.**
+  - was: Fires one massive extra cannon shot. A single, ship-shaking crit that ALWAYS lands the full crit amount. Made for big prey: the heavy shell is largely wasted on regular hulls, but it hits far harder against bosses and elites.
+- **One huge shot, always a critical. Bosses and elites take 20% more, other ships 45% less.**
+  - was: Fire 1 heavy crit shot. −45% vs regular hulls, +20% vs bosses and elites.
+- **One huge shot, always a critical. Bosses and elites take 25% more, other ships 45% less.**
+  - was: Fire 1 heavy crit shot. −45% vs regular hulls, +25% vs bosses and elites.
+- **One huge shot, always a critical. Bosses and elites take 35% more, other ships 45% less.**
+  - was: Fire 1 heavy crit shot. −45% vs regular hulls, +35% vs bosses and elites.
+- **One huge shot, always a critical. Bosses and elites take 45% more, other ships 45% less.**
+  - was: Fire 1 heavy crit shot. −45% vs regular hulls, +45% vs bosses and elites.
+- **One huge shot, always a critical. Bosses and elites take 55% more, other ships 45% less.**
+  - was: Fire 1 bigger heavy crit shot. −45% vs regular hulls, +55% vs bosses and elites.
+- **One huge shot, always a critical. Bosses and elites take 65% more, other ships 45% less.**
+  - was: Fire 1 massive heavy crit shot. −45% vs regular hulls, +65% vs bosses and elites.
+- **Fires a string of light shots that never miss. They hit harder the more damaged the target is, so it's best for finishing things off.**
+  - was: A feeding frenzy of light shots. A fixed barrage that never whiffs and BITES HARDER the more wounded the target is. Middling on a fresh hull, devastating as a finisher.
+- **2 shots at 28% damage each, up to 15% more on a badly damaged ship.**
+  - was: Fire a 2-shot barrage at 28% damage each. Up to +15% per shot as the target weakens.
+- **3 shots at 28% damage each, up to 20% more on a badly damaged ship.**
+  - was: Fire a 3-shot barrage at 28% damage each. Up to +20% per shot as the target weakens.
+- **4 shots at 28% damage each, up to 25% more on a badly damaged ship.**
+  - was: Fire a 4-shot barrage at 28% each. Up to +25% as the target weakens.
+- **5 shots at 28% damage each, up to 35% more on a badly damaged ship.**
+  - was: Fire a 5-shot barrage at 28% each. Up to +35% as the target weakens.
+- **6 shots at 30% damage each, up to 45% more on a badly damaged ship.**
+  - was: Fire a 6-shot barrage at 30% each. Up to +45% as the target weakens.
+- **8 shots at 30% damage each, up to 60% more on a badly damaged ship.**
+  - was: Fire an 8-shot barrage at 30% each. Up to +60% per shot as the target weakens.
+- **Shows you what the enemy does next. At higher levels it can also give you your dodge back.**
+  - was: Reveals the enemy's next moves. At higher ranks, refreshes your dodge so you can slip a shot you already spent your dodge on.
+- **See the next 2 moves. 30% chance to get your dodge back.**
+  - was: See the next 2 moves; 30% chance to refresh your dodge.
+- **See the next 3 moves. 50% chance to get your dodge back.**
+  - was: See the next 3 moves; 50% chance to refresh your dodge.
+- **See the next 3 moves, and always get your dodge back.**
+  - was: See the next 3 moves and always refresh your dodge.
+- **For 3 turns, a hit that would sink you doesn't. You get some hull back and hit harder for the rest of the fight. If nothing tries to sink you in time, it's wasted.**
+  - was: Arm a vengeance ward for 3 turns. Take a killing blow while it burns and you cheat death: heal part of your hull and surge with bonus damage for the rest of the fight. Let it run out and it is wasted.
+- **For 3 turns, a hit that would sink you heals you 18% max HP instead, and you deal +10% damage for the rest of the fight.**
+  - was: Arm the ward for 3 turns. Cheat a killing blow while it burns: heal 18% max HP, gain +10% damage for the rest of the fight.
+- **For 3 turns, a hit that would sink you heals you 25% max HP instead, and you deal +15% damage for the rest of the fight.**
+  - was: Arm the ward for 3 turns. Cheat a killing blow while it burns: heal 25% max HP, gain +15% damage for the rest of the fight.
+- **For 3 turns, a hit that would sink you heals you 25% max HP instead, and you deal +20% damage for the rest of the fight.**
+  - was: Arm the ward for 3 turns. Cheat a killing blow while it burns: heal 25% max HP, gain +20% damage for the rest of the fight.
+- **For 3 turns, a hit that would sink you heals you 35% max HP instead, and you deal +25% damage for the rest of the fight.**
+  - was: Arm the ward for 3 turns. Cheat a killing blow while it burns: heal 35% max HP, gain +25% damage for the rest of the fight.
+- **For 3 turns, a hit that would sink you heals you 35% max HP instead, and you deal +30% damage for the rest of the fight.**
+  - was: Arm the ward for 3 turns. Cheat a killing blow while it burns: heal 35% max HP, gain +30% damage for the rest of the fight.
+- **For 3 turns, a hit that would sink you heals you 50% max HP instead. You deal +35% damage for the rest of the fight, and everything the enemy put on you is cleared.**
+  - was: Arm the ward for 3 turns. Cheat a killing blow while it burns: heal 50% max HP, gain +35% damage for the rest of the fight, and cleanse every debuff.
+- **Marks the enemy. While the mark lasts, everything hurts it more, your guns and your crew's orders too. At the top level its shield doesn't help it.**
+  - was: Marks the enemy for death. While the mark burns, that target takes bonus damage from everything. Your shots and every crew ability. She deals no damage herself; the whole crew collects. At the cap, a marked enemy's shield is ignored.
+- **For 2 turns, the enemy takes +10% damage from everything.**
+  - was: Mark the enemy for 2 turns. It takes +10% damage from all sources.
+- **For 2 turns, the enemy takes +15% damage from everything.**
+  - was: Mark the enemy for 2 turns. It takes +15% damage from all sources.
+- **For 2 turns, the enemy takes +18% damage from everything.**
+  - was: Mark the enemy for 2 turns. It takes +18% damage from all sources.
+- **For 3 turns, the enemy takes +22% damage from everything.**
+  - was: Mark the enemy for 3 turns. It takes +22% damage from all sources.
+- **For 3 turns, the enemy takes +25% damage from everything.**
+  - was: Mark the enemy for 3 turns. It takes +25% damage from all sources.
+- **For 3 turns, the enemy takes +25% damage from everything, and its shield doesn't help.**
+  - was: Mark the enemy for 3 turns. It takes +25% damage from all sources, and its shield is ignored while marked.
+- **It leaks, and there's one bunk. It's a start.**
+  - was: Salvaged planks, a leaky roof, and one bunk in the corner.
+- **Proper oak beams, and room to drill. Hands are starting to hear about it.**
+  - was: Solid oak beams and room to drill. Word spreads.
+- **There's a bar now. Somebody even sleeps in the bunks.**
+  - was: Brass fittings, a proper bar, and bunks that see real use.
+- **Gold leaf on the rafters. The drillmasters are good too.**
+  - was: Gold leaf on the rafters, and drillmasters who know their trade.
+- **They know this hall in every port.**
+  - was: Names sung in every port. Every hand who bunks here leaves it sharper.
+- **The rafters are bones. Big ones. You get used to it.**
+  - was: Rafters cut from something that used to swim. The deepest bunk still remembers it.
+
+## Crew sayings
+
+- **I've been all the way down, captain. It's mostly dark.**
+  - was: I've seen the deep, captain. It sends its regards.
+- **Point at one. I'll mark it, and the crew can do the rest.**
+  - was: Mark them, captain. The crew will do the rest.
+- **They wrote me off once. I kept the letter.**
+  - was: They wrote me off once. Let's settle that account.
+
+## Crew skins
+
+- **Don't shake hands.**
+  - was: Rimed in the ice of the far cold seas.
+- **So much gold braid it jingles.**
+  - was: Gold braid and a fleet at her back.
+- **Drowned once. Didn't care for it.**
+  - was: A wraith dragged back from the Locker.
+- **Every scar has a story, and most of them are squid.**
+  - was: Scarred from a hundred dives into the deep.
+- **Bolted together at the Gunwharf. The bill was awful.**
+  - was: Ironclad and built for the kill.
+- **Do not stand in front of the mouth.**
+  - was: Breaching from a sea of fire.
+- **You can see right through to the other side.**
+  - was: A ghost-gray leviathan from the black deep.
+- **Somebody went hunting for this one. Somebody's boat is still down there.**
+  - was: The whale that hunts the hunters.
+- **Older than the harbor. Older than most rocks.**
+  - was: A relic that swam the first tides.
+- **The whiskers hum if you get close.**
+  - was: Hexed whiskers, humming with old magic.
+- **Every color at once. It's a lot before breakfast.**
+  - was: Every color of the abyss at once.
+- **There are stars in there. Actual stars.**
+  - was: A whole galaxy swims in her scales.
+- **The deck needs a scrub after every fight.**
+  - was: Trailing red through the water.
+- **Never plays with their own chips.**
+  - was: Dressed to win, built to bite.
+- **Keeps walking through the galley wall.**
+  - was: A phantom that haunts the shallows.
+- **Everybody's hair stands up.**
+  - was: Born of storm and lightning.
+- **One good eye. It's a very good eye.**
+  - was: One cold eye on the deep, one on the kill.
+- **Somebody tried to sell this to a museum.**
+  - was: Gilded by ages beneath the waves.
+- **The Locker sent this one back.**
+  - was: Dragged back from the Locker, unwilling to stay dead.
+- **Chipped out of a cliff. Still a bit stiff.**
+  - was: A living fossil, older than the tides themselves.
+- **The crown's stolen. Nobody has come to ask for it.**
+  - was: She took a crown off the sea and dared it to ask for it back.
+- **Gives an order once. Only once.**
+  - was: Gold braid, colder eyes. The fleet answers before she finishes the order.
+- **Has a list. You don't want to be on the list.**
+  - was: A haunt in the fog, marking names the living cannot read.
+- **Hands leave little offerings by the bunk. Mostly shrimp.**
+  - was: The rarest catch in the sea, worshipped and feared. Hold her gaze and you are already marked.
+- **It doesn't all wash out.**
+  - was: The hunt turns the water red.
+- **Runs half the reef. Everybody pays up.**
+  - was: Boss of the reef. Everyone pays up.
+- **Nobody remembers voting for this.**
+  - was: Squishy, unbothered, and somehow in command of the whole reef.
+- **First one to the grog, last one to bed.**
+  - was: First to the grog, last to leave the deck.
+- **Has a tattoo of an anchor, holding a smaller anchor.**
+  - was: Salt in the veins, one eye on the horizon.
+- **Deals from the bottom, and tells you so.**
+  - was: The house always bites back.
+- **Knows forty verses. Will sing forty verses.**
+  - was: A tune for every tide, a tale for every scar.
+- **Your glass is never empty. Your tab isn't either.**
+  - was: The grog never runs dry on this watch.
+- **Has never carried a bucket.**
+  - was: Old money runs deep in these waters.
+- **Insists on the good chair.**
+  - was: Crowned by the current, bowed to by the reef.
+- **A different potion on every spine. Don't mix them.**
+  - was: A different brew on every spine.
+- **Bows first, then stabs you.**
+  - was: En garde. Venom on every point.
+- **No relation to Davy. Gets asked a lot.**
+  - was: Keeper of the reef's own locker.
+- **Glides straight through the rigging.**
+  - was: A shadow gliding just past the light.
+- **Takes your temperature whether you like it or not.**
+  - was: Mends the crew, rules the ward.
+- **The beak is full of flowers. It helps, apparently.**
+  - was: The beak keeps the miasma at bay.
+- **Takes about an hour to thaw.**
+  - was: Locked in the ice of the deep cold.
+- **Your missing spoon is in there somewhere.**
+  - was: Every lost trinket finds its way home.
+- **Left before you said go.**
+  - was: Past the horizon before the wake catches up.
+- **Two hammocks have been cut in half by that hair.**
+  - was: Mohawk fin, blown speakers, zero chill.
+- **Takes the hat off to duel. Puts it back on after.**
+  - was: One thrust, one duel, one winner.
+- **Doesn't talk about the light.**
+  - was: Drifting on from the far shore.
+- **Never raises their voice. Never needs to.**
+  - was: Gentle giant? Not today.
+- **Knows who ate the last biscuit.**
+  - was: Every current tells a story to a sharp eye.
+- **Goes on deck when everybody else comes in.**
+  - was: Where the storm breaks, she is already there.
+- **The pod held a vote. It was one vote.**
+  - was: Born to rule the pod, crowned by the tide.
+- **Keeps the galley warm.**
+  - was: Jaws lit like coals from the deep.
+- **Same tiger shark, worse mood.**
+  - was: Striped in fresh blood, and hungry for more.
+- **Only comes up after dark. Drinks something red.**
+  - was: Old blood, and plenty of it.
+- **Looks like that in daylight too.**
+  - was: A pale terror drifting up from the dark.
+- **Too many eyes. Try to pick one.**
+  - was: Something older than the deep wears its face.
+- **Ships have run aground on this one.**
+  - was: The sea breaks on him and loses.
+- **Hums all night. You sleep better for it.**
+  - was: Keeper of the old songs of the deep.
+- **That's a lot of gold on a lot of whale.**
+  - was: Draped in gold, vast beyond counting.
+- **Salute, or you'll hear about it.**
+  - was: The fleet answers to his flag.
+- **Brought their own wheel.**
+  - was: The richest hand on the wheel.
+- **Bits fall off and clink on the deck.**
+  - was: Carved from the ice of the farthest north.
+- **The lanterns go dim when this one walks by.**
+  - was: Born where no light reaches.
+- **Ten arms, ten wands.**
+  - was: Ink and old magic in every arm.
+- **Smells like low tide.**
+  - was: Risen gray and hungry from the black.
+- **Mostly bones now. The teeth still work.**
+  - was: Bleached bone and old ghosts.
+- **The bunk was frozen solid by morning.**
+  - was: Forged in the coldest deep.
+- **You won't see this one coming. That's sort of the point.**
+  - was: A shadow with teeth. You never see it coming.
+- **Very bright. Very disappointed in you.**
+  - was: Wings of light, judgment in every feather.
+- **Won't say what happened up there.**
+  - was: Grace turned to grievance. Halo swapped for horns.
+- **Polishes the halo every morning.**
+  - was: Haloed in gold, worshipped by the whole reef.
+- **Been floating around since before there were boats.**
+  - was: A soul adrift since the first tides.
+- **Learned magic to make up for having no hands.**
+  - was: Old spells hum in every tendril.
+- **Bring a coat.**
+  - was: A frozen drift out of the deep cold.
+- **Won't sail in anything but first class.**
+  - was: Sailing first-class, always.
+- **More scars than stripes these days.**
+  - was: Battle-scarred and unbeaten.
+
+## The Gauntlets: powers, curses, the Locker, Davy and the Don
+
+- **It can't sink you. It stops at 1 HP.**
+  - was: At the start of every fight from now on, your ship loses 8% of its maximum HP. It can never land the killing blow itself (you stop at 1 HP), but it steadily wears you down.
+- **It can't sink you. It stops at 1 HP.**
+  - was: The pressure deepens. Your ship now sheds 13% of its maximum HP at the start of every fight (still never below 1).
+- **Every hit on you, for the rest of the run.**
+  - was: Every hit an enemy lands on you deals 20% more damage for the rest of the run.
+- **Every hit on you, for the rest of the run.**
+  - was: The frenzy spreads. Every enemy hit now lands for 30% more damage.
+- **You have to break it before their hull takes any damage. Fire gets through it, and so does the Railgun. They start every fight with a fresh one.**
+  - was: Every enemy starts each fight behind a barrier worth 20% of its hull. Your shots chew through the barrier before its health takes a scratch (burn bleeds through, and the Railgun pierces it). It reforms fresh each fight.
+- **You have to break it before their hull takes any damage. Fire gets through it, and so does the Railgun. They start every fight with a fresh one.**
+  - was: The warding thickens. Every enemy now hides behind a barrier worth 32% of its hull each fight.
+- **Initiative decides who shoots first. You'll go second more often, and it's harder to flee. Your dodging and your aim stay the same.**
+  - was: Your ship is 3 slower off the mark. Initiative decides who fires first, so you will act after the enemy more often and be harder-pressed to flee. (Your dodge and aim ride on Evasion, so they hold steady.)
+- **Initiative decides who shoots first. You'll go second more often, and it's harder to flee. Your dodging and your aim stay the same.**
+  - was: The calm thickens. Your ship is 5 slower now, ceding the first shot far more often.
+- **The gold on your aim bar is 15% narrower**
+  - was: Your crit zone is 15% smaller
+- **The gold on your aim bar is 32% narrower**
+  - was: Your crit zone is 32% smaller
+- **Criticals are harder to land, for the rest of the run.**
+  - was: The gold "perfect shot" band on your aim bar shrinks by 15%, so landing a critical hit is harder.
+- **Criticals are harder to land, for the rest of the run.**
+  - was: The dark all but closes the window. The gold "perfect shot" band shrinks by 32%.
+- **It drifts back and forth and hides the gold as it goes by. You can still count the beat.**
+  - was: A bank of fog drifts back and forth across your aim bar, hiding the gold crit band as it passes. Lock your shots by rhythm, not by sight.
+- **Thick fog covers your aim bar**
+  - was: Thick fog smothers your aim bar
+- **The gold is hidden most of the time now. There are a few clear gaps.**
+  - was: The fog rolls in heavy, hiding the gold band for longer and leaving only narrow slivers of clear sight.
+- **Rolled again every fight. You'll still see the numbers when you hit.**
+  - was: Each fight, a 25% chance the enemy’s HP bar is fogged over. You fight blind on how close it is to sinking, judging by the numbers you land instead.
+- **Rolled again every fight. You'll still see the numbers when you hit.**
+  - was: The murk thickens: a 50% chance each fight that the enemy’s HP is hidden entirely.
+- **Rolled again every fight. You won't see a volley coming.**
+  - was: Each fight, a 25% chance you can’t see the enemy’s cannonball count. No telling when the next broadside comes.
+- **Rolled again every fight. You won't see a volley coming.**
+  - was: A 50% chance each fight the enemy’s loaded shots are hidden from you entirely.
+- **Your aim needle moves faster**
+  - was: Your aim needle sweeps faster
+- **Your aim needle moves a lot faster**
+  - was: Your aim needle races across the bar
+- **Every shot, for the rest of the run.**
+  - was: Your aiming needle whips back and forth quicker for the rest of the run, so the window to lock a clean shot is tighter.
+- **Every shot, for the rest of the run.**
+  - was: The current rips harder. Your needle tears back and forth, and a clean lock takes real timing.
+- **The gold on your aim bar slides around faster**
+  - was: The target band lurches
+- **It'll be somewhere else every turn.**
+  - was: The gold target band slides across your aim bar much faster and wilder, so where the perfect shot sits is a moving guess every turn.
+- **The gold on your aim bar never sits still**
+  - was: The target band thrashes
+- **It was already fast. Now it's worse.**
+  - was: The sea goes violent. The gold band careens across the bar, almost never where it was a beat ago.
+- **Your aim bar goes black now and then**
+  - was: Your aim bar blacks out in fits
+- **The needle and the gold both vanish for a moment. There's no pattern to it.**
+  - was: A dark veil falls over your aim bar in short, random fits, swallowing the needle and the gold band for a beat at a time. Lock by rhythm when the dark takes it.
+- **Your aim bar goes black a lot**
+  - was: Your aim bar drowns in dark
+- **Darker, and more often. You'll be firing half blind.**
+  - was: The ink comes harder and blacker, blotting out the whole aim bar in fits. You will fire half-blind.
+- **The powder's wet. Every shot you fire, for the rest of the run.**
+  - was: Damp powder and weak charges. Every shot you fire deals 15% less damage for the rest of the run.
+- **The powder's wet. Every shot you fire, for the rest of the run.**
+  - was: The whole magazine is soaked through. Every shot you fire now deals 28% less damage.
+- **Anything but a critical deals 18% less**
+  - was: Non-crit shots deal 18% less
+- **Anything but a critical deals 32% less**
+  - was: Non-crit shots deal 32% less
+- **Plain hits and grazes both. Criticals still hit as hard as ever.**
+  - was: Anything short of a gold critical hits soft. Your hit and graze shots deal 18% less damage; only perfect crits land at full force.
+- **Plain hits and grazes both. Criticals still hit as hard as ever.**
+  - was: The margin for error vanishes. Non-crit shots now deal 32% less damage; only a gold crit truly bites.
+- **Your ship is 15% less likely to dodge a shot, for the rest of the run.**
+  - was: The cold sinks into the crew. Your ship is 15% less likely to weave aside from an enemy shot for the rest of the run.
+- **Your ship is 28% less likely to dodge a shot, for the rest of the run.**
+  - was: The crew goes leaden to the bone. Your ship is 28% less likely to weave aside from an enemy shot.
+- **Every enemy, for the rest of the run.**
+  - was: The drowned gunners find the gaps in your hull. Every enemy is 10% more likely to land a critical hit on you for the rest of the run.
+- **Every enemy, for the rest of the run.**
+  - was: They have your range cold. Every enemy is 20% more likely to land a critical hit on you.
+- **They all have 15% more HP for the rest of the run, so fights take longer.**
+  - was: The deep grows thick over every hull down here. Enemies have 15% more HP for the rest of the run, so every fight drags on longer.
+- **They all have 25% more HP for the rest of the run, so fights take longer.**
+  - was: The crust grows inches thick. Enemies have 25% more HP for the rest of the run.
+- **Enemies start every fight with a cannonball loaded**
+  - was: Enemies open every fight already loaded
+- **Some of them can shoot you on the very first turn.**
+  - was: Every enemy from now on starts each fight with a cannonball already chambered, so the ones that lead with their guns can fire on you from the opening bell.
+- **Enemies start every fight with two cannonballs loaded**
+  - was: Enemies open every fight loaded for a volley
+- **That's enough for them to open with their heaviest shot.**
+  - was: Every enemy now starts each fight with two cannonballs chambered, ready to open with their heaviest shot.
+- **A false gold band sometimes shows on your aim bar**
+  - was: A false target sometimes drifts your aim bar
+- **It moves across next to the real one, on some shots. Lock onto it and the shot is wasted. You take a little damage and your turn ends.**
+  - was: On some of your shots (not all), a decoy target band drifts across your aim bar alongside the real gold one. Lock onto the decoy and your shot is a dud: you take chip damage and your turn ends without firing. Pick the real band out of the lie.
+- **Two false gold bands sometimes show on your aim bar**
+  - was: Two false targets sometimes drift your aim bar
+- **Lock onto either one and the shot is wasted. You take a little damage and your turn ends.**
+  - was: The deception thickens. Now two decoy bands can drift your aim bar at once, so threading a clean shot to the real target gets harder. Locking either decoy still duds your shot and ends your turn.
+- **12% of your orders get mixed up**
+  - was: 12% of your orders come out scrambled
+- **20% of your orders get mixed up**
+  - was: 20% of your orders come out scrambled
+- **You say Fire and the crew dodges. You say Dodge and they reload. It's always something you could have picked, and they never mix up Repair.**
+  - was: Each turn, a 12% chance the action you choose comes out as a DIFFERENT one — pick Fire and your crew might dodge, pick Dodge and they might reload, and so on. It only ever swaps to an action you could actually take. (Repair is never scrambled.)
+- **You say Fire and the crew dodges. You say Dodge and they reload. It's always something you could have picked, and they never mix up Repair.**
+  - was: The whispers grow louder. Now a 20% chance each turn that your chosen action comes out as a different valid one.
+- **One crew ability stops coming back**
+  - was: One crew can no longer refresh its ability
+- **Once it's used, it's used for the rest of the run. If you've used it already, that was it.**
+  - was: The deep silences one of your crew. Their special ability stops coming back between fights, so once it's spent it stays spent for the rest of the run. (If it was already spent, it's gone now.)
+- **Two crew abilities stop coming back**
+  - was: Two crew can no longer refresh their abilities
+- **Once they're used, they're used for the rest of the run.**
+  - was: The cold spreads. A second crew falls silent too, so two of your special abilities no longer refresh for the rest of the run.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 8% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 17% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 26% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 36% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 47% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 59% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 71% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 85% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 100% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 116% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 133% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 152% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 172% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 194% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **That's every hit, for the rest of the run. Another fathom is added every few depths, and it doesn't stop.**
+  - was: The deep itself leans on your hull, and it never stops leaning. Every enemy hit now lands 217% harder. Every few depths the Crush adds another fathom of pressure on top, and it compounds without end.
+- **The gold on your aim bar is 30% narrower**
+  - was: The gold crit band shrinks 30%
+- **The gold on your aim bar is 45% narrower**
+  - was: The gold crit band shrinks 45%
+- **Criticals are a lot harder to land. Powers that widen the gold still help.**
+  - was: The gold "perfect shot" band on your aim bar narrows by 30% for the rest of the run — crits are far harder to land because the target is simply smaller. Boons that widen the band still help.
+- **Criticals are a lot harder to land. Powers that widen the gold still help.**
+  - was: The band pinches to a sliver — 45% narrower. Landing a critical takes near-perfect timing.
+- **It wears off on its own, and it's back again next fight. A Mender can clear it early.**
+  - was: Every fight from now on opens with your ship already Feeble — you take 15% more damage from every hit for the first 2 rounds of each fight, until it wears off. Cleansing it (a Mender) clears it early.
+- **It wears off on its own, and it's back again next fight. A Mender can clear it early.**
+  - was: The brand cuts deeper: every fight opens with your ship Feeble for 3 rounds, taking 22% more damage from every hit until it wears off.
+- **Their reloads often load an extra ball now, so the big one comes sooner.**
+  - was: Every enemy ultimate lands 25% harder, and their reloads have a good chance to load an extra charge — so the big blow comes sooner, and hurts more.
+- **They load up even quicker, and it hurts even more.**
+  - was: Enemy ultimates now land 50% harder and charge much faster.
+- **+15% chance an enemy's hit takes one of your cannonballs**
+  - was: Enemies rip your cannonballs on a +15% chance
+- **+28% chance an enemy's hit takes one of your cannonballs**
+  - was: Enemies rip your cannonballs on a +28% chance
+- **Any enemy can do it. You'll have to reload to get it back.**
+  - was: Every enemy — not just the sharks — gains a 15% chance on a landed hit to tear a loaded cannonball clean off your rack. Reload gets it back, but you lose the tempo.
+- **Any enemy can do it. You'll have to reload to get it back.**
+  - was: Every enemy now has a 28% chance on a hit to rip a loaded cannonball off your rack.
+- **Enemies parry 15% of your shots**
+  - was: Enemies parry 15% of your shots (dealing nothing)
+- **A parried shot does nothing at all. They can't parry your Mega.**
+  - was: Every enemy has a 15% chance to PARRY a shot you fire — it turns the blow aside entirely and takes no damage. Your Mega ultimate can never be parried.
+- **A parried shot does nothing at all. They can't parry your Mega.**
+  - was: Every enemy now has a 25% chance to parry a shot you fire, taking no damage.
+- **Every hit on you patches them up. The longer the fight, the worse it gets.**
+  - was: Every hit an enemy lands on you heals it for 15% of that damage (never above its own full hull). A long fight against a Tithed enemy is a war of attrition you are losing.
+- **Every hit on you patches them up. The longer the fight, the worse it gets.**
+  - was: Every enemy hit now heals it for 28% of the damage it deals you.
+- **Every enemy, for the rest of the run. If you dodge the shot, it can't be a critical.**
+  - was: Every enemy in the run gains a flat +15% chance to land a CRITICAL hit on you — the big, painful shots come far more often. Dodging still avoids them entirely.
+- **Every enemy, for the rest of the run. If you dodge the shot, it can't be a critical.**
+  - was: The scent thickens: enemies land criticals on you 28% more often. Bracing and dodging matter more than ever.
+- **That's each flare you let through, and each red one you tap. They burn down a bit quicker too. Enemies without flares aren't changed.**
+  - was: On any enemy that throws a Flare Barrage (the swat-the-flares, don’t-tap-the-red test), every flare you let through or feint you tap chips you for 30% more, and the fuses run a little tighter. Enemies with no flares are unaffected.
+- **That's each flare you let through, and each red one you tap. They burn down a bit quicker too. Enemies without flares aren't changed.**
+  - was: The sky never darkens. Each flare mistake chips you for 55% more, and the fuses run tighter. Only enemies that throw flares are affected — but this deep, plenty do.
+- **Enemies carry a 25% barrier that grows back 8% each round**
+  - was: Enemies carry a 25% barrier that reknits 8% each round
+- **Enemies carry a 35% barrier that grows back 14% each round**
+  - was: Enemies carry a 35% barrier that reknits 14% each round
+- **Chipping away at it won't work. You need to break it in one go. Fire gets through it, and so does the Railgun.**
+  - was: Every enemy starts each fight behind a barrier worth 25% of its hull, and at the top of every round the barrier reknits 8% of its full value before your shot lands. A slow chip never breaks through — you have to burst it open in one turn (burn bleeds through, the Railgun pierces it).
+- **Chipping away at it won't work. You need to break it in one go. Fire gets through it, and so does the Railgun.**
+  - was: The warding is relentless — a 35% barrier that reknits 14% of its full value every round. Only a heavy burst opens the hull beneath.
+- **Every shot you fire deals 10% more damage, Fire and Volley alike.**
+  - was: Every shot deals 10% more damage — both the single-shot Fire action and the Volley. It covers every shot you take, where the focused boons only buff one action for a bigger number.
+- **Every shot you fire deals 22% more damage, Fire and Volley alike.**
+  - was: Every shot deals 22% more damage — both the single-shot Fire action and the Volley.
+- **Every shot you fire deals 36% more damage, Fire and Volley alike.**
+  - was: Every shot deals 36% more damage — both the single-shot Fire action and the Volley.
+- **Fire, the single shot, deals 14% more damage. Volleys stay the same.**
+  - was: The single-shot Fire action deals 14% more damage. Your Volley (the 3-charge double shot) is unaffected.
+- **Fire, the single shot, deals 30% more damage. Volleys stay the same.**
+  - was: The single-shot Fire action deals 30% more damage. Your Volley (the 3-charge double shot) is unaffected.
+- **Fire, the single shot, deals 48% more damage. Volleys stay the same.**
+  - was: The single-shot Fire action deals 48% more damage. Your Volley (the 3-charge double shot) is unaffected.
+- **Volleys, the 3-ball shot, deal 14% more damage. Single shots stay the same.**
+  - was: Your Volley (the 3-charge double shot) deals 14% more damage. Single Fire shots are unaffected.
+- **Volleys, the 3-ball shot, deal 30% more damage. Single shots stay the same.**
+  - was: Your Volley (the 3-charge double shot) deals 30% more damage. Single Fire shots are unaffected.
+- **Volleys, the 3-ball shot, deal 48% more damage. Single shots stay the same.**
+  - was: Your Volley (the 3-charge double shot) deals 48% more damage. Single Fire shots are unaffected.
+- **When you land a plain hit, the green on your aim bar, there's a 8% chance it turns into a critical. Grazes don't count.**
+  - was: When you land a normal hit (the green zone on your aim bar), there’s an 8% chance it upgrades into a critical hit anyway — so you can crit even when you miss the gold band. Grazes don’t count.
+- **When you land a plain hit, the green on your aim bar, there's a 16% chance it turns into a critical. Grazes don't count.**
+  - was: When you land a normal hit (the green zone), there’s a 16% chance it upgrades into a critical hit anyway. Grazes don’t count.
+- **When you land a plain hit, the green on your aim bar, there's a 26% chance it turns into a critical. Grazes don't count.**
+  - was: When you land a normal hit (the green zone), there’s a 26% chance it upgrades into a critical hit anyway. Grazes don’t count.
+- **The gold on your aim bar is 12% wider, so criticals are easier to land.**
+  - was: The gold "perfect shot" band on your aim bar is 12% wider, so landing a critical hit is easier.
+- **The gold on your aim bar is 26% wider, so criticals are easier to land.**
+  - was: The gold "perfect shot" band on your aim bar is 26% wider.
+- **The gold on your aim bar is 42% wider, so criticals are easier to land.**
+  - was: The gold "perfect shot" band on your aim bar is 42% wider.
+- **Every hit on you does 12% less damage for the rest of the run.**
+  - was: Every hit an enemy lands on you deals 12% less damage for the rest of the run.
+- **Every hit on you does 22% less damage for the rest of the run.**
+  - was: Every hit an enemy lands on you deals 22% less damage for the rest of the run.
+- **Every hit on you does 34% less damage for the rest of the run.**
+  - was: Every hit an enemy lands on you deals 34% less damage for the rest of the run.
+- **Each time you Reload, there's a 10% chance a second cannonball goes in too.**
+  - was: Each time you Reload, there’s a 10% chance a second cannonball is loaded for free on top of the usual one.
+- **Each time you Reload, there's a 22% chance a second cannonball goes in too.**
+  - was: Each time you Reload, there’s a 22% chance a second cannonball is loaded for free.
+- **Each time you Reload, there's a 36% chance a second cannonball goes in too.**
+  - was: Each time you Reload, there’s a 36% chance a second cannonball is loaded for free.
+- **+2 Initiative. You go first more often, and it's easier to get away when you flee. It doesn't help you dodge or aim. Navigation does that.**
+  - was: +2 Initiative: you fire first more often and slip away faster when you flee. (Dodging and landing shots on a dodging enemy are both Evasion — your Navigation — not this.)
+- **+4 Initiative. You go first more often, and it's easier to get away when you flee. It doesn't help you dodge or aim. Navigation does that.**
+  - was: +4 Initiative: you fire first more often and slip away faster when you flee. (Dodging and landing shots on a dodging enemy are both Evasion — your Navigation — not this.)
+- **+7 Initiative. You go first more often, and it's easier to get away when you flee. It doesn't help you dodge or aim. Navigation does that.**
+  - was: +7 Initiative: you fire first far more often and slip away far faster when you flee. (Dodging and landing shots on a dodging enemy are both Evasion — your Navigation — not this.)
+- **Your ship patches up 5% of its max HP at the start of every fight.**
+  - was: At the start of every fight, your ship repairs 5% of its maximum HP. Scales with your hull, so it keeps mattering as you go deeper.
+- **Your ship patches up 9% of its max HP at the start of every fight.**
+  - was: At the start of every fight, your ship repairs 9% of its maximum HP.
+- **Your ship patches up 14% of its max HP at the start of every fight.**
+  - was: At the start of every fight, your ship repairs 14% of its maximum HP.
+- **Enemies are 12% less likely to land a critical on you.**
+  - was: Enemies are 12% less likely to land a critical hit on you.
+- **Enemies are 24% less likely to land a critical on you.**
+  - was: Enemies are 24% less likely to land a critical hit on you.
+- **Enemies are 40% less likely to land a critical on you.**
+  - was: Enemies are 40% less likely to land a critical hit on you.
+- **Your criticals deal 17% more damage.**
+  - was: Your critical hits deal 17% more damage. Stacks with Wide Sights / Dead-Eye landing more crits in the first place.
+- **Your criticals deal 35% more damage.**
+  - was: Your critical hits deal 35% more damage.
+- **Your criticals deal 52% more damage.**
+  - was: Your critical hits deal 52% more damage.
+- **You deal 17% more damage to bosses. Other ships aren't affected.**
+  - was: Deal 17% more damage to boss-depth ships. Regular enemies are unaffected.
+- **You deal 33% more damage to bosses. Other ships aren't affected.**
+  - was: Deal 33% more damage to boss-depth ships. Regular enemies are unaffected.
+- **You deal 48% more damage to bosses. Other ships aren't affected.**
+  - was: Deal 48% more damage to boss-depth ships. Regular enemies are unaffected.
+- **Enemies take back 18% of every shot at you (12% if you dodge)**
+  - was: Enemies take back 18% of the hit they aim at you (12% if you dodge)
+- **Enemies take back 30% of every shot at you (15% if you dodge)**
+  - was: Enemies take back 30% of the hit they aim at you (15% if you dodge)
+- **Enemies take back 42% of every shot at you (18% if you dodge)**
+  - was: Enemies take back 42% of the hit they aim at you (18% if you dodge)
+- **When an enemy shoots you, it takes 18% of that shot's full damage back, even if your armor or a shield soaked it. If you dodge, it still takes 12%.**
+  - was: Whenever an enemy fires on you, it takes 18% of that shot's full damage right back — even if your armor or a shield soaks the blow. When you DODGE, the enemy still takes 12% of the damage it would have dealt. You punish them whether the hit lands or not.
+- **When an enemy shoots you, it takes 30% of that shot's full damage back, even if your armor or a shield soaked it. If you dodge, it still takes 15%.**
+  - was: Enemies take back 30% of every shot's full damage (soaked or not), and 15% of any shot you dodge.
+- **When an enemy shoots you, it takes 42% of that shot's full damage back, even if your armor or a shield soaked it. If you dodge, it still takes 18%.**
+  - was: Enemies take back 42% of every shot's full damage (soaked or not), and 18% of any shot you dodge.
+- **The lower your HP, the harder your shots hit. Nothing extra at full HP, and +17% when you're nearly sunk.**
+  - was: Your shots hit harder the lower your HP, scaling with missing health. At full HP nothing; right at the brink, +17%.
+- **The lower your HP, the harder your shots hit. Nothing extra at full HP, and +35% when you're nearly sunk.**
+  - was: Your shots hit harder the lower your HP, scaling with missing health. At full HP nothing; right at the brink, +35%.
+- **The lower your HP, the harder your shots hit. Nothing extra at full HP, and +52% when you're nearly sunk.**
+  - was: Your shots hit harder the lower your HP, scaling with missing health. At full HP nothing; right at the brink, +52%.
+- **Every ship you sink this run adds 3% to your damage, up to +24%. Bosses count, and so do the ones you already sank.**
+  - was: Every enemy you sink this run permanently raises your damage by 3%, up to +24%. Counts every hull you have already sunk, and bosses count too. It never resets — the deeper you fight, the harder you hit.
+- **Every ship you sink this run adds 4% to your damage, up to +36%. Bosses count, and so do the ones you already sank.**
+  - was: Every enemy you sink this run permanently raises your damage by 4%, up to +36%. Counts hulls already sunk and bosses. Never resets.
+- **Every ship you sink this run adds 5% to your damage, up to +45%. Bosses count, and so do the ones you already sank.**
+  - was: Every enemy you sink this run permanently raises your damage by 5%, up to +45%. Counts hulls already sunk and bosses. Never resets.
+- **You deal 1.2% more damage for every depth you've reached, up to +18%. The depths you've already passed count.**
+  - was: Your damage rises with how deep you are — 1.2% for every depth you have reached, up to +18%. It scales live as you descend, and is full value the moment you take it.
+- **You deal 1.8% more damage for every depth you've reached, up to +28%. The depths you've already passed count.**
+  - was: Your damage rises with how deep you are — 1.8% for every depth reached, up to +28%. Scales live as you descend.
+- **You deal 2.4% more damage for every depth you've reached, up to +38%. The depths you've already passed count.**
+  - was: Your damage rises with how deep you are — 2.4% for every depth reached, up to +38%. Scales live as you descend.
+- **Every critical in a row adds 6% damage, up to +30%. Any other shot starts the count over, and so does a new fight.**
+  - was: Every critical hit you land in a row adds +6% damage, stacking up to +30%. Landing any shot that is NOT a crit resets the streak to zero, and the streak starts fresh each fight.
+- **Every critical in a row adds 8% damage, up to +40%. Any other shot starts the count over, and so does a new fight.**
+  - was: Every critical hit in a row adds +8% damage, stacking up to +40%. Any non-crit shot resets the streak; it starts fresh each fight.
+- **Every critical in a row adds 10% damage, up to +60%. Any other shot starts the count over, and so does a new fight.**
+  - was: Every critical hit in a row adds +10% damage, stacking up to +60%. Any non-crit shot resets the streak; it starts fresh each fight.
+- **When you and the enemy both shoot on the same turn and yours lands, there's a 20% chance it knocks theirs out of the air. Works with Fire, Volley and Mega.**
+  - was: When you Fire, Volley or Mega on the same turn the enemy fires or volleys AND your shot lands, you have a 20% chance to smash their shot out of the air — their attack is fully negated while yours still hits. A whiffed aim does not count.
+- **When you and the enemy both shoot on the same turn and yours lands, there's a 32% chance it knocks theirs out of the air. Works with Fire, Volley and Mega.**
+  - was: When you Fire, Volley or Mega on the same turn the enemy fires or volleys and your shot lands, you have a 32% chance to negate their attack while yours still hits.
+- **When you and the enemy both shoot on the same turn and yours lands, there's a 45% chance it knocks theirs out of the air. Works with Fire, Volley and Mega.**
+  - was: When you Fire, Volley or Mega on the same turn the enemy fires or volleys and your shot lands, you have a 45% chance to negate their attack while yours still hits.
+- **Each hit has a 10% chance to freeze the enemy, and it loses its next turn. You deal 20% more damage to a frozen ship. Adds to the Frozen Cannonball, up to a 20% chance in all.**
+  - was: Each hit you land has a 10% chance to FREEZE the enemy — it loses its next turn — and you deal 20% more damage to a frozen ship. (Stacks with the Frozen Cannonball item, up to 20% total freeze chance.)
+- **Each hit has a 15% chance to freeze, and frozen ships take 32% more damage. New: a critical on a frozen ship breaks the ice for double that bonus.**
+  - was: Freeze chance rises to 15% and frozen ships take 32% more damage. NEW — Brittle: a critical hit on a frozen ship shatters the ice for DOUBLE the frozen bonus.
+- **Each hit has a 20% chance to freeze, and frozen ships take 42% more damage. Criticals still break the ice for double. New: a freeze costs them two turns.**
+  - was: Freeze chance rises to 20%, frozen ships take 42% more, and Brittle stays. NEW — Deep Freeze: your freezes now last TWO skipped turns instead of one.
+- **Each hit has a 10% chance to set the enemy on fire. It burns on each of its next 3 turns, for 13% of the hit that lit it. Adds to the Incendiary Cannonball, up to a 20% chance in all.**
+  - was: Each hit you land has a 10% chance to set the enemy ON FIRE — it takes damage at the start of each of its turns for 3 turns (each tick deals 13% of the hit that started the fire). Stacks with the Incendiary Cannonball item, up to 20% total burn chance.
+- **15% chance to burn, and hitting a burning ship starts the fire over**
+  - was: 15% chance to burn; hitting a burning ship rekindles it
+- **Each hit has a 15% chance to burn, and each burn does 16% of the hit. New: hitting a ship that's already burning starts its fire over at full length.**
+  - was: Burn chance rises to 15% and the fire ticks harder (16% of the hit). NEW — Reignite: hitting an already-burning ship resets the fire to full duration, so you can keep it burning as long as you keep landing shots.
+- **20% chance to burn for 4 turns, and fires can flare up**
+  - was: 20% chance to burn for 4 turns; fires can flare for bonus bursts
+- **Each hit has a 20% chance to burn for 4 turns, and each burn does 20% of the hit. Hitting a burning ship still starts its fire over. New: a burn can flare up for extra damage, more often the longer it's been going.**
+  - was: Burn chance rises to 20%, fires last 4 turns, ticks hit their ceiling (20% of the hit), and Reignite stays. NEW — Backdraft: each burn tick has a chance to flare up for a bonus burst of damage — the longer the fire cooks, the more it erupts.
+- **Your max HP goes up 0.8% for every depth you've reached, up to +14%. You're healed by the same amount each time.**
+  - was: Your maximum HP grows with how deep you are — 0.8% for every depth reached, up to +14%. It scales live as you descend, and each increase is healed to you.
+- **Your max HP goes up 1.6% for every depth you've reached, up to +30%. You're healed by the same amount each time.**
+  - was: Your maximum HP grows 1.6% for every depth reached, up to +30%. Scales live as you descend; each increase heals you by that much.
+- **Your max HP goes up 2.4% for every depth you've reached, up to +48%. You're healed by the same amount each time.**
+  - was: Your maximum HP grows 2.4% for every depth reached, up to +48%. Scales live as you descend; each increase heals you by that much.
+- **Every ship you sink this run raises your max HP by 0.6%, up to +12%. Bosses count. You're healed by the same amount each time.**
+  - was: Every enemy you sink this run permanently raises your maximum HP by 0.6%, up to +12%. Bosses count, it never resets, and each gain is healed to you.
+- **Every ship you sink this run raises your max HP by 1.2%, up to +26%. Bosses count. You're healed by the same amount each time.**
+  - was: Every hull sunk raises your maximum HP by 1.2%, up to +26%. Never resets; each gain heals you by that much.
+- **Every ship you sink this run raises your max HP by 1.8%, up to +42%. Bosses count. You're healed by the same amount each time.**
+  - was: Every hull sunk raises your maximum HP by 1.8%, up to +42%. Never resets; each gain heals you by that much.
+- **+0.6% max HP per ship sunk (max +12%)**
+  - was: +0.6% max HP per hull sunk (max +12%)
+- **+1.2% max HP per ship sunk (max +26%)**
+  - was: +1.2% max HP per hull sunk (max +26%)
+- **+1.8% max HP per ship sunk (max +42%)**
+  - was: +1.8% max HP per hull sunk (max +42%)
+- **Your max HP is 8% higher for the rest of the run. Heals and shields that go by max HP get bigger too.**
+  - was: Your maximum HP is 8% higher for the rest of the run. It also makes every heal and shield that scales off your max HP bigger.
+- **Your max HP is 20% higher for the rest of the run. Heals and shields that go by max HP get bigger too.**
+  - was: Your maximum HP is 20% higher for the rest of the run.
+- **Your max HP is 36% higher for the rest of the run. Heals and shields that go by max HP get bigger too.**
+  - was: Your maximum HP is 36% higher for the rest of the run.
+- **Any hit that leaves an enemy at 5% HP or less sinks it.**
+  - was: The instant any hit drops an enemy to 5% of its health or lower, it is sunk outright — no need to chip out the last sliver.
+- **Any hit that leaves an enemy at 8% HP or less sinks it.**
+  - was: The instant any hit drops an enemy to 8% of its health or lower, it is sunk outright.
+- **You heal 10% of the damage you deal. One hit can give you back 20% of your max HP at most. Other lifesteal, like Davy's Blood Cannon, raises both.**
+  - was: Whenever you damage an enemy, your ship heals for 10% of that damage — the harder you hit, the more you heal. One hit can return at most 20% of your maximum HP, which is always twice your lifesteal. Other lifesteal, like Davy’s Blood Cannon, adds to your percentage and lifts that cap with it.
+- **You heal 20% of the damage you deal. One hit can give you back 40% of your max HP at most. Other lifesteal, like Davy's Blood Cannon, raises both.**
+  - was: Whenever you damage an enemy, your ship heals for 20% of that damage. One hit can return at most 40% of your maximum HP, which is always twice your lifesteal. Other lifesteal, like Davy’s Blood Cannon, adds to your percentage and lifts that cap with it.
+- **Cannonballs you didn't fire come with you to the next fight, up to 2 of them.**
+  - was: Cannonballs you leave unfired when a fight ends carry into the next one, up to 2 of them.
+- **Every cannonball you didn't fire comes with you to the next fight, as many as you can hold.**
+  - was: Every cannonball you leave unfired when a fight ends carries into the next one, up to your full magazine.
+- **You start every fight with a shield worth 10% of your max HP. It takes the damage before your hull does.**
+  - was: Start every fight with a shield worth 10% of your max HP. It soaks incoming damage before your hull takes any, and reforms fresh each fight.
+- **You start every fight with a shield worth 18% of your max HP. It takes the damage before your hull does.**
+  - was: Start every fight with a shield worth 18% of your max HP. It soaks incoming damage before your hull takes any, and reforms fresh each fight.
+- **Each hit has a 35% chance to leave the enemy Feeble. It takes 15% more damage from everything for 2 rounds. Doing it again starts the count over.**
+  - was: Whenever you land a hit, there is a 35% chance the enemy turns Feeble — it takes 15% more damage from everything for the next 2 rounds. Reapplying refreshes it rather than stacking.
+- **Each hit has a 45% chance to leave the enemy Feeble. It takes 20% more damage from everything for 2 rounds. Doing it again starts the count over.**
+  - was: Whenever you land a hit, there is a 45% chance the enemy turns Feeble — it takes 20% more damage from everything for the next 2 rounds.
+- **Each hit has a 55% chance to leave the enemy Feeble. It takes 25% more damage from everything for 3 rounds. Doing it again starts the count over.**
+  - was: Whenever you land a hit, there is a 55% chance the enemy turns Feeble — it takes 25% more damage from everything for the next 3 rounds.
+- **Each hit has a 30% chance to Slow the enemy for 2 rounds, so you go first more often.**
+  - was: Whenever you land a hit, there is a 30% chance the enemy is Slowed for 2 rounds — it acts later in the round, ceding you the opening more often.
+- **Each hit has a 45% chance to Slow the enemy for 2 rounds, so you go first more often.**
+  - was: Whenever you land a hit, there is a 45% chance the enemy is Slowed for 2 rounds — it acts later in the round, ceding you the opening more often.
+- **Each hit has a 60% chance to Slow the enemy a lot for 3 rounds, so you go first far more often.**
+  - was: Whenever you land a hit, there is a 60% chance the enemy is heavily Slowed for 3 rounds — it acts later in the round, ceding you the opening far more often.
+- **Each hit has a 30% chance to Weaken the enemy. Its hits do 15% less damage for 2 rounds.**
+  - was: Whenever you land a hit, there is a 30% chance the enemy is Weakened — its own hits deal 15% less damage for the next 2 rounds.
+- **Each hit has a 45% chance to Weaken the enemy. Its hits do 22% less damage for 2 rounds.**
+  - was: Whenever you land a hit, there is a 45% chance the enemy is Weakened — its own hits deal 22% less damage for the next 2 rounds.
+- **Each hit has a 60% chance to Weaken the enemy. Its hits do 30% less damage for 3 rounds.**
+  - was: Whenever you land a hit, there is a 60% chance the enemy is Weakened — its own hits deal 30% less damage for the next 3 rounds.
+- **35% of every shot goes straight through a barrier and hits the hull.**
+  - was: A slice of every shot you fire skips straight past an enemy barrier and hits the hull — 35% of the damage ignores the shield entirely. The hard counter to the Warding curse and the ghost fleet’s shielded hulls.
+- **55% of every shot goes straight through a barrier and hits the hull.**
+  - was: 55% of every shot skips the barrier and hits the hull directly.
+- **75% of every shot goes straight through a barrier and hits the hull.**
+  - was: 75% of every shot skips the barrier and hits the hull directly — barriers barely slow you.
+- **Each hit has a 20% chance to take a loaded cannonball off the enemy and put it in your rack. Does nothing if your rack is full or theirs is empty.**
+  - was: Whenever you land a hit, there’s a 20% chance you rip a loaded cannonball off the enemy and ram it into your own rack — you gain the shot, they lose it. Does nothing if your rack is already full or the enemy is empty.
+- **Each hit has a 30% chance to take a loaded cannonball off the enemy and put it in your rack. Does nothing if your rack is full or theirs is empty.**
+  - was: Whenever you land a hit, there’s a 30% chance you steal a loaded cannonball off the enemy into your own rack.
+- **Each hit has a 40% chance to take a loaded cannonball off the enemy and put it in your rack. Does nothing if your rack is full or theirs is empty.**
+  - was: Whenever you land a hit, there’s a 40% chance you steal a loaded cannonball off the enemy into your own rack.
+- **Every 5th shot you land is a critical**
+  - was: Every 5th landed shot is a guaranteed crit
+- **The count starts over each fight. Misses don't count.**
+  - was: Count your landed shots each fight — every 5th one is upgraded to a guaranteed critical hit. (A shot that whiffs on the count just doesn’t upgrade.)
+- **Every 4th shot you land is a critical**
+  - was: Every 4th landed shot is a guaranteed crit
+- **The count starts over each fight. Misses don't count.**
+  - was: Every 4th landed shot each fight is upgraded to a guaranteed critical hit.
+- **Every 3rd shot you land is a critical**
+  - was: Every 3rd landed shot is a guaranteed crit
+- **The count starts over each fight. Misses don't count.**
+  - was: Every 3rd landed shot each fight is upgraded to a guaranteed critical hit.
+- **Any hit can seize the ship, and the 5th always does. It loses a turn and 2% of its max HP per coil**
+  - was: Each hit coils tighter and can seize; the 5th always does. Held a turn, crushed 2% of its max HP per coil
+- **Every hit adds a coil, and every coil makes it likelier they close. When they do, the ship loses its next turn and takes 2% of its own max HP for each coil on it. A new enemy starts with none. It works on bosses too.**
+  - was: Every hit you land coils the deep tighter around the hull, and every coil raises the chance it closes — slim at the first, certain at the fifth. When it closes, the ship loses its next turn and is crushed for 2% of its OWN maximum HP per coil that had built up, so a late close hits far harder than an early one. Because the odds and the crush both ride the same count, luck decides the rhythm and never the damage. The coils are around that hull, so a fresh enemy starts the count again. Bosses are not immune, and since the crush is a share of their own hull, the biggest ships take the most.
+- **The 4th hit always seizes the ship now. It loses 2 turns and 3% of its max HP per coil**
+  - was: Coils close by the 4th hit, hold 2 turns, and crush 3% of its max HP per coil
+- **They close by the fourth hit instead of the fifth. The ship loses its next two turns and takes 3% of its own max HP for each coil on it.**
+  - was: The deep closes sooner and holds longer: the count runs to four instead of five, the hull loses its next TWO turns, and the crush rises to 3% of its own maximum HP per coil that had built up. Every coil still raises the chance it closes early, and the crush still pays for the coils spent, so the roll only ever moves the rhythm.
+- **20% chance to parry a hit and send 40% of it back**
+  - was: 20% to parry a hit (take nothing) and lash back 40%
+- **30% chance to parry a hit and send 55% of it back**
+  - was: 30% to parry a hit and lash back 55%
+- **40% chance to parry a hit and send 70% of it back**
+  - was: 40% to parry a hit and lash back 70%
+- **Every hit on you has a 20% chance to be parried. You take nothing, and 40% of it goes back at them.**
+  - was: Every enemy blow that would land has a 20% chance to be PARRIED — you take no damage, and 40% of the hit it aimed at you is flung straight back. A parry counts as an avoided hit.
+- **Every hit on you has a 30% chance to be parried. You take nothing, and 55% of it goes back at them.**
+  - was: Enemy blows have a 30% chance to be parried; you take nothing and reflect 55% of the intended hit.
+- **Every hit on you has a 40% chance to be parried. You take nothing, and 70% of it goes back at them.**
+  - was: Enemy blows have a 40% chance to be parried; you take nothing and reflect 70% of the intended hit.
+- **Fog and blackouts on your aim bar are cut in half**
+  - was: Aim fog + blackout cut in half
+- **Any fog, mist or blackout on your aim bar is cut by 50%, wherever it comes from.**
+  - was: Any fog, mist, or blackout thrown over your aim bar (enemy Mist Veil, the ghost fleet, fog curses) is cut by 50% — your sight stays clearer than the fleet’s.
+- **Fog and blackouts on your aim bar are cut by 75%**
+  - was: Aim fog + blackout cut 75%
+- **Any fog, mist or blackout on your aim bar is cut by 75%.**
+  - was: Aim fog, mist, and blackout are reduced by 75%.
+- **No fog, blackouts or false bands on your aim bar**
+  - was: Immune to aim fog, blackout AND decoys
+- **Fog, mist, blackouts and false gold bands never show on your aim bar at all.**
+  - was: Nothing clouds your glass: aim fog, mist, and blackout are gone entirely, and false-target decoys never drift your bar.
+- **You get one of three, at random, for the whole fight: Enraged (+25% damage), Fortified (25% less damage taken) or Mending (some hull back every round).**
+  - was: At the start of EVERY fight you roll one of three blessings for the whole fight: ENRAGED (+25% damage dealt), FORTIFIED (−25% damage taken), or MENDING (heal a slice of your hull each round). Which one is always a surprise.
+- **A stronger random blessing each fight**
+  - was: A STRONGER random blessing each fight
+- **Still one of three, at random, but stronger: Enraged (+40% damage), Fortified (40% less damage taken) or Mending (more hull back every round).**
+  - was: Every fight opens with a stronger random blessing: ENRAGED (+40% damage), FORTIFIED (−40% damage taken), or MENDING (a bigger heal each round).
+- **15% chance a crew ability isn't used up**
+  - was: 15% chance a crew ability isn’t spent when used
+- **25% chance a crew ability isn't used up**
+  - was: 25% chance a crew ability isn’t spent when used
+- **35% chance a crew ability isn't used up**
+  - was: 35% chance a crew ability isn’t spent when used
+- **When you use a crew ability, there's a 15% chance you can use it again next turn. It's still one a turn.**
+  - was: When you fire a crew ability, there’s a 15% chance it ISN’T spent — the effect still happens, but the crew keeps their station and the ability is ready again next turn (one ability per turn still holds).
+- **When you use a crew ability, there's a 25% chance you can use it again next turn. It's still one a turn.**
+  - was: When you fire a crew ability, there’s a 25% chance it isn’t spent and stays ready for next turn.
+- **When you use a crew ability, there's a 35% chance you can use it again next turn. It's still one a turn.**
+  - was: When you fire a crew ability, there’s a 35% chance it isn’t spent and stays ready for next turn.
+- **When a shot does more damage than the ship has left, you heal 20% of the extra. One kill can give you back 40% of your max HP at most.**
+  - was: When a shot sinks a hull, any damage that lands PAST its remaining HP is overkill (normally wasted). You heal 20% of that overkill back to your ship. A clean shot that drops it exactly to zero heals nothing — the reward is for hitting hard enough to spill over. One kill can return at most 40% of your maximum HP, which is always twice your overkill share, so a huge Mega cannot refill the whole bar at once.
+- **When a shot does more damage than the ship has left, you heal 35% of the extra. One kill can give you back 70% of your max HP at most.**
+  - was: A kill spills over harder: you heal 35% of any overkill damage (the amount a killing blow lands past the hull’s remaining HP) back to your ship. One kill can return at most 70% of your maximum HP.
+- **When a shot does more damage than the ship has left, you heal 50% of the extra. One kill can give you back 70% of your max HP at most.**
+  - was: Half of every killing blow’s overkill comes back as hull. Land a massive shot on a wounded enemy and you top yourself off on the way through. One kill can return at most 70% of your maximum HP, so one shot can never full-heal you.
+- **Your Mega hits 22% harder. Fire and Volley stay the same. It does nothing if your ship has no Mega.**
+  - was: Your Mega — the Man-o-War ultimate that spends a full 4-charge magazine — hits 22% harder. Affects the Mega ONLY: your Fire and Volley are unchanged. This does nothing unless your ship carries a Mega augment (the Man-o-War ultimate weapon), so only take it if you can fire one.
+- **Your Mega hits 38% harder. Fire and Volley stay the same. It does nothing if your ship has no Mega.**
+  - was: Your Mega ultimate hits 38% harder. Mega only — Fire and Volley unaffected. Requires a Mega augment to do anything.
+- **Your Mega hits 58% harder. Fire and Volley stay the same. It does nothing if your ship has no Mega.**
+  - was: Your Mega ultimate hits 58% harder — the single biggest shot in your arsenal, turned up. Mega only. Requires a Mega augment to do anything.
+- **Your next hit on a ship that's frozen and burning does +50% damage, and breaks the ice**
+  - was: Frozen + burning hulls shatter for +50% bonus damage
+- **Your next hit on a ship that's frozen and burning does +70% damage, and breaks the ice**
+  - was: Frozen + burning hulls shatter for +70% bonus damage
+- **Your next hit on a ship that's frozen and burning does +95% damage, and breaks the ice**
+  - was: Frozen + burning hulls shatter for +95% bonus damage
+- **Sinking a ship heals you 12% of its max HP (up to 15% of yours)**
+  - was: Sinking a hull heals you 12% of its max HP (up to 15% of yours)
+- **Sinking a ship heals you 16% of its max HP (up to 15% of yours)**
+  - was: Sinking a hull heals you 16% of its max HP (up to 15% of yours)
+- **Sinking a ship heals you 22% of its max HP (up to 15% of yours)**
+  - was: Sinking a hull heals you 22% of its max HP (up to 15% of yours)
+- **Go first 25% more often. When you do, 20% chance your shot hits twice**
+  - was: Take the opening +25%; opening shot 20% to strike twice
+- **Go first 35% more often. When you do, 30% chance your shot hits twice**
+  - was: Take the opening +35%; opening shot 30% to strike twice
+- **Go first 50% more often. When you do, 40% chance your shot hits twice**
+  - was: Take the opening +50%; opening shot 40% to strike twice
+- **Spiteful Wake sends back 1.8× as much damage**
+  - was: Spiteful Wake’s thrown-back damage hits 1.8× harder
+- **Spiteful Wake sends back 2.5× as much damage**
+  - was: Spiteful Wake’s thrown-back damage hits 2.5× harder
+- **Spiteful Wake sends back 3.2× as much damage**
+  - was: Spiteful Wake’s thrown-back damage hits 3.2× harder
+- **+8% chance to knock a shot down. Doing it adds one to your Cannonade streak**
+  - was: +8% counter chance; a counter adds a Cannonade streak stack
+- **+15% chance to knock a shot down. Doing it adds one to your Cannonade streak and loads a ball**
+  - was: +15% counter chance; a counter adds a stack and a free cannonball
+- **+22% chance to knock a shot down. Doing it adds two to your Cannonade streak and loads a ball**
+  - was: +22% counter chance; a counter adds 2 stacks and a free cannonball
+- **A shot you knock down goes back for 60% of its damage**
+  - was: A countered shot is flung back for 60% of its damage
+- **A shot you knock down goes back for 85% of its damage**
+  - was: A countered shot is flung back for 85% of its damage
+- **A shot you knock down goes back for 120% of its damage**
+  - was: A countered shot is flung back for 120% of its damage
+- **Your lifesteal grows +1.5% per ship sunk (max +18%), and so does the most one hit can heal**
+  - was: Healing from damage grows +1.5% per hull sunk (max +18%), raising your heal cap with it
+- **Your lifesteal grows +2% per ship sunk (max +24%), and so does the most one hit can heal**
+  - was: Healing from damage grows +2% per hull sunk (max +24%), raising your heal cap with it
+- **Your lifesteal grows +2.5% per ship sunk (max +30%), and so does the most one hit can heal**
+  - was: Healing from damage grows +2.5% per hull sunk (max +30%), raising your heal cap with it
+- **Start fights with 1 more ball loaded. 15% chance a Reload loads a bonus ball**
+  - was: Start fights +1 loaded; Reloads load a bonus cannonball 15% of the time
+- **Start fights with 2 more balls loaded. 25% chance a Reload loads a bonus ball**
+  - was: Start fights +2 loaded; Reloads load a bonus cannonball 25% of the time
+- **Start fights with 2 more balls loaded. 35% chance a Reload loads 2 bonus balls**
+  - was: Start fights +2 loaded; Reloads load 2 bonus cannonballs 35% of the time
+- **Repair kits heal +30%, and heals can take you up to 115% HP for the fight**
+  - was: Repair kits heal +30%; heals can overfill you to 115% HP this fight
+- **Repair kits heal +45%, and heals can take you up to 125% HP for the fight**
+  - was: Repair kits heal +45%; heals can overfill you to 125% HP this fight
+- **Repair kits heal +60%, and heals can take you up to 140% HP for the fight**
+  - was: Repair kits heal +60%; heals can overfill you to 140% HP this fight
+- **Lifesteal can take you up to 118% HP for the fight**
+  - was: Healing from damage can overfill you to 118% HP this fight
+- **Lifesteal can take you up to 130% HP for the fight**
+  - was: Healing from damage can overfill you to 130% HP this fight
+- **Lifesteal can take you up to 145% HP for the fight**
+  - was: Healing from damage can overfill you to 145% HP this fight
+- **More Slow on every hit. When you go first, 15% chance your shot hits twice**
+  - was: Extra Slow on hit; opening shot 15% to strike twice
+- **More Slow on every hit. When you go first, 22% chance your shot hits twice**
+  - was: Bigger Slow on hit; opening shot 22% to strike twice
+- **More Slow on every hit. When you go first, 30% chance your shot hits twice**
+  - was: Heavy Slow on hit; opening shot 30% to strike twice
+- **The coils close one hit sooner, and you deal +14% damage**
+  - was: The coils close a hit sooner; +14% damage
+- **The coils close sooner again and hold for 2 turns, and you deal +22% damage**
+  - was: A hit sooner again, held 2 turns; +22% damage
+- **A stronger blessing each fight, and every 2nd shot you land is a critical**
+  - was: Stronger fight blessing; every 2nd shot is a guaranteed crit
+- **An even stronger blessing, and every 2nd shot you land is a critical**
+  - was: Even stronger blessing; every 2nd shot crits
+- **Every crew ability is ready again**
+  - was: Refresh every crew ability
+- **Start your next fight with a full rack**
+  - was: Open your next fight fully chambered
+- **Get rid of one of your curses**
+  - was: Shed one of your active curses
+- **Patches up 35% of your max hull, right here.**
+  - was: Ghost-market repairs — mend 35% of your max hull, right here.
+- **Takes one curse off you. He knows somebody.**
+  - was: The fence knows a charm-worker. Lift one curse the Locker laid on you.
+- **A crate of shot. You start the next fight with a full rack.**
+  - was: A crate of shot slid across the counter. Open the next fight with a full rack.
+- **Drinks for the crew. Every crew ability is ready for the next fight.**
+  - was: Rally the deck — every crew ability comes back ready for the next fight.
+- **Fell off the back of a ship. One more power draft, right now.**
+  - was: Something fell off a passing hull. An extra power draft, here and now.
+- **Criticals only. One sloppy shot and we never talked.**
+  - was: Every shot counts down here. Miss the mark once and the deal's off.
+- **Land only criticals. No misses, grazes or plain hits.**
+  - was: Land ONLY critical hits — no miss, graze, or plain hit.
+- **Win without using a crew ability.**
+  - was: Win without firing a single crew ability.
+- **Keep it down, would you. One shot at a time.**
+  - was: Just the guns. No broadsides, no fireworks.
+- **Win with single shots only. No Volley, no Mega.**
+  - was: Win using only single fire shots — no volley or Mega.
+- **Volleys. Only volleys. I like the noise.**
+  - was: The full broadside, every time. Nothing less.
+- **Win with Volleys only. No single shots, no Mega.**
+  - was: Win using only volleys — no single shot or Mega.
+- **Win with your Mega only. No single shots, no Volley.**
+  - was: Win using only your Mega — no fire or volley.
+- **No ducking. Stand there and take it. I want to watch.**
+  - was: No weaving. Stand there and take it like it's nothing.
+- **Win without dodging once.**
+  - was: Win without ever taking the Dodge action.
+- **I want that ship back clean. One regular shot lands and we're done.**
+  - was: Come back clean. A regular shot lands on you and we're done.
+- **Don't get hit by a normal shot. Specials don't count.**
+  - was: Take no damage from a normal attack (specials excepted).
+- **You hit harder now.**
+  - was: Teeth. You hit harder now.
+- **You're harder to sink now.**
+  - was: Hide. You break harder now.
+- **Oh good, another one. Mind the step.**
+  - was: Down you come. They all come down, in the end.
+- **That was the easy bit. I know. Wasn't very easy.**
+  - was: Off the shelf now. The bottom is a long way from caring.
+- **Still breathing? Huh. I had money on four.**
+  - was: Still breathing? The deep is patient. So am I.
+- **This is my court, so wipe your feet. If you have feet. I lose track.**
+  - was: You stand in my court, captain. None leave it but as crew.
+- **Deeper, is it? Go on then. Bring the pot.**
+  - was: Deeper. Yes. Bring me all of it before you sink.
+- **It's dark from here down. I keep meaning to see to that. Three hundred years I've been meaning to.**
+  - was: No light reaches here. Only me. Only the Locker.
+- **See all that silt? That's everybody who said just one more.**
+  - was: Everything that sinks ends up in my silt. You will too.
+- **There's some big ships down here. I mean there were.**
+  - was: You sail a road paved with things bigger than your ship.
+- **The charts stop here. The last chartmaker's around somewhere. Say hello if you see him.**
+  - was: Past this line the charts are blank. The chartmakers never came home.
+- **Hear that creaking? That's your boat. It gets worse.**
+  - was: Here is where the sea stops asking. Feel the weight, captain.
+- **That's a lot of gold for a boat with that many holes in it.**
+  - was: Your pot means nothing to the water. Only to you. That is the joke.
+- **I don't usually come down this far. It gives me the creeps.**
+  - was: The bottom of the world. Even I visit rarely.
+- **A hundred. Well. Sit down a minute. Nobody's ever used that chair.**
+  - was: A hundred fathoms. Sit a while. You have earned the dark.
+- **You came down to see me. That's nice. Most captains write first.**
+  - was: You came down to see me. They all do. It never ends well for them.
+- **You like the green? I picked it myself.**
+  - was: The green takes everyone in the end. You just came early.
+- **Still afloat. The Family's impressed. I told them to stop it.**
+  - was: Still afloat? The Family respects persistence. Right up until we stop.
+- **This is my court. The kraken does the door. Don't tip him, he'll expect it.**
+  - was: My court now, captain. The kraken keeps the door, and it never opens out.
+- **Deeper. Good. I hate it when I call a meeting and nobody shows.**
+  - was: Deeper. Good. I like a captain who brings himself to the meeting.
+- **No sun, no law, no decent restaurants. You get used to it.**
+  - was: No sun down here. No law. Just me, and the thing I feed.
+- **You owe me for a lot of ships, captain. I'm keeping a tab.**
+  - was: Every debt sinks to the bottom eventually. Yours is past due.
+- **That's just the kraken giving you a squeeze. He does it when he likes you. He does it when he doesn't, too.**
+  - was: Feel the coils? That is the house saying hello, captain.
+- **Throw that chart out. I paid good money to have it drawn wrong.**
+  - was: Past this line the charts all lie. So did everyone who drew them.
+- **It's nothing personal. I say that a lot. It's true about half the time.**
+  - was: The green closes its fist now. Nothing personal. It never is.
+- **Somebody's down here counting your pot, captain. It isn't you.**
+  - was: You counted your pot. The deep counted you. One of you came up short.
+- **I don't like it down here either. Let's make this quick.**
+  - was: The belly of the world. Even I keep it a short visit.
+- **A hundred. Fine. I'll have somebody bring down a chair.**
+  - was: A hundred fathoms in my green. Sit. Consider it a standing invitation.
+- **So you're the one making all that noise in my green. No appointment, nothing. Let me get a look at you.**
+  - was: So you are the one rattling around my green. Bold, coming down to my table without an invitation. Let me get a look at you.
+- **You're good. Nobody told me you were good. I'm going to have a word with somebody about that. Then I'm coming back.**
+  - was: You are better than my Family ever knew, captain. But down here I always come back. Deeper, and hungrier.
+- **You sank me once. I took that personally. Let's go again.**
+  - was: You put the Don down once. Down here, captain, nobody stays down. And I have a long memory for a face.
+- **Twice. All right. I'm going to remember your face, captain.**
+  - was: Twice now. The green has a long memory, and I have a longer one. This is not the last table we sit at.
+- **Still coming? Most captains take the hint around here. You know this whole place works for me, right? Even the water.**
+  - was: Still coming? The green runs out of patience long before I do. This deep, the water works for the Family.
+- **Fine. Keep going. If my guns can't do it, the bottom will.**
+  - was: Still standing. Fine. What my guns cannot do, the bottom will. Come down and let it finish you.
+- **This is it, captain. My table. The whole Family came down to see you. Sit.**
+  - was: This is the bottom, captain. My table, my terms, my Family all around you. You came all this way to be counted with them. Sit.
+- **Huh. Would you look at that. Take your piece of me and get out of my green, before I change my mind.**
+  - was: So. The throne is yours to look at. Take your piece of me and get out of my green, while the green still lets you.
+- **The first curse of every dive skips you.**
+  - was: The Locker's first curse passes you by. You descend uncursed until the second.
+- **Before each dive, you see what's next: a plain ship, an elite and its trick, or a boss.**
+  - was: Before each dive, you can read what waits below: a lone hull, an elite and its trick, or a boss.
+- **Once a draft, send the powers back and get three new ones.**
+  - was: Once per power draft, throw the offered boons back and draw three fresh ones.
+- **Once a curse, send it back and get a different one. It might be milder. It might be worse.**
+  - was: Once per curse the Locker lays on you, throw it back and force a different one. The new curse could be milder, or worse. It's a gamble.
+- **Every dive starts at depth 5, so the ships are tougher, and powers and curses come sooner. The pot, chests and Fathoms still only count the ships you sink.**
+  - was: Begin every dive at depth 5: tougher ships, with boons and curses sooner. Pot, chests and Fathoms still count only the ships you sink, so it is no reward shortcut.
+- **Rare and Legendary powers turn up far more often in drafts.**
+  - was: The deep deals you a better hand. Rare and Legendary boons surface far more often when you draft.
+- **Your crew never dies on voyages, whatever the route.**
+  - was: Your crew never dies on voyages. Sail any route risk-free.
+- **Your voyages come home 30% sooner.**
+  - was: Your crew voyages return 30% faster. Less waiting, more sailing.
+- **Your Auto Catcher reels in rare fish on its own too, as well as commons and uncommons.**
+  - was: Your Auto Catcher reels in rare fish on its own too, not just commons and uncommons.
+- **The first curse of every dive skips you.**
+  - was: The Locker's first curse passes you by. You descend clean until the second.
+- **Start every dive with 20% more max HP.**
+  - was: Start every dive with 20% more max HP. A bigger hull for a nastier deep.
+- **Start every dive with 35% more max HP instead.**
+  - was: Deepen your hull: start every dive with 35% more max HP instead.
+- **Start every dive with 50% more max HP instead.**
+  - was: The deepest hull: start every dive with 50% more max HP.
+- **Before each dive, you see what's next: a plain ship, an elite and its trick, or a boss.**
+  - was: Before each dive, read what waits below: a lone hull, an elite and its trick, or a boss.
+- **Earn 40% more Fathoms from every dive, win or lose.**
+  - was: Earn 40% more Fathoms from every dive, win or lose. A real early investment that pays for itself over the grind.
+- **Twice a draft, send the powers back and get three new ones.**
+  - was: Twice per power draft, throw the offered boons back and draw three fresh ones.
+- **Once a curse, send it back and get a different one. It might be milder. It might be worse.**
+  - was: Once per curse the Locker lays on you, throw it back and force a different one. Could be milder, could be worse.
+- **Twice a curse, send it back and get a different one.**
+  - was: Twice per curse the Locker lays on you, throw it back and force a different one.
+- **Once a dive, throw out a power you've been offered. It won't come up again that run, so the ones you want come up more.**
+  - was: Once per dive, banish one offered boon for good. Mark it on any power draft and it never surfaces again for the rest of the run. Cut the dead weight so the good draws come up more often.
+- **Throw out up to two powers a dive instead of one.**
+  - was: Banish up to two boons per dive instead of one. Shape the pool harder toward the build you want.
+- **Take 18% less damage from every enemy for the whole dive.**
+  - was: Thicker plate: take 18% less damage from every enemy for the whole dive.
+- **Take 25% less damage from every enemy for the whole dive.**
+  - was: Ghost-forged plate: take 25% less damage from every enemy for the whole dive.
+- **Deal 16% more damage to every enemy for the whole dive.**
+  - was: Re-bored guns: deal 16% more damage to every enemy for the whole dive.
+- **Deal 22% more damage to every enemy for the whole dive.**
+  - was: The ghost-fleet pattern: deal 22% more damage to every enemy for the whole dive.
+- **Rare and Legendary powers turn up far more often in drafts.**
+  - was: The deep deals you a better hand. Rare and Legendary boons surface far more often.
+- **Every dive starts at depth 5, so the ships are tougher, and powers and curses come sooner. The pot, chests and Fathoms still only count the ships you sink.**
+  - was: Begin every dive at depth 5: tougher ships, boons and curses sooner. Pot, chests and Fathoms still count only the ships you sink.
+- **Deal 25% more damage for the whole dive, but take 18% more from every hit. Adds to your other damage and plate.**
+  - was: Sign the Don’s terms: deal 25% MORE damage for the whole dive, but take 18% more from every hit. The debt always comes due. Stacks with your other damage and plate.
+- **Start every dive with one random power already in hand.**
+  - was: Swear in before you dive: start every run already holding one random boon, a favor from the deep to build on from the first fight.
+- **Synergies come up in far more of your drafts.**
+  - was: The Don whispers in your ear. Synergy offers (confluences and convergences) surface on far more of your power drafts, so you actually build toward them.
+- **Your ship has 10% more max HP in every raid and dive, for good.**
+  - was: The Don’s shipwrights re-hull you in pressure-forged plate: 10% more ship max HP in EVERY raid and gauntlet dive, forever.
+- **Claim 10 Fathoms from the Locker, once a day.**
+  - was: The family looks after its own. Claim 10 Fathoms free from the Locker, once every day. A standing tribute from the deep.
+- **Legendary boss items drop twice as often from every raid crate, for good.**
+  - was: The Don marks the finest hauls for you: legendary boss-drop items drop twice as often from every raid crate, forever.
+- **Earn 15% more Blood Gems from every Hardcore dive you survive.**
+  - was: The Don takes his cut in blood, and hands you a bigger one: earn 15% more Blood Gems from every Hardcore dive you survive.
+- **Your Auto Catcher reels in epic fish on its own too, on top of rares. Legendaries and the Ancient Deep still need you.**
+  - was: Upgrades your Tireless Catcher: the Auto Catcher now reels in epic fish on its own too, on top of rares. Legendaries and the Ancient Deep still want your hand.
+
+## Tides
+
+- **Half a ship, just drifting. No flag, nobody aboard.**
+  - was: Half a hull no flag claims, dredged from somewhere deeper than these waters should reach.
+- **Nothing happens.**
+  - was: Nothing happens. Clean wake.
+- **There's a bell ringing somewhere in the fog. It could be a wreck. It could be somebody who wants you to think so.**
+  - was: A bell tolls through the fog. Either an open invitation, or a trap meant to herd you onto someone's guns.
+- **+150 ⟡ at raid end, from a cache somebody left half sunk. The chase tires everybody out, so you start the boss fight with 8% less HP.**
+  - was: It leads to a half-sunk cache: +150 ⟡ at raid end. But the chase leaves you ragged. You enter the boss fight with 8% less HP.
+- **Nothing happens.**
+  - was: Nothing happens. The safe heading.
+- **+15% Volley damage in the boss fight. It's the long way around, so you start the boss with 10% less HP.**
+  - was: +15% Volley damage in the boss fight. The long way around runs the crew ragged. You enter the boss with 10% less HP.
+- **A powder keg's floating next to you with its lid half off. Nobody's smoking, are they?**
+  - was: A black-powder cask bobs alongside, lid half-off. Useful to the right captain. Dangerous to the careless one.
+- **Every reload has a 10% chance to load +1 cannonball, all run. You start the next fight with 8% less HP.**
+  - was: Every reload has a 10% chance to load +1 cannonball, all run. Enter the next fight with 8% less HP.
+- **The next enemy starts at 65% HP. You have to get close to do it, so you take 20% more damage that fight.**
+  - was: Next enemy starts at 65% HP. Rigging the blast leaves your hull wide open. You take 20% more damage that fight.
+- **1 guaranteed dodge next fight. Your crew's busy shoving it overboard, so you start that fight with 6% less HP.**
+  - was: 1 guaranteed dodge next fight (no roll needed). Heaving it took the crew off the rail. You enter that fight with 6% less HP.
+- **There's a page from a captain's log inside. It's wet, but you can read most of it.**
+  - was: A captain's log fragment, water-stained, readable. From someone who didn't make the next port.
+- **The gold on your aim bar is 5% wider all run. Nobody was at the wheel, so you start the next fight with 8% less HP.**
+  - was: Gold crit zone is 5% wider all run. Enter the next fight with 8% less HP (wheel went unattended).
+- **+150 ⟡ at raid end. Nobody was on watch, so you start the next fight with 8% less HP.**
+  - was: +150 ⟡ at raid end. Reading it under way, you let the watch slip. You enter the next fight with 8% less HP.
+- **Nothing happens.**
+  - was: Nothing happens. The bottle drifts on.
+- **A whale, all wound up in Finndicate netting. It's tired.**
+  - was: Entangled in Finndicate netting, dragging the lines deeper.
+- **+10% Volley damage all run. It thrashes on the way out and takes some rigging with it, so your ship is 2 slower for the next 2 fights.**
+  - was: +10% Volley damage all run. The freed whale thrashes through your lines. -2 ship speed for the next 2 fights.
+- **+10% Fire damage all run. The noise gives you away, so you dodge 10% less next fight.**
+  - was: +10% Fire damage all run. -10% dodge next fight (cries draw attention).
+- **+2 cannonballs at the start of the next fight. You start that fight with 5% less HP.**
+  - was: +2 cannonballs at the start of the next fight. Hauling it aboard leaves the rail exposed. Enter that fight with 5% less HP.
+- **The wind's gone round and the fog won't shift.**
+  - was: The wind shifts hard against the current. The fog bows but does not lift.
+- **+15% Fire damage all run. Your ship is 2 slower for the next 2 fights.**
+  - was: +15% Fire damage all run. -2 ship speed for the next 2 fights.
+- **Nothing happens.**
+  - was: Nothing happens. No trade either way.
+- **Take 12% less damage all run. You deal 8% less damage all run.**
+  - was: Take 12% less damage all run. Riding low and cautious blunts your guns. -8% damage all run.
+- **A quiet little inlet behind the rocks. Nobody else is in it.**
+  - was: A driftwood inlet behind a rock-spit. Calm water, no enemy sails in sight. A captain could put in here.
+- **Heals you to full HP. The gun crews nap, so you deal 12% less damage all run.**
+  - was: Full HP restored. But the long stop leaves your gun crews rusty. -12% damage all run.
+- **Heal 18% of your max HP now. You start the boss fight with 10% less HP.**
+  - was: Heal 18% of your max HP now. You enter the boss fight with 10% less HP.
+- **Nothing happens.**
+  - was: Nothing happens. Save your hull for whatever is ahead.
+- **The bosun wants half an hour with the crew. There's nobody else in sight, so why not?**
+  - was: The bo`sun wants a half-hour for the crew. The water around you is empty enough that he might be right.
+- **+6% crit chance all run. Everybody's tired after, so you start the next fight with 5% less HP.**
+  - was: +6% crit chance all run. The powder spent drilling leaves you thin. You enter the next fight with 5% less HP.
+- **Heal 4% of your max HP at the start of every fight left. You deal 10% less Fire damage all run.**
+  - was: Heal 4% of your max HP at the start of every remaining fight. The crew drills patches, not gunnery. -10% Fire damage all run.
+- **Nothing happens.**
+  - was: Nothing happens. Save the time.
+- **There's a whirlpool off the bow. If you ride the edge right, it'll throw you clear. If you don't, well.**
+  - was: The sea opens a slow gray throat off the bow. Ride its edge and it will hurl you forward, or swallow you whole.
+- **A sunken warship, with the gun deck still full. Even the powder's dry. Don't ask how.**
+  - was: A sunken man-o-war's gun deck, still stocked, the powder somehow dry. Take what the sea was keeping.
+- **+18% Fire damage all run. The shot is heavy, so your ship is 2 slower all run.**
+  - was: +18% Fire damage all run. The heavy rounds are a slow, back-breaking load. -2 ship speed all run.
+- **Every reload has a 20% chance to load +1 cannonball, all run. The barrels are heavy, so your ship is 1 slower all run.**
+  - was: Every reload has a 20% chance to load +1 cannonball, all run. The extra powder weighs the hull down. -1 ship speed all run.
+- **Take 22% less damage all run. The plate gets in the way of the guns, so you deal 12% less damage all run.**
+  - was: Take 22% less damage all run. The added weight slows your guns. -12% damage all run.
+- **Somebody's singing out there. She says she'd like to make a deal.**
+  - was: A voice in the swell offers a trade, sweet and certain. Bargains struck on open water are always paid in full.
+- **Heals you to full HP. You take 12% more damage all run.**
+  - was: Full HP restored. But the bargain is paid in full. You take 12% more damage all run.
+- **Nothing happens.**
+  - was: Nothing happens. Hold the line.
+- **One very big wave, and no wind behind it. Time it right and it'll carry you straight at the boss.**
+  - was: The whole sea heaves at once, a wave with no weather behind it. Time it right and it carries you onto the boss like a battering ram.
+- **+25% damage in the boss fight. You hit hard on the way in, so you start the boss with 12% less HP.**
+  - was: +25% damage in the boss fight. Riding the crest in slams you against the hull. You enter the boss with 12% less HP.
+- **Heal 6% of your max HP at the start of every fight left. You deal 15% less Volley damage all run.**
+  - was: Heal 6% of your max HP at the start of every remaining fight. -15% Volley damage all run.
+- **+2 Initiative all run, so you fire first and get away more often. The hull creaks, so you take 12% more damage all run.**
+  - was: +2 Initiative all run (fire first and flee more reliably). The hard heel into the swell strains the seams. Take 12% more damage all run.
+- **A line of ships with all their lanterns lit and nobody aboard. They're still in formation.**
+  - was: A line of ships rides the horizon, lanterns lit, no crew at the rails. They hold formation as if still waiting on orders.
+- **2 guaranteed dodges next fight. It's freezing back there, so you start that fight with 8% less HP.**
+  - was: +2 guaranteed dodges next fight (no roll needed). Drifting in their cold wake saps the crew. Enter that fight with 8% less HP.
+- **Nothing happens.**
+  - was: Nothing happens. Some things are best left to the fog.
+- **Don Finleone waves everybody back and looks your ship over. "Half sunk already? No, no. I didn't come all the way up here for that. Fix your boat. Load your guns. Wake somebody up. I'll wait."**
+  - was: Don Finleone waves the court back and looks you over, unimpressed. "Half-sunk already? No, no. I did not swim up from the deep to gut some wounded little thing. Patch yourself. Load your guns. Wake a hand. Make this worth my while."
+- **One crew ability you've used is ready again.**
+  - was: Refresh one spent crew ability, ready for the don.
+
+## Elites
+
+- **He's using everything of yours he still has: your fire, your ice, your sights and your compass. Take one back and he can't use it on you any more.**
+  - was: He fights with everything he is still holding: your fire, your ice, your sights, your bearings. Take them back and he cannot use them on you again.
+- **50% chance to take 30% less from your shot.**
+  - was: 50% chance to soak 30% off your shot.
+- **It blows up when it sinks, for 10% of your current HP.**
+  - was: Wreck explodes on sinking for 10% of your current HP.
+- **Much faster. It usually goes before you.**
+  - was: Heavy speed bonus. Usually acts before you each turn.
+- **50% chance to send 15% of your damage back.**
+  - was: 50% chance to reflect 15% of your damage back.
+- **20% chance its shot sets you on fire for 2 turns.**
+  - was: 20% chance its shot sets you ablaze, burning for 2 turns.
+- **20% chance its shot freezes you, and you lose your next turn.**
+  - was: 20% chance its shot freezes you solid, costing your next turn.
+- **When it dodges your shot, it sends 50% of it back.**
+  - was: When it dodges your shot, it turns 50% of that blow back on you.
+- **It won't sit still. The bands slide across your aim bar much faster.**
+  - was: Never holds a line. Your target band slides across the aim bar much faster.
+- **It has a barrier worth 30% of its hull, and you have to break that first. Fire gets through it, and so does the Railgun.**
+  - was: Behind a barrier worth 30% of its hull that soaks your shots before its health. Break it first. (Burn bleeds through; the Railgun pierces it.)
+
+## Bosses
+
+- **The Quartermaster drags his spare cannon up onto the rail and points it at you.**
+  - was: The Quartermaster hauls the reserve cannon onto the rail and swings the muzzle toward you.
+- **Use a crew ability before he fires, one that puts something between you and that gun. Bracing or dodging won't stop it.**
+  - was: A shot this heavy has to be met with a crew ability. A defensive one that gets something between you and the muzzle before it fires. Your own brace/dodge won’t turn it aside.
+- **It hits your cover and goes wide.**
+  - was: The big shot slams into your cover and glances wide.
+- **Nothing stopped it. That hurt.**
+  - was: The reserve cannon speaks, and nothing turned it aside.
+- **The Quartermaster ducks behind the counter and starts adding things up, fast.**
+  - was: The Quartermaster ducks low behind the counter and starts working the ledger, fast.
+- **Use a crew ability before he's done, one that puts him off or one that hits hard. If he finishes, it goes his way.**
+  - was: Don't let him finish the tally. Fire a crew ability to break it. Something disrupting to foul his concentration, or a heavy-hitting one to overpower him before the count closes, or he balances the ledger in his favor.
+- **He loses count and has to start again.**
+  - was: You break his tally before it can close.
+- **It all adds up, in his favor.**
+  - was: The ledger balances in his favor.
+- **Shelves are empty. So I'll sink you and take it all back.**
+  - was: Nothing left to sell. Then I sink you and take the lot back myself.
+- **The Quartermaster puts a torch to his own stock. All of it.**
+  - was: The Quartermaster touches a torch to the stock and the whole Cache goes up in flame.
+- **Use a crew ability before it reaches you, one that heals or one that shields. If your ship does catch fire, only a crew heal puts it out.**
+  - was: The whole stock goes up at once and sets your hull ablaze. Fire a crew ability before it catches, a recovery one or a defensive one, and if it does catch, only a crew heal puts the fire out.
+- **You put it out before it spreads.**
+  - was: You smother the blaze before it can spread.
+- **It caught. Your ship's on fire.**
+  - was: The fire sale catches, and your hull goes up in flame.
+- **The Quartermaster rolls out every gun he has left and points them all at you.**
+  - was: The Quartermaster runs out every gun the Cache has left and levels them all at your hull.
+- **It all hits your cover. That was the last of his stock.**
+  - was: You throw up cover and the last of his stock breaks against it.
+- **Everything he had left hits you at once.**
+  - was: Everything he had left lands at once.
+- **He's hauling up the plating you left behind. He means to wear it.**
+  - was: He swings a crane over the rail and hauls up the reinforced plating you never came back for. He means to wear it.
+- **Use a crew ability that puts him off, before he gets it bolted on.**
+  - was: Disrupt him. He cannot bolt it on if he cannot work.
+- **The crane jams and the plating goes back over the side. He isn't happy.**
+  - was: The crane fouls and the plating goes back over the side. He does not take that well.
+- **He bolts it on, and the holes in him close up.**
+  - was: He bolts your plating over his own ribs and the holes close up.
+- **You left the fire-shot on my counter. I kept it for you.**
+  - was: You left the fire-shot on my counter. I have had a long time to think about where to put it.
+- **He loads the fire-shot you left behind and lights a match. He's taking his time about it.**
+  - was: He packs the incendiary you passed over and stands there holding a lit match, in no hurry at all.
+- **Get a barrier up, or be ready to put the fire out.**
+  - was: Survive it. Get a barrier up, or be ready to put the fire out.
+- **It bursts on the barrier and burns out on the water.**
+  - was: The shot bursts against the barrier and burns itself out on open water.
+- **It goes right through the deck. Your ship's on fire.**
+  - was: Your own fire-shot goes through the deck and the ship starts to cook.
+- **He's got your Gunner's Sight and your compass, and he's lining up a shot with both.**
+  - was: He raises your Gunner's Sight to a dead eye, takes the bearing off your own compass, and holds it. He does not need to hurry.
+- **Put something in the way. He won't miss this one.**
+  - was: Defend. Put something between you and a shot that is already aimed.
+- **It hits your cover. He mutters something about waste.**
+  - was: The shot lands where your hull was and finds a braced wall instead. He mutters something about waste.
+- **It goes exactly where he wanted it to.**
+  - was: He fires down your own sights. The shot goes exactly where he meant it to.
+- **The Bank settles down into the mud. Your shot just thumps into it.**
+  - was: The Bank drops his weight into the silt and settles, and the shot just thumps into mud.
+- **Roots and dead branches wrap around the rudder. The wheel won't turn.**
+  - was: Root and deadwood come up under the hull and wrap the rudder, and the wheel goes dead in your hands.
+- **Chain-shot goes through your powder line. Your guns do less.**
+  - was: Chain-shot screams through your powder line and your guns cough where they roared.
+- **That one opened up your seams. Every hit does more to you.**
+  - was: A cracker round splits your seams wide open, and every blow after it will find the gap.
+- **Old Scar shrugs it off, and the hole closes up while you watch.**
+  - was: Old Scar takes the hit the way he has taken every other one, and the hole closes while you watch.
+- **He shushes your whole crew, and it works. No orders.**
+  - was: The gag order comes down, and your crew go quiet mid-shout.
+- **Sal goes very still. So does everybody else.**
+  - was: Sal stops moving. The chop goes flat around him, and every gun on the line goes quiet.
+- **Sal gets your hull in his teeth and starts to turn.**
+  - was: Sal takes your hull in his teeth, sets his feet against the swell, and starts to turn.
+- **He's going to roll. Only a crew ability can get between your hull and those teeth. Bracing or dodging won't help.**
+  - was: He is going to roll, and he will not let go. Only a crew ability gets something between your hull and that grip. Your own brace or dodge does nothing here.
+- **He rolls, gets a mouthful of splinters and lets go.**
+  - was: He rolls against braced timber, tears off a mouthful of nothing, and lets go spitting splinters.
+- **He rolls, and takes a good piece of your hull with him.**
+  - was: He rolls, and he keeps rolling, and your hull comes apart along the grain.
+- **Every gun on the deck goes off at once.**
+  - was: Every gun on the deck speaks at once, in the Don’s name.
+- **Lanterns light up all along his rail. Only one of them is really him.**
+  - was: Lantern-rigs bloom down his rail, a court of false colors with only one throne among them.
+- **Iron shutters slam down. Nobody gets in on the first knock.**
+  - was: Iron shutters slam over every line you’d take. Nobody reaches the Don in one knock.
+- **He whistles, and the wind turns up. Your gun deck won't keep still.**
+  - was: He whistles a wind out of dead water, and your gun-deck pitches with it.
+- **He draws a line across his throat, and your crew goes quiet.**
+  - was: The left hand draws a line across his throat, and your crew’s shouts die in the wind.
+- **The Don whispered something. Here come the guns.**
+  - was: What the Don whispers, the guns repeat.
+- **He reads your name off a list. Now every gun in the court is on you.**
+  - was: He reads your name off a short list, and every gun in the court knows where to aim.
+- **He has some advice for you. It's cannonballs.**
+  - was: His advice, delivered all at once.
+- **You thought that settled it? Let me show you the interest, captain.**
+  - was: You do not close an account by sinking it once, captain. Let me show you the interest.
+- **The whole court crowds in around him, all wearing crowns. Only one is the Don.**
+  - was: The court closes around the throne. A dozen crowns, and only one that bleeds.
+- **The Don nods. That's all it takes.**
+  - was: The Don passes sentence, and the water carries it out.
+- **Every gun in the court turns to you. They're waiting for the Don to nod.**
+  - was: The whole drowned court trains its guns on your hull at once, waiting on the Don’s nod.
+- **You can't outshoot all of them. Brace, get a shield up, or have a big heal ready.**
+  - was: You cannot out-gun a whole court. Weather the opening volley. A brace, a shield, or a big heal will all ride it out.
+- **Your crew was quicker. Most of it goes wide.**
+  - was: Your crew answers first, and the court’s opening volley scatters wide.
+- **They all fire at once, and nothing's in the way.**
+  - was: Nobody stands with you, and the whole court fires as one.
+- **You want to see who runs this place, captain? Look how wide it opens.**
+  - was: You want to see what control looks like, little captain? Look at the WIDTH of it.
+- **The Don rolls over. There's a jaw under the water, and it's as wide as your ship.**
+  - was: The Don’s hull ROLLS, and keeps rolling, a jaw the size of your broadside opening under the waterline.
+- **It's too wide to dodge. Brace the hull, or hit the jaw with a big shot before it shuts.**
+  - was: A bite that wide can’t be weaved. Harden the hull with a brace, or blast the jaw apart with a big shot before it shuts.
+- **Your crew knocks it off line. He bites down on nothing much.**
+  - was: Your crew throws the maw off its line and it grinds iron instead of deck.
+- **He bites, and something important cracks. Every hit does more to you now.**
+  - was: The maw closes on your hull and something structural gives. Every blow after this one finds the gap.
+- **There it is. Blood. Everybody can smell it now, captain.**
+  - was: There it is. The blood. Now the whole ocean knows where you are.
+- **He tears a long gash down your side, then swings around. He can smell it.**
+  - was: He rakes a long gash down your hull and circles wide, the sea reddening with every pass at the smell of it.
+- **Close it with a heal, or snare him before he comes back around.**
+  - was: The wound is what keeps drawing him. Close it with a heal, or snare him off the blood-trail before he circles back in.
+- **He loses the scent and swims right past.**
+  - was: Your crew answers the wound and the blood-trail goes cold; he loses the scent.
+- **He comes back for the same spot, and it does him good.**
+  - was: He follows the blood straight in, tears the gash wider, and the wound feeds him.
+- **Nobody ever gave me anything, captain. I took it.**
+  - was: Order isn't asked for, captain. It's TAKEN.
+- **The megalodon dives, and the whole sea dips with him. He's coming back up under you.**
+  - was: The megalodon SOUNDS. The whole sea dips as he goes deep, gathering water for a breach that will land on your deck.
+- **You can't block that. Stop the dive: snare him, or bring him up early with a big shot.**
+  - was: You can’t block a falling mountain. You have to break the dive itself. Snare him out of it, or blast him up early with a big shot.
+- **He comes up too soon and lands next to you. You just get wet.**
+  - was: The dive breaks. He breaches early, wide, and the wave takes the blow for you.
+- **It goes quiet, and then he lands on you. You're slower to act.**
+  - was: The sea goes still. Then it goes UP, and the breach leaves your ship reeling and slow to answer.
+- **Everybody down here answers to somebody. Even me.**
+  - was: Down here, everything answers to someone. Even me.
+- **He's circling, fast and low, and the whole court is loading up at once.**
+  - was: He circles fast and low and the whole drowned court fires down the whirlpool at once, a wall of iron closing on your hull.
+- **Bracing won't hold against that many. Get a shield up, or heal through it.**
+  - was: No brace holds against a wall this wide. Raise a shield to break it, or out-heal what gets through.
+- **Your crew holds. Most of it ends up in the water.**
+  - was: The barrage breaks on your crew’s answer in a wall of spray.
+- **The water pulls you sideways and every shot lands. Your own guns can't line up.**
+  - was: The undertow drags your broadside off true, and the court’s iron rakes you while your guns swing wild.
+- **Go on, sink me. You think it stops with me?**
+  - was: Sink me if you can. The mission goes on WITHOUT me.
+- **The megalodon rears right up out of the water for one last bite. His throat's wide open.**
+  - was: The megalodon rears his whole bulk from the water for one final lunge. And for one breath his throat hangs open above your deck.
+- **Put a big shot down his throat, or brace or shield and ride it out.**
+  - was: The throat hangs open for one breath. Fire everything down it with a big shot, or throw up a brace or shield and ride out the lunge.
+- **Your crew fires straight down his throat.**
+  - was: Your crew fires straight down his throat and the last bite dies in the water.
+- **He bites. All of it.**
+  - was: The last bite comes down, and the deep finally closes over you.
+- **You only charted the top half of me.**
+  - was: You sketched one chart of me. There's always a deeper sounding.
+- **All paid up, are we? I always collect twice.**
+  - was: You think the bill's settled? I always collect twice.
+
+## The World Chart
+
+- **Everybody starts here. It's shallow, and it's very pretty.**
+  - was: The shallows where every chart begins. Bright water, brighter coral.
+- **A ring of palm trees with a lagoon in the middle. Good place for a nap.**
+  - was: A ring of green around a still lagoon, calm as a held breath.
+- **Trees that walk into the sea. Mind your rudder.**
+  - was: Roots tangled like old rigging, wading out into the tide.
+- **The keeper left years ago. The light still comes on.**
+  - was: One lonely spire, and a light that has outlived its keeper.
+- **It's always smoking. It hasn't gone off yet.**
+  - was: It smokes on the horizon like a pipe that never goes out.
+- **Ice as far as you can see. Your beard freezes, if you have one.**
+  - was: Where the sea turns to glass and the wind has teeth.
+- **It never stops spinning. Go the long way round.**
+  - was: A wound in the water that swallows what sails too close.
+- **Everybody here owes somebody money.**
+  - was: Behind those walls every debt is collected. Ask no questions.
+- **Nobody agrees on what ship she was.**
+  - was: She reached for the deep, and the deep reached back.
+- **Green water and a lot of weed. You'll lose a hook or two.**
+  - was: Green murk to the keel. Something down there is patient.
+- **The old charts just say no.**
+  - was: The old charts warned of it. The old charts were right.
+- **The compass goes round and round here. Best not to stop.**
+  - was: The last dark before the edge. Even the compass shivers.
+- **That's the whole chart, captain. Nobody's drawn past here.**
+  - was: You have charted it all, captain. The sun rises on waters that are yours.
+
+## Market moods
+
+- **A quiet day. Prices aren't moving much.**
+  - was: Flat water. Prices barely breathe.
+- **Prices are jumping around. They could go either way.**
+  - was: The board jumps with the swell. Could break either way.
+- **Big swings today, up and down. Sell if you're feeling brave.**
+  - was: Something big is under the hull. Sell brave or sell nothing.
+- **Everything's going up. It might pay to hold on.**
+  - was: The tide lifts every price with it. Holding pays.
+- **Buyers have money to spend. Rare fish are going up fast.**
+  - was: Buyers flush with coin. Rare fish are climbing fast.
+- **Nobody wants to pay today. Hold on to your fish if you can.**
+  - was: Buyers are tight-fisted today. Hold if you can stomach it.
+- **Everything's dropping, and it's getting faster.**
+  - was: Bad water. Every price is sinking and picking up speed.
+
+## Notes on the isles
+
+- **Fish pay more the further out you catch them. The buyers go by how far you hauled it, not what it is, so a plain fish from the deep can beat a rare one from the shallows.**
+  - was: Fish are worth more the further out you catch them. The lanes price by how far you hauled it, not by what it is, so a common thing from the deep can beat a rare thing from the shallows.
+- **The water goes in rings, and every ring wants a better captain. Open Waters is Fishing 15, the Deep is 30, the Abyss is 50 and the Ancient Deep is 75. I'm on 29. Any day now.**
+  - was: The water goes in rings and each ring wants a better captain than the last. Open Waters asks Fishing 15, the Deep asks 30, the Abyss asks 50 and the Ancient Deep asks 75. Nothing out there is hidden. It is only far.
+- **Steer for the shoals that shimmer. There's always three of them about, all good for something different, and they move every ten minutes or so. Sail into one and you'll see what it does.**
+  - was: The shoals that shimmer are worth steering for. Three of them sit on this sea at any time, each one helping with something different, and they pick up and move about every ten minutes. Sail into one and it will tell you what it is doing for you.
+- **Keep an eye on the light. It goes from one dawn to the next in about three quarters of an hour, and the mark up in the corner says where you are in it. Some of them out here only trade after dark.**
+  - was: Watch the light. This sea runs a full turn from dawn back to dawn in about three quarters of an hour, and the mark up in the corner tells you where in it you are. Some out here only trade after dark.
+- **If the trip out here is wearing you down, it's not you, it's your boat. Get a better hull from the Shipyard. The one you start with holds three hundred. They get a lot bigger than that.**
+  - was: If the haul out here is wearing you down, it is the boat and not you. The Shipyard sells hull, and hull is the difference between a crossing you dread and one you do not think about. Stock rides at three hundred. It does not have to.
+- **We put in here to wait for morning, and it didn't come. We counted eleven turns of the glass. On the ninth the youngest asked if we'd sailed past it, and nobody knew what to tell her. / We're going on. The hold's empty and it's further to go back.**
+  - was: We put in here to wait out the dark and the dark did not end. Counted eleven turns of it. On the ninth the youngest asked whether we had sailed past the morning and none of us had an answer worth giving her. / We are going on. The hold is empty and going back is further than going on.
+- **The Farthing went down four lengths off this rock. The water was flat. You could have read a book by it. There wasn't a squall or anything, she just went. / We got six of the crew out and left with them. If you're anchored here reading this, don't be.**
+  - was: The Farthing went down four lengths off this rock in water so still you could read by it. No squall. No reason. She simply stopped being a boat. / We pulled six of her crew out and left with them. If you are anchored here reading this, do not anchor here.
+- **Nineteen days past the last rock with a name, so we gave this one a name too. It seemed rude not to. / We never came back. Somebody should.**
+  - was: We were nineteen days past the last rock anybody had named and we named this one anyway, because a thing with a name is a thing you can come back to. / We did not come back to it. Somebody should.
+
+## Dig sites
+
+- **A ship's cook buried this the day before payday. Payday never came.**
+  - was: A ship’s cook buried this the day before he was paid off, and was never paid off.
+- **It was meant for somebody ashore. The label's still on it.**
+  - was: Set aside for somebody ashore, by somebody who did not get ashore.
+- **Whoever hid this was hiding it from their own crew.**
+  - was: Sunk here on purpose and marked on nothing. Whoever hid it was hiding it from their own crew.
+- **The knots are still good. Nobody's been back for it.**
+  - was: Still tied the way it was tied going down. Nobody has been back to this water since.
+- **A whole crew's pay. One of them buried it and didn't tell the rest.**
+  - was: A whole crew’s pay, buried where none of them could reach it, by the one who could.
+- **Nobody ever buried anything further out than this. They didn't mark it either.**
+  - was: The furthest thing anybody ever bothered to bury. They did not bother to mark it either.
+
+## Voyages
+
+- **Close to home. Not much risk, not much money.**
+  - was: Familiar waters. Light risk, modest reward.
+- **A bit further out. A bit of risk, and decent money.**
+  - was: Open water. Some risk, decent reward.
+- **Rough water. You could lose somebody. It pays well.**
+  - was: Hostile open water. Real risk, real reward.
+- **Ships go missing out here. Yours might too.**
+  - was: Ships go missing here. Few come back the same.
+- **Off the edge of the chart. About half a crew comes back.**
+  - was: Beyond the maps. Half a crew gets back.
+- **A hidden cove, and a rock that wasn't really a rock. {captain} moved it and found the stash underneath.**
+  - was: A hidden cove, a false rock, and a stash tucked beneath it. {captain} found it before anyone else would have thought to look.
+- **Merchant crates, hardly wet. Spices, cloth and one locked chest. It didn't stay locked.**
+  - was: Merchant crates, barely waterlogged. Spices, cloth, a locked chest. Pure windfall.
+- **A dead captain's map, traded off a dockside sailor for almost nothing. The sailor would like it back now.**
+  - was: A dead captain's map, traded off a dockside sailor for almost nothing. It turned out to be worth considerably more than that.
+- **They saw something big, and then they didn't. It was gone before they got close.**
+  - was: The creature disappeared before they got close enough. Gone like it was never there.
+- **Another crew came over, hungry and armed. {captain} didn't budge, and after a while they went away and left a crate behind.**
+  - was: Another crew, desperate and armed. They tested {captain}'s resolve, and found it.
+- **An armed convoy wanted a toll. {captain} opened the gunports, one at a time, and they decided it was free today.**
+  - was: An armed convoy tried to levy a toll. {captain}'s show of strength was enough. They sailed through without paying.
+- **Two ships with their guns out, and nobody wanting to go first. {captain} put the kettle on. The other ship left.**
+  - was: Two ships, guns run out, neither wanting the cost of a real fight. {captain} waited them out. They blinked first.
+- **{captain} was first over the rail. It didn't take long. The crew took everything that wasn't nailed down, and some of what was.**
+  - was: The boarding was swift and total. {captain} led the charge. The crew took everything worth taking and left the hull to sink.
+- **They thought they were sneaking up. {captain} had been watching them for an hour.**
+  - was: They thought they had the advantage. {captain} had spotted them an hour earlier. By the time they moved, it was already over.
+- **One volley and it was over. They had their flag down before the smoke cleared.**
+  - was: One volley, perfectly timed, and the fight was over. The enemy struck their colors before the smoke cleared.
+- **There were a lot more of them. {captain} came up behind while they were looking the other way, and left with the strongbox.**
+  - was: The enemy had numbers. {captain} had positioning. By the time they understood what was happening, the strongbox was already on the new ship.
+- **{captain} set a dinghy on fire and pushed it at them. While they dealt with that, the crew came over the stern.**
+  - was: {captain} used a burning dinghy as a distraction. While the enemy scrambled, the crew came over the stern. Clean and fast.
+- **They had more guns, and more of everything. {captain} got the ship away, but {name} didn't come home.**
+  - was: Outmatched and outgunned. {name} took the worst of it. {captain} got the ship away, but not everyone made it back.
+- **Somebody knocked a lantern over during the fight. {name} was below deck. {captain} never got to say goodbye.**
+  - was: A lantern in the wrong place, a moment of chaos during the fight. {name} was below deck. {captain} never got a chance to say anything.
+- **There were too many of them. {captain} made it back to the ship. {name} didn't.**
+  - was: Too many of them, not enough of the crew. {captain} made it back to the ship. {name} didn't.
+- **Straight through the reef without a scratch. The helmsman hasn't stopped talking about it.**
+  - was: Threaded the needle through the reef without a scratch. The helmsman earned their pay today.
+- **They turned into the wave at the last second. Everything in the galley broke, but the ship didn't.**
+  - was: Turned bow-on at the last second. Took the hit and stayed whole. Not everyone manages that.
+- **The rudder came loose in heavy weather. They steered with the sails for six hours while somebody hung off the back and fixed it.**
+  - was: The rudder fitting gave way in heavy weather. Steered by sail for six hours while repairs were made. Not a quick fix.
+- **A sudden gust and a wet rope. {name} went over the side, and they couldn't find them again.**
+  - was: A freak gust, a wet rope, a moment of bad luck. {name} went over the side. The sea gave nothing back.
+- **It was a fever, and it was quick. {name} was gone before they reached port. There was nothing {captain} could do.**
+  - was: The fever took hold fast and didn't let go. {name} was gone before they reached port. Nothing {captain} could do.
+- **The wind came up at first light and held all day. Nobody complained, which was new.**
+  - was: The offshore wind came up at first light and held all day. Smooth and fast. Nobody complained.
+- **Flat water all the way to the strait. Somebody did the laundry.**
+  - was: Flat water from the headland all the way to the strait. The kind of sailing that makes the rest of it worth it.
+- **The wind died for two days, so they rowed. They got back late, and very tired.**
+  - was: The wind died for two days. Oars and patience. Made it back late and tired.
+- **The current was against them the whole way. It took twice as long, and there was nothing at the end of it.**
+  - was: The current ran against them the whole way. Double the time, twice the effort, nothing to show for it.
+- **A fleet went by on the horizon, too far off to read the flags. {captain} waved anyway.**
+  - was: A fleet passed on the horizon, too far to read their flags. {captain} watched them until they were gone and didn't think about it again.
+- **A whale came up thirty yards off the bow and looked at them for a full minute. Nobody said anything. Then it left.**
+  - was: A whale surfaced thirty yards off the starboard bow and held there for a full minute. Nobody said anything. It dove without a sound.
+- **Three days of rain kept the crew below. They came out on the fourth with grudges, debts and a new card game nobody can explain.**
+  - was: Three days of rain kept the crew below. They emerged on the fourth day with grievances, debts, and a complicated new card game.
+
+## Captain's Log
+
+- **Casting, streaks, crates, and getting to level 100.**
+  - was: The dial, the streaks, the crates and the long road to a hundred.
+- **Every kind of fish there is, and which ones you've caught.**
+  - was: Every fin the sea keeps, catalogued in your logbook.
+- **Finding a crew, training them, and trying not to lose them.**
+  - was: Who you sail with, how far you take them, and what it costs.
+- **Sending the crew off and seeing what they come back with.**
+  - was: Sending a crew out and seeing what the sea sends back.
+- **Big hits, quick wins, and winning the hard way.**
+  - was: Gunnery, speed and the harder ways to win a fight.
+- **The Sunken Hand, one boss at a time.**
+  - was: The Sunken Hand, boss by boss, and the spoils it gives up.
+- **Your ship, what's bolted to it, and what you've forged.**
+  - was: The hull under you, the refits bolted to it, and the anvil.
+- **Davy's, the Don's, and the ones where your crew can die.**
+  - was: Davy's, Don's, and the hardcore runs that keep nothing back.
+- **How rich you are, and the ones that take forever.**
+  - was: What you are worth, and the marks only a full career earns.
+- **The nine regulars, and how well they know you.**
+  - was: The nine regulars who work this water, and how well they know you.
+- **Your island, and everything you've put on it.**
+  - was: The island with your name on it, and everything you put on it.
+- **The little rocks out there, and what's buried on them.**
+  - was: The small rocks ringed round the bands, and what is buried on them.
+- **The fog lifts wherever you sail. There are two seas, and each has its own chart.**
+  - was: Fog lifts wherever you sail. Two seas, two charts, and neither counts for the other.
+
+## Bounty ranks
+
+- **You've done a few jobs off the board.**
+  - was: You take the odd order off the board.
+- **The harbormaster knows your name now. Spells it wrong.**
+  - was: The harbormaster knows your name now.
+- **You've got a letter that says you're allowed.**
+  - was: You hunt with a letter of marque.
+- **Ships leave when you come into port.**
+  - was: Debts come due when you make port.
+- **They buy you drinks so you'll sit somewhere else.**
+  - was: The name whispered on every dock.
+
+## The Homestead
+
+- **A tent, some canvas and a bucket.**
+  - was: Salvage, canvas and stubbornness.
+- **One room and one chimney. The door even shuts.**
+  - was: One room, one chimney, and a door that shuts.
+- **You can hang the nets indoors now.**
+  - was: Long enough to hang the nets indoors.
+- **Two floors. Somebody's always got the fire going.**
+  - was: Two storys, and a fire that never quite goes out.
+- **You can see it from half the sea.**
+  - was: Nobody mistakes it for anywhere else.
+- **Where you actually live.**
+  - was: The room you actually live in.
+- **Your badges, and every fish you've logged.**
+  - was: Your badges, and every fish you have logged.
+- **Every pet you've taken in.**
+  - was: Every pet you have ever taken in.
+- **The giants you've landed.**
+  - was: The giants, and what they cost you.
+
+## Golden fish
+
+- **A golden {fish}. That's a real one, captain. Go on, bite it.**
+  - was: A golden {fish}. The kind of catch sailors carve into the hull.
+- **That {fish} is solid gold. There's maybe one in a thousand.**
+  - was: {fish} of gold under your hand. Captain, this is one in a thousand.
+- **You've heard about the golden ones. Well, there it is.**
+  - was: Sailors tell tales of gold-scaled ones. Tonight you've held one.
+- **A golden {fish}. Hang it on the wall, or sell it and buy a bigger wall.**
+  - was: A gilded {fish}, the sea’s own coin. Mount it, or part with it for a king’s haul.
+- **That's gold. All of it, even the eyes.**
+  - was: Gold-scaled and impossible. Even the old captains only saw one of these.
+- **A golden {fish}. Nobody at the dock is going to believe you.**
+  - was: A {fish} drawn up in solid gold. The dockside won't believe you without proof.
+- **One of these is worth more than everything else in your hold.**
+  - was: Worth more than a hold of common haul, and rarer than the stories about it.
+- **Nobody on deck is saying anything. They've never seen a golden one.**
+  - was: The crew has gone quiet. None of them have ever seen a golden one before.
+- **A golden {fish}. Some captains fish their whole lives and never get one.**
+  - was: A golden {fish}. Every captain hopes for this once in a career.
+- **Hold on. That {fish} is gold. Don't drop it.**
+  - was: The deep turned a {fish} to gold tonight, and gave it to you.

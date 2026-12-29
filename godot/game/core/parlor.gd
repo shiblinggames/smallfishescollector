@@ -177,7 +177,7 @@ static func board_reveal(db: CaptainStore, uid: String, key: String) -> Dictiona
 				card["revealed_at"] = _now()
 				_mark_seen(p, q["id"])
 			return board(db, uid)
-	return { "error": "That card is not in your hand." }
+	return { "error": "That card isn't in your hand." }
 
 
 static func board_answer(db: CaptainStore, uid: String, key: String, chosen: float) -> Dictionary:

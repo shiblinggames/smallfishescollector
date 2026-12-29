@@ -44,7 +44,7 @@ static func _nudge_build(bs: BattleStage) -> void:
 	row.add_child(bs._nudge_l)
 	bs._nudge_btn = BattleLook.night_button("Go on without them")
 	bs._nudge_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bs._nudge_btn.tooltip_text = "Anyone who has not chosen yet is skipped and the crew carry on (at a breather their vote does not count)."
+	bs._nudge_btn.tooltip_text = "Anyone who hasn't chosen yet is skipped and the crew carry on (at a breather their vote doesn't count)."
 	bs._nudge_btn.pressed.connect(func() -> void:
 		bs._nudge_btn.visible = false
 		bs._wait_ms = Time.get_ticks_msec()
@@ -166,7 +166,7 @@ static func _notes(bs: BattleStage, st: Dictionary) -> void:
 		bs._afk_seen = n
 		if Js.list(af.get("keys")).has(bs.my_key):
 			var why: String = str({ "plan": "your ship took the plain order", "flares": "the flares came through", "tide": "the tide took its last choice",
-				"breather": "your vote did not count", "draft": "your pick passed", "curse": "the curse is borne", "shrine": "you walked past the shrine",
+				"breather": "your vote didn't count", "draft": "your pick passed", "curse": "the curse is borne", "shrine": "you walked past the shrine",
 				"fence": "the Fence is left", "marks": "you took the shark Mark", "contract": "you walked away from the job" }.get(str(af.get("what", "")), ""))
 			bs._say("The crew went on without you")
 			bs._log_line("%s went on without you%s." % [str(af.get("by", "The crew")), (": " + why) if why != "" else ""])

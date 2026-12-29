@@ -748,7 +748,7 @@ func _puzzle(v: VBoxContainer) -> void:
 	_button(v, "Crack it", func() -> void:
 		var board: PuzzleBoard = PuzzleBoard.make(pz)
 		if board == null:
-			_say("This board is not in this build yet.")
+			_say("This board isn't in this build yet.")
 			_paint()
 			return
 		_aside(true)

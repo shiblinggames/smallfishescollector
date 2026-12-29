@@ -56,14 +56,14 @@ static func buy_special_item(db: CaptainStore, uid: String, item_id: String) -> 
 static func equip_second_special(db: CaptainStore, uid: String, item_id: Variant) -> Dictionary:
 	var p: Dictionary = db.me(uid)
 	if not (p.get("finn_spoil_free") == "fishing" or p.get("finn_spoil_paid") == "fishing"):
-		return { "error": "You have not opened that slot." }
+		return { "error": "You haven't opened that slot." }
 	if item_id == null:
 		db.update_profile(uid, { "equipped_special_2": null })
 		return { "ok": true }
 	if item_id != "anglers_patience":
 		return { "error": "Only his eye seats in that slot." }
 	if p.get("has_anglers_patience") != true:
-		return { "error": "You do not carry The Primeval Eye." }
+		return { "error": "You don't carry The Primeval Eye." }
 	db.update_profile(uid, { "equipped_special_2": "anglers_patience" })
 	return { "ok": true }
 

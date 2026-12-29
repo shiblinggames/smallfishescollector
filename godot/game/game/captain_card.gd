@@ -12,7 +12,7 @@ var mine: bool = true
 const STATUS: Dictionary = {
 	"weaken": ["Weakened", false, "Your shots deal %s less damage."],
 	"feeble": ["Feeble", false, "You take %s more damage."],
-	"marked": ["Marked", false, "Marked for death: you take %s more damage from all sources."],
+	"marked": ["Marked", false, "Marked: you take %s more damage from everything."],
 	"slowed": ["Slowed", false, "You are %s slower in turn order."],
 	"silence": ["Silenced", false, "Your crew's orders are locked."],
 	"corrode": ["Corroded", false, "Your shield takes %s more damage."],
@@ -120,7 +120,7 @@ func _now() -> Array:
 		items.append(["Frozen", "", "Iced over: your next turn is skipped.", "frozen"])
 	var w: Dictionary = Js.obj(s.get("ward"))
 	if not w.is_empty() and Js.num(w.get("turns")) > 0.0:
-		items.append(["Vengeance ward", EnemyCard._turns(int(Js.num(w["turns"]))), "The next blow that would sink you does not: you hold, and hit back harder.", "ward"])
+		items.append(["Vengeance ward", EnemyCard._turns(int(Js.num(w["turns"]))), "The next hit that would sink you doesn't. You stay up, and hit harder.", "ward"])
 	var br: Dictionary = Js.obj(s.get("brace"))
 	if not br.is_empty():
 		items.append(["Braced", "", "The next hits on you are cut by %d%%." % int(round(Js.num(br.get("pct")) * 100.0)), "brace"])

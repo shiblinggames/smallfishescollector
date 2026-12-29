@@ -197,7 +197,7 @@ static func mine(db: CaptainStore, uid: String, good: String) -> int:
 ## Each one pays the one who brought it a little XP.
 static func bring(db: CaptainStore, uid: String, good: String, n: float, fish_id: float = 0.0) -> Dictionary:
 	if not Js.obj(plan(db).get("goods")).has(good):
-		return { "error": "The house does not need that." }
+		return { "error": "The house doesn't need that." }
 	var left: int = need(db, good) - got(db, good)
 	if left <= 0:
 		return { "error": "There is enough of that already." }

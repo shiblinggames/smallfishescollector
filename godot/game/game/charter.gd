@@ -243,7 +243,7 @@ func session_for(key: String) -> Session:
 		return null
 	var loaded: Dictionary = SaveFile.deserialize(b["captain"], Captains._species())
 	if loaded.has("error"):
-		push_error("a Charter captain would not open: %s" % loaded["error"])
+		push_error("a Charter captain wouldn't open: %s" % loaded["error"])
 		return null
 	var s: Session = Session.new(loaded["save"], loaded["carried"])
 	_adopt_session(key, s)
@@ -433,11 +433,11 @@ func run(s: Session, op: String, args: Array) -> Variant:
 	# A seat at the Den's shared tables: run by the tables, not the rules.
 	if op == "denTable":
 		if tables == null:
-			return { "error": "The Den's tables are not open." }
+			return { "error": "The Den's tables aren't open." }
 		return tables.handle(key, s, args)
 	if op == "gauntletTable":
 		if gauntlets == null:
-			return { "error": "The crew cannot dive together here." }
+			return { "error": "The crew can't dive together here." }
 		return gauntlets.handle(key, s, args)
 	if op == "crewChest":
 		return chest_run(key, s, args)
@@ -451,7 +451,7 @@ func run(s: Session, op: String, args: Array) -> Variant:
 		return hunt.handle(key, args)
 	if op == "raidTable":
 		if raids == null:
-			return { "error": "The crew cannot muster for a raid here." }
+			return { "error": "The crew can't muster for a raid here." }
 		return raids.handle(key, s, args)
 	if op == "prestigeZone" and voter.is_valid():
 		var agreed: bool = await voter.call(key, _prestige_text(s, String(args[0])))
@@ -637,7 +637,7 @@ func _members_view() -> Array:
 ## filled again, except in a hardcore Charter that has sailed.
 func release(key: String) -> String:
 	if key == data["founder"]:
-		return "The founder cannot release their own berth. Hand the Charter over first."
+		return "The founder can't release their own berth. Hand the Charter over first."
 	var b: Dictionary = berth_of(key)
 	if b.is_empty():
 		return "There is no such berth."
@@ -681,10 +681,10 @@ func handed_off() -> void:
 static func take_handover(text: String, my_key: String) -> String:
 	var d: Variant = JsJson.parse(text)
 	if not d is Dictionary or not (d as Dictionary).has("id") or str((d as Dictionary).get("founder", "")) != my_key:
-		return "The Charter did not come across whole."
+		return "The Charter didn't come across whole."
 	DirAccess.make_dir_recursive_absolute(_dir())
 	var err: Error = SaveFile.write_file(ProjectSettings.globalize_path(_path(str(d["id"]))), text)
-	return "" if err == OK else "The Charter could not be written: %s" % error_string(err)
+	return "" if err == OK else "The Charter couldn't be written: %s" % error_string(err)
 
 
 # ── Charters this game has joined (a crewmate's memory) ───────────────────────
@@ -805,7 +805,7 @@ func chest_run(key: String, s: Session, args: Array) -> Dictionary:
 	var id_: String = str(args[2]) if args.size() > 2 else ""
 	var n: float = maxf(1.0, floor(Js.num(args[3]))) if args.size() > 3 else 1.0
 	if not ["put", "take"].has(verb):
-		return { "error": "The chest does not do that." }
+		return { "error": "The chest doesn't do that." }
 	var r: Dictionary
 	var moved: int = 1
 	match kind:
@@ -820,7 +820,7 @@ func chest_run(key: String, s: Session, args: Array) -> Dictionary:
 				r = one
 				moved += 1
 		"scrap": r = _chest_scrap(s, verb, n)
-		_: return { "error": "That does not go in the crew chest." }
+		_: return { "error": "That doesn't go in the crew chest." }
 	if r.has("error"):
 		return r
 	var what: String = str(r["what"]) if moved <= 1 else "%s x%d" % [r["what"], moved]
@@ -855,7 +855,7 @@ func _chest_item(s: Session, verb: String, id_: String) -> Dictionary:
 	if verb == "put":
 		var n: int = held.count(id_)
 		if n <= 0:
-			return { "error": "You do not hold that." }
+			return { "error": "You don't hold that." }
 		if n == 1 and Js.list(p.get("equipped_raid_items")).has(id_):
 			return { "error": "That is mounted on your ship. Take it off first." }
 		held.erase(id_)
@@ -874,7 +874,7 @@ func _chest_item(s: Session, verb: String, id_: String) -> Dictionary:
 func _chest_rod(s: Session, verb: String, id_: String) -> Dictionary:
 	var rod: Dictionary = Rules.rod_by_id(id_)
 	if rod.is_empty() or id_ == "bamboo":
-		return { "error": "That rod does not go in the chest." }
+		return { "error": "That rod doesn't go in the chest." }
 	if rod.get("earnedOnly") == true:
 		return { "error": "The %s was earned. It stays with its captain." % rod["name"] }
 	var rods: Dictionary = _chest()["rods"]
@@ -884,7 +884,7 @@ func _chest_rod(s: Session, verb: String, id_: String) -> Dictionary:
 		if equipped and s.store.rod_held(s.uid, id_) <= 1.0:
 			return { "error": "You are fishing with that one. Switch rods first." }
 		if not s.store.rod_take(s.uid, id_):
-			return { "error": "You do not carry that rod." }
+			return { "error": "You don't carry that rod." }
 		_bump(rods, id_, 1.0)
 	else:
 		if Js.num(rods.get(id_)) < 1.0:
@@ -968,4 +968,4 @@ func flush() -> void:
 	Playtest.stamp(data)
 	var err: Error = SaveFile.write_file(ProjectSettings.globalize_path(_path(id())), JsJson.stringify(data))
 	if err != OK:
-		push_error("the Charter did not write: %s" % error_string(err))
+		push_error("the Charter didn't write: %s" % error_string(err))

@@ -87,15 +87,15 @@ static func buy_tier(db: CaptainStore, uid: String, col: String) -> Dictionary:
 		return { "error": l["full"] }
 	var bal: Variant = db.deduct_doubloons(uid, float(price))
 	if bal == null:
-		return { "error": "That refit costs %s and you have not got it." % Js.thousands(float(price)) }
+		return { "error": "That refit costs %s and you haven't got it." % Js.thousands(float(price)) }
 	db.ledger(uid, -float(price), "Shipyard: %s %d" % [l["label"], int(tier) + 1])
 	var after: Dictionary = db.profile(uid, col)
 	var seen: float = float(Js.nz(after.get(col), tier))
 	var fitted: bool = db.update_profile_if(uid, { col: minf(max_tier(col), seen + 1.0) }, [{ "col": col, "eq": Js.nz(after.get(col), 0.0) }])
 	if not fitted:
 		db.grant(uid, "doubloons", float(price))
-		db.ledger(uid, float(price), "Refunded: %s %d could not be fitted" % [l["label"], int(tier) + 1])
-		return { "error": "The yard could not fit that. Your coin is back in your purse." }
+		db.ledger(uid, float(price), "Refunded: %s %d couldn't be fitted" % [l["label"], int(tier) + 1])
+		return { "error": "The yard couldn't fit that. Your coin is back in your purse." }
 	return { "ok": true, "doubloons": bal }
 
 

@@ -325,7 +325,7 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 			bs._shown_hp[bs._ek()] = float(x["hp"])
 			await bs._wait(0.25)
 		"wardSurge":
-			bs._say("It will not go down!")
+			bs._say("It won't go down!")
 			bs._shown_hp[bs._ek()] = float(x["hp"])
 			Sound.horn()
 			await bs._wait(0.9)
@@ -661,7 +661,7 @@ static func _ability_card(bs: BattleStage, x: Dictionary) -> void:
 			bs._fx.mark("chains", bs._enemy_at, col, 1.4)
 			await bs._wait(0.4)
 			bs._fx.status_burst(bs._enemy_at, "slowed")
-			bs._num(bs._enemy_at + Vector2(0, -90), "Snared: it cannot dodge", BattleLook.CREAM)
+			bs._num(bs._enemy_at + Vector2(0, -90), "Snared: it can't dodge", BattleLook.CREAM)
 		"anchor":
 			bs._fx.splash(tat)
 			bs._fx.status_burst(tat, "fortify")
@@ -771,10 +771,10 @@ static func _summon(bs: BattleStage, x: Dictionary) -> void:
 			bs._shown_hp[bs._ek()] = float(x["enemyHp"])
 		"foresight":
 			await sm.pulse()
-			bs._log_line("It sees your next shots coming: it will slip any it braces for.")
+			bs._log_line("It sees your next shots coming, and it'll dodge any it's ready for.")
 		"vengeance":
 			await sm.pulse()
-			bs._log_line("A ward burns under it: the next killing blow will not take.")
+			bs._log_line("It's warded. The next hit that would sink it won't.")
 		"requiem":
 			await sm.pulse()
 			for i: int in (bs.b["seats"] as Array).size():

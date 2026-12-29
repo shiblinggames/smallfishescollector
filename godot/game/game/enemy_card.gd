@@ -95,24 +95,24 @@ func _does_what() -> Array:
 	var dr: float = float(e.get("dr", 0.0))
 	if dr > 0.0:
 		var pct: int = int(round(dr * 100.0))
-		does.append(["dr", "%s, %d%% off" % [e.get("drName", "Carapace"), pct], "ability", "Soaks %d%% off your fire and graze hits. Volleys punch through it for full damage." % pct])
+		does.append(["dr", "%s, %d%% off" % [e.get("drName", "Carapace"), pct], "ability", "Takes %d%% less from single shots and grazes. Volleys do full damage." % pct])
 	if float(e.get("fog", 0.0)) > 0.0 and str(e.get("fogName", "")) != "":
-		does.append(["fog", str(e["fogName"]), "ability", "Fog drifts across your aim bar, hiding the gold center. Lock through the mist by rhythm and timing."])
+		does.append(["fog", str(e["fogName"]), "ability", "Fog drifts over your aim bar and hides the gold. You can still count the beat."])
 	if float(e.get("critDrift", 0.0)) > 0.0:
-		does.append(["drift", str(e.get("critDriftName", "")) if str(e.get("critDriftName", "")) != "" else "Rolling Plate", "ability", "Its armor plating rolls as it fights: the gold critical seam wanders the whole target zone, even out into the gray fringe. Hitting the seam always crits, but chasing it into the fringe is a wager: miss it by a hair out there and you only graze."])
+		does.append(["drift", str(e.get("critDriftName", "")) if str(e.get("critDriftName", "")) != "" else "Rolling Plate", "ability", "The gold on your aim bar wanders, sometimes right out into the gray. Hit it and it's always a critical. Miss it out there and you only graze."])
 	if float(e.get("parry", 0.0)) > 0.0:
-		does.append(["parry", str(e.get("parryName", "Riposte")), "counter", "Counters a dodged strike for %d%% of his damage roll, %d%% of the time. Firing into his dodge is never safe." % [int(round(float(e.get("parryPct", 0.0)) * 100.0)), int(round(float(e["parry"]) * 100.0))]])
+		does.append(["parry", str(e.get("parryName", "Riposte")), "counter", "When he dodges your shot, he hits back for %d%% of his usual damage, %d%% of the time." % [int(round(float(e.get("parryPct", 0.0)) * 100.0)), int(round(float(e["parry"]) * 100.0))]])
 	if float(e.get("bite", 0.0)) > 0.0:
-		does.append(["bite", "Shark's Bite", "ability", "When a shot lands on you, %d%% of the time it also tears a loaded cannonball off your rack. Dodging, bracing, or soaking it fully on shield spares the shot; a reload puts the cannonball back." % int(round(float(e["bite"]) * 100.0))])
+		does.append(["bite", "Shark's Bite", "ability", "When it hits you, there's a %d%% chance you lose a loaded cannonball too. Dodge, brace or take it all on a shield and you keep it." % int(round(float(e["bite"]) * 100.0))])
 	var sp: Dictionary = Js.obj(e.get("special"))
 	if not sp.is_empty():
 		does.append([_special_pic(sp), str(sp.get("name", "")), "special", _special_desc(sp)])
 	var ul: Dictionary = Js.obj(e.get("ultimate"))
 	if not ul.is_empty():
-		does.append(["ultimate", str(ul.get("name", "")), "ultimate", "At a full magazine it spends every cannonball at once for one massive blow, about %sx a normal shot. The pips glow full as the tell. Burn its charges down, brace, or shield before it fires." % str(Js.nz(ul.get("mult"), 2.6))])
+		does.append(["ultimate", str(ul.get("name", "")), "ultimate", "Once it is fully loaded, it fires everything at once, for about %sx a normal shot. Its cannonballs glow when it can. Brace, shield, or knock some of them off first." % str(Js.nz(ul.get("mult"), 2.6))])
 	var tier: int = int(e.get("decoy", 0.0))
 	if tier > 0:
-		does.append(["flares", "Signal Flares", "ability", "Every few turns a screen of %d false flares goes up. Swat each amber flare before its fuse burns out. Every one you let through chips your hull.%s" % [3 + tier * 2, " Some glow red: those are live shells, so let them fizzle. Swatting a red flare hurts worse than missing an amber one." if tier >= 3 else ""]])
+		does.append(["flares", "Signal Flares", "ability", "Every few turns it sends up %d flares. Hit each amber one before it burns down, or it hurts your hull.%s" % [3 + tier * 2, " Leave the red ones alone. Hitting a red one hurts more than missing an amber one." if tier >= 3 else ""]])
 	return does
 
 
@@ -160,7 +160,7 @@ func _now() -> Array:
 	var items: Array = []
 	var ag: Dictionary = Js.obj(e.get("aegis"))
 	if not ag.is_empty():
-		items.append([str(ag.get("name", "The Last Wall")), "", "A wall of iron and will stands between your guns and his hull. Single shots glance off it whole. If anything can bring it down in one stroke, it is everything you have, all at once.", "aegis"])
+		items.append([str(ag.get("name", "The Last Wall")), "", "Single shots bounce right off this. You'll need to hit it with everything at once.", "aegis"])
 	var st: Dictionary = Js.obj(e.get("statuses"))
 	for id: String in st:
 		var d: Array = STATUS.get(id, [id.capitalize(), false, "%s"])
@@ -171,14 +171,14 @@ func _now() -> Array:
 		items.append([d[0], _turns(t), "It " + txt + ".", id])
 	var bn: Dictionary = Js.obj(e.get("burn"))
 	if not bn.is_empty():
-		items.append(["Ablaze", _turns(int(Js.num(bn.get("turns")))), "Its hull is on fire. It loses %d HP at the end of each of its turns." % int(Js.num(bn.get("dmg"))), "burn"])
+		items.append(["Ablaze", _turns(int(Js.num(bn.get("turns")))), "It's on fire. It loses %d HP at the end of each of its turns." % int(Js.num(bn.get("dmg"))), "burn"])
 	if e.get("frozenNow", false) or Js.num(e.get("freeze")) > 0.0:
-		items.append(["Frozen", "", "Iced over. Its next turn is skipped, and it cannot weave aside from your shots while frozen.", "frozen"])
+		items.append(["Frozen", "", "Frozen solid. It loses its next turn, and it can't dodge until it thaws.", "frozen"])
 	var sn: Dictionary = Js.obj(e.get("snare"))
 	if Js.num(sn.get("turns")) > 0.0:
-		items.append(["Snared", _turns(int(Js.num(sn["turns"]))), "A snare fouls its rigging. Each time it tries to dodge, there is a chance the dodge fails and it must act instead.", "snare"])
+		items.append(["Snared", _turns(int(Js.num(sn["turns"]))), "Its rigging's caught. When it tries to dodge, it might not manage it, and has to do something else.", "snare"])
 	if float(e.get("ward", 0.0)) > 0.0:
-		items.append(["Vengeance ward", "", "The next blow that would sink it does not take: it holds at a fifth of its hull, then hits a quarter harder.", "ward"])
+		items.append(["Vengeance ward", "", "The next hit that would sink it doesn't. It stays up with a fifth of its hull, and hits a quarter harder.", "ward"])
 	return items
 
 
@@ -193,24 +193,24 @@ static func _special_desc(s: Dictionary) -> String:
 	var pct: int = int(round(mag * 100.0))
 	match str(s.get("aimAttack", "")):
 		"decoys":
-			return "Throws false gold across your aim bar for your next %d shots. Lock a decoy band and the shot misfires. Only the true mark scores." % passes
+			return "Puts false gold bands on your aim bar for your next %d shots. Lock onto one and the shot misfires." % passes
 		"hardened":
-			return "Plates your aim lock for your next %d shots, so it takes two taps to lock a shot instead of one." % passes
+			return "For your next %d shots, it takes two taps to lock instead of one." % passes
 		"squall":
-			return "Gusts your aim needle mid-sweep for your next %d shots, dragging the mark off line as you aim." % passes
+			return "Wind pushes your aim needle around for your next %d shots." % passes
 	match str(s.get("status", "")):
 		"fortify":
-			return "Braces behind its own plating, taking %d%% less damage for %d turns. Wait out the braced window, or burst straight through it." % [pct, turns]
+			return "Takes %d%% less damage for %d turns." % [pct, turns]
 		"slowed":
-			return "Fouls your rudder: -%d speed for %d turns, so you lose turn-order rolls and slip fewer shots." % [int(mag), turns]
+			return "Your ship is %d slower for %d turns. You go first less often and dodge less." % [int(mag), turns]
 		"weaken":
-			return "Files down your guns: your shots deal %d%% less damage for %d turns." % [pct, turns]
+			return "Your shots deal %d%% less damage for %d turns." % [pct, turns]
 		"feeble":
-			return "Splits your seams: you take %d%% more damage for %d turns." % [pct, turns]
+			return "You take %d%% more damage for %d turns." % [pct, turns]
 		"regen":
-			return "Closes its own wounds, healing %d HP a turn for %d turns. Punish it with fast, heavy hits, not a slow trade." % [int(mag), turns]
+			return "Heals %d HP a turn for %d turns." % [int(mag), turns]
 		"silence":
-			return "Silences your crew, locking their abilities for %d turns." % turns
+			return "Your crew can't use their abilities for %d turns." % turns
 	return str(s.get("line", ""))
 
 
@@ -221,8 +221,8 @@ static func _counter_cue(responses: Array) -> String:
 		if c != "" and not cats.has(c):
 			cats.append(c)
 	if cats.size() >= 4:
-		return "Fire ANY crew ability to answer him. Somebody has to act."
-	return "Fire a crew ability to counter it: %s." % " or ".join(PackedStringArray(cats))
+		return "Any crew ability will stop this."
+	return "A crew ability can stop this: %s." % " or ".join(PackedStringArray(cats))
 
 
 ## The web's enemyBehaviorHint: honest about WHAT it does, fuzzy about when.
@@ -236,19 +236,19 @@ func _behavior() -> String:
 	var shots: int = int(c["fire"]) + int(c["volley"])
 	var parts: Array = []
 	if int(c["volley"]) >= 2:
-		parts.append("Volley-happy. Lands more than one heavy volley a cycle.")
+		parts.append("Loves a volley.")
 	elif int(c["volley"]) == 1:
-		parts.append("Patient. Stacks charges, then lands a heavy volley." if int(c["reload"]) >= 2 else "Works a heavy volley in among its shots.")
+		parts.append("Loads up slowly, then fires a volley." if int(c["reload"]) >= 2 else "Fires a volley now and then.")
 		if int(c["fire"]) >= 3:
-			parts.append("Trades shots freely in between.")
+			parts.append("Plenty of single shots too.")
 	elif shots > int(c["reload"]):
-		parts.append("Aggressive. Trades shots constantly.")
+		parts.append("Shoots a lot.")
 	elif int(c["reload"]) > shots:
-		parts.append("Methodical. Long reloads between strikes.")
+		parts.append("Takes a long time to reload.")
 	else:
-		parts.append("Steady rhythm. Trades shot for shot.")
+		parts.append("Shoots about as often as you do.")
 	if float(c["dodge"]) / float(n) >= 0.25 or int(c["dodge"]) >= 3:
-		parts.append("Slippery, and weaves aside often.")
+		parts.append("Dodges a lot.")
 	return " ".join(PackedStringArray(parts))
 
 

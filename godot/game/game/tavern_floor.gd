@@ -206,7 +206,7 @@ func _regular(m: Control, id: String) -> void:
 	var b: VBoxContainer = _words(row, false)
 	b.custom_minimum_size.x = 440
 	Side.word(b, Folk.TIER_NAME[tier], 36, Side.ink(true))
-	var next: String = "Next, %s." % Folk.TIER_NAME[tier + 1].to_lower() if tier < 4 else "They could not think more of you."
+	var next: String = "Next, %s." % Folk.TIER_NAME[tier + 1].to_lower() if tier < 4 else "They couldn't think more of you."
 	if float(r["points"]) <= 0.0:
 		next = "Pull alongside out on the water and have a word."
 	Side.word(b, next, 23, Side.soft(true), false, "read", true)
