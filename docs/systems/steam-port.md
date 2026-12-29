@@ -5046,3 +5046,10 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   darkening under it, a broken lip of light, and foam only once she has way on. She rides
   high, her round belly in sight (`HullViews` `sink`, about a third of what it was: Kong, "the boats look
   like they're sinking").
+- **Finn's words and the bait picker, no boxes** (2026-12-28). Finn's lines for a giant
+  (`AncientScenes` "finn") stand on one flat strip of day paper across the whole foot (`Foot`), large,
+  and "Press to go on" shows only once the line is all there. The bait picker (`fishing_hud_bait.gd`)
+  has no tray: the baits stand on the darkened foot of the sea as large pictures with their counts, the
+  one on the line on a cream slip, and the one pointed at says what it does in large numbers over them.
+  `tests/bait_and_finn_check.gd` presses through both; photos: `finn` with FINN_LINE, `baitpick` with
+  BAIT_AT.

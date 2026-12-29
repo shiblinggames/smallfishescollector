@@ -816,6 +816,14 @@ func _init() -> void:
 			a.kind = { "slain": "slain", "finn": "finn", "rankup": "rank_up" }[what]
 			a.data = { "id": 146.0, "name": "Mosasaurus", "count": 3, "total": 6, "beat": (Rules.data()["finnAncientBeats"] as Dictionary)["146"], "from": 2.0, "to": 3.0 }
 			hud.add_child(a)
+			# FINN_LINE: that line of his, all of it said.
+			if OS.get_environment("FINN_LINE") != "":
+				for f: int in 90:
+					await process_frame
+				a._start_line(int(OS.get_environment("FINN_LINE")))
+				a._line_t = 60.0
+				for f: int in 40:
+					await process_frame
 		"levelwall":
 			# The level wall: a low captain sailing out at the next water's rim
 			# is held there (prints where she ended and where the wall is).
@@ -978,6 +986,12 @@ func _init() -> void:
 			hud._toggle_bait_picker()
 			for f: int in 20:
 				await process_frame
+			# BAIT_AT: the one pointed at, by its place.
+			if OS.get_environment("BAIT_AT") != "":
+				var each: Array = hud._bait_picker._picker.find_children("*", "Button", true, false)
+				(each[int(OS.get_environment("BAIT_AT"))] as Button).grab_focus()
+				for f: int in 20:
+					await process_frame
 		"arch", "anchorage":
 			if OS.get_environment("SHIP_TIER") != "":
 				p["ship_tier"] = float(OS.get_environment("SHIP_TIER"))

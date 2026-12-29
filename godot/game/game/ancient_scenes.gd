@@ -7,7 +7,7 @@ extends Control
 ##             name and the count of the six ("The Apex Falls" for Megalodon,
 ##             "The Wall Is Complete" at six); closes itself after 2.9s (3.4s)
 ##   finn      Finn's words for that giant, a line at a time, he and the giant
-##             side by side on a warm golden sea, his words on paper
+##             side by side on a warm golden sea, his words on a strip of paper
 ##   rank_up   a released giant brought back on a perfect: its new rank and frame
 ##   capstone  all six mastered: the wall lights in gold, then the pet it pays
 
@@ -30,6 +30,7 @@ var _typed: int = 0
 var _line_t: float = 0.0
 var _at: PackedFloat32Array = PackedFloat32Array()
 var _text: Label
+var _hint: Label
 var _col: VBoxContainer
 var _closable: bool = false
 ## What rides the swell in the Finn scene (a slow bob, each its own phase).
@@ -136,40 +137,38 @@ func _finn() -> void:
 	var giant: Texture2D = Skipper.tex("fish/%s" % ResultCard.fish_art_path(str(data.get("name", ""))).get_file()) if data.has("name") else null
 	if giant != null:
 		_bob.append(_figure(giant, Rect2(size.x * 0.46, size.y * 0.08, size.x * 0.48, size.y * 0.54), 50.0, 0.45))
-	# The paper his words go on.
-	var slip: Control = Control.new()
-	slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slip.size = Vector2(minf(980.0, size.x - 120.0), 196.0)
-	slip.position = Vector2((size.x - slip.size.x) / 2.0, size.y - slip.size.y - 44.0)
-	add_child(slip)
-	Paper.sheet(slip, 8.0)
+	# His words, on one flat strip of the day's paper across the whole foot
+	# (Kong, 2026-12-28: no boxes): his name, then the line, large.
+	var foot: Foot = Foot.new()
+	foot.size = Vector2(size.x, 236.0)
+	foot.position = Vector2(0.0, size.y - foot.size.y)
+	add_child(foot)
 	var m: MarginContainer = MarginContainer.new()
 	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var side_w: int = int(maxf(60.0, (size.x - 1160.0) / 2.0))
 	for side: String in ["left", "right"]:
-		m.add_theme_constant_override("margin_" + side, 34)
-	m.add_theme_constant_override("margin_top", 20)
-	m.add_theme_constant_override("margin_bottom", 16)
-	slip.add_child(m)
+		m.add_theme_constant_override("margin_" + side, side_w)
+	m.add_theme_constant_override("margin_top", 34)
+	m.add_theme_constant_override("margin_bottom", 22)
+	foot.add_child(m)
 	var col: VBoxContainer = VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation", 2)
 	m.add_child(col)
 	var beat: Dictionary = data["beat"]
 	_lines = beat["lines"]
-	Paper.text(col, "FINN", "eyebrow", Paper.RED)
-	_text = Paper.text(col, "", "body", Paper.INK, true)
-	_text.add_theme_font_override("font", Kit.italic())
-	_text.add_theme_font_size_override("font_size", 21)
+	Side.word(col, "Finn", 36, Side.ink(false))
+	_text = Side.word(col, "", 31, Side.ink(false), false, "read", true)
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var hint: Label = Paper.text(col, "Press to continue", "small", Paper.INK_FAINT)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var y0: float = slip.position.y
-	slip.position.y += 40.0
-	slip.modulate.a = 0.0
-	var tw: Tween = create_tween().set_parallel()
-	tw.tween_property(slip, "modulate:a", 1.0, 0.4).set_delay(0.6)
-	tw.tween_property(slip, "position:y", y0, 0.55).set_delay(0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	# Shown once the line is all there.
+	_hint = Side.word(col, "Press to go on", 21, Side.soft(false), false, "read")
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hint.modulate.a = 0.0
+	var y0: float = foot.position.y
+	foot.position.y = size.y
+	var tw: Tween = create_tween()
+	tw.tween_property(foot, "position:y", y0, 0.5).set_delay(0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_start_line(0)
 	# His first words wait for the paper.
 	_line_t = -1.0
@@ -321,6 +320,7 @@ func _process(delta: float) -> void:
 				Sound.voice("Finn", _voice_v)
 				break
 		_text.text = line.substr(0, _typed)
+		_hint.modulate.a = move_toward(_hint.modulate.a, 1.0 if _typed >= _at.size() and _line_t > 0.0 else 0.0, delta * 4.0)
 	for i: int in _bob.size():
 		_bob[i].position.y = float(_bob[i].get_meta("y")) + sin(_t * (0.9 + 0.25 * i) + i * 1.7) * 5.0
 	queue_redraw()
@@ -364,3 +364,22 @@ func _finish() -> void:
 		return
 	done.emit()
 	queue_free()
+
+
+## The strip his words stand on: one flat colour, its top cut a little uneven,
+## as a menu's field is (Side.Field).
+class Foot:
+	extends Control
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var pts: PackedVector2Array = PackedVector2Array()
+		var n: int = 24
+		for i: int in n + 1:
+			var u: float = float(i) / n
+			pts.append(Vector2(size.x * u, 9.0 + 5.0 * sin(u * 5.2 + 0.6) + 3.0 * sin(u * 12.0)))
+		pts.append(Vector2(size.x, size.y + 60.0))
+		pts.append(Vector2(0, size.y + 60.0))
+		Side.slip(self, pts, Side.paper(false))
