@@ -1105,6 +1105,9 @@ func _init() -> void:
 								var ad: AimDial = AimDial.new()
 								ad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 								bst.add_child(ad)
+							"log":
+								for ll: String in ["The first and oldest line, long enough to wrap over the end of the log and take a second row.", "A second line, also long enough to wrap over the end of the log and take a second row.", "The newest line, long as well, which must stand whole at the foot of the log."]:
+									bst._log_line(ll)
 							"bolt":
 								bst._fx.lightning(bst._enemy_at, Color(0.6, 0.8, 1.0))
 							"descent":
@@ -1114,7 +1117,8 @@ func _init() -> void:
 							"drowned":
 								gm.drowned([bst._enemy])
 							_:
-								gm.enter(bits, bst._enemy, bst._enemy_at)
+								# (Where she lies on the screen now, so the piece is in view.)
+								gm.enter(bits, bst._enemy, bst._enemy.position)
 						await create_timer(float(OS.get_environment("FX_S")) if OS.get_environment("FX_S") != "" else 0.6).timeout
 						root.get_texture().get_image().save_png(out)
 						print("  saved ", out)
