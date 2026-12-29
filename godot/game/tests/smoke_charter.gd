@@ -18,6 +18,9 @@ extends SceneTree
 
 ## Written by the founder once they have sailed (the late one waits for it).
 const SAILED: String = "user://smoke_charter_sailed"
+## Written by the late one when they are gone for good: a captain who leaves
+## during a vote counts as a no, so the crewmate proposes after that.
+const GONE: String = "user://smoke_charter_gone"
 var bad: int = 0
 var role: String = ""
 
@@ -51,6 +54,8 @@ func _init() -> void:
 				DirAccess.remove_absolute("%s/%s" % [d, f])
 	if role == "host" and FileAccess.file_exists(SAILED):
 		DirAccess.remove_absolute(SAILED)
+	if role == "host" and FileAccess.file_exists(GONE):
+		DirAccess.remove_absolute(GONE)
 	Main.straight_to_sea = false
 	var main: Main = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
@@ -136,7 +141,7 @@ func _host(main: Main) -> void:
 	net.proposed.connect(func(n: int, _by: String, _text: String) -> void:
 		asked[0] += 1
 		net.vote(n, asked[0] == 1))
-	check(await until(func() -> bool: return asked[0] >= 2, 40.0), "the founder is asked to vote, twice")
+	check(await until(func() -> bool: return asked[0] >= 2, 90.0), "the founder is asked to vote, twice")
 	await create_timer(1.0).timeout
 	# The founder spends; the crewmate's game must see the purse move.
 	var r: Variant = await mine.act("buyBait", ["worm", 10.0])
@@ -215,6 +220,7 @@ func _crew(main: Main) -> void:
 	check(s.save.has("charter") and Js.list((s.save["charter"] as Dictionary).get("crew")).size() == 3, "the crewmate's save carries the crew")
 	# A prestige is put to the crew: agreed the first time (the rules then
 	# decide), refused the second.
+	check(await until(func() -> bool: return FileAccess.file_exists(GONE) and not sea._mates.values().any(func(m: Shipmate) -> bool: return m.mate_name == "Cal"), 60.0), "Cal has come and gone")
 	var first: Variant = await s.act("prestigeZone", ["shallows"])
 	check(not (first is Dictionary and str((first as Dictionary).get("error", "")) == "The crew said not yet."), "an agreed vote goes ahead to the rules (%s)" % str(first))
 	var second: Variant = await s.act("prestigeZone", ["shallows"])
@@ -252,3 +258,5 @@ func _late(main: Main) -> void:
 	await create_timer(1.0).timeout
 	(main._screen as Sea).left.emit()
 	await process_frame
+	await create_timer(1.0).timeout
+	FileAccess.open(GONE, FileAccess.WRITE).store_string("1")

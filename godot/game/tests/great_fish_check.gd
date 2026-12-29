@@ -40,6 +40,9 @@ func _init() -> void:
 			if q["type"] != "catch_great" or not OS.get_environment("GREAT_ONLY") in ["", str(q["great"])]:
 				continue
 			check(q["id"] == jobs.back()["id"], "%s ends its chapter" % q["id"])
+			# (The fight before this one was played on the real clock.)
+			now[0] = maxf(now[0], Time.get_unix_time_from_system() * 1000.0)
+			Clock.install(func() -> float: return now[0])
 			_one(sea, db, uid, p, q, now)
 			await _fight(sea, q)
 	Clock.install(Callable())
