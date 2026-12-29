@@ -229,27 +229,13 @@ func _ready() -> void:
 	_ledger_btn.focus_mode = Control.FOCUS_NONE
 	_ledger_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_ledger_btn.visible = session.save.has("charter")
-	_ledger_btn.pressed.connect(func() -> void:
-		var net: CrewNet = _crew_net()
-		var hand: Callable = Callable()
-		var aboard: Array = []
-		if net != null and net.hosting:
-			hand = net.hand_over
-			aboard = net._members.values()
-		_open_sheet(Menus.purse_sheet(session, hand, aboard)))
+	_ledger_btn.pressed.connect(func() -> void: open_crew())
 	purse_row.add_child(_ledger_btn)
 	_chest_btn = Kit.button("Crew chest", "accent", "small", GOLD)
 	_chest_btn.focus_mode = Control.FOCUS_NONE
 	_chest_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_chest_btn.visible = session.save.has("charter")
-	_chest_btn.pressed.connect(func() -> void:
-		var cc: CrewChest = CrewChest.new()
-		cc.session = session
-		_modal = cc
-		cc.closed.connect(func() -> void:
-			_modal = null
-			refresh())
-		add_child(cc))
+	_chest_btn.pressed.connect(func() -> void: _crew_menu(CrewChest.new()))
 	purse_row.add_child(_chest_btn)
 	session.changed.connect(func() -> void:
 		if is_inside_tree():
@@ -1185,6 +1171,26 @@ func hold_for(c: Control) -> void:
 ## Whether anything is open over the sea, so the boat holds still.
 func busy() -> bool:
 	return _modal != null
+
+
+## The Charter: its crew, a derby, the purse (game/crew_sheet.gd).
+func open_crew(tab: String = "crew") -> void:
+	var s: CrewSheet = CrewSheet.new()
+	s.net = _crew_net()
+	s._tab = tab
+	_crew_menu(s)
+
+
+func _crew_menu(m: SideMenu) -> void:
+	if _modal != null:
+		m.free()
+		return
+	m.session = session
+	_modal = m
+	m.closed.connect(func() -> void:
+		_modal = null
+		refresh())
+	add_child(m)
 
 
 ## The Captain's Log, over the sea (pressing your name).

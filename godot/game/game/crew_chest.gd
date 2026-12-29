@@ -1,438 +1,411 @@
 class_name CrewChest
-extends Control
-## THE CREW CHEST (Kong, 2026-10-06: "super easy to use? And looks good?",
-## then yes to this): a sheet of the light paper, the chest on the left and
-## your hold on the right, three tabs (Raid items, Rods, Scrap). Every item
-## is its own painting, frameless on the paper, its name, its rarity in words
-## and how many. A click moves one copy across (the painting slides over);
-## shift-click moves every copy you can spare. What cannot move says why on
-## the tile itself, dimmed (mounted, the rod in your hand, a rod above your
-## Fishing level). Scrap moves by an amount you set. The chest's last moves
-## run along the foot. The rules: Charter.chest_run ("crewChest").
+extends SideMenu
+## THE CREW CHEST (Kong, 2026-10-06: "super easy to use? And looks good?"; no
+## panel since 2026-12-28, game/side_menu.gd). The field: Raid items, Rods,
+## Scrap, and what was lately moved. Items and rods show one side at a time, the
+## chest or yours, each with its count, sorted three ways; raid items can be
+## narrowed to what they do in a fight, or to what the other side has none of
+## (Kong, 2026-12-28: "there will be so many things"). What is pressed stands
+## large on the sea with how many are on each side, and Take or Put in. A second press on it, or
+## a shift-press, moves without the button. What cannot move says why. Every
+## move goes through the founder's game: Charter.chest_run ("crewChest").
 
-signal closed
-
-const TABS: Array = [["items", "Raid items"], ["rods", "Rods"], ["scrap", "Scrap"]]
-const TILE: Vector2 = Vector2(150, 176)
+const TABS: Array = [["items", "Raid items"], ["rods", "Rods"], ["scrap", "Scrap"], ["lately", "Lately"]]
 const RARITY_IDX: Dictionary = { "common": 0.0, "uncommon": 1.0, "rare": 2.0, "epic": 3.0, "legendary": 4.0, "ancient": 4.0 }
+const SOME: Array = [10, 100]
+const SORTS: Array = [["best", "Rarest first"], ["new", "Newest first"], ["name", "A to Z"]]
+## What a raid item is for, by its effects. One that does two things is under
+## both.
+const SHOWS: Array = [["all", "All"], ["damage", "Damage"], ["defense", "Defense"], ["ailments", "Ailments"], ["charge", "Charge"]]
+const FOR: Dictionary = {
+	"damage": ["boss_damage_mult", "nonboss_damage_mult", "crit_damage_mult", "ramp_damage_per_turn", "first_shot_mult", "crit_upgrade_chance", "crit_ramp_turns", "avenge_elite_mult", "ambush_each_phase", "dodge_pierce_chance", "pierce_crit"],
+	"defense": ["incoming_damage_mult", "max_hp_mult", "lethal_save", "parry_chance", "first_blow_parry_chance", "max_hit_pct", "ward_pct", "lifesteal_pct"],
+	"ailments": ["burn_chance", "freeze_chance", "weaken_on_hit", "corrode_on_hit", "feeble_on_hit", "afflicted_damage_mult", "crit_spread_chance"],
+	"charge": ["start_charge_chance", "extra_start_charge_chance", "reload_charge_chance", "charge_on_hit_chance", "crit_strip_charge", "speed_roll_nav_pct"],
+}
 
-var session: Session
-var _tab: String = "items"
-var _body: VBoxContainer
-var _left: Control
-var _right: Control
 var _chest: Dictionary = {}
-var _said: String = ""
-var _said_bad: bool = false
 var _busy: bool = false
-var _amount: Array = [10.0, 10.0]
-var _parts: Dictionary = {}
-## Where each tab's two lists were scrolled to (a repaint keeps them).
-var _keep: Dictionary = {}
+## Which side is shown, what kind, and how it is sorted.
+var _side: String = "chest"
+var _show: String = "all"
+var _sort: String = "best"
+## Where the picked one stood (its last copy gone, the next takes its place).
+var _at: int = 0
+var _rows: Dictionary = { "chest": [], "hold": [] }
+## The large picture, and each side's word (a move flies to it).
+var _pic: TextureRect = null
+var _sides: Dictionary = {}
+
+
+func _init() -> void:
+	heading = "The crew chest"
+	live = true
+	out_word = "Close"
+	_tab = "items"
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = UiTheme.make()
-	# THE shell every sheet shares (Paper.open): the day's paper.
-	_parts = Paper.open(self, Paper.SHEET_WIDE, false, close, 28)
-	_body = _parts["body"]
-	_chest = Js.obj(Js.obj(session.save.get("charter")).get("chest"))
+	_chest = _view()
+	super()
 	# A crewmate's move reaches this game as a fresh save: shown at once.
 	session.changed.connect(_on_changed)
-	_paint()
+
+
+func _view() -> Dictionary:
+	return Js.obj(Js.obj(session.save.get("charter")).get("chest"))
 
 
 func _on_changed() -> void:
 	if _busy:
 		return
-	_chest = Js.obj(Js.obj(session.save.get("charter")).get("chest"))
+	_chest = _view()
 	_paint()
 
 
 func close() -> void:
-	if Motion.closing(self):
-		return
 	if session.changed.is_connected(_on_changed):
 		session.changed.disconnect(_on_changed)
-	closed.emit()
-	Paper.close(self, _parts)
+	super()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("fish_back"):
-		get_viewport().set_input_as_handled()
-		close()
+func _tabs() -> Array:
+	return TABS
 
 
-# ── The sheet ─────────────────────────────────────────────────────────────────
+func _place() -> String:
+	return "/".join([_tab, _side, _show, _sort])
 
-func _paint() -> void:
-	# A repaint keeps both lists where they were.
-	var shown: String = str(_body.get_meta("tab", ""))
-	var k: int = 0
-	for sc: Node in _body.find_children("", "ScrollContainer", true, false):
-		_keep["%s/%d" % [shown, k]] = (sc as ScrollContainer).scroll_vertical
-		k += 1
-	_body.set_meta("tab", _tab)
-	for c: Node in _body.get_children():
-		_body.remove_child(c)
-		c.queue_free()
-	# THE shared header: the Charter over the title, Close on the right, the
-	# tabs on their own row, the rule; the feedback line under it.
-	Paper.header(_body, "The crew chest", str(Js.obj(session.save.get("charter")).get("name", "The Charter")), close, TABS, _tab, func(id: Variant) -> void:
-		if _tab == String(id):
-			return
-		_tab = String(id)
-		_said = ""
-		_paint())
-	var hint: String = {
-		"items": "Click to move one copy. Shift-click moves every copy you can spare.",
-		"rods": "Click to move one. Hooks and reels stay with their captain.",
-		"scrap": "Set how much, then move it.",
-	}[_tab]
-	var said: Label = Paper.status_line(_body)
-	if _said != "":
-		Paper.say(said, _said, Paper.red() if _said_bad else Paper.green())
-	else:
-		said.text = hint
-		said.modulate.a = 1.0
-	var cols: HBoxContainer = HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 28)
-	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.add_child(cols)
-	_left = _column(cols, "In the chest")
-	var rule: ColorRect = ColorRect.new()
-	rule.color = Color(Paper.ink(), 0.16)
-	rule.custom_minimum_size = Vector2(1, 0)
-	cols.add_child(rule)
-	_right = _column(cols, "Your hold")
+
+## The sides, the sort, and (raid items) what kind: kept over the list.
+func _above() -> void:
+	_sides.clear()
+	if _tab != "items" and _tab != "rods":
+		return
+	for s: String in _rows:
+		_rows[s] = _item_rows(s) if _tab == "items" else _rod_rows(s)
+	var top: VBoxContainer = _field.pad(0)
+	var line: HBoxContainer = HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(line)
+	var h: HFlowContainer = _field.tabs(line, [["chest", "In the chest  %d" % _total("chest")], ["hold", "Yours  %d" % _total("hold")]], _side, func(k: Variant) -> void:
+		_side = str(k)
+		_at = 0
+		_choose_none(), 27)
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for w: Node in h.get_children():
+		_sides[w.get_meta("key")] = w
+	var now: int = 0
+	for i: int in SORTS.size():
+		if SORTS[i][0] == _sort:
+			now = i
+	var first: String = "Best first" if _tab == "rods" and _sort == "best" else str(SORTS[now][1])
+	var sort: HFlowContainer = _field.tabs(line, [["", first]], null, func(_k: Variant) -> void:
+		_sort = str(SORTS[(now + 1) % SORTS.size()][0])
+		_choose_none(), 21)
+	sort.custom_minimum_size.x = 150
+	(sort.get_child(0) as Button).tooltip_text = "Press to sort another way"
+	if _tab == "items":
+		_field.gap(4, top)
+		_field.tabs(top, SHOWS + [["lack", "You have none" if _side == "chest" else "Not in the chest"]], _show, func(k: Variant) -> void:
+			_show = str(k)
+			_at = 0
+			_choose_none(), 21)
+	_field.gap(6)
+
+
+func _choose_none() -> void:
+	_say("")
+	_paint()
+
+
+func _total(side: String) -> int:
+	var n: int = 0
+	for o: Dictionary in _rows[side]:
+		n += int(o["n"])
+	return n
+
+
+func _opened() -> void:
+	_at = 0
+
+
+func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
+	_pic = null
 	match _tab:
-		"items": _items()
-		"rods": _rods()
-		"scrap": _scrap()
-	_foot()
-	k = 0
-	for sc: Node in _body.find_children("", "ScrollContainer", true, false):
-		(sc as ScrollContainer).set_deferred("scroll_vertical", int(_keep.get("%s/%d" % [_tab, k], 0)))
-		k += 1
+		"items": _shown(box, v, "No raid items in it yet." if _side == "chest" else "You hold none. They come from raid and dive crates.")
+		"rods": _shown(box, v, "No rods in it yet." if _side == "chest" else "No spare rods. The bamboo rod never leaves you.")
+		"scrap": _scrap(box, v)
+		"lately": _lately(box, v)
 
 
-func _column(parent: Control, title: String) -> VBoxContainer:
-	var v: VBoxContainer = VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 8)
-	parent.add_child(v)
-	Paper.text(v, title, "heading", Paper.ink())
-	return v
+# ── What lies on each side ────────────────────────────────────────────────────
 
-
-func _grid(col: Control) -> GridContainer:
-	var sc: ScrollContainer = ScrollContainer.new()
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	col.add_child(sc)
-	var g: GridContainer = GridContainer.new()
-	g.columns = 3
-	g.add_theme_constant_override("h_separation", 10)
-	g.add_theme_constant_override("v_separation", 10)
-	sc.add_child(g)
-	return g
-
-
-func _empty(col: Control, t: String) -> void:
-	var l: Label = Paper.text(col, t, "body", Paper.ink_faint(), true)
-	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
-
-
-## One thing as a tile: its painting on the bare paper, its name, a line
-## under it. `why` set: dimmed, the reason in place of the line, no click.
-func _tile(g: GridContainer, tex: Texture2D, name_: String, sub: String, sub_col: Color, why: String, on_move: Callable) -> Button:
-	var bt: Button = Button.new()
-	bt.flat = true
-	bt.custom_minimum_size = TILE
-	var v: VBoxContainer = VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 6
-	v.offset_right = -6
-	v.offset_top = 6
-	v.offset_bottom = -6
-	v.add_theme_constant_override("separation", 1)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bt.add_child(v)
-	var pic: TextureRect = TextureRect.new()
-	pic.name = "Pic"
-	pic.texture = tex
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.custom_minimum_size = Vector2(0, 104)
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(pic)
-	var n: Label = Paper.text(v, name_, "body_strong", Paper.ink())
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var s: Label = Paper.text(v, why if why != "" else sub, "small", Paper.red() if why != "" else sub_col)
-	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for c: Node in v.get_children():
-		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if why != "":
-		pic.modulate.a = 0.4
-		n.modulate.a = 0.55
-		bt.disabled = true
-		bt.focus_mode = Control.FOCUS_NONE
-		bt.mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN
+## One thing: { side, id, kind, name, tex, n (how many), spare (how many can
+## move), why (it cannot), shine }.
+func _item_rows(side: String) -> Array:
+	var have: Dictionary = {}
+	if side == "chest":
+		for id: Variant in Js.obj(_chest.get("items")):
+			have[str(id)] = int(Js.num(_chest["items"][id]))
 	else:
-		# Paper.Tile's feel: the painting swells under the pointer, a press
-		# squeezes, a pad can reach it.
-		CrewHall.art_hover(bt, pic, Kit.ink(Kit.GOLD))
-		bt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		bt.tooltip_text = "Click: move one.  Shift-click: move all you can."
-		bt.pressed.connect(func() -> void:
-			if _busy:
-				return
-			on_move.call(bt, Input.is_key_pressed(KEY_SHIFT)))
-	g.add_child(bt)
-	return bt
-
-
-func _count_line(n: float, rarity: String) -> String:
-	var out: String = rarity.capitalize() if rarity != "" else ""
-	if n > 1.0:
-		out = ("%s  ·  " % out if out != "" else "") + "x%d" % int(n)
+		for x: Variant in Js.list(session.profile().get("raid_items")):
+			have[str(x)] = int(have.get(str(x), 0)) + 1
+	var mounted: Array = Js.list(session.profile().get("equipped_raid_items"))
+	var out: Array = []
+	for id: Variant in _sorted(have.keys(), side):
+		var n: int = have[id]
+		var spare: int = n - (1 if side == "hold" and mounted.has(id) else 0)
+		out.append({ "side": side, "id": id, "kind": "item", "name": item_name(id), "tex": item_tex(id), "n": n, "spare": spare,
+			"why": "It is mounted on your ship." if spare <= 0 else "", "short": "Mounted" if spare <= 0 else "", "shine": item_shine(id) })
 	return out
 
 
-## A rarity in words' colour: THE table's pigment (Paper.rarity), inked.
-func _rarity_col(rarity: String) -> Color:
-	return Paper.rarity(rarity).darkened(0.25) if Kit.rarity_key(rarity) != "" else Paper.ink_soft()
-
-
-# ── Raid items ────────────────────────────────────────────────────────────────
-
-func _items() -> void:
-	var p: Dictionary = session.profile()
-	var chest_items: Dictionary = Js.obj(_chest.get("items"))
-	var g: GridContainer = _grid(_left)
-	if chest_items.is_empty():
-		g.get_parent().queue_free()
-		_empty(_left, "No raid items in the chest yet.")
-	for id: Variant in _sorted(chest_items.keys()):
-		var it: Dictionary = Armory.item(str(id))
-		var n: float = Js.num(chest_items[id])
-		_tile(g, _item_tex(str(id)), str(it.get("name", id)), _count_line(n, str(it.get("rarity", ""))), _rarity_col(str(it.get("rarity", ""))), "",
-			func(bt: Button, all: bool) -> void: _move(bt, "take", "item", str(id), int(n) if all else 1, _right))
-	var held: Dictionary = {}
-	for x: Variant in Js.list(p.get("raid_items")):
-		held[str(x)] = int(held.get(str(x), 0)) + 1
-	var mounted: Array = Js.list(p.get("equipped_raid_items"))
-	var g2: GridContainer = _grid(_right)
-	if held.is_empty():
-		g2.get_parent().queue_free()
-		_empty(_right, "You hold no raid items. They come from raid and dive crates.")
-	for id2: Variant in _sorted(held.keys()):
-		var it2: Dictionary = Armory.item(str(id2))
-		var n2: int = int(held[id2])
-		var spare: int = n2 - (1 if mounted.has(id2) else 0)
-		var why: String = "Mounted on your ship" if spare <= 0 else ""
-		var sub: String = _count_line(float(n2), str(it2.get("rarity", "")))
-		if spare > 0 and spare < n2:
-			sub += "  ·  1 mounted"
-		_tile(g2, _item_tex(str(id2)), str(it2.get("name", id2)), sub, _rarity_col(str(it2.get("rarity", ""))), why,
-			func(bt: Button, all: bool) -> void: _move(bt, "put", "item", str(id2), spare if all else 1, _left))
-
-
-func _item_tex(id: String) -> Texture2D:
-	return Skipper.tex(str(Armory.item(id).get("image", "")).trim_prefix("/"))
-
-
-## Rarest first, then by name.
-func _sorted(ids: Array) -> Array:
+## As the sort says; ties by name.
+func _sorted(ids: Array, side: String) -> Array:
 	var out: Array = ids.duplicate()
+	var rank: Dictionary = {}
+	for id: Variant in ids:
+		var name: String = item_name(str(id)) if _tab == "items" else str(Rules.rod_by_id(str(id)).get("name", ""))
+		var by: float = 0.0
+		if _sort == "new":
+			by = _when(str(id), name, side)
+		elif _sort == "best":
+			by = float(RARITY_IDX.get(str(Armory.item(str(id)).get("rarity", "")), 0.0)) if _tab == "items" else Js.num(Rules.rod_by_id(str(id)).get("tier"))
+		rank[id] = [by, name]
 	out.sort_custom(func(a: Variant, b: Variant) -> bool:
-		var ra: float = float(RARITY_IDX.get(str(Armory.item(str(a)).get("rarity", "")), 0.0))
-		var rb: float = float(RARITY_IDX.get(str(Armory.item(str(b)).get("rarity", "")), 0.0))
-		if ra != rb:
-			return ra > rb
-		return str(Armory.item(str(a)).get("name", a)) < str(Armory.item(str(b)).get("name", b)))
+		if rank[a][0] != rank[b][0]:
+			return rank[a][0] > rank[b][0]
+		return rank[a][1] < rank[b][1])
 	return out
 
 
-# ── Rods ──────────────────────────────────────────────────────────────────────
+## How new it is on that side: the chest by its log, your raid items by the
+## order you came by them.
+func _when(id: String, name: String, side: String) -> float:
+	if side == "hold":
+		return float(Js.list(session.profile().get("raid_items")).rfind(id)) if _tab == "items" else float(Js.obj(session.save.get("rodItems")).keys().find(id))
+	var log: Array = Js.list(_chest.get("log"))
+	for i: int in range(log.size() - 1, -1, -1):
+		if log[i].get("verb") == "put" and _bare(str(log[i].get("what", ""))) == name:
+			return float(i)
+	return -1.0
+
+
+## Does it belong to the kind shown?
+func _fits(o: Dictionary) -> bool:
+	if _tab != "items" or _show == "all":
+		return true
+	if _show == "lack":
+		return _count(_rows["hold" if _side == "chest" else "chest"], o["id"]) == 0
+	var def: Dictionary = Armory.item(o["id"])
+	if _show == "charge" and not Js.obj(def.get("activated")).is_empty():
+		return true
+	return Js.list(def.get("effects")).any(func(e: Dictionary) -> bool: return (FOR[_show] as Array).has(e.get("type")))
+
 
 func _rod_req(rod: Dictionary) -> int:
-	var shop: Dictionary = Js.obj(Js.obj(Rules.data().get("rodShop")).get(Js.key(float(rod["tier"]))))
-	return int(Js.num(shop.get("levelReq")))
+	return int(Js.num(Js.obj(Js.obj(Rules.data().get("rodShop")).get(Js.key(float(rod["tier"])))).get("levelReq")))
 
 
-func _rod_tile(g: GridContainer, rod: Dictionary, n: float, why: String, sub_extra: String, move: Callable) -> void:
-	var tier: float = float(rod["tier"])
-	var sub: String = "Tier %d" % int(tier) + ("  ·  x%d" % int(n) if n > 1.0 else "") + sub_extra
-	_tile(g, Skipper.tex("%s_thumb.png" % str(rod.get("slug", ""))), str(rod["name"]), sub, Paper.ink_soft(), why, move)
-
-
-func _rods() -> void:
+func _rod_rows(side: String) -> Array:
 	var p: Dictionary = session.profile()
 	var lvl: int = Rules.level_from_xp(Js.num(p.get("fishing_xp")))
-	var chest_rods: Dictionary = Js.obj(_chest.get("rods"))
-	var g: GridContainer = _grid(_left)
-	if chest_rods.is_empty():
-		g.get_parent().queue_free()
-		_empty(_left, "No rods in the chest yet.")
-	var ids: Array = chest_rods.keys()
-	ids.sort_custom(func(a: Variant, b: Variant) -> bool: return float(Rules.rod_by_id(str(a)).get("tier", 0)) > float(Rules.rod_by_id(str(b)).get("tier", 0)))
-	for id: Variant in ids:
+	var have: Dictionary = Js.obj(_chest.get("rods")) if side == "chest" else Js.obj(session.save.get("rodItems"))
+	var out: Array = []
+	for id: Variant in _sorted(have.keys(), side):
 		var rod: Dictionary = Rules.rod_by_id(str(id))
-		if rod.is_empty():
+		var n: int = int(Js.num(have[id]))
+		if rod.is_empty() or str(id) == "bamboo" or n <= 0:
 			continue
-		var req: int = _rod_req(rod)
-		var n: float = Js.num(chest_rods[id])
-		_rod_tile(g, rod, n, "Fishing Lv %d to take" % req if lvl < req else "", "",
-			func(bt: Button, all: bool) -> void: _move(bt, "take", "rod", str(id), int(n) if all else 1, _right))
-	var own: Dictionary = Js.obj(session.save.get("rodItems"))
-	var g2: GridContainer = _grid(_right)
-	var any: bool = false
-	var ids2: Array = own.keys()
-	ids2.sort_custom(func(a: Variant, b: Variant) -> bool: return float(Rules.rod_by_id(str(a)).get("tier", 0)) > float(Rules.rod_by_id(str(b)).get("tier", 0)))
-	for id2: Variant in ids2:
-		var rod2: Dictionary = Rules.rod_by_id(str(id2))
-		var n2: float = Js.num(own[id2])
-		if rod2.is_empty() or str(id2) == "bamboo" or n2 <= 0.0:
-			continue
-		any = true
-		var fishing: bool = Js.num(p.get("rod_tier")) == float(rod2["tier"])
-		var spare: int = int(n2) - (1 if fishing else 0)
+		var spare: int = n
 		var why: String = ""
-		if rod2.get("earnedOnly") == true:
-			why = "Earned. It stays with you"
-		elif spare <= 0:
-			why = "In your hand now"
-		_rod_tile(g2, rod2, n2, why, "  ·  1 in hand" if fishing and spare > 0 else "",
-			func(bt: Button, all: bool) -> void: _move(bt, "put", "rod", str(id2), spare if all else 1, _left))
-	if not any:
-		g2.get_parent().queue_free()
-		_empty(_right, "No spare rods. The bamboo rod never leaves you.")
+		var short: String = ""
+		if side == "chest":
+			var req: int = _rod_req(rod)
+			if lvl < req:
+				spare = 0
+				why = "Reach Fishing %d to take it." % req
+				short = "Fishing %d" % req
+		elif rod.get("earnedOnly") == true:
+			spare = 0
+			why = "You earned it, so it stays with you."
+			short = "Earned"
+		elif Js.num(p.get("rod_tier")) == float(rod["tier"]):
+			spare = n - 1
+			if spare <= 0:
+				why = "You are fishing with it. Switch rods first."
+				short = "In your hand"
+		out.append({ "side": side, "id": str(id), "kind": "rod", "name": str(rod["name"]), "tex": Skipper.tex(TackleRoom._rod_art(rod)), "n": n, "spare": spare,
+			"why": why, "short": short, "shine": "", "tier": float(rod["tier"]) })
+	return out
+
+
+# ── Raid items and rods ───────────────────────────────────────────────────────
+
+func _shown(box: VBoxContainer, v: VBoxContainer, none: String) -> void:
+	var list: Array = (_rows[_side] as Array).filter(_fits)
+	if list.is_empty():
+		_says(box, none if (_rows[_side] as Array).is_empty() else "Nothing like that here.")
+		_picture(v, Skipper.tex("metalcrateopen.png"), 0.44)
+		_title(v, "Shared by the crew")
+		_words(v, "Anything one of you puts in, any of you can take out.", 26)
+		return
+	var key: String = "%s/%s" % [_tab, _side]
+	var ids: Array = list.map(func(o: Dictionary) -> String: return o["id"])
+	if not ids.has(_picks.get(key, "")):
+		_picks[key] = ids[mini(_at, ids.size() - 1)]
+	var pick: String = _picks[key]
+	_at = ids.find(pick)
+	_field.gap(10, box)
+	var g: GridContainer = _shelf(box, 3)
+	for o: Dictionary in list:
+		var on: bool = o["id"] == pick
+		var sub: String = str(o["short"]) if o["short"] != "" else ("×%d" % o["n"] if o["n"] > 1 else "")
+		var r: Side.Row = _thing(g, 172.0, on, o["tex"], o["name"], sub, o["shine"], func() -> void:
+			if _busy:
+				return
+			var fast: bool = Input.is_key_pressed(KEY_SHIFT)
+			if (on or fast) and int(o["spare"]) > 0:
+				_move(o, int(o["spare"]) if fast else 1)
+			elif not on:
+				_picks[key] = o["id"]
+				_choose_none())
+		if int(o["spare"]) <= 0 and not on:
+			(r.get_meta("pic") as Control).modulate.a = 0.5
+	_large(v, list[_at])
+
+
+func _count(list: Array, id: String) -> int:
+	for o: Dictionary in list:
+		if o["id"] == id:
+			return o["n"]
+	return 0
+
+
+func _large(v: VBoxContainer, o: Dictionary) -> void:
+	_pic = _picture(v, o["tex"], 0.36, o["shine"])
+	_title(v, o["name"])
+	if o["kind"] == "item":
+		_does(v, o["id"], Forge.grade_of(session.profile(), o["id"]) if o["side"] == "hold" else 0)
+	else:
+		var each: Array = TackleRoom.effects(Rules.rod_by_id(o["id"]))
+		if not each.is_empty():
+			Side.numbers(v, each.slice(0, 4), 44)
+	_field.gap(10, v)
+	_words(v, "%d in the chest, %d with you" % [_count(_rows["chest"], o["id"]), _count(_rows["hold"], o["id"])], 26)
+	_field.gap(10, v)
+	var verb: String = "Take" if o["side"] == "chest" else "Put in"
+	if int(o["spare"]) <= 0:
+		_words(v, o["why"], 26)
+		return
+	_button(v, "%s one" % verb if o["n"] > 1 else ("Take it" if o["side"] == "chest" else "Put it in"), func() -> void: _move(o, 1), _busy)
+	if int(o["spare"]) > 1:
+		_field.gap(6, v)
+		_button(v, "%s all %d" % [verb, o["spare"]], func() -> void: _move(o, int(o["spare"])), _busy, true)
 
 
 # ── Scrap ─────────────────────────────────────────────────────────────────────
 
-func _scrap() -> void:
-	var have: float = Js.num(session.profile().get("forge_scrap"))
-	var in_chest: float = Js.num(_chest.get("scrap"))
-	_scrap_side(_left, in_chest, 0, "Take", "take", "The chest holds no scrap.")
-	_scrap_side(_right, have, 1, "Put in", "put", "You have no scrap. Salvage spare raid items at the forge.")
+func _scrap(box: VBoxContainer, v: VBoxContainer) -> void:
+	var inside: int = int(Js.num(_chest.get("scrap")))
+	var mine: int = int(Js.num(session.profile().get("forge_scrap")))
+	_pic = _picture(v, Skipper.tex("forge_scrap.png"), 0.44)
+	_title(v, "Forge scrap")
+	Side.numbers(v, [[Js.thousands(inside), "In the chest"], [Js.thousands(mine), "With you"]], 64)
+	_words(v, "The forge uses it to improve raid items. Break down spare ones there to make more.", 24)
+	for part: Array in [["Take some out", "take", inside, "The chest holds none."], ["Put some in", "put", mine, "You have none."]]:
+		_head(box, part[0])
+		if part[2] <= 0:
+			_says(box, part[3])
+			continue
+		var amounts: Array = SOME.filter(func(n: int) -> bool: return n < part[2]) + [part[2]]
+		for n: int in amounts:
+			_line(box, 84.0, false, Skipper.tex("forge_scrap.png"), Js.thousands(n), "All of it" if n == part[2] else "", "", func() -> void:
+				if not _busy:
+					_move({ "kind": "scrap", "id": "", "side": "chest" if part[1] == "take" else "hold", "name": "scrap" }, n))
 
 
-func _scrap_side(col: Control, total: float, side: int, verb_label: String, verb: String, none: String) -> void:
-	Paper.text(col, Js.thousands(total), "hero", Paper.ink())
-	Paper.text(col, "forge scrap", "small", Paper.ink_soft())
-	if total <= 0.0:
-		_empty(col, none)
-		return
-	var amt: float = clampf(float(_amount[side]), 1.0, total)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	col.add_child(row)
-	var sl: HSlider = HSlider.new()
-	sl.min_value = 1.0
-	sl.max_value = total
-	sl.step = 1.0
-	sl.value = amt
-	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(sl)
-	var box: SpinBox = SpinBox.new()
-	box.min_value = 1.0
-	box.max_value = total
-	box.step = 1.0
-	box.value = amt
-	box.custom_minimum_size = Vector2(96, 0)
-	row.add_child(box)
-	var go: Pane.PaneButton = Paper.button("%s %s" % [verb_label, Js.thousands(amt)], true)
-	sl.value_changed.connect(func(v: float) -> void:
-		_amount[side] = v
-		box.set_value_no_signal(v)
-		go.text = "%s %s" % [verb_label, Js.thousands(v)])
-	box.value_changed.connect(func(v: float) -> void:
-		_amount[side] = v
-		sl.set_value_no_signal(v)
-		go.text = "%s %s" % [verb_label, Js.thousands(v)])
-	var all: Pane.PaneButton = Paper.button("All %s" % Js.thousands(total))
-	all.pressed.connect(func() -> void:
-		sl.value = total)
-	var btns: HBoxContainer = HBoxContainer.new()
-	btns.add_theme_constant_override("separation", 8)
-	col.add_child(btns)
-	btns.add_child(go)
-	btns.add_child(all)
-	go.pressed.connect(func() -> void:
-		if _busy:
-			return
-		_busy = true
-		var r: Variant = await session.act("crewChest", [verb, "scrap", "", float(_amount[side])])
-		_done(r, "%s %s scrap." % ["Took" if verb == "take" else "Put in", Js.thousands(float(_amount[side]))]))
+# ── Lately ────────────────────────────────────────────────────────────────────
+
+## Who moved what, newest first: the thing's own picture, and whose hands.
+func _lately(box: VBoxContainer, v: VBoxContainer) -> void:
+	var log: Array = Js.list(_chest.get("log")).duplicate()
+	log.reverse()
+	_picture(v, Skipper.tex("metalcrateopen.png"), 0.44)
+	_title(v, "Shared by the crew")
+	_words(v, "Anything one of you puts in, any of you can take out.", 26)
+	if log.is_empty():
+		_says(box, "Nothing has been moved yet.")
+	for e: Dictionary in log:
+		var what: String = str(e.get("what", ""))
+		var r: Side.Row = Side.line(_field, box, 84.0, false, _tex_of(what), _named(what), "%s %s" % [e.get("by", "Somebody"), "put it in" if e.get("verb") == "put" else "took it"])
+		r.focus_mode = Control.FOCUS_NONE
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## "scrap x25" reads "25 scrap", "War Drum x2" reads "War Drum ×2".
+func _named(what: String) -> String:
+	return "%s scrap" % what.substr(7) if what.begins_with("scrap x") else what.replace(" x", " ×")
+
+
+static func _bare(what: String) -> String:
+	var x: int = what.rfind(" x")
+	return what.left(x) if x > 0 and what.substr(x + 2).is_valid_int() else what
+
+
+## The log keeps names ("War Drum x2"): the picture that goes with one.
+func _tex_of(what: String) -> Texture2D:
+	var bare: String = _bare(what)
+	for it: Dictionary in Rules.data()["raidItems"]:
+		if str(it.get("name", "")) == bare:
+			return item_tex(str(it["id"]))
+	for rod: Dictionary in Rules.data()["rods"]:
+		if str(rod["name"]) == bare:
+			return Skipper.tex(TackleRoom._rod_art(rod))
+	return Skipper.tex("forge_scrap.png")
 
 
 # ── Moving things ─────────────────────────────────────────────────────────────
 
-## Move `n` copies across in one action (the founder's game moves as many as
-## it can and says how many); the painting slides to the other side.
-func _move(bt: Button, verb: String, kind: String, id: String, n: int, to_col: Control) -> void:
+## Move `n` copies across in one action (the founder's game moves as many as it
+## can and says how many); the picture slides to where it lies now.
+func _move(o: Dictionary, n: int) -> void:
+	if _busy:
+		return
 	_busy = true
-	_glide(bt, to_col)
-	var r: Variant = await session.act("crewChest", [verb, kind, id, float(maxi(1, n))])
-	var moved: int = int(Js.num((r as Dictionary).get("moved", 1.0))) if r is Dictionary else 0
-	var what: String = str(Armory.item(id).get("name", "")) if kind == "item" else str(Rules.rod_by_id(id).get("name", ""))
-	var line: String = "%s %s%s." % ["Took" if verb == "take" else "Put in", what, "" if moved <= 1 else " x%d" % moved]
-	_done(r, line)
-
-
-func _done(r: Variant, ok_line: String) -> void:
-	var d: Dictionary = r if r is Dictionary else {}
+	var verb: String = "take" if o["side"] == "chest" else "put"
+	var from: Rect2 = _pic.get_global_rect() if _pic != null and is_instance_valid(_pic) else Rect2()
+	var r: Variant = await session.act("crewChest", [verb, o["kind"], o["id"], float(maxi(1, n))])
 	_busy = false
-	if d.has("error"):
-		_said = str(d["error"])
-		_said_bad = true
-	else:
-		_said = ok_line
-		_said_bad = false
+	if not is_inside_tree() or Motion.closing(self):
+		return
+	var d: Dictionary = r if r is Dictionary else {}
+	_chest = Js.obj(d.get("chest", _view()))
+	if not _refused(r):
+		var moved: int = n if o["kind"] == "scrap" else int(Js.num(d.get("moved", 1.0)))
+		var what: String = "%s scrap" % Js.thousands(moved) if o["kind"] == "scrap" else str(o["name"]) + (" ×%d" % moved if moved > 1 else "")
+		_say("%s %s." % ["Took" if verb == "take" else "Put in", what], GOOD)
 		Sound.plip()
-	_chest = Js.obj(d.get("chest", Js.obj(Js.obj(session.save.get("charter")).get("chest"))))
+	_refocus = true
 	_paint()
+	if not d.has("error") and o["kind"] != "scrap":
+		_fly(o["tex"], from, "hold" if verb == "take" else "chest")
 
 
-## The tile's painting lifts off and slides to the other column.
-func _glide(bt: Button, to_col: Control) -> void:
-	var pic: TextureRect = bt.find_child("Pic", true, false)
-	if pic == null or pic.texture == null:
+func _fly(tex: Texture2D, from: Rect2, side: String) -> void:
+	await get_tree().process_frame
+	var to: Variant = _sides.get(side)
+	if from.size == Vector2.ZERO or not is_instance_valid(to):
 		return
-	var g: TextureRect = TextureRect.new()
-	g.texture = pic.texture
-	g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	g.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	g.size = pic.size
-	g.global_position = pic.global_position
-	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var at: Rect2 = (to as Control).get_global_rect()
+	var dest: Rect2 = Rect2(at.get_center() - Vector2(32, 32), Vector2(64, 64))
+	var g: TextureRect = Side.picture(self, tex, 0.0)
 	g.top_level = true
-	add_child(g)
-	var dest: Vector2 = to_col.global_position + Vector2(to_col.size.x / 2.0 - pic.size.x / 2.0, 60.0)
+	g.size = from.size
+	g.global_position = from.position
 	var tw: Tween = g.create_tween().set_parallel()
-	tw.tween_property(g, "global_position", dest, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(g, "scale", Vector2(0.8, 0.8), 0.32)
-	tw.tween_property(g, "modulate:a", 0.0, 0.14).set_delay(0.22)
+	tw.tween_property(g, "global_position", dest.position, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(g, "size", dest.size, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(g, "modulate:a", 0.0, 0.12).set_delay(0.28)
 	tw.chain().tween_callback(g.queue_free)
-
-
-# ── The foot: the chest's last moves ──────────────────────────────────────────
-
-func _foot() -> void:
-	var log: Array = Js.list(_chest.get("log"))
-	if log.is_empty():
-		return
-	var parts: PackedStringArray = []
-	for e: Dictionary in log.slice(maxi(0, log.size() - 4)):
-		parts.append("%s %s %s" % [e.get("by", "?"), "put in" if e.get("verb") == "put" else "took", e.get("what", "")])
-	parts.reverse()
-	Paper.rule(_body)
-	var l: Label = Paper.text(_body, "Lately:  " + "   ·   ".join(parts), "small", Paper.ink_faint())
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

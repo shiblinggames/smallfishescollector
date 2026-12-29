@@ -63,7 +63,7 @@ func _init() -> void:
 	cc.session = b
 	root.add_child(cc)
 	await process_frame
-	for tab: String in ["items", "rods", "scrap"]:
+	for tab: String in ["rods", "scrap", "lately", "items"]:
 		cc._tab = tab
 		cc._paint()
 		await process_frame
@@ -72,10 +72,67 @@ func _init() -> void:
 	cc._paint()
 	await process_frame
 	var drums0: int = Js.list(b.profile()["raid_items"]).count("war_drum")
-	await cc._move(Button.new(), "put", "item", "war_drum", 2, cc._left)
+	await cc._move(cc._item_rows("hold").filter(func(o: Dictionary) -> bool: return o["id"] == "war_drum")[0], 2)
 	check(Js.list(b.profile()["raid_items"]).count("war_drum") == drums0 - 2, "shift-click puts every spare drum in")
 	check(Js.num(Js.obj(cc._chest.get("items")).get("war_drum")) == 2.0, "the chest screen shows them")
+	for kind: Array in CrewChest.SHOWS:
+		for sort: Array in CrewChest.SORTS:
+			cc._show = kind[0]
+			cc._sort = sort[0]
+			cc._paint()
+	cc._show = "charge"
+	check(cc._fits({ "id": "war_drum" }) and not cc._fits({ "id": "corsair_cannon" }), "a drum is under Charge, a cannon is not")
+	var under: Dictionary = {}
+	for it: Dictionary in Rules.data()["raidItems"]:
+		for kind2: Array in CrewChest.SHOWS.slice(1):
+			cc._show = kind2[0]
+			if cc._fits({ "id": it["id"] }):
+				under[it["id"]] = true
+	check(under.size() == (Rules.data()["raidItems"] as Array).size() - 1 and not under.has("borrowed_jaw"), "every raid item but Finn's is under some kind (%d)" % under.size())
+	cc._show = "lack"
+	check(cc._fits({ "id": "war_drum" }) == (cc._count(cc._rows["hold"], "war_drum") == 0), "You have none shows only what you lack")
+	cc._show = "all"
+	cc._tab = "scrap"
+	cc._paint()
+	var scrap0: float = Js.num(cc._chest.get("scrap"))
+	var line: Side.Row = null
+	for row: Node in cc.find_children("", "Button", true, false):
+		if row is Side.Row and line == null:
+			line = row
+	line.pressed.emit()
+	await create_timer(0.2).timeout
+	check(Js.num(cc._chest.get("scrap")) == scrap0 - 10.0, "pressing 10 takes ten scrap out (%s)" % Js.num(cc._chest.get("scrap")))
+	await cc._move({ "kind": "scrap", "id": "", "side": "hold", "name": "scrap" }, 10)
+	check(Js.num(cc._chest.get("scrap")) == scrap0, "and they go back in")
 	cc.close()
+
+	# ── The crew sheet: every page paints; handing over is asked twice ──
+	var net: CrewNet = CrewNet.new()
+	net.key = "anna-key"
+	net.hosting = true
+	net.last_roster = [{ "key": "anna-key", "name": "Anna", "aboard": true, "founder": true, "look": { "color": "blue" } }, { "key": "ben-key", "name": "Ben", "aboard": true, "look": { "color": "ruby" } }]
+	var cs: CrewSheet = CrewSheet.new()
+	cs.session = a
+	cs.net = net
+	root.add_child(cs)
+	await process_frame
+	for page: String in ["derby", "ledger", "crew"]:
+		cs._tab = page
+		cs._paint()
+		await process_frame
+		check(not cs.find_children("", "Side.Row", true, false).is_empty() or cs.find_children("", "Button", true, false).size() > 3, "the crew sheet's %s page paints" % page)
+	cs._choose("ben-key")
+	await process_frame
+	cs._hand("ben-key")
+	await process_frame
+	check(cs._asking == "ben-key" and not cs._handing, "handing over is asked first")
+	cs._choose("anna-key")
+	await process_frame
+	net.hand_failed.emit("Ben is gone.")
+	check(cs._asking == "" and not cs._handing, "a failed hand over lets go")
+	cs.close()
+	check(not net.roster_changed.is_connected(cs._again), "a shut crew sheet hears nothing")
+	net.free()
 
 	# ── One crew board: bounties and the day's orders ──
 	cal.store.add_clear(cal.uid, "captain_krust", 300000.0)

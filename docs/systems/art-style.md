@@ -353,8 +353,19 @@ endsea,
 ask, vote, asking, menu).
 
 A yes or no over the sea is one card, `charter_cards.gd Asking`: whoever asks in their boat, the words,
-a quiet no and the one button. Somebody asking to join and the crew vote both use it. Still in the older
-paper: the crew chest (`crew_chest.gd`) and the crew sheet (`menus.gd _purse_body`).
+a quiet no and the one button. Somebody asking to join and the crew vote both use it.
+
+At sea, two `SideMenu`s over the softened live water (`out_word` "Close"). The crew chest
+(`crew_chest.gd`): one side at a time, the chest or yours, each with its count, a sort word that steps
+through three, and raid items narrowed by what they do or by what the other side lacks (a full chest is
+sixty kinds); the one pressed stands large with how
+many are on each side and Take or Put in; a second press moves one, a shift-press all; what cannot move
+says why. The crew sheet (`crew_sheet.gd`): every captain in their boat and what they are at, an open
+berth an empty boat that tells how a friend joins, Hand over asked twice; the derby (the clock large,
+the standings, or one to start, and the crew's records); the purse, each captain's earned and spent
+side by side. Photographs: `purse` and `crewchest` with `PURSE_TAB`, `PURSE_PICK`, `PURSE_DERBY`,
+`PURSE_HARD`, `PURSE_CREW`, `CHEST_FULL`,
+`CHEST_SIDE`, `CHEST_SHOW`, `CHEST_SORT`.
 
 ### Settings and the Esc menu (2026-12-28)
 

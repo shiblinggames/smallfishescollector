@@ -39,6 +39,10 @@ var _note_col: Color = BAD
 var _was: Dictionary = {}
 
 
+## The word that shuts it ("Close" for one opened anywhere at sea).
+var out_word: String = "Leave"
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -116,11 +120,17 @@ func _paint() -> void:
 			_paint(), 22)
 	_field.gap(14)
 	_top_bar()
+	_above()
 	var l: Dictionary = _field.list()
 	_scroll = l["scroll"]
 	_fill(l["box"], Side.show_col(_right))
 	_refocus = false
 	_scroll.set_deferred("scroll_vertical", int(_keep.get(_drawn, 0)))
+
+
+## What stays put over the list (what it shows, how it is sorted).
+func _above() -> void:
+	pass
 
 
 ## A tab was pressed (before it is drawn).
@@ -143,7 +153,7 @@ func _refused(r: Variant) -> bool:
 
 
 func _top_bar() -> void:
-	var bar: HBoxContainer = Side.top_bar(_right, close)
+	var bar: HBoxContainer = Side.top_bar(_right, close, out_word)
 	var at: int = 0
 	for o: Array in _purses():
 		var key: String = o[0]
@@ -212,7 +222,14 @@ func _pressing(r: Side.Row, on: bool, press: Callable) -> void:
 		Rumble.tap(8)
 		press.call())
 	if on and _refocus:
-		r.grab_focus.call_deferred()
+		_grab.call_deferred(r.get_instance_id())
+
+
+## Drawn again in the same frame, the one asked for is already gone.
+func _grab(id: int) -> void:
+	var r: Control = instance_from_id(id) as Control
+	if r != null and r.is_inside_tree():
+		r.grab_focus()
 
 
 ## Pick this and draw again.

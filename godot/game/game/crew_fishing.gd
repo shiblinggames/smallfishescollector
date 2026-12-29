@@ -283,6 +283,16 @@ func drop(key: String) -> void:
 	_pos.erase(key)
 
 
+## Is a derby on now (as this game last heard it, its clock not yet run out)?
+func on_now() -> bool:
+	return not derby.is_empty() and derby.get("final") != true
+
+
+## The seconds a derby has left, from what this game last heard.
+func time_left() -> float:
+	return maxf(0.0, Js.num(derby.get("left")) - float(Time.get_ticks_msec() - derby_got_ms) / 1000.0)
+
+
 # ── Every game's side ─────────────────────────────────────────────────────────
 
 @rpc("authority", "call_local", "reliable")

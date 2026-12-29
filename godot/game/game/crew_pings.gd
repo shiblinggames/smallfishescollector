@@ -48,7 +48,6 @@ var _t: float = 0.0
 ## rest, larger when it is the one picked), eased rather than switched.
 var _open_k: float = 0.0
 var _opt_k: Array = [0.0, 0.0, 0.0, 0.0, 0.0]
-var _card: Control = null
 ## THE ONE-TIME NOTE (co-op walkthrough, 2026-10-11: nothing ever taught G):
 ## the first time this machine is at sea with a crewmate aboard, a quiet line
 ## on the water says how to call them, once (remembered on this machine).
@@ -211,85 +210,19 @@ func _draw() -> void:
 ## An option's words; the derby's say when one is on and how long it has left.
 func _label_of(k: Array) -> String:
 	if k[0] == "derby" and _derby_on():
-		var left: float = Menus.derby_left(sea.net.fishing)
+		var left: float = sea.net.fishing.time_left()
 		return "Derby on %d:%02d" % [int(left) / 60, int(left) % 60]
 	return str(k[1])
 
 
 func _derby_on() -> bool:
-	return sea.net != null and sea.net.fishing != null and Menus.running_derby(sea.net.fishing)
+	return sea.net != null and sea.net.fishing != null and sea.net.fishing.on_now()
 
 
-## "Call a derby" let go: the card, or (one on) where its standings are.
+## "Call a derby" let go: the Charter's derby page (one to start, or the one
+## that is on).
 func _derby() -> void:
-	if _derby_on():
-		var left: float = Menus.derby_left(sea.net.fishing)
-		sea._hud.toast("A derby is on: %d:%02d left. The standings are on the water at the right." % [int(left) / 60, int(left) % 60])
-		return
-	if sea._hud.busy() or (_card != null and is_instance_valid(_card)):
-		return
-	var p: Control = Control.new()
-	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	p.mouse_filter = Control.MOUSE_FILTER_STOP
-	p.theme = UiTheme.make()
-	# A crew menu: the night paper, its primaries cream as they land.
-	p.set_meta("night_root", true)
-	Kit.scrim(p)
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	p.add_child(center)
-	var spec: Dictionary = Kit.modal(Kit.GOLD, 22)
-	spec["night"] = true
-	var card: Pane = Kit.pane(center, spec)
-	card.custom_minimum_size = Vector2(460, 0)
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	card.add_child(v)
-	Kit.text(v, "Fishing together", "small", Dossier.SOFT)
-	Kit.text(v, "Call a derby", "title")
-	Kit.text(v, "Everyone aboard fishes for %d minutes, and the standings show on the water. Pick what wins." % int(CrewFishing.DERBY_S / 60.0), "body", Dossier.SOFT, true)
-	var why: Label = Kit.text(v, "", "small", Paper.RED, true)
-	why.visible = false
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	v.add_child(row)
-	var close: Callable = func() -> void:
-		if is_instance_valid(p):
-			p.queue_free()
-	var first: Button = null
-	var picks: Array = []
-	for kind: String in CrewFishing.DERBY_KINDS:
-		var b: Button = Kit.button(str(CrewFishing.DERBY_KINDS[kind]).capitalize(), "primary")
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func() -> void:
-			b.disabled = true
-			var r: Variant = await sea.session.act("crewDerby", ["start", kind])
-			if not is_instance_valid(p):
-				return
-			if r is Dictionary and (r as Dictionary).has("error"):
-				b.disabled = false
-				why.text = str(r["error"])
-				why.visible = true
-			else:
-				close.call())
-		row.add_child(b)
-		picks.append(b)
-		if first == null:
-			first = b
-	var no: Button = Kit.button("Not now", "secondary")
-	no.pressed.connect(close)
-	row.add_child(no)
-	# Esc / B is Not now.
-	SeaFinds.back_closes(p, close)
-	_card = p
-	sea._hold(p, sea._room_layer)
-	Pane.set_night(card, true)
-	# The night repaint lightens every button's words; the cream primaries
-	# keep their dark ones.
-	for pb: Button in picks:
-		Kit._ink_all(pb, Paper.NIGHT_PAPER_DEEP)
-	Kit.modal_in(card)
-	first.grab_focus.call_deferred()
+	sea._hud.open_crew("derby")
 
 
 ## Lettering on the water, in the one recipe (Kit.sea_string).

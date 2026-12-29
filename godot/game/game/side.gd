@@ -155,7 +155,7 @@ static func open_side(host: Control, w: float) -> Control:
 
 ## Along its top, from the right: the way out, then whatever is added (put
 ## first with move_child).
-static func top_bar(right: Control, on_close: Callable) -> HBoxContainer:
+static func top_bar(right: Control, on_close: Callable, out_word: String = "Leave") -> HBoxContainer:
 	var bar: HBoxContainer = HBoxContainer.new()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	bar.offset_left = 20
@@ -165,7 +165,7 @@ static func top_bar(right: Control, on_close: Callable) -> HBoxContainer:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_theme_constant_override("separation", 26)
 	right.add_child(bar)
-	var out: Tag = Tag.new("Leave", true, true, true)
+	var out: Tag = Tag.new(out_word, true, true, true)
 	out.tooltip_text = "Back to the sea (Esc)"
 	out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	out.pressed.connect(on_close)

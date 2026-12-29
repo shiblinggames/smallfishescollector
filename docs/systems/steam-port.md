@@ -303,7 +303,7 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   of what you lack). `game/paper.gd` is the paper kit (fx/paper.gdshader: grain, fibres,
   tea-stained deckled edge; a watercolour blot mode for art; Paper.button, Paper.Tile with
   the worn item circled in red ink). `game/locker.gd` replaces the web's Loadout, Bait and
-  Hold sheets (Menus keeps only the crew purse): I / the pad's X, or the HUD's Loadout,
+  Hold sheets (the crew purse is crew_sheet.gd): I / the pad's X, or the HUD's Loadout,
   Bait and Hold buttons, which open it on that tab/slot. The camera pushes in on HER boat
   and sets it left (Sea.stage, eased; the captain's own zoom untouched), the world dims
   (fx/locker_veil.gdshader), the HUD steps aside. LOADOUT: slots Rod, Bait, Look, Hat, Boat,
@@ -3168,7 +3168,7 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     fight's opening play out first).
 - THE DEN AND THE WATER TOGETHER (Kong, 2026-10-11: the fishing, derby and Den designs from the
   two-copy walkthrough, approved). game/den_callout.gd (new, no class_name; sea_folk.gd preloads
-  it), den_tables.gd, den_roulette.gd, sea_folk.gd, sea_ports.gd, crew_net.gd, menus.gd,
+  it), den_tables.gd, den_roulette.gd, sea_folk.gd, sea_ports.gd, crew_net.gd, crew_sheet.gd,
   crew_pings.gd, crew_fishing.gd, crew_waters_view.gd.
   - THE ROULETTE SEAT ROW: at a shared wheel the old "At the wheel: Anna, Ben (ready)" line is a
     row of seats along the felt under the title (DenRoulette.SeatRow, drawn flat in code): each
@@ -3200,7 +3200,7 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     not a new sit-down). Nothing shows to the captain who sat, to anyone at the Den already, or
     in a fight; over a room you are in it shows above the room; while a sheet is open on the
     water it waits for the sheet to close (if still fresh), never drawn over it.
-  - DERBY ENTRY POINTS: the Charter sheet knows a derby is on (Menus.running_derby): "On now
+  - DERBY ENTRY POINTS: the Charter sheet knows a derby is on (CrewFishing.on_now; its Derby tab): "On now
     Biggest Fish · started by Ben", the time left ticking while the sheet is open (Finishing at
     0), the standings (your row "You" in green, kept past the top five), "Everyone aboard is in
     it: every fish you land counts", and Fish on (closes the sheet); the start buttons only show

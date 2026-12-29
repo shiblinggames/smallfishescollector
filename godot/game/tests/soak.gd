@@ -611,8 +611,12 @@ func _do_charter() -> void:
 		await _pass(0.8)
 		await _tidy()
 		await _pass(0.8)
-		sea._hold(Menus.purse_sheet(sea.session), sea._hud_layer)
-		await _look_in(sea._hud_layer, "the Charter's purse", Sheet)
+		sea._hud.open_crew()
+		await _look_in(sea._hud, "the Charter's crew", CrewSheet)
+		await _tidy()
+		await _pass(0.8)
+		sea._hud._crew_menu(CrewChest.new())
+		await _look_in(sea._hud, "the crew chest", CrewChest)
 		sea.left.emit()
 		await _pass(1.0)
 	_must(main._screen is Title, "leaving the Charter shows the title")
@@ -648,7 +652,7 @@ func _provision() -> void:
 
 
 ## A room looked at and left; it must have opened, or nothing was tested.
-func _look_in(layer: CanvasLayer, what: String, type: Variant = null) -> void:
+func _look_in(layer: Node, what: String, type: Variant = null) -> void:
 	await _pass(1.0)
 	var open: Control = null
 	for c: Node in layer.get_children():

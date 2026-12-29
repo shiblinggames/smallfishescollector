@@ -29,7 +29,7 @@ func _init() -> void:
 	var out: String = args[0] if args.size() > 0 else "user://shot.png"
 	var night: bool = args.has("night")
 	var what: String = "dial"
-	for w: String in ["dial", "card", "crate", "golden", "level", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor"]:
+	for w: String in ["dial", "card", "crate", "golden", "level", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor"]:
 		if args.has(w):
 			what = w
 	var cycle: float = SeaClock.CYCLE_MS
@@ -248,12 +248,50 @@ func _init() -> void:
 				await process_frame
 		"yardport":
 			sea._boat.position = Vector2(900, -620)
-		"purse":
-			sea.session.save["charter"] = { "name": "The Salt Ledger", "crew": ["Anna", "Ben"], "ledger": [
-				{ "by": "Anna", "amount": 100.0, "reason": "Brought 100 ⟡ aboard" }, { "by": "Ben", "amount": 100.0, "reason": "Brought 100 ⟡ aboard" },
-				{ "by": "Ben", "amount": -100.0, "reason": "Bought 10× Worms" }, { "by": "Anna", "amount": 640.0, "reason": "Sold 17 fish (market)" },
-				{ "by": "Ben", "amount": 1500.0, "reason": "Claimed the Shallows' completion reward" } ] }
-			hud._open_sheet(Menus.purse_sheet(sea.session))
+		"purse", "crewchest":
+			# PURSE_TAB: crew, derby, ledger, or items, rods, scrap, lately.
+			var ptab: String = OS.get_environment("PURSE_TAB")
+			var pnet: CrewNet = (main as Main).net
+			var me_: String = sea.session.captain_name()
+			pnet.key = "a"
+			pnet.hosting = OS.get_environment("PURSE_CREW") == ""
+			pnet.port = 24651
+			pnet.last_roster = [{ "key": "a", "name": me_, "aboard": true, "founder": true, "look": Skipper.look_of(sea.session.profile()) },
+				{ "key": "b", "name": "Ben_the_Bold", "aboard": true, "look": { "color": "blue", "hat": "golden", "boat": "golden" } }, { "key": "c", "name": "Cal", "look": { "color": "ruby" } }]
+			pnet.doing = { "b": ["fishing", Vector2(0, 2600)] }
+			var lg: Array = []
+			for e: Array in [[me_, 100.0, "Brought 100 ⟡ aboard"], ["Ben_the_Bold", 100.0, "Brought 100 ⟡ aboard"], ["Ben_the_Bold", -100.0, "Bought 10× Worms"], [me_, 640.0, "Sold 17 fish (market)"], ["Cal", -2400.0, "Bought the Carbon Rod"], ["Ben_the_Bold", 1500.0, "Claimed the Shallows' completion reward"], [me_, 12840.0, "Raid: Captain Krust"]]:
+				lg.append({ "by": e[0], "amount": e[1], "reason": e[2] })
+			var view: Dictionary = { "name": "The Salt Ledger", "crew": [me_, "Ben_the_Bold", "Cal"], "ledger": lg, "founder": true,
+				"members": [{ "key": "a", "name": me_, "founder": true }, { "key": "b", "name": "Ben_the_Bold" }, { "key": "c", "name": "Cal" }],
+				"crewStreak": { "n": 14, "names": [me_, "Ben_the_Bold"] }, "derbies": [{ "kind": "biggest", "winner": "Cal", "label": "Tarpon, 74 in" }, { "kind": "species", "winner": "Ben_the_Bold", "label": "9 species" }],
+				"chest": { "items": { "corsair_cannon": 3.0, "war_drum": 1.0, "captains_carapace": 1.0 }, "rods": { "carbon": 1.0 }, "scrap": 140.0,
+					"log": [{ "by": "Ben_the_Bold", "verb": "put", "what": "Corsair Cannon x3" }, { "by": "Cal", "verb": "take", "what": "scrap x25" }, { "by": me_, "verb": "put", "what": "War Drum" }] } }
+			if OS.get_environment("PURSE_HARD") != "":
+				view.merge({ "lives": 1.0, "livesMax": 4.0 })
+			sea.session.save["charter"] = view
+			sea.session.profile()["raid_items"] = Js.list(sea.session.profile().get("raid_items")) + ["war_drum", "war_drum"]
+			sea.session.profile()["forge_scrap"] = 385.0
+			if OS.get_environment("PURSE_DERBY") != "":
+				pnet.fishing.derby = { "kind": "biggest", "title": "biggest fish", "by": "Ben_the_Bold", "left": 341.0, "rows": [{ "key": "b", "name": "Ben_the_Bold", "label": "Tarpon, 74 in" }, { "key": "a", "name": me_, "label": "Red Drum, 31 in" }] }
+				pnet.fishing.derby_got_ms = Time.get_ticks_msec()
+			var pm_: SideMenu
+			if what == "crewchest":
+				pm_ = CrewChest.new()
+				for o_: Array in [["CHEST_SIDE", "_side"], ["CHEST_SHOW", "_show"], ["CHEST_SORT", "_sort"]]:
+					if OS.get_environment(o_[0]) != "":
+						pm_.set(o_[1], OS.get_environment(o_[0]))
+				if OS.get_environment("CHEST_FULL") != "":
+					for it_: Dictionary in Rules.data()["raidItems"]:
+						view["chest"]["items"][it_["id"]] = 1.0
+			else:
+				pm_ = CrewSheet.new()
+				(pm_ as CrewSheet).net = pnet
+			if ptab != "":
+				pm_._tab = ptab
+			if OS.get_environment("PURSE_PICK") != "":
+				pm_._picks[pm_._tab] = OS.get_environment("PURSE_PICK")
+			hud._crew_menu(pm_)
 		"vote":
 			sea.net = (main as Main).net
 			sea._on_proposed(1, "Ben", "Ben proposes Prestige 2 in The Shallows. The crew's log there is wiped; goldens stay. In return, +20% XP on every catch there for the whole crew.")
