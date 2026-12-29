@@ -244,7 +244,7 @@ static func _give_way(v: VBoxContainer) -> void:
 		return
 	var big: Control = null
 	for c: Node in v.get_children():
-		if c is Control and (c as Control).visible and not c is Label and (big == null or (c as Control).custom_minimum_size.y > big.custom_minimum_size.y):
+		if c is Control and (c as Control).visible and not c is Label and not c is HomeBar and (big == null or (c as Control).custom_minimum_size.y > big.custom_minimum_size.y):
 			big = c
 	if big == null or big.custom_minimum_size.y <= 150.0:
 		return

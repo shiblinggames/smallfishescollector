@@ -65,7 +65,7 @@ func _one(v: VBoxContainer, slot: String) -> void:
 	if n <= 0.0:
 		return
 	var fish: Array = HomeBoosts.fish_for(db, room.session.uid)
-	var cost: int = int(HomeBoosts.cfg()["fish"])
+	var cost: int = HomeBoosts.cost(db)
 	room._field.gap(6, v)
 	if fish.is_empty():
 		room._words(v, "It takes %d fish from your hold." % cost, 25)

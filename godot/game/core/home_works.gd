@@ -4,14 +4,17 @@ extends RefCounted
 ## a group project thing in multiplayer"; port rules homeWorks). In a Charter
 ## the cottage and the longhouse are raised from GOODS the crew bring a little
 ## at a time: fish from a named water, timber (voyages and trawls), iron (raids
-## and dives), one feat, and half the coin. A solo captain does just the same,
+## and dives), doubloons in any amount, one feat, and for the bigger houses a
+## HUNTING LIST: legendary fish, a spare raid item, and a stint of work from
+## one of the crew (Kong, 2026-12-29: "multiple people can go hunting for
+## different things and all contribute"). A solo captain does just the same,
 ## a crew of one (Kong, 2026-12-29: "homestead should match with the
 ## multiplayer"). Whoever raises a house, everyone has what it gives.
 ##
 ## WHERE IT LIVES: timber and iron are each captain's own until they bring them
 ## (profile "timber", "iron"). What has been brought is the save's
-## homestead.works { house, size, got { good: n }, by { captain key: { name,
-## good: n } } }, which a Charter already shares. `size` is the crew when the
+## homestead.works { house, size, got { good: n }, hands [who is working, till
+## when], by { captain key: { name, good: n } } }, which a Charter already shares. `size` is the crew when the
 ## first load came: a friend who joins later never makes a house dearer.
 ##
 ## PARTS OPEN EARLY: a perk (homeWorks.perks) belongs to a house and has an
@@ -62,15 +65,39 @@ static func scale(db: CaptainStore) -> float:
 
 
 static func need(db: CaptainStore, good: String) -> int:
-	return int(ceil(Js.num(Js.obj(plan(db).get("goods")).get(good)) * scale(db)))
+	return int(ceil(Js.num(Js.obj(plan(db).get("goods")).get(good)) * scale(db) - 0.001))
 
 
+## The doubloons in it.
 static func cost(db: CaptainStore) -> float:
-	return float(Js.round(Js.num(plan(db).get("cost")) * scale(db)))
+	return float(need(db, "coin"))
 
 
+## Who is working on the house, or has: [{ good, key, crew, name, card, from, until }].
+static func hands(db: CaptainStore, good: String = "") -> Array:
+	return Js.list(works(db).get("hands")).filter(func(w: Dictionary) -> bool: return good == "" or w["good"] == good)
+
+
+## How much of a good is in (a crewmate's work counts when their time is up).
 static func got(db: CaptainStore, good: String) -> int:
+	if good.begins_with("hand:"):
+		return mini(hands(db, good).filter(func(w: Dictionary) -> bool: return Js.num(w["until"]) <= Clock.now_ms()).size(), need(db, good))
 	return mini(int(Js.num(Js.obj(works(db).get("got")).get(good))), need(db, good))
+
+
+## How far along one good is, 0 to 1 (work under way counts as it goes).
+static func part(db: CaptainStore, good: String) -> float:
+	var n: float = float(got(db, good))
+	if good.begins_with("hand:"):
+		n = 0.0
+		for w: Dictionary in hands(db, good):
+			n += clampf((Clock.now_ms() - Js.num(w["from"])) / maxf(1.0, Js.num(w["until"]) - Js.num(w["from"])), 0.0, 1.0)
+	return minf(1.0, n / float(maxi(1, need(db, good))))
+
+
+## How much is still to bring (no more hands than are wanted at once).
+static func left(db: CaptainStore, good: String) -> int:
+	return maxi(0, need(db, good) - (hands(db, good).size() if good.begins_with("hand:") else got(db, good)))
 
 
 ## How much of the goods is there, 0 to 1 (each good counts the same).
@@ -80,7 +107,7 @@ static func share(db: CaptainStore) -> float:
 		return 0.0
 	var s: float = 0.0
 	for g: String in goods:
-		s += float(got(db, g)) / float(maxi(1, need(db, g)))
+		s += part(db, g)
 	return s / float(goods.size())
 
 
@@ -95,12 +122,17 @@ static func feat(db: CaptainStore) -> Dictionary:
 	elif f["kind"] == "raid":
 		# (Anyone's win, in a Charter.)
 		now = 1 if Js.list(view(db).get("cleared")).has(f["raid"]) or (not crewed(db) and Js.includes(db.save["clears"], f["raid"])) else 0
-	return { "text": str(f["text"]), "now": mini(now, int(f["of"])), "of": int(f["of"]) }
+	var out: Dictionary = { "text": str(f["text"]), "now": mini(now, int(f["of"])), "of": int(f["of"]) }
+	if f.has("tile"):
+		out["tile"] = f["tile"]
+	return out
 
 
-## All that is still missing before the coin, "" when nothing is.
+## All that is still missing, "" when nothing is.
 static func missing(db: CaptainStore) -> String:
 	for g: String in Js.obj(plan(db).get("goods")):
+		if got(db, g) < need(db, g) and left(db, g) <= 0:
+			return "Someone's still working on it."
 		if got(db, g) < need(db, g):
 			return "The crew still has goods to bring." if crewed(db) else "There are still goods to bring."
 	var f: Dictionary = feat(db)
@@ -141,7 +173,7 @@ static func amount(db: CaptainStore, id: String) -> float:
 
 ## How many fish the hold takes: the captain's own, and the cottage's room.
 static func hold(db: CaptainStore, p: Dictionary) -> int:
-	return int(Rules.fish_hold(Js.num(p.get("fish_hold_tier")))["capacity"]) + int(amount(db, "hold"))
+	return int(Rules.fish_hold(Js.num(p.get("fish_hold_tier")))["capacity"]) + int(amount(db, "hold")) + int(amount(db, "hold2"))
 
 
 # ── Coming by timber and iron ─────────────────────────────────────────────────
@@ -150,6 +182,9 @@ static func hold(db: CaptainStore, p: Dictionary) -> int:
 static func gain(db: CaptainStore, uid: String, good: String, n: float) -> float:
 	if n <= 0.0 or not on():
 		return 0.0
+	# (The great hall's: a quarter more of both, never less than one.)
+	if has(db, "woodpile"):
+		n += maxf(1.0, float(Js.round(n * amount(db, "woodpile"))))
 	db.bump_stat(uid, good, n)
 	return n
 
@@ -165,7 +200,7 @@ static func iron_of(db: CaptainStore, uid: String, from: String, n: float = 1.0)
 # ── Bringing goods ────────────────────────────────────────────────────────────
 
 static func water_of(good: String) -> String:
-	return good.trim_prefix("fish:") if good.begins_with("fish:") else ""
+	return good.get_slice(":", 1) if good.begins_with("fish:") or good.begins_with("rare:") else ""
 
 
 static func good_def(good: String) -> Dictionary:
@@ -177,14 +212,63 @@ static func fish_for(db: CaptainStore, uid: String, good: String) -> Array:
 	var out: Array = []
 	for st: Dictionary in db.hold_stacks(uid):
 		for f: Dictionary in db.save["species"]:
-			if float(f["id"]) == float(st["fish_id"]) and str(f["habitat"]) == water_of(good):
+			if float(f["id"]) == float(st["fish_id"]) and str(f["habitat"]) == water_of(good) and (not good.begins_with("rare:") or int(Js.num(f.get("bite_rarity"))) >= 5):
 				out.append({ "fish_id": float(st["fish_id"]), "name": str(f["name"]), "n": int(st["quantity"]), "worth": Js.num(f.get("sell_value")) })
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["worth"] < b["worth"])
 	return out
 
 
+const RANKS: Dictionary = { "rare": 2, "epic": 3, "legendary": 4 }
+
+
+## The raid items this captain could part with: Epic or better, never one that
+## is mounted, nor the last of one they have tempered. [{ id, name, n, rank }]
+static func spare_items(db: CaptainStore, uid: String, good: String) -> Array:
+	var p: Dictionary = db.me(uid)
+	var held: Dictionary = Forge.counts(Js.list(p.get("raid_items")))
+	var worn: Dictionary = Forge.counts(Js.list(p.get("equipped_raid_items")))
+	var out: Array = []
+	for id: String in held:
+		var it: Dictionary = Armory.item(id)
+		var rank: int = int(RANKS.get(str(it.get("rarity", "")), 0))
+		var n: int = int(held[id]) - maxi(int(worn.get(id, 0)), 1 if Forge.grade_of(p, id) > 0 else 0)
+		if n > 0 and rank >= int(RANKS.get(good.get_slice(":", 1), 3)):
+			out.append({ "id": id, "name": str(it.get("name", id)), "n": n, "rank": rank })
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["rank"] < b["rank"] if a["rank"] != b["rank"] else a["name"] < b["name"])
+	return out
+
+
+## The crew who could work on the house: good enough, and with no other job.
+static func free_hands(db: CaptainStore, uid: String, good: String) -> Array:
+	var out: Array = Crew.live(db).filter(func(c: Dictionary) -> bool:
+		return Js.num(c.get("rarity")) >= Js.num(good_def(good).get("rarity")) and c.get("raid_slot") == null and c.get("voyage_slot") == null \
+			and c.get("pending_trait") == null and Crew._reassign_error(db, uid, c) == "")
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Js.num(a.get("xp")) < Js.num(b.get("xp")))
+	return out
+
+
+## Why this one of the crew is spoken for: they are building ("" when not).
+static func hand_error(db: CaptainStore, crew_id: float) -> String:
+	for w: Dictionary in Js.list(db.save.get("homeHands")):
+		if float(w["crew"]) == crew_id and Js.num(w["until"]) > Clock.now_ms():
+			return "This crew is working on your house. They're back in %s." % wait(Js.num(w["until"]) - Clock.now_ms())
+	return ""
+
+
+## "2h 10m"
+static func wait(ms: float) -> String:
+	var m: int = maxi(1, int(ceil(ms / 60000.0)))
+	return "%dm" % m if m < 60 else ("%dh" % (m / 60) if m % 60 == 0 else "%dh %dm" % [m / 60, m % 60])
+
+
 ## How much of a good this captain has to hand.
 static func mine(db: CaptainStore, uid: String, good: String) -> int:
+	if good == "coin":
+		return int(Js.num(db.me(uid).get("doubloons")))
+	if good.begins_with("hand:"):
+		return free_hands(db, uid, good).size()
+	if good.begins_with("item:"):
+		return spare_items(db, uid, good).reduce(func(a: int, o: Dictionary) -> int: return a + int(o["n"]), 0)
 	if water_of(good) == "":
 		return int(Js.num(db.me(uid).get(good)))
 	var n: int = 0
@@ -193,34 +277,64 @@ static func mine(db: CaptainStore, uid: String, good: String) -> int:
 	return n
 
 
-## Bring some of a good (a fish by its id): never more than is wanted or held.
+## Bring some of a good (`which`: the fish, the item or the crewmate, by id): never more than is wanted or held.
 ## Each one pays the one who brought it a little XP.
-static func bring(db: CaptainStore, uid: String, good: String, n: float, fish_id: float = 0.0) -> Dictionary:
+static func bring(db: CaptainStore, uid: String, good: String, n: float, which: Variant = null) -> Dictionary:
 	if not Js.obj(plan(db).get("goods")).has(good):
 		return { "error": "The house doesn't need that." }
-	var left: int = need(db, good) - got(db, good)
-	if left <= 0:
+	var wanting: int = left(db, good)
+	if wanting <= 0:
 		return { "error": "There is enough of that already." }
+	if is_nan(n):
+		return { "error": "You have none to bring." }
 	var have: int = mine(db, uid, good)
+	var hand: Dictionary = {}
+	if good.begins_with("hand:"):
+		have = 0
+		for c: Dictionary in free_hands(db, uid, good):
+			if float(c["id"]) == Js.num(which):
+				hand = c
+				have = 1
+	if good.begins_with("item:"):
+		have = 0
+		for o: Dictionary in spare_items(db, uid, good):
+			if o["id"] == which:
+				have = o["n"]
 	if water_of(good) != "":
 		have = 0
 		for f: Dictionary in fish_for(db, uid, good):
-			if f["fish_id"] == fish_id:
+			if f["fish_id"] == Js.num(which):
 				have = f["n"]
-	var give: int = mini(int(maxf(1.0, floor(n))), mini(left, have))
+	var give: int = mini(int(maxf(1.0, floor(n))), mini(wanting, have))
 	if give <= 0:
 		return { "error": "You have none to bring." }
-	if water_of(good) != "":
-		if not db.take_from_hold(uid, fish_id, float(give)):
+	if good == "coin":
+		if db.deduct_doubloons(uid, float(give)) == null:
 			return { "error": "You have none to bring." }
-	else:
+		db.ledger(uid, -float(give), "Homestead: %s" % Homestead.next_build(Homestead.of(db))["name"])
+	elif good.begins_with("item:"):
+		for k: int in give:
+			Forge._take(db, uid, str(which))
+		Forge._tidy(db, uid)
+	elif water_of(good) != "":
+		if not db.take_from_hold(uid, Js.num(which), float(give)):
+			return { "error": "You have none to bring." }
+	elif hand.is_empty():
 		db.bump_stat(uid, good, -float(give))
 	var h: Dictionary = Homestead.of(db)
 	var w: Dictionary = works(db).duplicate(true)
 	if w.is_empty():
 		w = { "house": float(Homestead.tier(h) + 1), "size": float(size(db)), "got": {}, "by": {} }
-	w["got"][good] = Js.num(w["got"].get(good)) + give
 	var key: String = str(Js.nz(view(db).get("me"), uid))
+	if hand.is_empty():
+		w["got"][good] = Js.num(w["got"].get(good)) + give
+	else:
+		var now: float = Clock.now_ms()
+		var job: Dictionary = { "good": good, "key": key, "crew": float(hand["id"]), "card": hand["card_id"], "name": Crew._member(hand)["name"],
+			"from": now, "until": now + Js.num(good_def(good).get("days")) * SeaClock.CYCLE_MS }
+		w["hands"] = Js.list(w.get("hands")) + [job]
+		# (Their captain's own save knows they are busy.)
+		db.save["homeHands"] = Js.list(db.save.get("homeHands")).filter(func(o: Dictionary) -> bool: return Js.num(o["until"]) > now) + [{ "crew": job["crew"], "until": job["until"] }]
 	var row: Dictionary = Js.obj(w["by"].get(key)).duplicate()
 	row["name"] = str(Js.nz(db.me(uid).get("username"), "A captain"))
 	row[good] = Js.num(row.get(good)) + give
@@ -230,13 +344,21 @@ static func bring(db: CaptainStore, uid: String, good: String, n: float, fish_id
 	db.save["homestead"] = h
 	var def: Dictionary = good_def(good)
 	var xp: float = float(give) * Js.num(def.get("xp"))
-	db.bump_stat(uid, "fishing_xp" if def.get("skill") == "fishing" else "expedition_xp", xp)
+	if xp > 0.0:
+		db.bump_stat(uid, "fishing_xp" if def.get("skill") == "fishing" else "expedition_xp", xp)
 	# The parts this load opened.
 	var opened: Array = []
 	for p: Dictionary in perks(int(Js.num(w["house"]))):
 		if before < float(p["at"]) and float(p["at"]) < 1.0 and has(db, str(p["id"])):
 			opened.append(p["id"])
-	return { "ok": true, "gave": float(give), "xp": xp, "skill": def.get("skill"), "opened": opened }
+	var out: Dictionary = { "ok": true, "gave": float(give), "xp": xp, "skill": def.get("skill"), "opened": opened }
+	if good.begins_with("rare:") or good.begins_with("item:"):
+		var what: String = str(Armory.item(str(which)).get("name", "")) if good.begins_with("item:") else ""
+		for f: Dictionary in db.save["species"]:
+			if good.begins_with("rare:") and float(f["id"]) == Js.num(which):
+				what = str(f["name"])
+		out["rare"] = ("%d %s" % [give, what]) if give > 1 else "a %s" % what
+	return out
 
 
 ## The house is up: everyone who brought anything has a keepsake for it.
@@ -249,6 +371,23 @@ static func keepsakes(db: CaptainStore, uid: String, w: Dictionary) -> void:
 		var key: String = str(Js.nz(view(cdb).get("me"), str(m[1])))
 		if Js.obj(w.get("by")).has(key):
 			cdb.add_to_list(str(m[1]), "unlocked_hats", hat)
+
+
+# ── The way home ──────────────────────────────────────────────────────────────
+
+## This captain has something the house wants, and hasn't been home yet: the
+## compass points there till they have (the first visit says what it is for).
+static func beckons(db: CaptainStore, uid: String) -> bool:
+	if not on() or db.me(uid).get("home_seen") == true or plan(db).is_empty():
+		return false
+	return Js.num(db.me(uid).get("timber")) + Js.num(db.me(uid).get("iron")) > 0.0 or mine(db, uid, "fish:shallows") >= 5
+
+
+static func saw(db: CaptainStore, uid: String) -> Dictionary:
+	db.update_profile(uid, { "home_seen": true })
+	if has(db, "light"):
+		db.update_profile(uid, { "home_light": true })
+	return { "ok": true }
 
 
 # ── The garden ────────────────────────────────────────────────────────────────
@@ -275,6 +414,10 @@ static func pick_garden(db: CaptainStore, uid: String) -> Dictionary:
 	db.update_profile(uid, { "garden_day": _day() })
 	var g: Dictionary = perk("garden")
 	db.add_bait(uid, str(g["bait"]), float(d) * float(g["n"]))
+	# The great hall's bigger garden.
+	if has(db, "crawlers"):
+		var c: Dictionary = perk("crawlers")
+		db.add_bait(uid, str(c["bait"]), float(d) * float(c["n"]))
 	return { "ok": true, "bait": g["bait"], "n": float(d) * float(g["n"]) }
 
 

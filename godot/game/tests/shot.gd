@@ -2557,6 +2557,17 @@ func _init() -> void:
 			if lit != null:
 				sea.session.store.save["homestead"]["boosts"] = lit
 			p["doubloons"] = 500000.0
+			p["home_seen"] = OS.get_environment("HGUIDE") == ""
+			if OS.get_environment("HRICH") != "":
+				p["raid_items"] = ["war_drum", "war_drum", "gunners_sight", "chain_shot", "corsair_cannon"]
+				p["equipped_raid_items"] = ["war_drum"]
+				for hc: Dictionary in sea.session.store.save["crew"]:
+					hc["raid_slot"] = null
+					hc["voyage_slot"] = null
+					hc["rarity"] = 4.0
+				for hf: Dictionary in sea.session.store.save["species"]:
+					if hf["habitat"] in ["deep", "abyss"] and int(hf["bite_rarity"]) >= 4:
+						sea.session.store.save["hold"][Js.key(hf["id"])] = 2.0
 			# HWORK: how much of the next house's goods a Charter has brought.
 			sea.session.save.erase("charter")
 			if OS.get_environment("HWORK") != "":
@@ -2585,7 +2596,7 @@ func _init() -> void:
 					if OS.get_environment("HROOM") != "":
 						n._tab = OS.get_environment("HROOM")
 					if OS.get_environment("HPICK") != "":
-						n._picks[n._tab] = int(OS.get_environment("HPICK")) if n._tab == "build" and OS.get_environment("HPICK").is_valid_int() else OS.get_environment("HPICK")
+						n._picks[n._tab] = int(OS.get_environment("HPICK")) if n._tab == "build" and OS.get_environment("HPICK").is_valid_int() else OS.get_environment("HPICK").replace("~", ":")
 					n._paint()
 			for f: int in 20:
 				await process_frame
@@ -3162,6 +3173,9 @@ func _home_crew(sea: Sea, p: Dictionary, part: float) -> void:
 	var w: Dictionary = { "house": float(Homestead.tier(Homestead.of(db)) + 1), "size": 3.0, "got": {}, "by": { "a": {}, "b": {} } }
 	for g: String in Js.obj(HomeWorks.plan(db).get("goods")):
 		var n: float = floor(HomeWorks.need(db, g) * part)
+		if g.begins_with("hand:"):
+			w["hands"] = [{ "good": g, "key": "a", "crew": 1.0, "card": Crew.live(db)[0]["card_id"] if not Crew.live(db).is_empty() else 1.0, "name": "Bilge", "from": Clock.now_ms() - 3600000.0, "until": Clock.now_ms() + 4980000.0 }]
+			continue
 		w["got"][g] = n
 		w["by"]["a"][g] = floor(n * 0.6)
 		w["by"]["b"][g] = n - floor(n * 0.6)

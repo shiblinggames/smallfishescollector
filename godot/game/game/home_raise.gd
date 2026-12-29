@@ -26,7 +26,7 @@ func _house() -> int:
 
 ## Everything is there but the last press.
 func ready() -> bool:
-	return HomeWorks.missing(_db()) == "" and room._purse() >= HomeWorks.cost(_db())
+	return HomeWorks.missing(_db()) == ""
 
 
 ## The house as far as it has come: 0 only a pile, 1 its frame, 2 its walls.
@@ -47,28 +47,22 @@ func fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	var goods: Array = Js.obj(HomeWorks.plan(db)["goods"]).keys()
 	var perks: Array = HomeWorks.perks(_house()).filter(_ours).map(func(p: Dictionary) -> String: return "perk:" + str(p["id"]))
 	var pick: String = room._picked(["house", "feat", "home"] + goods + perks, "house")
-	room._line(box, 118.0, pick == "house", art(_house(), HomeWorks.share(db)), str(def["name"]), "", "%d%%" % int(floor(HomeWorks.share(db) * 100.0)), func() -> void: room._choose("house"))
+	room._line(box, 104.0, pick == "house" or pick.begins_with("perk:"), art(_house(), HomeWorks.share(db)), _built_name(), "", "%d%%" % int(floor(HomeWorks.share(db) * 100.0)), func() -> void: room._choose("house"))
 	room._head(box, "What it needs")
-	var g: GridContainer = room._shelf(box, 2)
+	var g: GridContainer = room._shelf(box, 3)
 	for good: String in goods:
-		var now: int = HomeWorks.got(db, good)
-		var need: int = HomeWorks.need(db, good)
-		var r: Side.Row = room._thing(g, 182.0, pick == good, tex(good), str(HomeWorks.good_def(good)["name"]), "%d of %d" % [now, need] if now < need else "All here", "", func() -> void: room._choose(good))
-		_bar(r, float(now) / float(maxi(1, need)))
+		var d: Dictionary = HomeWorks.good_def(good)
+		var r: Side.Row = room._thing(g, 172.0, pick == good, tex(good), str(Js.nz(d.get("tile"), d["name"])), _sum(good), "", func() -> void: room._choose(good))
+		_bar(r, HomeWorks.part(db, good))
 	var f: Dictionary = HomeWorks.feat(db)
 	if not f.is_empty():
-		var fr: Side.Row = room._thing(g, 182.0, pick == "feat", _feat_tex(), str(f["text"]), "Done" if f["now"] >= f["of"] else "%d of %d" % [f["now"], f["of"]], "", func() -> void: room._choose("feat"))
+		var fr: Side.Row = room._thing(g, 172.0, pick == "feat", _feat_tex(), str(Js.nz(f.get("tile"), f["text"])), "Done" if f["now"] >= f["of"] else ("Not sunk yet" if f.has("tile") else "%d of %d" % [f["now"], f["of"]]), "", func() -> void: room._choose("feat"))
 		_bar(fr, float(f["now"]) / float(f["of"]))
-	room._head(box, "What it gives everyone" if HomeWorks.crewed(db) else "What it gives")
-	for p: Dictionary in HomeWorks.perks(_house()).filter(_ours):
-		var id: String = "perk:" + str(p["id"])
-		var open: bool = HomeWorks.has(db, str(p["id"]))
-		var pr: Side.Row = room._line(box, 92.0, pick == id, Skipper.tex(str(p["image"])), str(p["name"]), "", "Open" if open else _when(p), func() -> void: room._choose(id))
-		if not open and pick != id:
-			(pr.get_meta("pic") as Control).modulate.a = 0.55
 	room._head(box, "Home now")
-	room._line(box, 104.0, pick == "home", Skipper.tex(Homestead.built(room._home)["seaArt"]), Homestead.name_of(room._home), str(Homestead.built(room._home)["name"]), "", func() -> void: room._choose("home"))
-	if pick == "house":
+	room._line(box, 96.0, pick == "home", Skipper.tex(Homestead.built(room._home)["seaArt"]), Homestead.name_of(room._home), str(Homestead.built(room._home)["name"]), "", func() -> void: room._choose("home"))
+	if guide:
+		_guide(v)
+	elif pick == "house":
 		_whole(v, def)
 	elif pick == "feat":
 		_feat(v, f)
@@ -78,6 +72,82 @@ func fill(box: VBoxContainer, v: VBoxContainer) -> void:
 		_perk(v, HomeWorks.perk(pick.trim_prefix("perk:")))
 	else:
 		_good(box, v, pick)
+
+
+## "The cottage", as it is spoken of while it goes up.
+func _built_name() -> String:
+	var n: String = str(Homestead.data()["house"][_house()]["name"])
+	return "The " + n.trim_prefix("A ") if n.begins_with("A ") else n
+
+
+## "14 of 24", or how a crewmate's work is going.
+func _sum(good: String) -> String:
+	var db: CaptainStore = _db()
+	var now: int = HomeWorks.got(db, good)
+	var need: int = HomeWorks.need(db, good)
+	if now >= need:
+		return "All here"
+	if good == "coin":
+		return "%s of %s ⟡" % [_short(now), _short(need)]
+	if good.begins_with("hand:") and HomeWorks.left(db, good) <= 0:
+		return "Working"
+	return "%d of %d" % [now, need]
+
+
+static func _short(n: int) -> String:
+	if n >= 1000000:
+		return ("%.1fm" % (n / 1000000.0)).replace(".0m", "m")
+	return "%dk" % (n / 1000) if n >= 1000 else str(n)
+
+
+# ── The first visit ───────────────────────────────────────────────────────────
+
+## Open while a captain's first look at home is up (Kong, 2026-12-29: "a very
+## high level guide on it when they first interact"): one page, three pictures.
+var guide: bool = false
+## Where the bar stood when it was last drawn, so a load is seen to go in.
+var _was: float = -1.0
+var _from: float = -1.0
+var _since: int = -10000
+
+
+## Where the bar starts from now: the page is drawn again while it climbs, and
+## it goes on from there.
+func _start(share: float) -> float:
+	if _was < 0.0:
+		_was = share
+	if not is_equal_approx(_was, share):
+		_from = _was
+		_was = share
+		_since = Time.get_ticks_msec()
+	var k: float = clampf(float(Time.get_ticks_msec() - _since) / 1000.0, 0.0, 1.0)
+	return share if k >= 1.0 else lerpf(_from, share, 1.0 - pow(1.0 - k, 3.0))
+
+
+func _guide(v: VBoxContainer) -> void:
+	room._title(v, "Make this place yours")
+	room._field.gap(10, v)
+	var row: HBoxContainer = room._row(v, 34)
+	var w: float = minf(292.0, (_wide() - 68.0) / 3.0)
+	var ours: bool = HomeWorks.crewed(_db())
+	for o: Array in [
+		["goods_timber.png", "Bring things here", "Fish, timber, iron, doubloons. A little at a time is fine." if not ours else "Fish, timber, iron, doubloons. Everyone aboard can chip in."],
+		["sea/home-raise-2-2.png", "Watch it go up", "Everything you drop off fills the bar, and the house goes up on your island."],
+		["home_garden.png", "Get something back", "Benefits open along the way. You don't have to finish it first."],
+	]:
+		var one: VBoxContainer = VBoxContainer.new()
+		one.custom_minimum_size.x = w
+		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		one.add_theme_constant_override("separation", 8)
+		row.add_child(one)
+		Side.picture(one, Skipper.tex(o[0]), 190.0, w - 24.0).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		Side.fit(Side.word(one, o[1], 34, Side.ink(true), true), w - 2.0, 34, 24)
+		var l: Label = Side.word(one, o[2], 24, Side.ink(true), true, "read", true)
+		l.custom_minimum_size.x = w - 2.0
+	room._field.gap(20, v)
+	room._button(v, "Let's build", func() -> void:
+		guide = false
+		room._choose("house"))
 
 
 ## What only a crew can use is not shown to a captain alone.
@@ -92,6 +162,9 @@ static func _when(p: Dictionary) -> String:
 ## The picture that stands for a good: the fish of a water are one of its own.
 func tex(good: String) -> Texture2D:
 	var water: String = HomeWorks.water_of(good)
+	if good.begins_with("item:"):
+		var spare: Array = HomeWorks.spare_items(_db(), room.session.uid, good)
+		return SideMenu.item_tex(str(spare[0]["id"]) if not spare.is_empty() else "war_drum")
 	if water == "":
 		return Skipper.tex(str(HomeWorks.good_def(good)["image"]))
 	var mine: Array = HomeWorks.fish_for(_db(), room.session.uid, good)
@@ -99,7 +172,7 @@ func tex(good: String) -> Texture2D:
 		return Skipper.fish_thumb(str(mine[0]["name"]))
 	var best: Dictionary = {}
 	for f: Dictionary in _db().save["species"]:
-		if str(f["habitat"]) == water and (best.is_empty() or Js.num(f.get("sell_value")) < Js.num(best.get("sell_value"))):
+		if str(f["habitat"]) == water and (not good.begins_with("rare:") or int(Js.num(f.get("bite_rarity"))) >= 5) and (best.is_empty() or Js.num(f.get("sell_value")) < Js.num(best.get("sell_value"))):
 			best = f
 	return Skipper.fish_thumb(str(best.get("name", "")))
 
@@ -122,33 +195,84 @@ func _bar(r: Side.Row, part: float) -> void:
 			r.draw_line(Vector2(22, y), Vector2(22 + w * clampf(part, 0.0, 1.0), y), Color(0.31, 0.58, 0.36), 7.0))
 
 
-## The house as it stands, and everyone who has brought something to it.
-func _whole(v: VBoxContainer, def: Dictionary) -> void:
+## The sea beside the field, for what is laid across it.
+func _wide() -> float:
+	return room.get_viewport_rect().size.x - room.wide - Side.Field.WANDER - 70.0
+
+
+## The bar with what it opens on it.
+func _bar_of(v: VBoxContainer, plain: bool = false) -> void:
 	var db: CaptainStore = _db()
 	var share: float = HomeWorks.share(db)
-	room._picture(v, art(_house(), share), 0.34)
-	room._title(v, str(def["name"]))
+	var marks: Array = []
+	var last: bool = false
+	for p: Dictionary in HomeWorks.perks(_house()).filter(_ours):
+		marks.append([p["id"], p["name"], p["at"], Skipper.tex(str(p["image"]))])
+		last = last or float(p["at"]) >= 1.0
+	if not last:
+		marks.append(["", _built_name(), 1.0, Skipper.tex(Homestead.data()["house"][_house()]["seaArt"])])
+	var b: HomeBar = HomeBar.new(share, _start(share), marks, plain, _built_name(), _wide())
+	b.picked.connect(func(id: String) -> void: room._choose("perk:" + id if id != "" else "house"))
+	v.add_child(b)
+
+
+## The house as it stands: how far it has come, what opens next, and everyone
+## who has brought something to it.
+func _whole(v: VBoxContainer, _def: Dictionary) -> void:
+	var db: CaptainStore = _db()
+	var share: float = HomeWorks.share(db)
+	var crew: bool = HomeWorks.crewed(db)
+	room._picture(v, art(_house(), share), 0.17 if crew else 0.34)
+	room._title(v, _built_name())
 	var why: String = HomeWorks.missing(db)
 	var next: Dictionary = {}
 	for p: Dictionary in HomeWorks.perks(_house()).filter(_ours):
-		if next.is_empty() and float(p["at"]) < 1.0 and share < float(p["at"]):
+		if next.is_empty() and share < float(p["at"]):
 			next = p
-	if why != "":
-		Side.numbers(v, [["%d%%" % int(floor(share * 100.0)), "Brought"], ["%s ⟡" % Js.thousands(HomeWorks.cost(db)), "To raise it"], ["%d min" % HomeBoosts.minutes(_house()), "Boosts will last"]], 50)
-		if not next.is_empty():
-			room._words(v, "%s opens %s." % [next["name"], _when(next).to_lower()], 26, SideMenu.GOOD)
-		elif share >= 1.0:
-			room._words(v, "Everything is here. %s" % why, 26)
-	else:
+	if why == "":
 		room._words(v, "Everything is here.", 28, SideMenu.GOOD)
-		room._buy(v, HomeWorks.cost(db), 0, _raise_it, "Raise it")
-	if HomeWorks.crewed(db):
-		room._field.gap(16, v)
+	elif share >= 1.0:
+		room._words(v, "Everything is here. %s" % why, 27)
+	else:
+		room._words(v, "%d%% built" % int(floor(share * 100.0)), 30, Paper.NIGHT_GOLD)
+	room._field.gap(8, v)
+	_bar_of(v)
+	room._field.gap(4, v)
+	if why == "":
+		room._button(v, "Raise it", _raise_it)
+	else:
+		if Js.obj(HomeWorks.plan(db)["goods"]).keys().all(func(g: String) -> bool: return HomeWorks.left(db, g) <= 0) and share < 1.0:
+			room._words(v, why, 26)
+		elif not next.is_empty():
+			room._words(v, "Next, %s: %s" % ["when it stands" if float(next["at"]) >= 1.0 else "at %d%%" % int(float(next["at"]) * 100.0), str(next["text"])], 26)
+		_drop_off(v)
+	if crew:
+		room._field.gap(10, v)
 		_crew(v)
+
+
+## Timber and iron are for nothing else, so all of it goes in at one press.
+func _drop_off(v: VBoxContainer) -> void:
+	var db: CaptainStore = _db()
+	var say: PackedStringArray = []
+	var give: Array = []
+	for good: String in ["timber", "iron"]:
+		if Js.obj(HomeWorks.plan(db)["goods"]).has(good):
+			var n: int = mini(HomeWorks.left(db, good), HomeWorks.mine(db, room.session.uid, good))
+			if n > 0:
+				say.append("%d %s" % [n, good])
+				give.append([good, n])
+	if give.is_empty():
+		return
+	room._field.gap(4, v)
+	room._button(v, "Drop off %s" % " and ".join(say), func() -> void:
+		for o: Array in give:
+			await _bring(o[0], o[1], null))
 
 
 func _raise_it() -> void:
 	room._picks.erase("build")
+	_was = -1.0
 	var r: Variant = await room._act("homesteadBuild", [], true)
 	if r is Dictionary and (r as Dictionary).has("built") and room.is_inside_tree():
 		room._say(("%s is up! Everyone who helped has a new bandana in their Locker." if HomeWorks.crewed(_db()) else "%s is up! There is a new bandana in your Locker.") % r["built"], SideMenu.GOOD)
@@ -165,16 +289,18 @@ func _crew(v: VBoxContainer) -> void:
 		one.custom_minimum_size.x = 190
 		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(one)
-		_boat(one, m, 118.0)
+		_boat(one, m, 84.0)
 		Side.fit(Side.word(one, str(m.get("name", "")), 26, Side.ink(true), true), 186.0, 26, 18)
-		var things: HBoxContainer = room._row(one, 8)
+		# How much of it is theirs, as one number.
+		var part: float = 0.0
 		var got: Dictionary = Js.obj(by.get(m.get("key")))
-		for good: String in Js.obj(HomeWorks.plan(_db())["goods"]):
-			if Js.num(got.get(good)) > 0.0:
-				Side.picture(things, tex(good), 34.0, 40.0)
-				Side.word(things, str(int(got[good])), 25, Side.ink(true), true)
+		var goods: Dictionary = Js.obj(HomeWorks.plan(_db())["goods"])
+		for good: String in goods:
+			part += Js.num(got.get(good)) / float(maxi(1, HomeWorks.need(_db(), good))) / float(goods.size())
 		if got.is_empty():
-			Side.word(things, "Nothing yet", 22, Color(Side.ink(true), 0.75), true, "read")
+			Side.word(one, "Nothing yet", 22, Color(Side.ink(true), 0.75), true, "read")
+		else:
+			Side.word(one, "Brought %d%%" % maxi(1, int(round(part * 100.0))), 24, Paper.NIGHT_GOLD, true)
 
 
 func _boat(parent: Control, m: Dictionary, h: float) -> void:
@@ -190,60 +316,111 @@ func _boat(parent: Control, m: Dictionary, h: float) -> void:
 
 # ── One good ──────────────────────────────────────────────────────────────────
 
-func _good(box: VBoxContainer, v: VBoxContainer, good: String) -> void:
+func _good(_box: VBoxContainer, v: VBoxContainer, good: String) -> void:
 	var db: CaptainStore = _db()
+	var uid: String = room.session.uid
 	var def: Dictionary = HomeWorks.good_def(good)
-	var left: int = HomeWorks.need(db, good) - HomeWorks.got(db, good)
-	var have: int = HomeWorks.mine(db, room.session.uid, good)
-	var fish: Array = HomeWorks.fish_for(db, room.session.uid, good)
-	var id: float = 0.0
-	var show: Texture2D = tex(good)
-	var name: String = str(def["name"])
-	if not fish.is_empty() and left > 0:
-		# Which fish to part with: the plainest is offered first.
-		var ids: Array = fish.map(func(f: Dictionary) -> float: return f["fish_id"])
-		id = float(room._picks["fish"]) if ids.has(room._picks.get("fish")) else ids[0]
-	room._picture(v, show if id == 0.0 else _fish_tex(fish, id), 0.32)
-	room._title(v, name)
+	var left: int = HomeWorks.left(db, good)
+	var have: int = HomeWorks.mine(db, uid, good)
+	# Which one to part with, the plainest offered first: [id, name, picture, how many, a line under it].
+	var each: Array = []
+	if left > 0:
+		if HomeWorks.water_of(good) != "":
+			for f: Dictionary in HomeWorks.fish_for(db, uid, good):
+				each.append([f["fish_id"], f["name"], Skipper.fish_thumb(str(f["name"])), f["n"], "×%d" % f["n"]])
+		elif good.begins_with("item:"):
+			for o: Dictionary in HomeWorks.spare_items(db, uid, good):
+				each.append([o["id"], o["name"], SideMenu.item_tex(o["id"]), o["n"], "×%d" % o["n"]])
+		elif good.begins_with("hand:"):
+			for c: Dictionary in HomeWorks.free_hands(db, uid, good):
+				var m: Dictionary = Crew._member(c, room.session.profile())
+				each.append([float(c["id"]), m["name"], _face(m), 1, "Lv %d" % Crew.level(Js.num(c.get("xp")))])
+	var on: Array = []
+	for o: Array in each:
+		if o[0] == room._picks.get("which"):
+			on = o
+	if on.is_empty() and not each.is_empty():
+		on = each[0]
+	room._picture(v, tex(good) if on.is_empty() else on[2], 0.27)
+	room._title(v, str(def["name"]))
+	_working(v, good)
 	if left <= 0:
-		room._words(v, "The crew has brought all of it." if HomeWorks.crewed(db) else "You have brought all of it.", 28, SideMenu.GOOD)
+		if HomeWorks.got(db, good) >= HomeWorks.need(db, good):
+			room._words(v, "All here.", 28, SideMenu.GOOD)
+		_foot(v)
 		return
-	Side.numbers(v, [[str(left), "Still to bring"], [str(have), "You have"]], BIG)
+	var unit: String = " ⟡" if good == "coin" else ""
+	Side.numbers(v, [[Js.thousands(float(left)) + unit, "Still to bring"], [Js.thousands(float(have)) + unit, "You have" if not good.begins_with("hand:") else "Free to help"]], 50)
 	if have <= 0:
 		room._words(v, str(def["from"]), 26)
+		_foot(v)
 		return
-	if not fish.is_empty():
+	if not each.is_empty():
 		var row: HBoxContainer = room._row(v, 10)
-		for f: Dictionary in fish.slice(0, 6):
-			var t: Side.Row = Side.tile(room._field, row, 128.0, 118.0, f["fish_id"] == id, Skipper.fish_thumb(str(f["name"])), "", "×%d" % f["n"])
-			t.tooltip_text = str(f["name"])
+		for o: Array in each.slice(0, int((_wide() + 10.0) / 138.0)):
+			var t: Side.Row = Side.tile(room._field, row, 128.0, 118.0, o[0] == on[0], o[2], "", o[4])
+			t.tooltip_text = str(o[1])
+			for l: Node in t.find_children("*", "Label", true, false):
+				(l as Label).add_theme_color_override("font_color", Side.ink(true))
 			t.pressed.connect(func() -> void:
-				room._picks["fish"] = f["fish_id"]
+				room._picks["which"] = o[0]
 				room._paint())
-			if f["fish_id"] == id:
-				have = f["n"]
-	room._field.gap(8, v)
+		have = int(on[3])
+	room._field.gap(6, v)
 	var most: int = mini(have, left)
 	var b: HBoxContainer = room._row(v, 14)
-	for n: int in [1, 5]:
-		if n < most:
-			room._button(b, "Bring %d" % n, func() -> void: _bring(good, n, id), false, true)
-	room._button(b, "Bring %d" % most, func() -> void: _bring(good, most, id))
-	room._words(v, "%d %s XP for each one." % [int(Js.num(def["xp"])), "Fishing" if def["skill"] == "fishing" else "Navigation"], 23)
+	var which: Variant = null if on.is_empty() else on[0]
+	if good == "coin":
+		for part: float in [0.05, 0.25]:
+			var n: int = maxi(100, int(HomeWorks.need(db, good) * part) / 100 * 100)
+			if n < most:
+				room._button(b, "Put in %s ⟡" % Js.thousands(float(n)), func() -> void: _bring(good, n, null), false, true)
+		room._button(b, "Put in %s ⟡" % Js.thousands(float(most)), func() -> void: _bring(good, most, null))
+	elif good.begins_with("hand:"):
+		room._button(b, "Put %s to work" % on[1], func() -> void: _bring(good, 1, which))
+		room._words(v, "They'll be busy for %s, then they're free again." % HomeWorks.wait(Js.num(def["days"]) * SeaClock.CYCLE_MS), 24)
+	elif good.begins_with("item:"):
+		room._button(b, "Give the %s" % str(on[1]).trim_prefix("The "), func() -> void: _bring(good, 1, which))
+		room._words(v, "It goes into the house for good. Only spares are shown.", 24)
+	else:
+		for n: int in [1, 5]:
+			if n < most:
+				room._button(b, "Bring %d" % n, func() -> void: _bring(good, n, which), false, true)
+		room._button(b, "Bring %d" % most, func() -> void: _bring(good, most, which))
+	if Js.num(def["xp"]) > 0.0:
+		room._words(v, "%s %s XP for each one." % [Js.thousands(Js.num(def["xp"])), "Fishing" if def["skill"] == "fishing" else "Navigation"], 23)
+	_foot(v)
 
 
-func _fish_tex(fish: Array, id: float) -> Texture2D:
-	for f: Dictionary in fish:
-		if f["fish_id"] == id:
-			return Skipper.fish_thumb(str(f["name"]))
-	return null
+## The house's bar again, under a single good: what the load does to it.
+func _foot(v: VBoxContainer) -> void:
+	room._field.gap(14, v)
+	_bar_of(v, true)
 
 
-func _bring(good: String, n: int, id: float) -> void:
-	var r: Variant = await room._act("homesteadBring", [good, float(n), id])
+static func _face(m: Dictionary) -> Texture2D:
+	var f: String = str(m.get("filename", ""))
+	return Skipper.tex("card_thumbs/%s.png" % f.get_basename()) if f != "" else null
+
+
+## The crew at work on the house now, and how long they have left.
+func _working(v: VBoxContainer, good: String) -> void:
+	for w: Dictionary in HomeWorks.hands(_db(), good):
+		var ms: float = Js.num(w["until"]) - Clock.now_ms()
+		if ms > 0.0:
+			var row: HBoxContainer = room._row(v, 10)
+			Side.picture(row, _face(Crew._member({ "id": 0.0, "card_id": w["card"], "nickname": null, "rarity": 1.0, "power": 0.0, "dodge": 0.0, "fortune": 0.0 })), 54.0, 60.0)
+			Side.word(row, "%s is working. Done in %s." % [w["name"], HomeWorks.wait(ms)], 26, Side.ink(true), true).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+func _bring(good: String, n: int, which: Variant) -> void:
+	var name: String = str(HomeWorks.good_def(good)["name"])
+	var r: Variant = await room._act("homesteadBring", [good, float(n), which])
 	if not r is Dictionary or not (r as Dictionary).has("ok") or not room.is_inside_tree():
 		return
-	var say: String = "+%s %s XP" % [Js.thousands(Js.num(r["xp"])), "Fishing" if r["skill"] == "fishing" else "Navigation"]
+	var say: String = "%s ⟡ in" % Js.thousands(float(n)) if good == "coin" else ("They're on it" if good.begins_with("hand:") else "%d %s in" % [n, name.to_lower() if HomeWorks.water_of(good) == "" and not good.begins_with("item:") else name])
+	if Js.num(r["xp"]) > 0.0:
+		say += ". +%s %s XP" % [Js.thousands(Js.num(r["xp"])), "Fishing" if r["skill"] == "fishing" else "Navigation"]
 	for p: Variant in Js.list(r.get("opened")):
 		say += ". %s is open!" % str(HomeWorks.perk(str(p))["name"])
 		Sound.chest(true)
@@ -266,6 +443,7 @@ func _perk(v: VBoxContainer, p: Dictionary) -> void:
 	room._picture(v, Skipper.tex(str(p["image"])), 0.4)
 	room._title(v, str(p["name"]))
 	room._words(v, str(p["text"]), 28)
+	_bar_of(v)
 	room._words(v, "Open." if HomeWorks.has(_db(), str(p["id"])) else "Opens %s." % _when(p).to_lower(), 26, SideMenu.GOOD if HomeWorks.has(_db(), str(p["id"])) else Side.ink(true))
 
 

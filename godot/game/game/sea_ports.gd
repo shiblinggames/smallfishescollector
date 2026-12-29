@@ -400,6 +400,17 @@ static func crew_morning(o: Sea, now: float) -> void:
 		Skipper.tex("crew/hall_%d.png" % Crew.clamp_hall(o.session.profile().get("crew_hall_tier"))))
 
 
+## HOME, SAID ONCE (Kong, 2026-12-29: "nudge players towards the homestead"):
+## the first time they carry something their house could use.
+static func home_calls(o: Sea) -> void:
+	if o._home_told or not HomeWorks.beckons(o.session.store, o.session.uid):
+		return
+	o._home_told = true
+	o._hud.news("sea", "You've got something to build with",
+		"Your island could use a real house. Drop off fish, timber and iron there. The compass marks it in gold.",
+		Skipper.tex("sea/home-raise-2-2.png"))
+
+
 static func held_at_gate(o: Sea) -> void:
 	var now: float = Time.get_ticks_msec() / 1000.0
 	if now - o._gate_note_t < 6.0:

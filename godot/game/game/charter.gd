@@ -335,6 +335,9 @@ func _hall_shared() -> bool:
 
 
 func _lend_hall(p: Dictionary) -> void:
+	# The Estate's lighthouse shines for everyone aboard.
+	if HomeWorks.on() and Js.num(Js.obj((_shared()["save"] as Dictionary).get("homestead")).get("house")) >= 4.0:
+		p["home_light"] = true
 	if not _hall_shared():
 		return
 	for s: Session in sessions.values():
@@ -373,6 +376,9 @@ func _home_news(s: Session, op: String, r: Dictionary) -> void:
 		tell("%s set a boost going at home. %s for everyone, %d minutes." % [s.captain_name(), HomeBoosts.words(str(r["slot"]), float(r["n"])), int(float(r["total"]) / 60000.0)])
 	if op == "homesteadBuild" and r.has("built"):
 		tell("%s is up! %s laid the last of it." % [r["built"], s.captain_name()])
+	# The rare things on the list are news; a load of timber is not.
+	if op == "homesteadBring" and r.has("rare"):
+		tell("%s brought %s for the house." % [s.captain_name(), r["rare"]])
 	for id_: Variant in Js.list(r.get("opened")):
 		tell("Home is coming on. Open early: %s." % str(HomeWorks.perk(str(id_)).get("name", id_)).to_lower())
 

@@ -195,9 +195,9 @@ static func state(db: CaptainStore, uid: String) -> Dictionary:
 			continue
 		var v: Dictionary = crew_view(c)
 		var e: Dictionary = expected(t["zone"], v["savvy"], v["fortune"])
-		if HomeWorks.has(db, "trawls"):
+		if HomeWorks.has(db, "trawls") or HomeWorks.has(db, "trawls2"):
 			for k: String in ["xp", "doubloons"]:
-				e[k] = float(Js.round(float(e[k]) * (1.0 + HomeWorks.amount(db, "trawls"))))
+				e[k] = float(Js.round(float(e[k]) * (1.0 + HomeWorks.amount(db, "trawls") + HomeWorks.amount(db, "trawls2"))))
 		by_zone[t["zone"]] = { "zone": t["zone"], "crew": v, "endsMs": float(t["ends_ms"]), "runMs": run_ms(t["zone"]), "ready": float(t["ends_ms"]) <= now, "expectedXp": e["xp"], "expectedDoubloons": e["doubloons"] }
 	var free: Array = []
 	for c: Dictionary in Crew.live(db):
@@ -269,7 +269,7 @@ static func collect(db: CaptainStore, uid: String, key: String) -> Dictionary:
 	var e: Dictionary = expected(key, v["savvy"], v["fortune"])
 	var mult: float = roll_mult(v["fortune"])
 	# The cottage's drying shed: every trawl brings home more.
-	var more: float = 1.0 + HomeWorks.amount(db, "trawls")
+	var more: float = 1.0 + HomeWorks.amount(db, "trawls") + HomeWorks.amount(db, "trawls2")
 	var xp: float = maxf(0.0, float(Js.round(float(e["xp"]) * mult * more)))
 	var dbl: float = maxf(0.0, float(Js.round(float(e["doubloons"]) * mult * more)))
 	var p: Dictionary = db.me(uid)

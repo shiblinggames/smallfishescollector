@@ -157,6 +157,11 @@ static func tried(db: CaptainStore) -> bool:
 	return Js.obj(db.save.get("homestead")).has("boosts")
 
 
+## How many fish one takes (fewer with the great hall's larder).
+static func cost(db: CaptainStore) -> int:
+	return maxi(1, int(cfg()["fish"]) - int(HomeWorks.amount(db, "larder")))
+
+
 ## The fish it would take, the plainest first: [{ fish_id, name, n }], or []
 ## when there are too few aboard.
 static func fish_for(db: CaptainStore, uid: String) -> Array:
@@ -166,7 +171,7 @@ static func fish_for(db: CaptainStore, uid: String) -> Array:
 			if float(f["id"]) == float(st["fish_id"]) and Js.num(f.get("sell_value")) > 0.0:
 				all.append({ "fish_id": float(st["fish_id"]), "name": str(f["name"]), "n": int(st["quantity"]), "worth": Js.num(f["sell_value"]) })
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["worth"] < b["worth"])
-	var want: int = int(cfg()["fish"])
+	var want: int = cost(db)
 	var out: Array = []
 	for f: Dictionary in all:
 		if want <= 0:
@@ -185,7 +190,7 @@ static func light(db: CaptainStore, uid: String, slot: String) -> Dictionary:
 		return { "error": "There is nothing there to give a boost." }
 	var fish: Array = fish_for(db, uid)
 	if fish.is_empty():
-		return { "error": "It takes %d fish from your hold." % int(cfg()["fish"]) }
+		return { "error": "It takes %d fish from your hold." % cost(db) }
 	for f: Dictionary in fish:
 		db.take_from_hold(uid, f["fish_id"], float(f["n"]))
 	var h: Dictionary = Homestead.of(db)

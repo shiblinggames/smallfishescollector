@@ -391,8 +391,9 @@ with `PAUSE_NORTH`, `PAUSE_ASK`, `SETTINGS_TAB`, `SETTINGS_KEY`.
 
 - `sea/home-raise-<house>-<1|2>.png`: the frame, then the walls, in the finished house's own colors
   and angle (gable end to the lower left). Before a quarter it is only the pile of timber.
-- `goods_timber.png`, `goods_iron.png`, `home_garden.png`, `home_wanted.png`: plain props, like the
-  shop's. The two keepsake bandanas are the plain one dyed green and red.
+- `goods_timber.png`, `goods_iron.png`, `home_garden.png`, `home_wanted.png`, `home_coin.png`,
+  `home_larder.png`, `home_hand.png`, `home_buoy.png`: plain props, like the
+  shop's. The four keepsake bandanas are the plain one dyed green, red, blue and gold.
 - What a house needs is pictures with a bar at the foot, never a list of words; each captain sits in
   their own boat with what they brought under them.
 - `boost_*.png`: the eight boosts from home, one plain thing each, readable at 40 pixels in the timer row.

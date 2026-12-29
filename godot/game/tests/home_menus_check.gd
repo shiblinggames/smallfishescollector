@@ -37,6 +37,10 @@ func _init() -> void:
 	sea._room_layer.add_child(hr)
 	await _wait()
 	check(not _has(hr, "Gallery"), "a lean-to has no gallery")
+	check(_says(hr, "Make this place yours") and s.profile().get("home_seen") == true, "the first visit says what it is for")
+	await _press(hr, "Let's build")
+	check(not _says(hr, "Make this place yours") and _says(hr, "26%") == false and _says(hr, "0% built"), "and then the house to build")
+	await _press(hr, "House")
 	await _press(hr, "Iron brazier")
 	check(Homestead.in_slot(_home(s), "hearth")["id"] == "hearth-stone", "a piece picked is only tried in the room")
 	await _press(hr, "Buy for")
@@ -47,14 +51,17 @@ func _init() -> void:
 	await _press(hr, "An abyssal firestone")
 	check(not _has(hr, "Buy for") and _says(hr, "Nobody sells this"), "a found piece is not for sale")
 	await _press(hr, "Build")
-	# The first two are raised with goods (tests/home_works_check.gd brings them).
-	for k: int in 2:
+	# Each is raised with goods (tests/home_works_check.gd brings them).
+	for k: int in 4:
 		check(not _has(hr, "Raise it"), "house %d wants its goods first" % (k + 1))
 		var got: Dictionary = {}
+		var hands: Array = []
 		for good: String in HomeWorks.plan(s.store)["goods"]:
 			got[good] = float(HomeWorks.need(s.store, good))
+			for i: int in HomeWorks.need(s.store, good) if good.begins_with("hand:") else 0:
+				hands.append({ "good": good, "from": 0.0, "until": 1.0 })
 		var kept: Dictionary = Homestead.of(s.store).duplicate(true)
-		kept["works"] = { "house": k + 1, "size": 1, "by": {}, "got": got }
+		kept["works"] = { "house": k + 1, "size": 1, "by": {}, "got": got, "hands": hands }
 		Homestead._write(s.store, kept)
 		var f: Dictionary = Js.obj(HomeWorks.plan(s.store)["feat"])
 		if f.get("kind") == "isles":
@@ -64,11 +71,6 @@ func _init() -> void:
 		hr._paint()
 		await _wait()
 		await _press(hr, "Raise it")
-	await _press(hr, "The Estate")
-	check(_says(hr, "First a great hall"), "a house out of turn says what comes first")
-	for name: String in ["A great hall", "The Estate"]:
-		await _press(hr, name)
-		await _press(hr, "Build it for")
 	check(Homestead.tier(_home(s)) == 4, "every house built in turn (%d)" % Homestead.tier(_home(s)))
 	var field: LineEdit = hr.find_children("", "LineEdit", true, false)[0]
 	field.text = "Salt Hollow"
@@ -93,7 +95,7 @@ func _init() -> void:
 			check(tex != null and hr.find_children("*", "TextureRect", true, false).all(func(t: TextureRect) -> bool: return t.texture != tex), "the trophy room shows %s before it is landed" % f["name"])
 	check(_says(hr, "1/6"), "the giants are counted")
 	hr.close()
-	await _wait(20)
+	await create_timer(1.0).timeout
 	check(not is_instance_valid(hr), "the Homestead closes")
 
 	# ── The Tavern ──

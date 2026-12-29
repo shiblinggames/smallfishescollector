@@ -214,6 +214,7 @@ var _arch: Sprite2D
 var _gate_sign: Label = null
 var _gate_note_t: float = -99.0
 var _sided: bool = false
+var _home_told: bool = false
 var _crew_key: String = ""
 var _bay_note_t: float = -99.0
 var _home_house: Sprite2D
@@ -555,6 +556,7 @@ func _process(delta: float) -> void:
 		_recall_t = 0.0
 		_hud.set_recall(Portal.recall_left_ms(session.profile(), "fishing"))
 		SeaPorts.crew_morning(self, now)
+		SeaPorts.home_calls(self)
 		var in_water: Dictionary = Chart.water_at(_boat.position)
 		_hud.set_stir(FishBias.stirring(session.save.get("species", []), str(in_water.get("id", "")), _boat.position, now) if not in_water.is_empty() else "")
 		# A stone opened (or a crewmate built a rung): the well catches up.

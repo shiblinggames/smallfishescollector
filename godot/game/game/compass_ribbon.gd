@@ -132,11 +132,15 @@ static func _at(m: Dictionary) -> Vector2:
 
 ## The regulars' state (who waits on a fish, who has a word), read now and
 ## then rather than every frame.
+var _home_calls: bool = false
+
+
 func _folk_rows(delta: float) -> void:
 	_folk_t += delta
 	if _folk_t < 2.0:
 		return
 	_folk_t = 0.0
+	_home_calls = HomeWorks.beckons(sea.session.store, sea.session.uid)
 	_folk = {}
 	for r: Dictionary in Folk.state(sea.session.store, sea.session.uid):
 		_folk[str(r["folkId"])] = r
@@ -190,6 +194,15 @@ func _gather() -> Array:
 					roles.append(p)
 	else:
 		var ports: Array = _ports(false, at)
+		# Something aboard for a house they have never been home to.
+		if _home_calls:
+			for hp: Dictionary in ports:
+				if hp["id"] == "port:home":
+					hp["sub"] = "build here"
+					hp["col"] = GOLD
+					ports.erase(hp)
+					roles.push_front(hp)
+					break
 		if not ports.is_empty():
 			roles.append(ports.pop_front())
 		var w: Dictionary = Chart.water_at(at)

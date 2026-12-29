@@ -637,6 +637,8 @@ static func _reassign_error(db: CaptainStore, uid: String, c: Dictionary) -> Str
 	for tr: Dictionary in Js.list(db.save.get("trawls")):
 		if float(tr["crew_id"]) == crew_id:
 			return "This crew is out on a trawl. Collect it first to free them up."
+	if HomeWorks.hand_error(db, crew_id) != "":
+		return HomeWorks.hand_error(db, crew_id)
 	return Bunks.hold_error(db, db.me(uid), crew_id)
 
 

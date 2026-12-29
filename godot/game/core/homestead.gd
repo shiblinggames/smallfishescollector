@@ -99,20 +99,22 @@ static func build(db: CaptainStore, uid: String) -> Dictionary:
 	var nx: Dictionary = next_build(h)
 	if nx.is_empty():
 		return { "error": "The Estate is finished." }
-	# The first houses are raised from goods, and half the coin.
+	# Raised from what was brought, the doubloons with it: nothing is left to pay.
 	var crewed: bool = not HomeWorks.plan(db).is_empty()
-	var cost: float = HomeWorks.cost(db) if crewed else float(nx["cost"])
+	var cost: float = 0.0 if crewed else float(nx["cost"])
 	if crewed and HomeWorks.missing(db) != "":
 		return { "error": HomeWorks.missing(db) }
-	var bal: Variant = db.deduct_doubloons(uid, cost)
-	if bal == null:
+	if cost > 0.0 and db.deduct_doubloons(uid, cost) == null:
 		return { "error": "Need %s ⟡" % Js.thousands(cost) }
 	if crewed:
 		HomeWorks.keepsakes(db, uid, HomeWorks.works(db))
 		h.erase("works")
 	h["house"] = tier(h) + 1
+	if HomeWorks.on() and int(h["house"]) >= 4:
+		db.update_profile(uid, { "home_light": true })
 	_write(db, h)
-	db.ledger(uid, -cost, "Homestead: %s" % nx["name"])
+	if cost > 0.0:
+		db.ledger(uid, -cost, "Homestead: %s" % nx["name"])
 	return { "ok": true, "built": nx["name"], "spent": cost }
 
 

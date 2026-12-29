@@ -3527,6 +3527,15 @@
   "_homeWorks": "The Homestead as the crew's own project (Kong, 2026-12-28; core/home_works.gd). houses: by house number, what a Charter brings in place of the full price (a crew of four; crewScale is for one, two, three and four captains). perks: what each house gives everyone, solo too unless crew is true; at is the share of the goods at which it opens early. timber and iron: where they come from, only in a Charter. hats: the keepsakes, never sold.",
   "homeWorks": {
    "goods": {
+    "coin": {"name": "Doubloons", "image": "home_coin.png", "xp": 0, "skill": "", "from": "You have no doubloons on you."},
+    "fish:deep": {"name": "Deep fish", "image": "", "xp": 120, "skill": "fishing", "from": "Any fish you caught in the Deep."},
+    "fish:abyss": {"name": "Abyss fish", "image": "", "xp": 250, "skill": "fishing", "from": "Any fish you caught in the Abyss."},
+    "rare:open_waters": {"name": "Legendary Open Waters fish", "tile": "Legendary fish", "image": "", "xp": 600, "skill": "fishing", "from": "The rarest fish in the Open Waters. The Almanac has them."},
+    "rare:deep": {"name": "Legendary Deep fish", "tile": "Legendary fish", "image": "", "xp": 1200, "skill": "fishing", "from": "The rarest fish in the Deep. The Almanac has them."},
+    "rare:abyss": {"name": "Legendary Abyss fish", "tile": "Legendary fish", "image": "", "xp": 2500, "skill": "fishing", "from": "The rarest fish in the Abyss. The Almanac has them."},
+    "item:epic": {"name": "Epic raid item", "image": "", "xp": 1000, "skill": "navigation", "from": "An Epic raid item or better that isn't on your ship. Raids and dives pay them."},
+    "hand:3": {"name": "Epic crewmate, 3 days", "tile": "Epic crewmate", "image": "home_hand.png", "xp": 600, "skill": "navigation", "rarity": 3, "days": 3, "from": "One of your crew, Epic or better, who has no other job. They work here for 3 days at sea, then come back."},
+    "hand:4": {"name": "Legendary crewmate, 3 days", "tile": "Legendary crewmate", "image": "home_hand.png", "xp": 1200, "skill": "navigation", "rarity": 4, "days": 3, "from": "A Legendary of your crew who has no other job. They work here for 3 days at sea, then come back."},
     "fish:shallows": {
      "name": "Shallows fish",
      "short": "fish",
@@ -3560,7 +3569,7 @@
      "from": "Ships sunk in raids, and dives into the gauntlets."
     }
    },
-   "sites": { "1": [26, 73, 0.25], "2": [23, 75, 0.30] },
+   "sites": { "1": [26, 73, 0.25], "2": [23, 75, 0.30], "3": [23, 76, 0.32], "4": [22, 76, 0.36] },
    "crewScale": [
     0.4,
     0.6,
@@ -3569,8 +3578,8 @@
    ],
    "houses": {
     "1": {
-     "cost": 30000,
      "goods": {
+      "coin": 30000,
       "fish:shallows": 40,
       "timber": 30,
       "iron": 10
@@ -3583,9 +3592,10 @@
      "keepsake": "builder"
     },
     "2": {
-     "cost": 150000,
      "goods": {
+      "coin": 150000,
       "fish:open_waters": 60,
+      "rare:open_waters": 2,
       "timber": 80,
       "iron": 40
      },
@@ -3596,6 +3606,16 @@
       "text": "Sink Captain Krust", "image": "Captainkrust.png"
      },
      "keepsake": "hearth"
+    },
+    "3": {
+     "goods": { "coin": 600000, "fish:deep": 80, "rare:deep": 3, "timber": 160, "iron": 150, "item:epic": 2, "hand:3": 2 },
+     "feat": { "kind": "raid", "raid": "cartographer", "of": 1, "text": "Sink the Cartographer", "tile": "The Cartographer", "image": "enemy-arts/thecartographer.webp" },
+     "keepsake": "hall"
+    },
+    "4": {
+     "goods": { "coin": 1500000, "fish:abyss": 100, "rare:abyss": 4, "timber": 300, "iron": 360, "item:epic": 4, "hand:4": 2 },
+     "feat": { "kind": "raid", "raid": "the_quartermaster", "of": 1, "text": "Sink the Quartermaster", "tile": "The Quartermaster", "image": "raid6_thequartermaster.png" },
+     "keepsake": "estate"
     }
    },
    "perks": [
@@ -3670,7 +3690,15 @@
      "name": "One Crew Hall",
      "text": "The best hall any of you has built is everyone's.",
      "image": "crew/hall_3.png"
-    }
+    },
+    {"id": "larder", "house": 3, "at": 0.25, "n": 2, "name": "A full larder", "text": "Boosts from home take 2 fewer fish.", "image": "home_larder.png"},
+    {"id": "woodpile", "house": 3, "at": 0.5, "n": 0.25, "name": "More timber and iron", "text": "You bring home 25% more timber and iron from everything.", "image": "goods_timber.png"},
+    {"id": "crawlers", "house": 3, "at": 0.75, "n": 5, "bait": "night_crawler", "name": "A bigger garden", "text": "The garden gives five free Night Crawlers a day as well.", "image": "home_garden.png"},
+    {"id": "hold2", "house": 3, "at": 1, "n": 25, "name": "An even bigger hold", "text": "Room for 25 more fish.", "image": "refit_hold.png"},
+    {"id": "safe", "house": 4, "at": 0.25, "n": 0.5, "name": "Safer voyages", "text": "Half the chance of losing one of your crew on a voyage.", "image": "home_buoy.png"},
+    {"id": "bunk2", "house": 4, "at": 0.5, "name": "Another bunk", "text": "One more of your crew can train at a time.", "image": "crew/bunk-5.png"},
+    {"id": "trawls2", "house": 4, "at": 0.75, "n": 0.15, "name": "Even fuller trawls", "text": "Every trawl brings home another 15%.", "image": "perk_net.png"},
+    {"id": "light", "house": 4, "at": 1, "name": "The lighthouse", "text": "One more recall home before you have to wait.", "image": "sea/home-house-5.webp"}
    ],
    "timber": {
     "voyage": {
@@ -3730,6 +3758,64 @@
      "crateOnly": true,
      "restImageUrl": "/hat_hearth_rest.png",
      "castImageUrl": "/hat_hearth_cast.png",
+     "positions": {
+      "rest": {
+       "top": 53,
+       "left": 57.1,
+       "width": 21.8,
+       "rotate": 0
+      },
+      "wait": {
+       "top": 49.1,
+       "left": 64.6,
+       "width": 21.6,
+       "rotate": 0
+      },
+      "cast": {
+       "top": 53,
+       "left": 63.8,
+       "width": 21.5,
+       "rotate": 0
+      }
+     },
+     "earned": true
+    },
+    {
+     "id": "hall",
+     "name": "Great Hall",
+     "cost": 0,
+     "crateOnly": true,
+     "restImageUrl": "/hat_hall_rest.png",
+     "castImageUrl": "/hat_hall_cast.png",
+     "positions": {
+      "rest": {
+       "top": 53,
+       "left": 57.1,
+       "width": 21.8,
+       "rotate": 0
+      },
+      "wait": {
+       "top": 49.1,
+       "left": 64.6,
+       "width": 21.6,
+       "rotate": 0
+      },
+      "cast": {
+       "top": 53,
+       "left": 63.8,
+       "width": 21.5,
+       "rotate": 0
+      }
+     },
+     "earned": true
+    },
+    {
+     "id": "estate",
+     "name": "Estate",
+     "cost": 0,
+     "crateOnly": true,
+     "restImageUrl": "/hat_estate_rest.png",
+     "castImageUrl": "/hat_estate_cast.png",
      "positions": {
       "rest": {
        "top": 53,

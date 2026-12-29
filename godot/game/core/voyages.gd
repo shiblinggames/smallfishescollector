@@ -157,7 +157,7 @@ static func _roll_outcome(power: float, key: String) -> String:
 
 
 ## Everything a voyage is, decided as it sails (planVoyage + generateVoyageEvents).
-static func _plan(key: String, hands: Array, safe: bool) -> Dictionary:
+static func _plan(key: String, hands: Array, safe: bool, risk: float = 1.0) -> Dictionary:
 	var t: Dictionary = totals(hands)
 	var b: Dictionary = payout(key)
 	var outcome: String = _roll_outcome(t["power"], key)
@@ -166,7 +166,7 @@ static func _plan(key: String, hands: Array, safe: bool) -> Dictionary:
 	var booty: bool = Dice.next() < float(data()["bootyChance"])
 	var dbl: float = maxf(1.0, float(Js.round(float(b["doubloons"]) * om * fortune_scale(t["fortune"]) * luck * (float(data()["bootyMult"]) if booty else 1.0))))
 	var lost: Array = []
-	if not safe and hands.size() > 1 and Dice.next() < loss_chance(key, t["fortune"]):
+	if not safe and hands.size() > 1 and Dice.next() < loss_chance(key, t["fortune"]) * risk:
 		lost.append(float(hands[1 + int(Dice.next() * (hands.size() - 1))]["id"]))
 	var pools: Dictionary = data()["pools"]
 	var pool: Array
@@ -231,7 +231,7 @@ static func send(db: CaptainStore, uid: String, key: String) -> Dictionary:
 	var need: int = 1 if key == "coastal" else 2
 	if hands.size() < need:
 		return { "error": "You need at least one crew member aboard." if need == 1 else "A voyage needs at least two crew members." }
-	var plan: Dictionary = _plan(key, hands, _safe(p))
+	var plan: Dictionary = _plan(key, hands, _safe(p), 1.0 - HomeWorks.amount(db, "safe"))
 	var v: Dictionary = {
 		"id": db.next_id(), "route": key, "crew_variant_ids": hands.map(func(h: Dictionary) -> float: return h["id"]),
 		"status": "pending", "events": plan["events"], "total_doubloons": plan["totalDoubloons"], "crew_lost": plan["crewLost"],
@@ -346,7 +346,7 @@ static func state(db: CaptainStore, uid: String) -> Dictionary:
 		r["durationMs"] = sail_ms(db, key, nav, t["dodge"], p)
 		r["expected"] = expected(key, t["power"], t["fortune"])
 		r["chances"] = outcome_chances(t["power"], key)
-		r["lossChance"] = 0.0 if _safe(p) else loss_chance(key, t["fortune"])
+		r["lossChance"] = 0.0 if _safe(p) else loss_chance(key, t["fortune"]) * (1.0 - HomeWorks.amount(db, "safe"))
 		r["needCrew"] = 1 if key == "coastal" else 2
 		routes.append(r)
 	var o: Dictionary = out(db)

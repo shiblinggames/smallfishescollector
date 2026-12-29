@@ -77,7 +77,8 @@ static func buy_tier(db: CaptainStore, uid: String) -> Dictionary:
 static func recall_plan(prof: Dictionary) -> Dictionary:
 	var xp: float = Js.num(prof.get("fishing_xp"))
 	return {
-		"n": 2 if Rules.has_skill(xp, "second_recall") else 1,
+		# (home_light: the Estate's lighthouse stands.)
+		"n": (2 if Rules.has_skill(xp, "second_recall") else 1) + (1 if prof.get("home_light") == true else 0),
 		"ms": RECALL_MS * (0.5 if Rules.has_skill(xp, "quick_recall") else 1.0),
 	}
 

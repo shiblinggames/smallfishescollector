@@ -84,6 +84,8 @@ static func terms(r: Dictionary, live_rate: float, live_cap: float) -> Dictionar
 ## The bunk in the crew's longhouse: past the Leviathan's own number, so it is
 ## never taken for it.
 const HOME_SLOT: int = 6
+## The Estate's, beside it.
+const HOME_SLOT_2: int = 7
 
 
 ## Every bunk there is: the hall's, and the longhouse's.
@@ -91,6 +93,8 @@ static func slots_of(db: CaptainStore, prof: Dictionary) -> Array:
 	var out: Array = range(int(Crew.hall_def(prof.get("crew_hall_tier"))["bunks"]))
 	if HomeWorks.has(db, "bunk"):
 		out.append(HOME_SLOT)
+	if HomeWorks.has(db, "bunk2"):
+		out.append(HOME_SLOT_2)
 	return out
 
 
@@ -140,6 +144,8 @@ static func bunk(db: CaptainStore, uid: String, crew_id: float, slot: float, hou
 		return { "error": "They are still holding a draw. Answer it first." }
 	if c.get("voyage_slot") != null or c.get("raid_slot") != null:
 		return { "error": "Take them out of their party first." }
+	if HomeWorks.hand_error(db, crew_id) != "":
+		return { "error": HomeWorks.hand_error(db, crew_id) }
 	if not can_bunk(Js.num(c.get("xp")), slot):
 		return { "error": "They are fully trained. Send them to the Leviathan bunk, or bunk a hand who can still learn." }
 	for tr: Dictionary in Js.list(db.save.get("trawls")):

@@ -18,10 +18,13 @@ func check(ok: bool, what: String) -> void:
 ## brings them one by one).
 func _bring_all(db: CaptainStore) -> void:
 	var got: Dictionary = {}
+	var hands: Array = []
 	for good: String in HomeWorks.plan(db)["goods"]:
 		got[good] = float(HomeWorks.need(db, good))
+		for i: int in HomeWorks.need(db, good) if good.begins_with("hand:") else 0:
+			hands.append({ "good": good, "from": 0.0, "until": 1.0 })
 	var h: Dictionary = Homestead.of(db).duplicate(true)
-	h["works"] = { "house": Homestead.tier(h) + 1, "size": 1, "by": {}, "got": got }
+	h["works"] = { "house": Homestead.tier(h) + 1, "size": 1, "by": {}, "got": got, "hands": hands }
 	Homestead._write(db, h)
 	var f: Dictionary = Js.obj(HomeWorks.plan(db)["feat"])
 	if f.get("kind") == "isles":
@@ -49,8 +52,8 @@ func _init() -> void:
 	_bring_all(db)
 	var cost: float = HomeWorks.cost(db)
 	var r: Dictionary = Homestead.build(db, uid)
-	var left: float = 400000.0 - cost
-	check(cost > 0.0 and r.get("ok", false) and Js.num(db.me(uid).get("doubloons")) == left, "a cottage for its goods and %d" % int(cost))
+	var left: float = 400000.0
+	check(cost > 0.0 and r.get("ok", false) and Js.num(db.me(uid).get("doubloons")) == left, "a cottage for its goods, its %d doubloons already in" % int(cost))
 	r = Homestead.furnish(db, uid, "floor-kelp")
 	check(r.get("ok", false) and Js.num(db.me(uid).get("doubloons")) == left - 12000.0, "kelp weave for 12,000")
 	Homestead.furnish(db, uid, "floor-board")

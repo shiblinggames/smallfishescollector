@@ -37,6 +37,12 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	# The house going up is what home is about: it opens there.
+	if not HomeWorks.plan(session.store).is_empty():
+		_tab = "build"
+		if session.profile().get("home_seen") != true:
+			_raise.guide = true
+			session.act("homesteadSeen", [])
 	super()
 	# A crewmate's load shows as it lands.
 	session.changed.connect(_again)
@@ -69,7 +75,7 @@ func _tabs() -> Array:
 	var nx: Dictionary = Homestead.next_build(_home)
 	_raise.room = self
 	var ready: bool = _raise.ready() if _raise.on() else not nx.is_empty() and _purse() >= float(nx["cost"])
-	out.append(["build", "Build", ready])
+	out.push_front(["build", "Build", ready])
 	_boosts.room = self
 	if _boosts.on():
 		out.append(["boosts", "Boosts", _boosts.dot()])
