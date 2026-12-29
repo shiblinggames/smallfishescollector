@@ -86,7 +86,11 @@ func _init() -> void:
 	check(HomeBoosts.active(db).is_empty(), "and does not come back")
 
 	# ── A better house and better things ──
-	for k: int in 4:
+	# (The first two are raised from goods: tests/home_works_check.gd.)
+	var home: Dictionary = Homestead.of(db)
+	home["house"] = 2.0
+	db.save["homestead"] = home
+	for k: int in 2:
 		await s.act("homesteadBuild", [])
 	check(HomeBoosts.minutes(Homestead.tier(Homestead.of(db))) == 60, "an hour at the Estate")
 	for id: String in ["hearth-iron", "mount-oar"]:

@@ -4,8 +4,9 @@ extends RefCounted
 ## a group project thing in multiplayer"; port rules homeWorks). In a Charter
 ## the cottage and the longhouse are raised from GOODS the crew bring a little
 ## at a time: fish from a named water, timber (voyages and trawls), iron (raids
-## and dives), one feat, and half the coin. A solo captain pays coin alone, as
-## before. Whoever raises a house, everyone has what it gives.
+## and dives), one feat, and half the coin. A solo captain does just the same,
+## a crew of one (Kong, 2026-12-29: "homestead should match with the
+## multiplayer"). Whoever raises a house, everyone has what it gives.
 ##
 ## WHERE IT LIVES: timber and iron are each captain's own until they bring them
 ## (profile "timber", "iron"). What has been brought is the save's
@@ -35,10 +36,10 @@ static func view(db: CaptainStore) -> Dictionary:
 	return Js.obj(db.save.get("charter"))
 
 
-## The next house's own needs, or {} when it is bought with coin (solo, or a
-## house that has no goods yet).
+## The next house's own needs, or {} when it is bought with coin (a house
+## that has no goods yet).
 static func plan(db: CaptainStore) -> Dictionary:
-	if not crewed(db):
+	if not on():
 		return {}
 	return Js.obj(Js.obj(cfg().get("houses")).get(str(Homestead.tier(Homestead.of(db)) + 1)))
 
@@ -92,7 +93,8 @@ static func feat(db: CaptainStore) -> Dictionary:
 	if f["kind"] == "isles":
 		now = Js.list(db.save.get("discoveries")).size()
 	elif f["kind"] == "raid":
-		now = 1 if Js.list(view(db).get("cleared")).has(f["raid"]) else 0
+		# (Anyone's win, in a Charter.)
+		now = 1 if Js.list(view(db).get("cleared")).has(f["raid"]) or (not crewed(db) and Js.includes(db.save["clears"], f["raid"])) else 0
 	return { "text": str(f["text"]), "now": mini(now, int(f["of"])), "of": int(f["of"]) }
 
 
@@ -100,7 +102,7 @@ static func feat(db: CaptainStore) -> Dictionary:
 static func missing(db: CaptainStore) -> String:
 	for g: String in Js.obj(plan(db).get("goods")):
 		if got(db, g) < need(db, g):
-			return "The crew still has goods to bring."
+			return "The crew still has goods to bring." if crewed(db) else "There are still goods to bring."
 	var f: Dictionary = feat(db)
 	if not f.is_empty() and f["now"] < f["of"]:
 		return "%s first." % f["text"]
@@ -144,9 +146,9 @@ static func hold(db: CaptainStore, p: Dictionary) -> int:
 
 # ── Coming by timber and iron ─────────────────────────────────────────────────
 
-## Into this captain's own store; only a crew's house is built with them.
+## Into this captain's own store, for the next house.
 static func gain(db: CaptainStore, uid: String, good: String, n: float) -> float:
-	if n <= 0.0 or not crewed(db):
+	if n <= 0.0 or not on():
 		return 0.0
 	db.bump_stat(uid, good, n)
 	return n
@@ -232,7 +234,7 @@ static func bring(db: CaptainStore, uid: String, good: String, n: float, fish_id
 	# The parts this load opened.
 	var opened: Array = []
 	for p: Dictionary in perks(int(Js.num(w["house"]))):
-		if float(p["at"]) < 1.0 and before < float(p["at"]) and share(db) >= float(p["at"]):
+		if before < float(p["at"]) and float(p["at"]) < 1.0 and has(db, str(p["id"])):
 			opened.append(p["id"])
 	return { "ok": true, "gave": float(give), "xp": xp, "skill": def.get("skill"), "opened": opened }
 

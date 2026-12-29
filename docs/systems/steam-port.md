@@ -4932,17 +4932,17 @@ require a bunch of different things", with benefits "worth it for everyone to ch
 `core/home_works.gd`, numbers in port_rules `homeWorks`, screens in `game/home_raise.gd`, checked
 by `tests/home_works_check.gd`. Built so far: the cottage and the longhouse.
 
-- **In a Charter** the next house needs goods, a feat and about half the old price in coin. Goods
+- **In a Charter and alone** the next house needs goods, a feat and about half the old price in coin. Goods
   are brought a load at a time by anyone: fish of a named water (out of the hold), timber (voyages
-  and trawls) and iron (ships sunk and crates in raids, depths in dives). Timber and iron only turn
-  up in a Charter. Each captain carries their own; what is brought is the crew's.
+  and trawls) and iron (ships sunk and crates in raids, depths in dives). Each captain carries their own; what is brought is the crew's.
 - The need is for four captains; `crewScale` makes it less for fewer. It is fixed when the first
   load lands, so a friend who joins later never makes it dearer.
 - Every load pays that captain Fishing or Navigation XP. When the house stands, everyone who
   brought anything gets a bandana that is never sold.
 - Parts open early at a quarter, half and three quarters of the goods (`perks`).
-- **Alone**, a house costs coin as before and gives the same, less what only a crew can use (the
-  wanted list, the one Crew Hall).
+- **Alone** (Kong, 2026-12-29: "homestead should match with the multiplayer"; it was coin only) a
+  captain is a crew of one: the same goods, feat and keepsakes at `crewScale`'s first number, and the
+  same gifts, less what only a crew can use (the wanted list, the one Crew Hall).
 - Cottage: the wanted list, trawls +15%, a spare repair kit for the first raid or dive of the day,
   15 more in the hold. Longhouse: ten free worms a day (three days wait), one more bunk (slot 6;
   5 is the Leviathan's), voyages 10% sooner, one shared Crew Hall (the best any of them has built).

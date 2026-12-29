@@ -2470,6 +2470,13 @@ func _init() -> void:
 			sea.session.save.erase("charter")
 			if OS.get_environment("HWORK") != "":
 				_home_crew(sea, p, float(OS.get_environment("HWORK")))
+				# HSOLO: the same, a captain alone.
+				if OS.get_environment("HSOLO") != "":
+					var hs: CaptainStore = sea.session.store
+					hs.save.erase("charter")
+					hs.save["homestead"]["works"]["size"] = 1.0
+					for hg: String in hs.save["homestead"]["works"]["got"]:
+						hs.save["homestead"]["works"]["got"][hg] = floor(HomeWorks.need(hs, hg) * float(OS.get_environment("HWORK")))
 			hud._set_phase("idle")
 			hud._dial.visible = false
 			if OS.get_environment("HISLE") != "":

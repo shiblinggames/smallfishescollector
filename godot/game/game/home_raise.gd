@@ -45,7 +45,7 @@ func fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	var db: CaptainStore = _db()
 	var def: Dictionary = Homestead.data()["house"][_house()]
 	var goods: Array = Js.obj(HomeWorks.plan(db)["goods"]).keys()
-	var perks: Array = HomeWorks.perks(_house()).map(func(p: Dictionary) -> String: return "perk:" + str(p["id"]))
+	var perks: Array = HomeWorks.perks(_house()).filter(_ours).map(func(p: Dictionary) -> String: return "perk:" + str(p["id"]))
 	var pick: String = room._picked(["house", "feat", "home"] + goods + perks, "house")
 	room._line(box, 118.0, pick == "house", art(_house(), HomeWorks.share(db)), str(def["name"]), "", "%d%%" % int(floor(HomeWorks.share(db) * 100.0)), func() -> void: room._choose("house"))
 	room._head(box, "What it needs")
@@ -59,8 +59,8 @@ func fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	if not f.is_empty():
 		var fr: Side.Row = room._thing(g, 182.0, pick == "feat", _feat_tex(), str(f["text"]), "Done" if f["now"] >= f["of"] else "%d of %d" % [f["now"], f["of"]], "", func() -> void: room._choose("feat"))
 		_bar(fr, float(f["now"]) / float(f["of"]))
-	room._head(box, "What it gives everyone")
-	for p: Dictionary in HomeWorks.perks(_house()):
+	room._head(box, "What it gives everyone" if HomeWorks.crewed(db) else "What it gives")
+	for p: Dictionary in HomeWorks.perks(_house()).filter(_ours):
 		var id: String = "perk:" + str(p["id"])
 		var open: bool = HomeWorks.has(db, str(p["id"]))
 		var pr: Side.Row = room._line(box, 92.0, pick == id, Skipper.tex(str(p["image"])), str(p["name"]), "", "Open" if open else _when(p), func() -> void: room._choose(id))
@@ -78,6 +78,11 @@ func fill(box: VBoxContainer, v: VBoxContainer) -> void:
 		_perk(v, HomeWorks.perk(pick.trim_prefix("perk:")))
 	else:
 		_good(box, v, pick)
+
+
+## What only a crew can use is not shown to a captain alone.
+func _ours(p: Dictionary) -> bool:
+	return p.get("crew") != true or HomeWorks.crewed(_db())
 
 
 static func _when(p: Dictionary) -> String:
@@ -125,7 +130,7 @@ func _whole(v: VBoxContainer, def: Dictionary) -> void:
 	room._title(v, str(def["name"]))
 	var why: String = HomeWorks.missing(db)
 	var next: Dictionary = {}
-	for p: Dictionary in HomeWorks.perks(_house()):
+	for p: Dictionary in HomeWorks.perks(_house()).filter(_ours):
 		if next.is_empty() and float(p["at"]) < 1.0 and share < float(p["at"]):
 			next = p
 	if why != "":
@@ -137,15 +142,16 @@ func _whole(v: VBoxContainer, def: Dictionary) -> void:
 	else:
 		room._words(v, "Everything is here.", 28, SideMenu.GOOD)
 		room._buy(v, HomeWorks.cost(db), 0, _raise_it, "Raise it")
-	room._field.gap(16, v)
-	_crew(v)
+	if HomeWorks.crewed(db):
+		room._field.gap(16, v)
+		_crew(v)
 
 
 func _raise_it() -> void:
 	room._picks.erase("build")
 	var r: Variant = await room._act("homesteadBuild", [], true)
 	if r is Dictionary and (r as Dictionary).has("built") and room.is_inside_tree():
-		room._say("%s is up! Everyone who helped has a new bandana in their Locker." % r["built"], SideMenu.GOOD)
+		room._say(("%s is up! Everyone who helped has a new bandana in their Locker." if HomeWorks.crewed(_db()) else "%s is up! There is a new bandana in your Locker.") % r["built"], SideMenu.GOOD)
 		room._paint()
 
 
@@ -200,7 +206,7 @@ func _good(box: VBoxContainer, v: VBoxContainer, good: String) -> void:
 	room._picture(v, show if id == 0.0 else _fish_tex(fish, id), 0.32)
 	room._title(v, name)
 	if left <= 0:
-		room._words(v, "The crew has brought all of it.", 28, SideMenu.GOOD)
+		room._words(v, "The crew has brought all of it." if HomeWorks.crewed(db) else "You have brought all of it.", 28, SideMenu.GOOD)
 		return
 	Side.numbers(v, [[str(left), "Still to bring"], [str(have), "You have"]], BIG)
 	if have <= 0:
@@ -251,7 +257,7 @@ func _feat(v: VBoxContainer, f: Dictionary) -> void:
 	if f["now"] >= f["of"]:
 		room._words(v, "Done.", 30, SideMenu.GOOD)
 	else:
-		Side.numbers(v, [["%d of %d" % [f["now"], f["of"]], "By any of you"]], BIG)
+		Side.numbers(v, [["%d of %d" % [f["now"], f["of"]], "By any of you" if HomeWorks.crewed(_db()) else "Done so far"]], BIG)
 
 
 # ── What a house gives ────────────────────────────────────────────────────────
@@ -267,7 +273,7 @@ func _perk(v: VBoxContainer, p: Dictionary) -> void:
 func gives(v: VBoxContainer, house: int) -> void:
 	if not HomeWorks.on():
 		return
-	var list: Array = HomeWorks.perks(house).filter(func(p: Dictionary) -> bool: return p.get("crew") != true or HomeWorks.crewed(_db()))
+	var list: Array = HomeWorks.perks(house).filter(_ours)
 	if list.is_empty():
 		return
 	room._field.gap(8, v)

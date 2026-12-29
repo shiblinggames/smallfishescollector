@@ -3,7 +3,7 @@ extends SceneTree
 ## a Charter of three brings a cottage and a longhouse's goods a load at a
 ## time, each part opens at its share, the last press takes the coin and hands
 ## out keepsakes, and what each house gives is really given; then a solo
-## captain, who still pays coin; then every page pressed through.
+## captain doing the same as a crew of one; and every page pressed through.
 ##
 ##   godot --headless --path godot/game -s tests/home_works_check.gd
 
@@ -175,14 +175,41 @@ func _init() -> void:
 			await process_frame
 	c.close()
 
-	# ── Alone, it is coin, and the house gives the same ──
+	# ── Alone, the same work for a crew of one ──
 	var made: Dictionary = Captains.create(Captains.new_id())
 	var solo: Session = Session.new(made["save"], made["carried"])
 	solo.profile()["doubloons"] = 400000.0
-	check(HomeWorks.gain(solo.store, solo.uid, "timber", 5.0) == 0.0, "nobody alone is sent timber")
-	check((await solo.act("homesteadBuild", [])).get("spent") == 60000.0, "a solo cottage costs what it did")
-	check(HomeWorks.has(solo.store, "hold") and HomeWorks.has(solo.store, "repair") and not HomeWorks.has(solo.store, "wanted"), "and gives all but the crew's own")
-	check((await solo.act("homesteadBuild", [])).get("spent") == 300000.0 and HomeWorks.has(solo.store, "garden") and not HomeWorks.has(solo.store, "hall"), "so does the longhouse")
+	check(HomeWorks.cost(solo.store) == 12000.0 and HomeWorks.need(solo.store, "timber") == 12 and HomeWorks.need(solo.store, "iron") == 4 and HomeWorks.need(solo.store, "fish:shallows") == 16, "four tenths for one")
+	check((await solo.act("homesteadBuild", [])).has("error"), "coin alone builds nothing")
+	check(HomeWorks.timber_of(solo.store, solo.uid, "voyage", "open") > 0.0 and HomeWorks.iron_of(solo.store, solo.uid, "kill") > 0.0, "a captain alone comes by timber and iron")
+	for house: Array in [[{ "fish:shallows": 16, "timber": 12, "iron": 4 }, 12000.0], [{ "fish:open_waters": 24, "timber": 32, "iron": 16 }, 60000.0]]:
+		for t: String in ["house", "feat", "fish:shallows", "timber", "perk:hold", "perk:wanted"]:
+			var m2: HomesteadRoom = HomesteadRoom.new()
+			m2.session = solo
+			root.add_child(m2)
+			m2._tab = "build"
+			m2._picks["build"] = t
+			m2._paint()
+			await process_frame
+			m2.queue_free()
+			await process_frame
+		for g: String in house[0]:
+			var fid: float = 0.0
+			if g.begins_with("fish:"):
+				fid = fish_of(solo, HomeWorks.water_of(g), 60.0)
+			else:
+				solo.profile()[g] = 60.0
+			var got: Dictionary = await solo.act("homesteadBring", [g, 60.0, fid])
+			check(got.get("gave") == float(house[0][g]), "he brings all the %s (%s)" % [g, got])
+			check(not Js.list(got.get("opened")).has("wanted"), "no wanted list opens for one")
+		check((await solo.act("homesteadBuild", [])).has("error"), "the feat is wanted of him too")
+		solo.store.save["discoveries"] = [Rules.data()["isles"][0]["id"], Rules.data()["isles"][1]["id"], Rules.data()["isles"][2]["id"]]
+		if house[1] == 60000.0:
+			solo.store.add_clear(solo.uid, "captain_krust", 1.0)
+		check((await solo.act("homesteadBuild", [])).get("spent") == house[1], "and it is up for its price")
+	check(HomeWorks.has(solo.store, "hold") and HomeWorks.has(solo.store, "repair") and HomeWorks.has(solo.store, "garden"), "both give what they do")
+	check(not HomeWorks.has(solo.store, "wanted") and not HomeWorks.has(solo.store, "hall"), "all but the crew's own")
+	check(Js.list(solo.profile().get("unlocked_hats")).has("builder") and Js.list(solo.profile().get("unlocked_hats")).has("hearth"), "and both bandanas are his")
 	Clock.install(Callable())
 	print("home_works_check: %s" % ("ok" if bad == 0 else "%d wrong" % bad))
 	quit(1 if bad > 0 else 0)

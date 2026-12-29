@@ -99,7 +99,7 @@ static func build(db: CaptainStore, uid: String) -> Dictionary:
 	var nx: Dictionary = next_build(h)
 	if nx.is_empty():
 		return { "error": "The Estate is finished." }
-	# A crew raises the first houses from goods, and half the coin.
+	# The first houses are raised from goods, and half the coin.
 	var crewed: bool = not HomeWorks.plan(db).is_empty()
 	var cost: float = HomeWorks.cost(db) if crewed else float(nx["cost"])
 	if crewed and HomeWorks.missing(db) != "":
