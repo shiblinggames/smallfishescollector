@@ -4,6 +4,7 @@ extends SceneTree
 ## never kept; and the whole of it
 ## played: the cast, each stage on the dial, the landing.
 ##   godot --headless --path godot/game -s tests/great_fish_check.gd
+## GREAT_ONLY=runaway: just that one (run them side by side; each is played out).
 
 var bad: int = 0
 
@@ -30,10 +31,13 @@ func _init() -> void:
 	var p: Dictionary = db.me(uid)
 	p["fishing_xp"] = float(Rules.data()["xpTable"][98])
 	p["finn_seen_beats"] = []
+	var done: Array = []
 	for ch: Dictionary in Finn.chapters():
 		var jobs: Array = Finn.chapter_quests(str(ch["id"]))
 		for q: Dictionary in jobs:
-			if q["type"] != "catch_great":
+			p["finn_quests_done"] = done.duplicate()
+			done.append(q["id"])
+			if q["type"] != "catch_great" or not OS.get_environment("GREAT_ONLY") in ["", str(q["great"])]:
 				continue
 			check(q["id"] == jobs.back()["id"], "%s ends its chapter" % q["id"])
 			_one(sea, db, uid, p, q, now)

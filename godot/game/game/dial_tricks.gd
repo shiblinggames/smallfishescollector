@@ -12,6 +12,7 @@ extends RefCounted
 ##   ink      ink lands over part of the ring, runs and thins, again and again
 ##   lantern  dark, but for a light at the needle's point
 ##   reverse  the needle skids and turns back now and then
+##   run      the needle quickens the longer it is left (The Runaway)
 ##
 ## The Ancient Deep's gyre and drift are rock and turn at full strength, and
 ## wear the same water. A Dial can carry several at once ("ink+turn").
@@ -26,6 +27,9 @@ const DARK_S: float = 0.8
 const TURN_BACK_S: float = 0.2
 ## The needle never turns back in the catch zone, or this close before it.
 const TURN_CLEAR: float = 40.0
+## Running, the needle comes to this much faster again, most of it in RUN_S.
+const RUN: float = 0.8
+const RUN_S: float = 6.0
 const LAMP_R: float = 78.0
 const BLOTS: int = 14
 ## What each water is under the glass (fx/dial_glass.gdshader).
@@ -180,6 +184,8 @@ func advance(delta: float) -> void:
 			_turn_left = randf_range(1.3, 2.9)
 			_skid()
 		way = move_toward(way, _to, delta * 2.0 / TURN_BACK_S)
+	elif d.has("run"):
+		way = 1.0 + RUN * (1.0 - exp(-_t / RUN_S))
 	for m: String in TURN:
 		if d.has(m):
 			d.zone_rot = fposmod(d.zone_rot + float(TURN[m]) * delta, 360.0)
@@ -365,7 +371,7 @@ func draw_cracks(ci: CanvasItem, c: Vector2, k: float) -> void:
 
 ## The needle's wake, which way it is going being the thing to read.
 func draw_wake(ci: CanvasItem, c: Vector2, k: float) -> void:
-	if not d.has("reverse"):
+	if not d.has("reverse") and not d.has("run"):
 		return
 	var length: float = clampf(absf(d.sweep * way) * 0.22, 0.0, 80.0)
 	var n: int = 16

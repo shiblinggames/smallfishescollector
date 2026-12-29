@@ -197,30 +197,30 @@ _Opens at Fishing 15. The shallow water is finished with you. He says that like 
 
 **Done:** Now that's what I'm talking about.
 
-### Job 15: Land 5 different kinds of fish in Open Waters  `q25`
+### Job 15: Land a large or trophy-size fish in Open Waters  `q25`
 
 **First, the story** `w3`:
 - New crew show up each day.
 - Me? I've amassed quite a few crew over the years...just humbly fishing in the southern seas now. You start getting to know who you wanna keep close.
 - The more crew you got, the more things you can do with them. Send them on trawls, send them on voyages. They'll help you with any of your expedition goals up in the northern seas.
 
-**Gives it:** Catch me 5 different kinds of fish in the Open Waters.
-
-**Not yet:** You haven't caught me 5 unique ones yet.
-
-**Done:** There's certainly variety in these waters isn't there? Get that log filled up!
-
-### Job 16: Land a large or trophy-size fish in Open Waters  `q26`
-
-**First, the story** `w5`:
-- My log is filled out...almost. How far along are you?
-- So many fish in the sea. Have you seen a gol- oh no, I'm getting ahead of myself.
-
 **Gives it:** Every fish has a range of sizes as well. Bring me a big one. Large or trophy size, either one works.
 
 **Not yet:** That's not a big one, I'll tell you that much.
 
 **Done:** There it is! Now that's a big one. And if you ever land a trophy, you get a nice trophy badge in your log. Win-win.
+
+### Job 16: Land The Runaway in Open Waters  `q26`
+
+**First, the story** `w5`:
+- My log is filled out...almost. How far along are you?
+- So many fish in the sea. Have you seen a gol- oh no, I'm getting ahead of myself.
+
+**Gives it:** One last job out here. You ever had a line just...snap on you? That was probably The Runaway. Huge bluefin, never stops swimming. I marked it on your chart. It'll turn that whole dial on you, and the longer you wait, the faster it gets.
+
+**Not yet:** Still running, huh? It's marked on your chart. Don't wait too long on that dial, it only gets faster.
+
+**Done:** You stopped The Runaway?! I've lost more line to that fish than I'd like to admit. Very nice, captain.
 
 ## Chapter III: The Long Sail
 

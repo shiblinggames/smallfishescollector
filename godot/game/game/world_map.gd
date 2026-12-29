@@ -469,7 +469,7 @@ func _mark_picture(v: Control, m: Dictionary) -> void:
 			v.add_child(HotspotPatch.View.new(m["data"], 380.0))
 			return
 		"great":
-			v.add_child(GreatShadow.View.new(380.0))
+			v.add_child(GreatShadow.View.new(m["data"], 380.0))
 			return
 	if tex != null:
 		Side.picture(v, tex, 210.0, ROOM)
@@ -1108,7 +1108,7 @@ func _draw_marks() -> void:
 				_name(small, at + Vector2(hr + 4, 4), "%s  \u00b7  %dm" % [m["name"], int(ceil(left))], 17, ink, false, hot)
 			"great":
 				var gl: float = maxf(46.0, GreatShadow.LONG * _scale)
-				GreatShadow.shape(_marks, at, -0.2, gl, Color(c, 0.95), _t)
+				GreatShadow.shape(_marks, at, -0.2, gl, Color(c, 0.95), _t, str(m["data"].get("shape", "")))
 				_name(small, at + Vector2(gl * 0.5 + 6.0, 5), str(m["name"]), 17, ink, false, true)
 			"dig":
 				var dug: bool = m["data"]["dug"]

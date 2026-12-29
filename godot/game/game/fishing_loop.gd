@@ -182,6 +182,11 @@ func _start_fight() -> void:
 	}
 
 
+## What the great fish on the line is called for short: he, or it.
+func _them() -> String:
+	return str(GreatFish.def(_shot.get("great")).get("they", "it"))
+
+
 ## An Ancient Deep fish's mechanic, and its own trick over it.
 func _with_trick(mechanic: String) -> String:
 	return mechanic if _trick == "" else "%s+%s" % [mechanic, _trick]
@@ -237,7 +242,7 @@ func _bite() -> void:
 			_wait_tw.kill()
 		h._timer.text = ""
 		# One warning over the dial; the stages are on the line under it.
-		h.toast("Miss once and he slips away" if _boss.has("great") else "Miss once and it escapes", "danger")
+		h.toast("Miss once and %s slips away" % _them() if _boss.has("great") else "Miss once and it escapes", "danger")
 		_fight_hud()
 	var skips: int = _skips_left()
 	h._tide.visible = skips > 0
@@ -417,9 +422,9 @@ func _on_struck(raw: String, _angle: float) -> void:
 		# Said where it happened: over her, where a catch's note would rise.
 		var at: Vector2 = _boat_screen() + Vector2(0, -150.0)
 		if result == "penalty":
-			Fx.rise(h, "Snagged, bait lost" if not _shot.has("great") else "Snagged. Cast again, he is still here", at, Kit.DANGER_INK, 16, 30.0, 1.6)
+			Fx.rise(h, "Snagged, bait lost" if not _shot.has("great") else "Snagged. Cast again, %s is still here" % _them(), at, Kit.DANGER_INK, 16, 30.0, 1.6)
 		else:
-			Fx.rise(h, "Got away" if not _shot.has("great") else "He got away. Cast again, he is still here", at, Kit.DIM, 16, 30.0, 1.6)
+			Fx.rise(h, "Got away" if not _shot.has("great") else "%s got away. Cast again, %s is still here" % [_them().capitalize(), _them()], at, Kit.DIM, 16, 30.0, 1.6)
 	if not _fly_pending:
 		h._hold_shown = -1
 	h.refresh()

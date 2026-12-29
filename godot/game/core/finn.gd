@@ -383,8 +383,11 @@ static func progress(db: CaptainStore, uid: String, q: Dictionary, stored: Dicti
 			return _lifetime_of(db, float(q["speciesId"])) - Js.num(stored.get("spec0"))
 		"catch_distinct":
 			return float(Js.list(stored.get("kinds")).size())
-		"catch_condition", "catch_hotspot", "catch_trophy", "catch_big", "catch_great":
+		"catch_condition", "catch_hotspot", "catch_trophy", "catch_big":
 			return Js.num(Js.obj(db.me(uid).get("finn_tally")).get(tally_key(q))) - Js.num(stored.get("tally0"))
+		"catch_great":
+			# Landed is landed (a job left open from before may have counted something else).
+			return Js.num(Js.obj(db.me(uid).get("finn_tally")).get(tally_key(q)))
 	return 0.0
 
 

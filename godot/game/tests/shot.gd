@@ -818,6 +818,12 @@ func _init() -> void:
 			# A great fish (GREAT_JOB: its job): on the water, on the dial
 			# (GREAT_STAGE, SHOT_F frames in), or landed.
 			p["finn_quest"] = { "id": OS.get_environment("GREAT_JOB") if OS.get_environment("GREAT_JOB") != "" else "q23" }
+			var before: Array = []
+			for fq: Dictionary in Finn.quests():
+				if fq["id"] == p["finn_quest"]["id"]:
+					break
+				before.append(fq["id"])
+			p["finn_quests_done"] = before
 			var gd: Dictionary = GreatFish.asked(p)
 			sea._boat.position = GreatFish.spot(gd) + Vector2(-60, 215)
 			for f: int in 150:
@@ -834,6 +840,9 @@ func _init() -> void:
 				sea._open_chart()
 				for f: int in 20:
 					await process_frame
+				if OS.get_environment("GREAT_CHART") == "marks":
+					for m: Dictionary in sea._chart._all_marks():
+						print("MARK ", m["kind"], " ", m["name"], " ", m.get("at", m.get("pos")))
 				sea._chart._show(sea._chart._all_marks().filter(func(m: Dictionary) -> bool: return m["kind"] == "great")[0])
 			elif what == "greatland":
 				# GREAT_SHOW=id|name|said|species: a painting whose fight is not built yet.

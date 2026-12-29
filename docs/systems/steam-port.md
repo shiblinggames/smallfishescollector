@@ -5134,9 +5134,10 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   always finds it; its stages are dial tricks one after another; a miss costs the bait and it is still there. Landed
   it gives a catch's XP and goes back in the water: never the hold, the Log, a record, a golden or a derby. The Auto
   Catcher leaves it to the captain. On the water it is only a dark shape (`GreatShadow`), marked on the chart and
-  compass. BUILT: I Old Whiskers (rock, then sway). TO BUILD: II The Runaway (bluefin: turn, then turn and quicker;
-  the "bring me a big one" job moves to job 15), III Longbill (blue marlin: reverse, split, both), IV Nightlight
-  (anglerfish: lantern, shrink, then a flickering light). Test: `great_fish_check` (plays each through). Photos:
+  compass. BUILT: I Old Whiskers (rock, then sway); II The Runaway (bluefin: turn, then turn+run, `run` being a
+  needle that quickens the longer it is left; q26, and the "bring me a big one" job is now q25). TO BUILD: III Longbill (blue marlin: reverse, split, both), IV Nightlight
+  (anglerfish: lantern, shrink, then a flickering light). Test: `great_fish_check` (plays each through; GREAT_ONLY=its id
+  for one, so run them side by side). Photos:
   `great` (GREAT_CHART), `greatfight` (GREAT_STAGE), `greatland`, with GREAT_JOB.
   Each has its own painting, `port_art/fish/great-<id>.png` (its kind's own picture repainted on flat magenta, cut out with
   `python tools/fish_cut.py in.png out.png`); without one the landing shows its kind's.

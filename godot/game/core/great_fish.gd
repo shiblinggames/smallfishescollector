@@ -27,11 +27,10 @@ static func asked(profile: Dictionary) -> Dictionary:
 	var q: Dictionary = Finn.quest_by_id((open as Dictionary).get("id"))
 	if q.get("type") != "catch_great":
 		return {}
-	var have: float = Js.num(Js.obj(profile.get("finn_tally")).get(Finn.tally_key(q))) - Js.num((open as Dictionary).get("tally0"))
+	var have: float = Js.num(Js.obj(profile.get("finn_tally")).get(Finn.tally_key(q)))
 	if have >= float(q["target"]):
 		return {}
-	var d: Dictionary = def(q["great"])
-	return d.merged({ "id": q["great"] }) if not d.is_empty() else {}
+	return def(q["great"])
 
 
 static func spot(d: Dictionary) -> Vector2:
