@@ -151,7 +151,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _step_back() -> bool:
 	if _armed == "":
-		return false
+		return super._step_back()
 	_armed = ""
 	_paint()
 	return true
@@ -360,8 +360,8 @@ func _choose(key: Variant) -> void:
 # ── The raid ──────────────────────────────────────────────────────────────────
 
 ## Someone or something to look at, not to press: a picture, a name, a few
-## words. `shine`: how rare, as light.
-static func small(parent: Node, tex: Texture2D, w: float, h: float, name: String, sub: String, shine: String = "") -> VBoxContainer:
+## words. `shine`: how rare, as light; `on`: on a picked row's light slip.
+static func small(parent: Node, tex: Texture2D, w: float, h: float, name: String, sub: String, shine: String = "", on: bool = false) -> VBoxContainer:
 	var v: VBoxContainer = VBoxContainer.new()
 	v.custom_minimum_size = Vector2(w, 0)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -369,8 +369,8 @@ static func small(parent: Node, tex: Texture2D, w: float, h: float, name: String
 	parent.add_child(v)
 	var p: TextureRect = Side.picture(v, tex, h, w)
 	if shine != "":
-		Side.shine(p, shine)
-	for o: Array in [[sub, 24, Side.ink(true), "title"], [name, 19, Side.soft(true), "read"]] if sub.ends_with("%") else [[name, 21, Side.ink(true), "title"], [sub, 19, Side.soft(true), "read"]]:
+		Side.shine(p, shine, on)
+	for o: Array in [[sub, 24, Side.ink(not on), "title"], [name, 19, Side.soft(not on), "read"]] if sub.ends_with("%") else [[name, 21, Side.ink(not on), "title"], [sub, 19, Side.soft(not on), "read"]]:
 		if o[0] != "":
 			var l: Label = Side.word(v, o[0], o[1], o[2], false, o[3], true)
 			l.custom_minimum_size.x = w
@@ -420,13 +420,14 @@ func _raid(box: VBoxContainer, v: VBoxContainer) -> void:
 		_head(box, "The crate may hold")
 		var g2: GridContainer = _shelf(box, 4)
 		for o: Dictionary in got:
-			var l: Array = loot(str(o["id"]))
 			var it: Dictionary = Armory.item(str(o["id"]))
-			small(g2, l[0], 144.0, 100.0, str(o.get("label", it.get("name", ""))), str(it.get("rarity", "")).capitalize() if not it.is_empty() else "Ship paint", l[1])
+			_prize_tile(g2, 152.0, 100.0, str(o["id"]), str(o.get("label", it.get("name", ""))), str(it.get("rarity", "")).capitalize() if not it.is_empty() else "Ship paint")
 	# On the sea: the boss.
 	var boss: Dictionary = Js.obj(foes.get(raid.get("bossId")))
-	_show(v, _portrait(boss), 0.46)
-	_title(v, str(boss.get("name", _n["label"])))
+	var who: String = str(boss.get("name", _n["label"]))
+	if not _prize_shown(v, 0.3, who):
+		_show(v, _portrait(boss), 0.46)
+		_title(v, who)
 	var times: int = session.store.clear_count(session.uid, rid)
 	var each: Array = [[str(of), "fight" if of == 1 else "fights, back to back"]]
 	if times > 0:
@@ -434,7 +435,8 @@ func _raid(box: VBoxContainer, v: VBoxContainer) -> void:
 		var best: Variant = Js.obj(Js.obj(sea._campaign.view.get("raidRecords")).get(rid)).get("yourBestMs")
 		if best != null:
 			each.append([_clock(float(best)), "your best"])
-	Side.numbers(v, each, 46)
+	if _prize == "":
+		Side.numbers(v, each, 46)
 	_field.gap(14, v)
 	var ch: Dictionary = {}
 	for n: Dictionary in Campaign.nodes():

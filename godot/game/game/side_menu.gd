@@ -66,7 +66,11 @@ func close() -> void:
 
 ## Back out of whatever is open inside the menu; false when nothing was.
 func _step_back() -> bool:
-	return false
+	if _prize == "":
+		return false
+	_prize = ""
+	_paint()
+	return true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -302,6 +306,69 @@ func _buy(v: Control, cost: float, nav: int, press: Callable, word: String = "Bu
 	_button(v, "%s for %s ⟡" % [word, Js.thousands(cost)], press, purse < cost)
 	if purse < cost:
 		Side.climb(v, "Your purse", purse, cost, " ⟡")
+
+
+# ── What a crate may hold ─────────────────────────────────────────────────────
+
+## The prize being read about, by its id ("" for none).
+var _prize: String = ""
+
+
+## A PRIZE A CRATE MAY HOLD (Kong, 2026-12-29: "you can't see what the drops
+## actually do"): held over, it says what it does; pressed, it stands large on
+## the sea (_prize_shown) until it is pressed again.
+func _prize_tile(g: GridContainer, w: float, h: float, id: String, name: String, sub: String, shine: String = "") -> Side.Row:
+	var l: Array = NodeSheet.loot(id)
+	var on: bool = _prize == id
+	var r: Side.Row = Side.Row.new(_field, h + 88.0, on, false, w)
+	g.add_child(r)
+	var s: VBoxContainer = NodeSheet.small(r, l[0], w - 8.0, h, name, sub, l[1] if shine == "" else shine, on)
+	s.position = Vector2(4, 5)
+	r.tooltip_text = prize_tip(id)
+	_pressing(r, on, func() -> void:
+		_prize = "" if on else id
+		_paint())
+	return r
+
+
+## The prize picked, large on the sea in place of whoever holds it; false when
+## none is. back: who that is ("" where a line of captains needs the room: the
+## tile pressed again, or Esc, puts it away).
+func _prize_shown(v: VBoxContainer, tall: float, back: String) -> bool:
+	if _prize == "":
+		return false
+	var l: Array = NodeSheet.loot(_prize)
+	_picture(v, l[0], tall, l[1])
+	_title(v, prize_name(_prize))
+	if Armory.item(_prize).is_empty():
+		_words(v, PAINT, 23)
+	else:
+		_does(v, _prize, 0)
+		if back == "":
+			return true
+		_field.gap(4, v)
+		_words(v, "You have one already." if Js.includes(Js.list(session.profile().get("raid_items")), _prize) else "Once it is yours, mount it on your ship at the Gunwharf.", 22)
+	if back == "":
+		return true
+	_button(v, "Back to %s" % back, func() -> void:
+		_prize = ""
+		_paint(), false, true)
+	return true
+
+
+const PAINT: String = "Paint for your ship. It changes how she looks, not how she fights."
+
+
+static func prize_name(id: String) -> String:
+	for sk: Dictionary in Js.list(Rules.data().get("shipSkins")):
+		if sk["id"] == id:
+			return str(sk.get("name", id))
+	return item_name(id)
+
+
+## What a prize says when held over.
+static func prize_tip(id: String) -> String:
+	return "%s\n%s" % [prize_name(id), PAINT] if Armory.item(id).is_empty() else item_tip(id, 0)
 
 
 # ── Raid items ────────────────────────────────────────────────────────────────

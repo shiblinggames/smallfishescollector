@@ -131,10 +131,23 @@ func _init() -> void:
 	_upto("chapter_1_class")
 	s = await _open("pete")
 	check(_says(s, "Barnacle Pete") and _says(s, "Reef Raider") and _says(s, "Corsair Cannon"), "a raid shows its boss, who sails with him and the crate")
+	await _press(s, "Corsair Cannon")
+	check(_says(s, "Boss damage") and _says(s, "Gunwharf") and _has(s, "Back to Barnacle Pete"), "a drop pressed says what it does")
+	await _press(s, "Finndicate Hull")
+	check(_says(s, "Paint for your ship"), "and a hull says it is only paint")
+	await _press(s, "Back to Barnacle Pete")
+	check(not _says(s, "Paint for your ship") and _has(s, "Take them on again"), "and back to the boss")
 	await _press(s, "Take them on again")
 	await _gone(s)
 	var rs: ReadyScreen = _find("ReadyScreen")
 	check(rs != null and _says(rs, "Barnacle Pete") and _says(rs, "%"), "the ready screen opens on his boss and the odds")
+	await _press(rs, "Corsair's Prime Cannon")
+	check(_says(rs, "20%") and _says(rs, "Boss damage") and _has(rs, "Sail"), "a drop on the ready screen says what it does, Sail still there")
+	check(rs._step_back() and _says(rs, "Barnacle Pete") and not _says(rs, "Boss damage"), "Esc puts it away, not the screen")
+	for raid_id: String in Rules.data()["raids"]:
+		for o: Dictionary in Js.list(Rules.data()["raids"][raid_id].get("loot")):
+			if NodeSheet.loot(str(o["id"]))[0] != null:
+				check(SideMenu.prize_tip(str(o["id"])).split("\n")[-1].length() > 8, "%s says what it does" % o["id"])
 	check(_button(rs, "", "Co-op").disabled, "Co-op waits for a second captain")
 	rs.close()
 	await _until(func() -> bool: return _find("ReadyScreen") == null)

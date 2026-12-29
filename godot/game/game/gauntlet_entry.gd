@@ -171,9 +171,11 @@ func _dive(box: VBoxContainer, v: VBoxContainer) -> void:
 	# On the sea: the host, then the line.
 	var don: bool = _variant() == "don"
 	var alone: bool = table.solo != null
-	var p: TextureRect = Side.picture(v, Skipper.tex("donsgauntlet.png" if don else "davyjones.png"), get_viewport_rect().size.y * (0.42 if alone else 0.29), get_viewport_rect().size.x - wide - 130.0)
-	Side.shine(p, "rare", false, false, LAMP)
-	_title(v, "Don Finleone's ghost" if don else "Davy Jones")
+	var host: String = "Don Finleone's ghost" if don else "Davy Jones"
+	if not _prize_shown(v, 0.24 if alone else 0.15, host if alone else ""):
+		var p: TextureRect = Side.picture(v, Skipper.tex("donsgauntlet.png" if don else "davyjones.png"), get_viewport_rect().size.y * (0.42 if alone else 0.29), get_viewport_rect().size.x - wide - 130.0)
+		Side.shine(p, "rare", false, false, LAMP)
+		_title(v, host)
 	_field.gap(6, v)
 	if alone:
 		var card: Dictionary = Js.obj(Js.obj(members[0]).get("card")) if not members.is_empty() else {}
@@ -238,15 +240,7 @@ func _finds(box: VBoxContainer) -> void:
 	var ids: Array = ["opening_statement", "made_man", "the_shakedown", "galaxy_hull", "dons_ghost_hull"] if _variant() == "don" else ["davys_heavy_cannon", "davys_hand_cannon", "golden_gauntlet_hull"]
 	var g: GridContainer = _shelf(box, 3)
 	for id: String in ids:
-		var l: Array = NodeSheet.loot(id)
-		NodeSheet.small(g, l[0], floorf((_inner() - GAP * 2) / 3.0), 124.0, _find_name(id), "", "legendary")
-
-
-static func _find_name(id: String) -> String:
-	for sk: Dictionary in Js.list(Rules.data().get("shipSkins")):
-		if sk["id"] == id:
-			return str(sk.get("name", id))
-	return SideMenu.item_name(id)
+		_prize_tile(g, floorf((_inner() - GAP * 2) / 3.0), 124.0, id, prize_name(id), "", "legendary")
 
 
 # ── Ready ─────────────────────────────────────────────────────────────────────

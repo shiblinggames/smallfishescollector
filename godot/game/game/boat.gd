@@ -204,6 +204,7 @@ func set_ship(on: bool, tex: Texture2D = null, animate: bool = false) -> void:
 	rig.phase = _ship_phase
 	rig.face = _facing
 	rig.field = field
+	rig.captain = skipper
 	add_child(rig)
 	_ship_rig = rig
 	_rush_size(rig.box / SPRITE_W)

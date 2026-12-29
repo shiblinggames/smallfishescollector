@@ -66,6 +66,11 @@ var _turn_dir: float = 0.0
 var _bob: float = 0.0
 var _rock: float = 0.0
 var _pivot_y: float = 0.0
+## Whose ship she is (their figure on the fishing boat): the captain stands at
+## her stern in the same color and hat (game/helmsman.gd). None for an enemy's.
+var captain: Skipper = null
+var _worn: Dictionary = {}
+var _helm: Helmsman = null
 var _rig: Node2D
 var _hull: Sprite2D
 var _twin: Sprite2D
@@ -116,6 +121,9 @@ func _ready() -> void:
 	_rig = Node2D.new()
 	add_child(_rig)
 	_rig.add_child(_hull)
+	if captain != null:
+		_helm = Helmsman.new()
+		_hull.add_child(_helm)
 	_dress(view)
 
 
@@ -165,6 +173,15 @@ func _dress(v: String) -> void:
 	_twin.texture = t
 	_twin.scale = _hull.scale
 	_twin.position = _hull.position
+	_man()
+
+
+## Her captain at the stern, for the picture she wears now.
+func _man() -> void:
+	if _helm == null:
+		return
+	_worn = captain.look
+	_helm.stand(_worn, _ship, _shown, _hull.texture.get_size(), _hull.scale.x / _k)
 
 
 ## Point her along v (the way she sails, on the sea): her bow left or right,
@@ -329,6 +346,10 @@ func _process(delta: float) -> void:
 	_collar.transform = Transform2D(Vector2(sx, 0.0), Vector2(0.0, 1.0), Vector2(kick, 0.0) + slide) * _collar_at
 	_collar.modulate.a = (1.0 - smoothstep(0.6, 1.0, sink)) * (1.0 - clampf(rise / 30.0, 0.0, 1.0))
 	_hull.self_modulate = Color.WHITE.lerp(Color(1.0, 0.55, 0.45), clampf(flash, 0.0, 1.0)).lerp(Color(2.2, 2.2, 2.2), clampf(white, 0.0, 1.0))
+	if _helm != null:
+		if is_instance_valid(captain) and not is_same(captain.look, _worn):
+			_man()
+		_helm.modulate = Color(_hull.self_modulate, 1.0 - smoothstep(0.25, 0.55, sink))
 	# Going under: the waterline climbs the hull (the shader cuts there), the
 	# bow lifting as she settles stern first.
 	if sink > 0.0:

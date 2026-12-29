@@ -828,7 +828,7 @@ func _odds(v: Control, odds: Array) -> void:
 		Side.want(row, Rewards.picture_of(it), "" if locked else "%.1f%%" % (float(o["chance"]) * 100.0), "at depth %d" % int(o["lockedUntilDepth"]) if locked else "", not locked, 84.0, 150.0)
 		var last: Control = row.get_child(row.get_child_count() - 1) as Control
 		last.mouse_filter = Control.MOUSE_FILTER_STOP
-		last.tooltip_text = str(o["name"])
+		last.tooltip_text = SideMenu.prize_tip(str(o["id"]))
 
 
 ## The Sounding Line: what waits below, in a line.

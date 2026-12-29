@@ -166,9 +166,10 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	_crate(box, RaidRun.crate_odds(raid, Js.num(mine.get("fortune")), HomeBoosts.lift(tc, 1.0 + HomeBoosts.on(sea.session.store, "trophy")), Js.list(mine.get("ownedSkins")), 2.0 if Gauntlet.owns(sea.session.profile(), "dg_kingpin_cut") else 1.0), tier, tc)
 	# On the sea.
 	var boss: Dictionary = Js.obj(Js.obj(raid.get("enemies")).get(raid.get("bossId")))
-	var p: TextureRect = Side.picture(v, NodeSheet._portrait(boss), get_viewport_rect().size.y * (0.36 if table == null else 0.29), get_viewport_rect().size.x - wide - 130.0)
-	Side.shine(p, "rare", false, false, LAMP)
-	_title(v, str(boss.get("name", "")))
+	if not _prize_shown(v, 0.24 if table == null else 0.15, str(boss.get("name", "")) if table == null else ""):
+		var p: TextureRect = Side.picture(v, NodeSheet._portrait(boss), get_viewport_rect().size.y * (0.36 if table == null else 0.29), get_viewport_rect().size.x - wide - 130.0)
+		Side.shine(p, "rare", false, false, LAMP)
+		_title(v, str(boss.get("name", "")))
 	_field.gap(6, v)
 	if table == null:
 		alone(self, v, mine)
@@ -202,8 +203,7 @@ func _crate(box: VBoxContainer, odds: Dictionary, tier: String, tc: Dictionary) 
 	items.sort_custom(func(x: Dictionary, z: Dictionary) -> bool: return float(x["chance"]) > float(z["chance"]))
 	var g: GridContainer = _shelf(box, 4)
 	for it: Dictionary in items:
-		var l: Array = NodeSheet.loot(str(it["id"]))
-		NodeSheet.small(g, l[0], 134.0, 92.0, str(it.get("label", "")), "%.1f%%" % (float(it["chance"]) * 100.0), l[1])
+		_prize_tile(g, 144.0, 92.0, str(it["id"]), str(it.get("label", "")), "%.1f%%" % (float(it["chance"]) * 100.0))
 
 
 # ── The line ──────────────────────────────────────────────────────────────────
@@ -287,7 +287,8 @@ static func line_up(m: SideMenu, v: VBoxContainer, st: Dictionary, mine: String,
 			Sound.plip()
 			act.call(["invite", w["key"]]), false, true)
 		b.pressed.connect(func() -> void: b.disabled = true)
-	boost(m, v)
+	if m._prize == "":
+		boost(m, v)
 	return asked
 
 

@@ -1549,6 +1549,7 @@ func _init() -> void:
 				ge.my_key = "ben" if OS.get_environment("READY_MODE") == "divecrew" else "anna"
 				if OS.get_environment("ENTRY_TAB") != "":
 					ge._tab = OS.get_environment("ENTRY_TAB")
+				ge._prize = OS.get_environment("PRIZE")
 				sea._hud_layer.add_child(ge)
 				if OS.get_environment("READY_MODE") == "divecrew":
 					for f0: int in 20:
@@ -1565,6 +1566,8 @@ func _init() -> void:
 			else:
 				rs.raid_id = rraid
 				rs.node_id = "pete"
+			# PRIZE: a drop pressed, by its id.
+			rs._prize = OS.get_environment("PRIZE")
 			sea._hud_layer.add_child(rs)
 			for f: int in int(OS.get_environment("SHOT_F")) if OS.get_environment("SHOT_F") != "" else 30:
 				await process_frame
@@ -2047,6 +2050,13 @@ func _init() -> void:
 				if OS.get_environment("CAMP_NOINTRO") != "":
 					NodeSheet._intro_seen[OS.get_environment("CAMP_OPEN")] = true
 				sea.open_node(OS.get_environment("CAMP_OPEN"))
+				if OS.get_environment("PRIZE") != "":
+					for f: int in 40:
+						await process_frame
+					for ns0: Node in sea.find_children("*", "", true, false):
+						if ns0 is NodeSheet:
+							(ns0 as NodeSheet)._prize = OS.get_environment("PRIZE")
+							(ns0 as NodeSheet)._paint()
 				# CAMP_PICK: the row chosen on the sheet, by its id.
 				if OS.get_environment("CAMP_PICK") != "":
 					for f: int in 40:

@@ -136,7 +136,7 @@ class Carried:
 
 
 ## THE THINGS WON, each its picture in the light of its rarity with its name
-## under it. items: rows of { name, rarity, image, id } (CrewTable.spoils_row).
+## under it, and what a raid item does. items: rows of { name, rarity, image, id } (CrewTable.spoils_row).
 static func loot(parent: Node, items: Array, tall: float = 128.0) -> HBoxContainer:
 	var h: HBoxContainer = row(parent, 44)
 	for v: Variant in items:
@@ -150,6 +150,15 @@ static func loot(parent: Node, items: Array, tall: float = 128.0) -> HBoxContain
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		Side.shine(p, rarity_of(it))
 		Side.word(one, str(it.get("name", "")), 24, Paper.NIGHT_INK, true, "read", true)
+		var id: String = str(it.get("id", ""))
+		if Armory.item(id).is_empty():
+			continue
+		var does: Array = Forge.lines(id)
+		if not does.is_empty() and does.size() <= 2:
+			Side.word(one, ". ".join(PackedStringArray(does)) + ".", 21, Side.soft(true), true, "read", true)
+		# In full when held over.
+		one.mouse_filter = Control.MOUSE_FILTER_STOP
+		one.tooltip_text = SideMenu.item_tip(id, 0)
 	return h
 
 

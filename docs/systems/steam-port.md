@@ -2632,6 +2632,14 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   (Sound.hit, Sound.portal...) and falls back to the made sound it replaced. The made cannon,
   impact, splash, clunk, bell and slack stay for the menus and tables that use them, except that
   every Sound.cannon() is the recorded one. tests/sound_check.gd says if one is missing.
+- THE CAPTAIN ABOARD (Kong, 2026-12-29: "so it doesn't look like you're just sailing an empty ship"):
+  game/helmsman.gd stands them at the stern of the expedition ship in their own color and hat, behind the
+  near rail (fx/railed.gdshader), one place per ship and view; every skin shares the Man-o-War's. As big as
+  on the fishing boat. A crewmate's ship carries theirs (HullRig.captain); an enemy's carries nobody.
+- WHAT A DROP DOES (Kong, 2026-12-29: "you can't see what the drops actually do"). Every drop listed
+  (the raid's ready screen, a campaign raid's stop, a gauntlet's rarest finds) is `SideMenu._prize_tile`:
+  held over it says what it does, pressed it stands large on the sea with its numbers until pressed again
+  or Esc. The chest odds in a dive say it on hover; a crate opened says it under each item won.
 - THE HELM AFTER A FIGHT (2026-12-29, Kong: "it froze and I cannot sail anywhere"). The ship is eased
   home over 2s and the helm handed back as she arrives; that tween was the fight screen's own, and the
   screen is freed after half a second, so after a win (or a dive) she never sailed again until the game
