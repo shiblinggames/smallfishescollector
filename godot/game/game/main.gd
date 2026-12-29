@@ -81,6 +81,10 @@ func _ready() -> void:
 		net.join_lobby(int(args[at + 1]))
 		return
 	title("")
+	# Whose game it is, once as it opens: not in a test, which brings Main up
+	# itself, nor on the way into a friend's Charter.
+	if get_tree().current_scene == self:
+		add_child(StudioCard.new())
 
 
 func _bind(action: String, keys: Array, buttons: Array, axis: int, dir: float) -> void:

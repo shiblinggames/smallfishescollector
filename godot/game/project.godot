@@ -11,6 +11,9 @@ run/main_scene="res://main.tscn"
 ; The saves live in %APPDATA%/Seas the Booty (Steam Auto-Cloud syncs its captains/).
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Seas the Booty"
+; The window opens on the studio mark's own navy (game/studio_card.gd).
+boot_splash/bg_color=Color(0.023529412, 0.0627451, 0.1254902, 1)
+boot_splash/show_image=false
 
 [debug]
 

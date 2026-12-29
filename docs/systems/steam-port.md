@@ -1593,6 +1593,13 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
   The Ancient Deep's ceremonies and the Completionist reveal ride the kit's type through the
   shared text helpers (Kit.face) and keep their own staging. Every screen is on the kit.
 - THE CHARTER SLICE, BUILT (2026-09-30): two ships on one sea, as a Charter.
+  - THE STUDIO MARK (Kong's clip, 2026-12-29; `game/studio_card.gd`): the Shibling Games logo
+    stands over the title as the game opens, 2.8s and any press skips it (the press goes no
+    further). The clip is `port_art/studio/studio-mark.ogv`, silent, from his StudioMark.mp4:
+    `ffmpeg -i StudioMark.mp4 -t 3.6 -an -vf "pad=1408:608:4:3:color=0x061020" -c:v libtheora
+    -q:v 9 -g 1 -pix_fmt yuv420p`. Keep `-g 1` and the padding: without them Godot smears it. The
+    window opens on the same navy (project.godot boot_splash). Not shown when a test brings Main
+    up, nor on the way in from a Steam invite. Test: `studio_card_check`.
   - THE TITLE SCREEN (`game/title.gd`): your captains (portrait, level, purse, last played;
     Play, Retire asked once, a new captain named with the Steam name offered) and the
     Charters (host one you founded; found one, normal or hardcore, fixed at founding; join a
