@@ -146,7 +146,10 @@ func _overheard(m: Control, i: int) -> void:
 	seat.talking = false
 	var v: VBoxContainer = VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 4)
+	# Four or five lines sit closer, with smaller faces: the tray holds three.
+	var many: int = says.size()
+	var face: float = 150.0 if many == 1 else (78.0 if many < 4 else (58.0 if many == 4 else 52.0))
+	v.add_theme_constant_override("separation", 4 if many < 4 else 0)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(v)
 	for k: int in says.size():
@@ -154,7 +157,7 @@ func _overheard(m: Control, i: int) -> void:
 		row.add_theme_constant_override("separation", 18)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(row)
-		var b: Control = Avatar.bust(TavernRoom._turned(h["faces"][k % 2], 0), 78.0 if says.size() > 1 else 150.0)
+		var b: Control = Avatar.bust(TavernRoom._turned(h["faces"][k % 2], 0), face)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(b)
 		var l: Label = Side.word(row, "“%s”" % says[k], 27 if says.size() > 1 else 30, Side.ink(true), false, "read", true)

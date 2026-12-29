@@ -70,6 +70,7 @@ static func data() -> Dictionary:
 			_merge(_d, JsJson.parse(FileAccess.get_file_as_string("res://content/port_rules.json")))
 			_campaign_text(_d)
 			_finn_text(_d)
+			_folk_text(_d)
 			_the_don(_d)
 			_text_edits(_d)
 			_retire_nodes(_d)
@@ -140,6 +141,32 @@ static func _finn_text(d: Dictionary) -> void:
 		for row: Variant in Js.list(f.get(list)):
 			if row is Dictionary and edits.has((row as Dictionary).get("id")):
 				_merge(row, edits[(row as Dictionary)["id"]])
+
+
+## THE REGULARS AS THE PORT SAYS THEM (Kong, 2026-12-29): port_rules folkText
+## { id: { blurb, greeting, mooringLine, lines, afterMax, tierUp, favourites,
+## asks } } over the web's. A favourite keeps its fish and name; its asking and
+## its three thanks are the port's. Whoever is not in it keeps the web's words.
+static func _folk_text(d: Dictionary) -> void:
+	var edits: Dictionary = Js.obj(d.get("folkText"))
+	var regs: Dictionary = Js.obj(d.get("regulars"))
+	var folk: Variant = regs.get("folk")
+	for f: Dictionary in ((folk as Dictionary).values() if folk is Dictionary else Js.list(folk)):
+		var e: Dictionary = Js.obj(edits.get(f.get("id")))
+		for k: String in ["blurb", "greeting", "mooringLine", "lines", "afterMax", "tierUp"]:
+			if e.has(k) and f.has(k):
+				f[k] = e[k]
+		var favs: Array = Js.list(f.get("favourites"))
+		for i: int in mini(favs.size(), Js.list(e.get("favourites")).size()):
+			var t: Dictionary = e["favourites"][i]
+			favs[i]["ask"] = t["ask"]
+			favs[i]["brought"] = t["brought"]
+		if e.has("asks"):
+			regs["asks"][f["id"]] = e["asks"]
+	for m: Dictionary in Js.list(regs.get("moorings")):
+		var e: Dictionary = Js.obj(edits.get(m.get("folkId")))
+		if e.has("mooringLine"):
+			m["line"] = e["mooringLine"]
 
 
 ## THE WEB'S WORDING WITHOUT ITS EM-DASHES (the house rule): port_rules

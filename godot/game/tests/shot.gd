@@ -436,6 +436,20 @@ func _init() -> void:
 					sc.rap["points"] = 9.0
 					sc._gain({ "points": 10.0, "tier": 1, "tierUp": null })
 					sc._line.finish()
+					# FT_WHO, FT_TIER, FT_LINE: one regular saying one line.
+					var fw: String = OS.get_environment("FT_WHO")
+					if fw != "":
+						sc.queue_free()
+						var fs: FolkScene = FolkScene.new()
+						fs.session = sea.session
+						fs.folk = Folk.by_id(fw)
+						var ft: int = int(OS.get_environment("FT_TIER"))
+						fs.rap = { "points": [0.0, 5.0, 16.0, 40.0, 80.0][ft], "tier": ft }
+						sea._hold(fs, sea._hud_layer)
+						await process_frame
+						fs._line.finish()
+						fs._say("So how have you been?", str(fs.folk["lines"][ft][int(OS.get_environment("FT_LINE"))]))
+						fs._line.finish()
 			else:
 				sea._regulars["folk:meg"].done = false
 				# REG_HAIL: a regular hailed, by id, as a true friend.
@@ -2481,6 +2495,12 @@ func _init() -> void:
 				for o: Array in [["b1", "Yoon", "sand", "black"], ["b2", "Matty", "pink", "blue"], ["b3", "Cass", "gray", "offwhite"]]:
 					(sea.session.charter.data["berths"] as Array).append({ "key": o[0], "name": o[1], "look": { "color": o[2], "hat": o[3] } })
 				tv._paint()
+			# TV_LINES: which snatches the three tables have, "45,76,17".
+			if OS.get_environment("TV_LINES") != "":
+				(tv.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is TavernFloor)[0] as TavernFloor)._talk = Array(OS.get_environment("TV_LINES").split(",")).map(func(i: String) -> Dictionary:
+					var o: Dictionary = (Tavern.data()["lines"][int(i)] as Dictionary).duplicate()
+					o["faces"] = [Tavern.face(str(o["say"][0]), "a"), Tavern.face(str(o["say"][0]), "b")]
+					return o)
 			# TV_AT: "talk", "folk" or "crew"; TV_PICK: which one of them.
 			if OS.get_environment("TV_AT") != "":
 				var who: String = OS.get_environment("TV_PICK")

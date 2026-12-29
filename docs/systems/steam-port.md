@@ -5244,3 +5244,17 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   fourth is your crew's, or just you. Press anyone and it is in the tray: the talk line by line with who is
   saying it, where you stand with a regular and what they would love, or a crewmate's papers.
   tests/home_menus_check.gd also raises the first two houses with goods now, as the game does.
+
+- THE OTHERS' VOICES (Kong, 2026-12-29: "learn from the human voice of Finn, Matty, and Dennis. Apply that to the
+  dialogue of the other npcs but give and maintain a personality for them ... sprinkle in more helpful tidbits ... don't
+  spoil anything"). Rewritten: the six regulars Kong did not write (port_rules `folkText`, laid over the web's by
+  `Rules._folk_text`), the wandering traders and their tips (`traders`), the five buyers' lines (`textEdits.residents`) and
+  the tavern's talk (`content/tavern.json`). Matty, Dennis, Yoon and Finn are untouched. Who they are: MEG loud, bossy,
+  feeds you; CASS moody (Kong's own word), snaps and then is glad you came; MARLOW will not get up; FITCH shy and funny by
+  accident, with an anglerfish called Greg; NANCE warm, blunt, jokes about being old; RUE swears it is not gossip. They
+  talk about each other, and their stories move on after the last tier (Marlow's letter, Cass's bell and sister).
+  How they talk: contractions, small true details, talking TO the captain, no wise sayings. Every tip was checked against
+  the rules; keep it so when a number changes. Never in a line: the ancients, goldens, the rare sightings, the crew's
+  great fish, the twist, what is on which isle. Append lines at the END of a tier (heard lines are saved by place).
+  Read or mark up all of it in `docs/npc-script.md` (`node godot/game/tools/npc_script.mjs`). Test: `folk_text_check`.
+  Photos: `talk` with FT_WHO, FT_TIER, FT_LINE; `tavern` with TV_LINES. The tavern's tray now takes five lines.
