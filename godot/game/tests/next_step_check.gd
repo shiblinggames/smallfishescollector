@@ -56,6 +56,21 @@ func _init() -> void:
 	save["hold"] = {}
 	hud._update_action()
 	check(hud._action.text == "No bait" and "Tackle Shop" in hud._blocked.text, "no bait: %s" % hud._blocked.text)
+	# The day's free worms: the tip points at them, once a sunrise.
+	p["doubloons"] = 0.0
+	p["last_worm_claim"] = null
+	hud._update_action()
+	check("20 free worms" in hud._blocked.text, "stranded: %s" % hud._blocked.text)
+	var got: Dictionary = await sea.session.act("claimWorms", [])
+	check(not got.has("error") and Js.num(save["bait"].get("worm")) == 20.0 and p["doubloons"] == 0.0, "twenty worms, and nothing paid")
+	got = await sea.session.act("claimWorms", [])
+	check(got.has("error") and Js.num(save["bait"].get("worm")) == 20.0, "not twice in one day")
+	var rise: float = Clock.now_ms() + Harbour.worms_in()
+	check(SeaClock.time_label(rise + 1000.0).begins_with("6:0"), "the next are out at sunrise (%s)" % SeaClock.time_label(rise + 1000.0))
+	Clock.install(func() -> float: return rise - 1000.0)
+	check(not Harbour.worms_ready(p), "not a moment before")
+	Clock.install(func() -> float: return rise + 1000.0)
+	check(Harbour.worms_ready(p) and not (await sea.session.act("claimWorms", [])).has("error"), "and then they are")
 	save["bait"] = { "worm": 5.0 }
 	save["hold"] = { "1": 9999.0 }
 	hud._update_action()
@@ -106,5 +121,6 @@ func _init() -> void:
 	# The short refusals say more; anything else is left as it is.
 	check("market" in NextStep.fuller("Not enough doubloons") and NextStep.fuller("Not enough doubloons.") == NextStep.fuller("Not enough doubloons"), "short of coin says where coin is")
 	check(NextStep.fuller("The tide took it.") == "The tide took it.", "other words are left alone")
+	Clock.install(Callable())
 	print("NEXT STEP: %s" % ("ok" if bad == 0 else "%d FAILED" % bad))
 	quit(0 if bad == 0 else 1)

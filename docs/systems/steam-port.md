@@ -5300,5 +5300,5 @@ Kong: "Are there helpful tips when you get stuck?" and "a slightly bigger nudge 
 - **The compass** puts the one they need first, in gold: the buyer with a full hold, the Crew Hall or the Gunwharf with the gate shut.
 - **Short refusals** ("Not enough doubloons") are filled out by `NextStep.fuller` where they are shown (toasts, `SideMenu._say`, the Crew Hall). The core strings stay, because the parity rig compares them.
 - **The chart's call** (`FishingHud._chart_step`): under Fishing 10, never having opened it, the Chart button breathes gold with one line under it after 8 seconds at sea. Opening it stops that for good (kept per captain in Prefs, `chart_opened:<uid>`). The first opening draws back from the boat to the whole sea and says what the clouds are.
-- **Known gap:** with no bait, no coin and an empty hold there is no sure way back. The web's daily free worms were never ported.
+- **Free worms** (Kong: "free worms you can claim each day at the tackle shop"): 20 at the Bait shelf, once from one sea sunrise to the next, so nobody is stranded with no bait, coin or fish. `Harbour.claim_worms`, stamped in `last_worm_claim`. The Bait tab is marked while they wait, and the no-bait tip points at them.
 - **Test:** `tests/next_step_check.gd`; photographs with `stuck` and `STUCK=full|gate|call|chart`.

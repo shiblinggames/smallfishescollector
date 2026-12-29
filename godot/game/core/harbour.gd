@@ -36,6 +36,35 @@ static func buy_bait(db: CaptainStore, uid: String, bait_type: String, qty: floa
 	return { "doubloons": now, "newQty": new_qty }
 
 
+## THE DAY'S FREE WORMS (Kong, 2026-12-29: "free worms you can claim each day
+## at the tackle shop, since we have a day night cycle"): twenty over the
+## counter, once between one sunrise at sea and the next (the Crew Hall's board
+## turns at the same moment). Stamped in the web's own last_worm_claim.
+const FREE_WORMS: float = 20.0
+
+
+static func _worm_day(now: float) -> int:
+	return int(floor((now - Js.num(Crew.port().get("boardOffsetMs"))) / SeaClock.CYCLE_MS))
+
+
+static func worms_ready(prof: Dictionary) -> bool:
+	return prof.get("last_worm_claim") != "sea-%d" % _worm_day(Clock.now_ms())
+
+
+## Milliseconds to the next sunrise, when the next twenty are out.
+static func worms_in() -> float:
+	var now: float = Clock.now_ms()
+	return Js.num(Crew.port().get("boardOffsetMs")) + (_worm_day(now) + 1.0) * SeaClock.CYCLE_MS - now
+
+
+static func claim_worms(db: CaptainStore, uid: String) -> Dictionary:
+	if not worms_ready(db.profile(uid, "last_worm_claim")):
+		return { "error": "You've had today's worms. There are more at sunrise." }
+	db.update_profile(uid, { "last_worm_claim": "sea-%d" % _worm_day(Clock.now_ms()) })
+	db.add_bait(uid, "worm", FREE_WORMS)
+	return { "ok": true, "qty": FREE_WORMS }
+
+
 static func purchase_rod(db: CaptainStore, uid: String, rod_tier: float) -> Dictionary:
 	var rod: Dictionary = _rod(rod_tier)
 	if rod.is_empty():

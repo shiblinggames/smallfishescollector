@@ -30,7 +30,9 @@ static func full_hold(zone: String) -> String:
 	return "Your hold is full. Sell your fish at the market on The Mainland."
 
 
-static func no_bait() -> String:
+static func no_bait(prof: Dictionary) -> String:
+	if Harbour.worms_ready(prof):
+		return "You're out of bait. The Tackle Shop on The Mainland has %d free worms for you today." % int(Harbour.FREE_WORMS)
 	return "You're out of bait. The Tackle Shop on The Mainland sells it, and so do the peddlers out here."
 
 

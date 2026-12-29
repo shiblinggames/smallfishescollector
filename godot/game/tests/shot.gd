@@ -360,6 +360,9 @@ func _init() -> void:
 			if what == "rods":
 				room._open("rod")
 			if what == "shelf":
+				# WORMS=taken: after the day's free ones.
+				if OS.get_environment("WORMS") == "taken":
+					Harbour.claim_worms(room.session.store, room.session.uid)
 				room._open("bait")
 			if OS.get_environment("TACKLE") == "rod" and OS.get_environment("TACKLE_SHOW") == "":
 				var ri: Dictionary = Js.obj(room.session.save.get("rodItems")).duplicate()

@@ -17,6 +17,7 @@ extends Room
 
 const Loads: GDScript = preload("res://game/locker_loadout.gd")
 
+const Pull = preload("res://game/crew_pull.gd")
 const SHELVES: Array = [["rod", "Rods"], ["hook", "Hooks"], ["reel", "Reels"], ["line", "Line"], ["bait", "Bait"], ["hat", "Hats"], ["special", "Specials"]]
 const COMPLETIONIST_TIER: float = 14.0
 const FIELD_W: float = 820.0
@@ -203,6 +204,8 @@ func _waiting(key: String) -> bool:
 			var owned: Dictionary = _owned_rods()
 			return _shop_rods().any(func(r: Dictionary) -> bool: return _sold(r) and not owned.has(float(r["tier"])) and _can(float(r["cost"]), _req(r))) \
 				or (session.store.rod_held(session.uid, "completionist") <= 0.0 and _completionist()["eligible"])
+		"bait":
+			return Harbour.worms_ready(_p())
 		"special":
 			return _special_list().any(func(d: Dictionary) -> bool: return _special_deal(d)["can"])
 	return false
@@ -722,7 +725,16 @@ func _bait(box: VBoxContainer, v: VBoxContainer) -> void:
 		each.append(["+%s°" % Js.text(bait["catchZoneBonus"]), "Catch zone"])
 	Side.numbers(v, each)
 	if pick == "worm":
-		_words(v, "20 free every day.", 24)
+		# The day's free twenty, over the counter at each sunrise.
+		if Harbour.worms_ready(_p()):
+			_field.gap(6, v)
+			var free: Side.Tag = Side.Tag.new("Take %d free" % int(Harbour.FREE_WORMS))
+			free.disabled = _busy != ""
+			free.pressed.connect(func() -> void: _do("worms", "claimWorms", []))
+			v.add_child(free)
+			_words(v, "Today's free worms. There are more every sunrise.", 24)
+		else:
+			_words(v, "%d more free at sunrise, %s." % [int(Harbour.FREE_WORMS), Pull.sea_left(Harbour.worms_in(), SeaClock.CYCLE_MS)], 24)
 	if bait.get("hint") != null:
 		_words(v, str(bait["hint"]), 24)
 	_field.gap(14, v)

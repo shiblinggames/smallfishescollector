@@ -108,6 +108,7 @@ static func _run(db: CaptainStore, uid: String, op: String, a: Array) -> Variant
 		"sellToResident": return Selling.sell_to_resident(db, uid, a[0])
 		"quickSellHold": return Selling.quick_sell_hold(db, uid)
 		"buyBait": return Harbour.buy_bait(db, uid, a[0], float(a[1]))
+		"claimWorms": return Harbour.claim_worms(db, uid)
 		"purchaseRod": return Harbour.purchase_rod(db, uid, float(a[0]))
 		"sellRod": return Harbour.sell_rod(db, uid, float(a[0]))
 		"buyReel": return Harbour.buy_reel(db, uid)

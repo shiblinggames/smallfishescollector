@@ -49,7 +49,7 @@ To change one, edit the RIGHT side in `godot/game/content/words.json`, then run 
 
 ## Bait
 
-- **Plain bait. Works on anything. You get 20 free from your Daily Bonus.**
+- **Plain bait. Works on anything. The Tackle Shop gives you 20 free every sunrise.**
   - was: Reliable all-purpose bait. Claim 20 free from your Daily Bonus.
 - **Fish bite 15% faster, and your catch zone is 4° wider.**
   - was: Fish bite 15% faster. Widens your catch zone by 4°: a bigger catch zone means more room to land the needle.

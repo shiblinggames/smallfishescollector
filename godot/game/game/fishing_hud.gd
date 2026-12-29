@@ -1148,7 +1148,7 @@ func _update_action() -> void:
 					_action.disabled = true
 					_action.text = "No bait"
 					_blocked.add_theme_color_override("font_color", Kit.WARN)
-					_blocked.text = NextStep.no_bait()
+					_blocked.text = NextStep.no_bait(p)
 	_action.accent = TEAL if teal else GOLD
 	_action.set_lit(not _action.disabled)
 	# No fishing here: the button steps aside (the reach pill takes its place).
