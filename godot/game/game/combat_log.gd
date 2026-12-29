@@ -57,7 +57,7 @@ var _lines: Array = []
 ## The log in the deck: the last few lines (the stage seats it there).
 var mini: VBoxContainer
 var _mini_rows: VBoxContainer
-const MINI: int = 4
+const MINI: int = 3
 ## The full log keeps at most this many row nodes (lines, fight headers, turn
 ## rules); older ones are freed. `entries` stays whole for the recap and the
 ## filters, and a filter's rebuild writes only the newest KEEP_LINES lines.
@@ -105,9 +105,9 @@ func _ready() -> void:
 	var head: HBoxContainer = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 2)
 	col.add_child(head)
-	var title: Label = Kit.text(head, "LOG", "small", SYS)
+	var title: Label = Kit.text(head, "Log", "small", SYS)
 	title.add_theme_font_override("font", Kit.font("karla", 800))
-	title.add_theme_font_size_override("font_size", 11)
+	title.add_theme_font_size_override("font_size", 17)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chip = _link_button("All", func() -> void: _next_filter())
 	_chip.tooltip_text = "Which lines to show (click to change)"
@@ -142,11 +142,11 @@ func _ready() -> void:
 	_tip_label = RichTextLabel.new()
 	_tip_label.bbcode_enabled = true
 	_tip_label.fit_content = true
-	_tip_label.custom_minimum_size = Vector2(250, 0)
+	_tip_label.custom_minimum_size = Vector2(320, 0)
 	_tip_label.add_theme_font_override("normal_font", Kit.font("karla", 500))
 	_tip_label.add_theme_font_override("bold_font", Kit.font("karla", 800))
-	_tip_label.add_theme_font_size_override("normal_font_size", 12)
-	_tip_label.add_theme_font_size_override("bold_font_size", 13)
+	_tip_label.add_theme_font_size_override("normal_font_size", 17)
+	_tip_label.add_theme_font_size_override("bold_font_size", 18)
 	_tip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip.add_child(_tip_label)
 	add_child(_tip)
@@ -162,9 +162,9 @@ func _build_mini() -> void:
 	var head: HBoxContainer = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 2)
 	mini.add_child(head)
-	var title: Label = Kit.text(head, "LOG", "small", SYS)
+	var title: Label = Kit.text(head, "Log", "small", SYS)
 	title.add_theme_font_override("font", Kit.font("karla", 800))
-	title.add_theme_font_size_override("font_size", 10)
+	title.add_theme_font_size_override("font_size", 17)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_link_button("Recap", func() -> void: _show_recap()))
 	var full: Button = _link_button("Full log  L", func() -> void: toggle())
@@ -180,7 +180,7 @@ func _build_mini() -> void:
 func _mini_add(e: Dictionary) -> void:
 	if _mini_rows == null:
 		return
-	_mini_rows.add_child(_row(e, 12))
+	_mini_rows.add_child(_row(e, 17))
 	while _mini_rows.get_child_count() > MINI:
 		var old: Node = _mini_rows.get_child(0)
 		_mini_rows.remove_child(old)
@@ -198,7 +198,7 @@ func _link_button(t: String, f: Callable) -> Button:
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", Kit.font("karla", 800))
-	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_font_size_override("font_size", 17)
 	b.add_theme_color_override("font_color", SYS)
 	b.add_theme_color_override("font_hover_color", INK)
 	b.add_theme_color_override("font_pressed_color", INK)
@@ -380,9 +380,9 @@ func _write(e: Dictionary) -> void:
 		_shown_fight = int(e["fight"])
 		_shown_turn = -1
 		var ft: String = str(fights[_shown_fight]["title"]) if _shown_fight >= 0 and _shown_fight < fights.size() else ""
-		var hl: Label = Kit.text(_rows, ft.to_upper(), "small", Color(0.93, 0.84, 0.64))
+		var hl: Label = Kit.text(_rows, ft, "small", Color(0.93, 0.84, 0.64))
 		hl.add_theme_font_override("font", Kit.font("cinzel", 700))
-		hl.add_theme_font_size_override("font_size", 12)
+		hl.add_theme_font_size_override("font_size", 20)
 		if _rows.get_child_count() > 1:
 			hl.custom_minimum_size = Vector2(0, 30)
 			hl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
@@ -394,7 +394,7 @@ func _write(e: Dictionary) -> void:
 		_rows.add_child(tr)
 		var tl: Label = Kit.text(tr, str(_shown_turn), "small", Color(0.6, 0.55, 0.48))
 		tl.add_theme_font_override("font", Kit.font("karla", 800))
-		tl.add_theme_font_size_override("font_size", 10)
+		tl.add_theme_font_size_override("font_size", 15)
 		var hair: ColorRect = ColorRect.new()
 		hair.color = Color(1, 1, 1, 0.06)
 		hair.custom_minimum_size = Vector2(0, 1)
@@ -420,7 +420,7 @@ func _write(e: Dictionary) -> void:
 ## One line: who acted (a mark in their colour), what happened, and the number
 ## in a column of its own (gold for a crit, red for a hit on a captain, green
 ## for a heal).
-func _row(e: Dictionary, fs: int = 13) -> Control:
+func _row(e: Dictionary, fs: int = 17) -> Control:
 	var bb: String = str(e["bb"])
 	var num: String = ""
 	var ncol: Color = INK
@@ -461,7 +461,7 @@ func _row(e: Dictionary, fs: int = 13) -> Control:
 		var nl: Label = Kit.text(row, num, "body_strong", ncol)
 		nl.add_theme_font_override("font", Kit.font("karla", 800))
 		nl.add_theme_font_size_override("font_size", fs + 2)
-		nl.custom_minimum_size = Vector2(38, 0)
+		nl.custom_minimum_size = Vector2(46, 0)
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.modulate.a = 0.0
 	row.create_tween().tween_property(row, "modulate:a", 1.0, 0.2)
@@ -943,9 +943,9 @@ class CombatRecap:
 		grid.add_theme_constant_override("v_separation", 8)
 		_body.add_child(grid)
 		for h: String in ["Captain", "Damage", "Taken", "Healed", "Given", "Crits", "Best hit", "Assists"]:
-			var l: Label = Kit.text(grid, h.to_upper(), "small", BattleLook.MUTED)
+			var l: Label = Kit.text(grid, h, "small", BattleLook.MUTED)
 			l.add_theme_font_override("font", Kit.font("karla", 800))
-			l.add_theme_font_size_override("font_size", 10)
+			l.add_theme_font_size_override("font_size", 17)
 		var keys: Array = stats.keys()
 		keys.sort_custom(func(a: Variant, b2: Variant) -> bool: return float(stats[a]["dealt"]) > float(stats[b2]["dealt"]))
 		var top: float = 1.0

@@ -140,8 +140,9 @@ func _words_in(box: Control, t: String, px: int, col: Color) -> Label:
 
 ## One thing: its picture (or a large figure where there is none), its name
 ## with what kind of thing it is, and what it does. more: [words, colour] lines
-## after that. back: it stands back (an order already given).
-func _one(box: VBoxContainer, tex: Texture2D, name: String, kind: String, desc: String, figure: String = "", more: Array = [], back: bool = false) -> void:
+## after that. back: it stands back (an order already given). kind_col: what
+## its picture stands on (_kind).
+func _one(box: VBoxContainer, tex: Texture2D, name: String, kind: String, desc: String, figure: String = "", more: Array = [], back: bool = false, kind_col: Variant = null) -> void:
 	_field.gap(8, box)
 	var h: HBoxContainer = HBoxContainer.new()
 	h.add_theme_constant_override("separation", 20)
@@ -155,6 +156,8 @@ func _one(box: VBoxContainer, tex: Texture2D, name: String, kind: String, desc: 
 	else:
 		var p: TextureRect = Side.picture(h, tex, 84.0, 92.0)
 		p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		if kind_col is Color:
+			Side.backed(p, kind_col)
 	var t: VBoxContainer = VBoxContainer.new()
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -174,6 +177,11 @@ func _one(box: VBoxContainer, tex: Texture2D, name: String, kind: String, desc: 
 	if back:
 		h.modulate.a = 0.5
 	_field.gap(8, box)
+
+
+## What is on a ship: blue if it helps that ship, red if it hurts it.
+static func _kind(id: String) -> Color:
+	return Side.HELPS if EnemyCard.helps(id) else Side.HURTS
 
 
 ## A shelf of pictures; the one picked says what it does under them. things:

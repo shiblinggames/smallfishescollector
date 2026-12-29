@@ -46,6 +46,8 @@ const BattleStageSync = preload("res://game/battle_stage_sync.gd")
 const BattleStageDive = preload("res://game/battle_stage_dive.gd")
 
 const BAR: float = 74.0
+## A ship's plate: how wide and how tall.
+const PLATE: Vector2 = Vector2(290, 74)
 ## The fight's shared colours come from BattleLook (aliases of the Kit and
 ## Paper tokens); one-off tints for single effects are typed where they are used.
 
@@ -154,6 +156,8 @@ static var card_seen: bool = false
 
 
 var _boost: BoostRow
+## The pictures of what a ship is under, held for the plates (BattleLook.under).
+var _under_pics: Array = []
 
 
 func _ready() -> void:
@@ -229,6 +233,9 @@ func _ready() -> void:
 	_banner.offset_bottom = BAR + 110
 	_banner.modulate.a = 0.0
 	# The boost from home this ship sailed with.
+	# (A picture first loaded inside _draw comes out white.)
+	for id: String in EnemyCard.STATUS:
+		_under_pics.append(Dossier.pic(id))
 	_boost = BoostRow.new(sea.session, "raid")
 	_boost.position = Vector2(440, BAR * 0.5 - BoostRow.PIC * 0.5)
 	_boost.visible = false
@@ -1095,7 +1102,7 @@ func _foe_plate_hit(p: Vector2) -> int:
 		if en == null or not is_instance_valid(en) or float((en as HullRig).sink) > 0.3:
 			continue
 		var pa: Vector2 = _plate_at.get("e%d" % j, _screen((en as Node2D).position) + Vector2(0, _plate_lift(-1 - j)))
-		if Rect2(pa + Vector2(-121, 0), Vector2(258, 60)).has_point(p):
+		if Rect2(pa + Vector2(-PLATE.x / 2.0 + 8.0, 0), PLATE).has_point(p):
 			return j
 	return -1
 
@@ -1145,7 +1152,7 @@ func _z() -> float:
 
 ## How far above a hull's keel its plate sits: clear of the masthead.
 func _plate_lift(who: int) -> float:
-	return -(_tall(who) * _z() + 74.0)
+	return -(_tall(who) * _z() + 88.0)
 
 
 ## How tall a ship stands: a seat's (0 up), or an enemy's (-1 down).

@@ -504,7 +504,7 @@ func _pays(oc: Dictionary, words: String = "") -> Array:
 	var out: Array = []
 	var d: float = Js.num(oc.get("doubloons", oc.get("amount") if oc.get("type") == "doubloons" else 0))
 	if d != 0.0:
-		out.append(["%s%s ⟡" % ["+" if d > 0.0 else "−", Js.thousands(absf(d))], words if words != "" else "doubloons"])
+		out.append(["%s%s ⟡" % ["+" if d > 0.0 else "−", Js.thousands(absf(d))], words if words != "" else "doubloons"] + (["", null, Side.HURTS_LIT] if d < 0.0 else []))
 	var x: float = Js.num(oc.get("navXp", oc.get("amount") if oc.get("type") == "navXp" else 0))
 	if x != 0.0:
 		out.append(["+%s" % Js.thousands(x), "Navigation XP" + (", " + words if words != "" else "")])
@@ -557,8 +557,10 @@ func _dice(box: VBoxContainer, v: VBoxContainer) -> void:
 		_title(v, str(o["label"]))
 		_words(v, str(o.get("description", "")), 23)
 		Side.numbers(v, [["%d%%" % odds, "to win"], ["%d" % maxi(1, int(o["dc"]) - bonus), "or higher on a d20"]], 50)
+		# What winning gives in blue, what a miss costs in red.
 		var miss: Array = _pays(o["miss"], "if you miss")
-		Side.numbers(v, _pays(o["win"], "if you win") + (miss if not miss.is_empty() else [["Nothing", "if you miss"]]), 34)
+		var win: Array = _pays(o["win"], "if you win").map(func(w: Array) -> Array: return w.slice(0, 2) + ["", null, Side.HELPS_LIT])
+		Side.numbers(v, win + (miss if not miss.is_empty() else [["Nothing", "if you miss"]]), 34)
 		_field.gap(12, v)
 		var need: float = Js.num(o.get("requiresDoubloons"))
 		_button(v, "Throw the bones", func() -> void:

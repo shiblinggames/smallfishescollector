@@ -282,7 +282,7 @@ func _route(v: VBoxContainer, r: Dictionary, st: Dictionary) -> void:
 	_field.gap(10, v)
 	var great: float = float(ch["triumph"])
 	var poor: float = float(ch["setback"])
-	Side.shares(v, [[great, "great haul"], [maxf(0.0, 1.0 - great - poor), "fair haul"], [poor, "poor haul"]])
+	Side.shares(v, [[great, "great haul"], [maxf(0.0, 1.0 - great - poor), "fair haul"], [poor, "poor haul", Side.HURTS]])
 	_field.gap(8, v)
 	_words(v, "%s Navigation XP for you, %s XP for each hand." % [Js.thousands(float(e["xp"])), Js.thousands(float(e["crewXp"]))], 25)
 	var lost: float = float(r["lossChance"])
@@ -405,7 +405,7 @@ func _past(box: VBoxContainer, v: VBoxContainer, history: Array) -> void:
 		var each: Array = [["%s ⟡" % Js.thousands(float(x["total_doubloons"])), "Doubloons"], [Js.list(x["crew_variant_ids"]).size(), "Sailed"]]
 		var lost: int = Js.list(x.get("crew_lost")).size()
 		if lost > 0:
-			each.append([lost, "Lost"])
+			each.append([lost, "Lost", "", null, Side.HURTS_LIT])
 		Side.numbers(v, each)
 		_field.gap(70, v)
 

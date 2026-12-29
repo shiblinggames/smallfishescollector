@@ -316,9 +316,20 @@ static func numbers(v: Control, each: Array, px: int = 54) -> void:
 			word(one, str(o[2]), 21, o[3], true, "read")
 
 
+## A picture given its kind's colour behind it.
+static func backed(pic: Control, kind: Color) -> void:
+	var b: Control = Control.new()
+	b.show_behind_parent = true
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.draw.connect(func() -> void:
+		slip(b, PackedVector2Array([Vector2(0, 3), Vector2(b.size.x - 3, 0), Vector2(b.size.x, b.size.y - 3), Vector2(3, b.size.y)]), kind))
+	pic.add_child(b)
+
+
 ## CHANCES AS ONE BAR in parts, each with its share and what it is under it
 ## (Kong, 2026-12-28: loose percentages were hard to follow). parts: [share
-## of 1, words], the best first.
+## of 1, words, its own colour (or none)], the best first.
 static func shares(v: Control, parts: Array) -> void:
 	var b: Shares = Shares.new()
 	b.parts = parts
@@ -466,7 +477,7 @@ class Shares:
 		for i: int in n:
 			var w: float = size.x * float(parts[i][0])
 			if w > 4.0:
-				Side.slip(self, PackedVector2Array([Vector2(x, 1), Vector2(x + w - 4.0, 0), Vector2(x + w - 4.0, 18), Vector2(x, 19)]), cols[i])
+				Side.slip(self, PackedVector2Array([Vector2(x, 1), Vector2(x + w - 4.0, 0), Vector2(x + w - 4.0, 18), Vector2(x, 19)]), parts[i][2] if parts[i].size() > 2 else cols[i])
 			x += w
 			# (The words are spread evenly from the left end to the right: a
 			# small part is narrower than its own words.)
@@ -475,7 +486,7 @@ class Shares:
 			var tw: float = f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
 			var at: Vector2 = Vector2((size.x - tw) * (float(i) / maxf(1.0, n - 1.0)), 50)
 			Side.breath(self, f, at, t, 25)
-			draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, cols[i] if i < 2 else Side.soft(true))
+			draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, cols[i] if i < 2 else (Side.HURTS_LIT if parts[i].size() > 2 and parts[i][2] == Side.HURTS else Side.soft(true)))
 
 
 class Climb:

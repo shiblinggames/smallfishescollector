@@ -53,7 +53,7 @@ func _content(box: VBoxContainer) -> void:
 	if not now.is_empty():
 		_head(box, "Right now")
 		for it: Array in now:
-			_one(box, pic(it[3]) if not it[3] is Texture2D else it[3], it[0], it[1], it[2])
+			_one(box, pic(it[3]) if not it[3] is Texture2D else it[3], it[0], it[1], it[2], "", [], false, _kind(str(it[3])))
 	var crew: Array = []
 	var used: Array = Js.list(s.get("used"))
 	for c: Dictionary in Js.list(s.get("crew")):
@@ -84,7 +84,7 @@ func _content(box: VBoxContainer) -> void:
 	if not cls.is_empty():
 		_head(box, "Ship class")
 		for c: Dictionary in cls:
-			_one(box, _class_pic(str(c["name"])), str(c["name"]), "", "\n".join(PackedStringArray(Js.list(c.get("bullets")).map(func(bl: Variant) -> String: return str(Js.obj(bl).get("label", ""))))))
+			_one(box, _class_pic(str(c["name"])), str(c["name"]), "", "", "", Js.list(c.get("bullets")).map(func(bl: Variant) -> Array: return [str(Js.obj(bl).get("label", "")), Side.HURTS_LIT if Js.obj(bl).get("positive") == false else Side.soft(true)]))
 	var tides: Array = Js.list(s.get("tidesTaken"))
 	if not tides.is_empty():
 		_head(box, "Tides taken this raid")

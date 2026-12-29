@@ -101,7 +101,8 @@ asks. What reads as slop: rounded boxes, outlines, boxes in boxes, small capital
   kinds, each kind has one flat, quiet color, the same everywhere: what helps is blue (`Side.HELPS`),
   what hurts or costs red (`Side.HURTS`), what two things make together gold (`Side.TOGETHER`);
   Fathoms teal, doubloons gold, a hull green. Things sit on a slip of it (`Rewards.Carried`, `Strip`,
-  `backed`); large numbers on the dark use the `_LIT` ones. Not for crew classes, edges or decoration.
+  `Side.backed`); large numbers on the dark use the `_LIT` ones. Not for crew classes, edges or
+  decoration, and never forced (Kong, 2026-12-28): a screen whose things are all of one kind stays plain.
 
 ## Leave alone
 

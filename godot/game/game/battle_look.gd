@@ -256,13 +256,40 @@ static func say(ci: CanvasItem, f: Font, x: float, y: float, s: String, fs: int,
 	return w
 
 
+## WHAT A SHIP IS UNDER, as slips from the right: blue what helps it, red what
+## hurts it (Side.HELPS and HURTS), its picture as on the stat card and, when
+## they all fit in `room`, its name.
+static func under(ci: CanvasItem, right: Vector2, room: float, ids: Array, alpha: float = 1.0) -> void:
+	if ids.is_empty():
+		return
+	var f: Font = tag_font()
+	var names: Array = ids.map(func(id: String) -> String: return str(EnemyCard.STATUS[id][0]) if EnemyCard.STATUS.has(id) else id.capitalize())
+	var wide: float = 0.0
+	for n: String in names:
+		wide += f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 38.0
+	var x: float = right.x
+	for i: int in ids.size():
+		var w: float = f.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 34.0 if wide <= room else 28.0
+		x -= w
+		if right.x - x > room:
+			return
+		Side.slip(ci, PackedVector2Array([Vector2(x, right.y + 1), Vector2(x + w - 1, right.y), Vector2(x + w, right.y + 23), Vector2(x + 2, right.y + 24)]), Color(Side.HELPS if EnemyCard.helps(ids[i]) else Side.HURTS, alpha))
+		var t: Texture2D = Dossier.pic(ids[i])
+		if t != null:
+			var s: Vector2 = t.get_size() * (20.0 / maxf(t.get_width(), t.get_height()))
+			ci.draw_texture_rect(t, Rect2(Vector2(x + 14.0, right.y + 12.0) - s / 2.0, s), false, Color(1, 1, 1, alpha))
+		if wide <= room:
+			ci.draw_string(f, Vector2(x + 28.0, right.y + 17.0), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(CREAM, alpha))
+		x -= 4.0
+
+
 ## A small flat pill of words (a tag, a status), in the tag role: Karla 800
 ## at 10px, capitals tracked .08 (the floor; nothing is drawn at 9px).
 static func pill(ci: CanvasItem, left: Vector2, s: String, tone: Color, alpha: float = 1.0) -> float:
-	var t: String = s.to_upper()
+	var t: String = s.capitalize()
 	var w: float = pill_w(t)
-	draw_box(ci, Rect2(left, Vector2(w, 17)), box(Color(tone, 0.2 * alpha), Color(0, 0, 0, 0), 0, 8.5))
-	ci.draw_string(tag_font(), left + Vector2(6, 12.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.role_px("tag"), Color(tone.lightened(0.3), alpha))
+	draw_box(ci, Rect2(left, Vector2(w, 21)), box(Color(tone, 0.2 * alpha), Color(0, 0, 0, 0), 0, 10.5))
+	ci.draw_string(tag_font(), left + Vector2(7, 15.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(tone.lightened(0.3), alpha))
 	return w
 
 
@@ -273,7 +300,7 @@ static func tag_font() -> Font:
 
 ## A pill's width for these words.
 static func pill_w(s: String) -> float:
-	return tag_font().get_string_size(s.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.role_px("tag")).x + 12.0
+	return tag_font().get_string_size(s.capitalize(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14.0
 
 
 ## Words wrapped to w and drawn centred on x, one line under the other from
@@ -367,11 +394,11 @@ static func wrap(f: Font, text: String, fs: int, w: float) -> Array:
 ## Centred on c; returns its width.
 static func keycap(ci: CanvasItem, c: Vector2, key: String, a: float = 1.0) -> float:
 	var f: Font = Kit.font("karla", 800)
-	var w: float = maxf(19.0, f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10.0)
-	var r: Rect2 = Rect2(c - Vector2(w * 0.5, 10.0), Vector2(w, 19.0))
+	var w: float = maxf(22.0, f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 11.0)
+	var r: Rect2 = Rect2(c - Vector2(w * 0.5, 11.0), Vector2(w, 22.0))
 	draw_box(ci, Rect2(r.position + Vector2(0, 2), r.size), box(Color(0, 0, 0, 0.45 * a), Color(0, 0, 0, 0), 0, 5))
 	draw_box(ci, r, box(Color(Paper.tone(LACQUER_LO), 0.85 * a), Color(CREAM, 0.55 * a), 1, 5))
-	say(ci, f, c.x, r.end.y - 5.0, key, 11, Color(CREAM, a))
+	say(ci, f, c.x, r.end.y - 5.5, key, 15, Color(CREAM, a))
 	return w
 
 
@@ -465,10 +492,10 @@ class ActionKey:
 		BattleLook.say(self, f, cx, y, word, fs, Color(col, a), 6)
 		var y2: float = y + 18.0
 		if sub != "":
-			BattleLook.say(self, Kit.font("karla", 800), cx, y2 + 6.0, sub, 10, Color(BattleLook.MUTED, 0.9 * a), 3)
-			y2 += 14.0
+			BattleLook.say(self, Kit.font("karla", 800), cx, y2 + 6.0, sub, 15, Color(BattleLook.MUTED, 0.9 * a), 3)
+			y2 += 17.0
 		if key_hint != "":
-			BattleLook.keycap(self, Vector2(cx, y2 + 6.0), key_hint, 0.9 * a)
+			BattleLook.keycap(self, Vector2(cx, y2 + 8.0), key_hint, 0.9 * a)
 
 
 ## A CREW HAND STANDING UP OUT OF THE DECK (Kong, 2026-10-05: the orders were
@@ -526,7 +553,7 @@ class CrewCard:
 	func _draw() -> void:
 		var w: float = size.x
 		var grey: bool = disabled
-		var floor_y: float = size.y - 40.0
+		var floor_y: float = size.y - 44.0
 		var g: Texture2D = FxSheet.glow()
 		var breath: float = Motion.pulse(_t, Motion.PULSE_BREATH)
 		# The light behind them (none when spent).
@@ -547,19 +574,19 @@ class CrewCard:
 			draw_texture_rect(tex, Rect2(at, dw), false, tint)
 		# Their key (drawn as a key), their name; their order under.
 		var f: Font = Kit.font("karla", 800)
-		var fs: int = 14
-		var cap_w: float = 0.0 if key_hint == "" or grey else 25.0
-		while fs > 10 and f.get_string_size(hand, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w - 8.0 - cap_w:
+		var fs: int = 18
+		var cap_w: float = 0.0 if key_hint == "" or grey else 28.0
+		while fs > 13 and f.get_string_size(hand, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w - 8.0 - cap_w:
 			fs -= 1
 		var nw: float = f.get_string_size(hand, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var x0: float = w * 0.5 - (nw + cap_w) * 0.5
 		if cap_w > 0.0:
-			BattleLook.keycap(self, Vector2(x0 + 9.5, floor_y + 15.0), key_hint)
+			BattleLook.keycap(self, Vector2(x0 + 11.0, floor_y + 14.0), key_hint)
 		BattleLook.say(self, f, x0 + cap_w + nw * 0.5, floor_y + 20.0, hand, fs, Color(BattleLook.CREAM, 0.5 if grey else 1.0), 4)
-		var ss: int = 10
-		while ss > 8 and f.get_string_size(state, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x > w - 4.0:
+		var ss: int = 15
+		while ss > 12 and f.get_string_size(state, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x > w - 4.0:
 			ss -= 1
-		BattleLook.say(self, f, w * 0.5, floor_y + 34.0, state, ss, Color(BattleLook.GOLD, 1.0) if chosen else Color(BattleLook.MUTED, 0.6 if grey else 1.0), 3)
+		BattleLook.say(self, f, w * 0.5, floor_y + 39.0, state, ss, Color(BattleLook.GOLD, 1.0) if chosen else Color(BattleLook.MUTED, 0.6 if grey else 1.0), 3)
 		if _cap > 0.01:
 			_draw_caption(floor_y)
 		if gain != "" and _gt >= 0.0:
@@ -579,32 +606,32 @@ class CrewCard:
 				draw_texture_rect(FxSheet.glow(), Rect2(Vector2(cx - 90.0 * pulse, floor_y - 150.0 - 60.0 * pulse), Vector2(180.0 * pulse, 120.0 * pulse)), false, Color(BattleLook.GOLD, 0.45 * la))
 				BattleLook.say(self, f, cx, floor_y - 114.0 - _lift, level_up, 30, Color(BattleLook.GOLD, la), 7)
 				if unlock != "":
-					var lines: Array = BattleLook.wrap(Kit.font("karla", 800), unlock, 14, 220.0)
+					var lines: Array = BattleLook.wrap(Kit.font("karla", 800), unlock, 18, 260.0)
 					var yy: float = floor_y - 90.0 - _lift
 					for ln: String in lines:
-						BattleLook.say(self, Kit.font("karla", 800), cx, yy, ln, 14, Color(BattleLook.CREAM, la), 5)
-						yy += 17.0
+						BattleLook.say(self, Kit.font("karla", 800), cx, yy, ln, 18, Color(BattleLook.CREAM, la), 5)
+						yy += 22.0
 
 	## Over them while hovered: what the order is and does, in plain words,
 	## with how to give it from the keyboard (or, spent, why not).
 	func _draw_caption(floor_y: float) -> void:
 		var a: float = _cap
-		var cw: float = 250.0
+		var cw: float = 320.0
 		var cx: float = size.x * 0.5
 		var body: Font = Kit.font("karla", 600)
-		var lines: Array = BattleLook.wrap(body, desc, 13, cw)
-		var h: float = 26.0 + 18.0 * lines.size() + (24.0 if key_hint != "" and not disabled else 0.0)
+		var lines: Array = BattleLook.wrap(body, desc, 18, cw)
+		var h: float = 32.0 + 23.0 * lines.size() + (28.0 if key_hint != "" and not disabled else 0.0)
 		var top: float = floor_y - 128.0 - _lift - h
 		draw_texture_rect(FxSheet.glow(), Rect2(Vector2(cx - cw * 0.75, top - 26.0), Vector2(cw * 1.5, h + 52.0)), false, Color(0, 0, 0, 0.75 * a))
-		BattleLook.say(self, Kit.font("cinzel", 700), cx, top + 16.0, title, 16, Color(BattleLook.CREAM, a), 5)
-		var y: float = top + 36.0
+		BattleLook.say(self, Kit.font("cinzel", 700), cx, top + 18.0, title, 23, Color(BattleLook.CREAM, a), 5)
+		var y: float = top + 44.0
 		for ln: String in lines:
-			BattleLook.say(self, body, cx, y, ln, 13, Color(BattleLook.CREAM, 0.9 * a), 4)
-			y += 18.0
+			BattleLook.say(self, body, cx, y, ln, 18, Color(BattleLook.CREAM, 0.9 * a), 4)
+			y += 23.0
 		if key_hint != "" and not disabled:
-			var pw: float = Kit.font("karla", 800).get_string_size("Press", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-			BattleLook.say(self, Kit.font("karla", 800), cx - 12.0 - pw * 0.5 + 6.0, y + 8.0, "Press", 11, Color(BattleLook.MUTED, a), 3)
-			BattleLook.keycap(self, Vector2(cx + 18.0, y + 4.0), key_hint, a)
+			var pw: float = Kit.font("karla", 800).get_string_size("Press", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			BattleLook.say(self, Kit.font("karla", 800), cx - 12.0 - pw * 0.5 + 6.0, y + 9.0, "Press", 16, Color(BattleLook.MUTED, a), 3)
+			BattleLook.keycap(self, Vector2(cx + 24.0, y + 4.0), key_hint, a)
 
 
 ## THE DAB a painted picture sits on in the dives' dark menus (Kong,

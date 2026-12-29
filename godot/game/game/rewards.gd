@@ -76,17 +76,6 @@ static func faces(parent: Node, each: Array, tall: float = 74.0) -> HBoxContaine
 	return h
 
 
-## A picture given its kind's colour behind it.
-static func backed(pic: Control, kind: Color) -> void:
-	var b: Control = Control.new()
-	b.show_behind_parent = true
-	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	b.draw.connect(func() -> void:
-		Side.slip(b, PackedVector2Array([Vector2(0, 3), Vector2(b.size.x - 3, 0), Vector2(b.size.x, b.size.y - 3), Vector2(3, b.size.y)]), kind))
-	pic.add_child(b)
-
-
 ## WORDS ON A FLAT SLIP in their kind's colour: what a choice gives in blue,
 ## what it costs in red. Their number, when they open with one, stands large.
 class Strip:

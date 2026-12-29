@@ -266,7 +266,7 @@ static func _order_card(bs: BattleStage, s: Dictionary, c: Dictionary, i: int = 
 	# A chooser open (Fire, Special): 1 and 2 mean other things there, so the
 	# crew's keys are hidden until it closes.
 	bt.key_hint = str(i + 1) if i < 6 and bs._menu == "" else ""
-	bt.state = ("ORDERED" if chosen else str(cls.get("shortLabel", "")).to_upper()) if why == "" else ("USED" if why.begins_with("Already") else why.to_upper())
+	bt.state = ("Ordered" if chosen else str(cls.get("shortLabel", ""))) if why == "" else ("Used" if why.begins_with("Already") else why)
 	bt.disabled = why != ""
 	bt.title = str(cls.get("shortLabel", cls.get("name", "")))
 	bt.desc = str(Js.obj(c["ms"]).get("desc", "")) if why == "" else why
@@ -363,16 +363,16 @@ static func _order_preview(bs: BattleStage) -> void:
 	bs.draw_arc(Vector2.ZERO, 104.0 * z, 0.0, TAU, 64, Color(col, 0.16), 2.0, true)
 	bs.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var f_big: Font = Kit.font("cinzel", 800)
-	var lw: float = f_big.get_string_size(_order_label(bs, c), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	Kit.sea_string(bs, f_big, Vector2(at.x - lw / 2.0, at.y + 62.0 * z), _order_label(bs, c), 16, Color(col, 0.75 + 0.25 * k))
+	var lw: float = f_big.get_string_size(_order_label(bs, c), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	Kit.sea_string(bs, f_big, Vector2(at.x - lw / 2.0, at.y + 62.0 * z), _order_label(bs, c), 22, Color(col, 0.75 + 0.25 * k))
 	# Beside the crew: who, what, and when it goes.
 	if bs._crew_row != null and is_instance_valid(bs._crew_row):
 		var cr: Rect2 = bs._crew_row.get_global_rect()
 		var o: Vector2 = cr.position - bs.get_global_rect().position
 		var x0: float = o.x + cr.size.x + 22.0
 		var y0: float = o.y + cr.size.y * 0.55
-		Kit.sea_string(bs, f_big, Vector2(x0, y0), "%s: %s" % [str(c["name"]), _order_label(bs, c)], 17, Color(BattleLook.GOLD, 0.95))
-		Kit.sea_string(bs, Kit.font("karla", 700), Vector2(x0, y0 + 20.0), "Goes first this round, with your action", 12, Color(BattleLook.CREAM, 0.85))
+		Kit.sea_string(bs, f_big, Vector2(x0, y0), "%s: %s" % [str(c["name"]), _order_label(bs, c)], 23, Color(BattleLook.GOLD, 0.95))
+		Kit.sea_string(bs, Kit.font("karla", 700), Vector2(x0, y0 + 25.0), "Goes first this round, with your action", 18, Color(BattleLook.CREAM, 0.85))
 
 
 ## Together: a heal, shield, brace or ward ordered this turn may go to a crewmate.
@@ -431,7 +431,7 @@ static func _unhandled_input(bs: BattleStage, e: InputEvent) -> void:
 		# A click on a ship's plate opens that captain's ledger.
 		for i: int in (bs.b["seats"] as Array).size():
 			var sp: Vector2 = bs._plate_at.get(i, bs._screen(bs._seat_at(i)) + Vector2(0, bs._plate_lift(i)))
-			if Rect2(sp + Vector2(-121, 0), Vector2(258, 60)).has_point((e as InputEventMouseButton).position):
+			if Rect2(sp + Vector2(-BattleStage.PLATE.x / 2.0 + 8.0, 0), BattleStage.PLATE).has_point((e as InputEventMouseButton).position):
 				bs.get_viewport().set_input_as_handled()
 				bs._open_captain_card(i)
 				return

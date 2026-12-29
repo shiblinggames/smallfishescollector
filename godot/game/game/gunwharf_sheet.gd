@@ -605,7 +605,7 @@ func _walk(box: VBoxContainer, v: VBoxContainer) -> void:
 		_picture(v, _class_tex(pick), 0.28)
 		_title(v, str(c["name"]))
 		for b: Variant in Js.list(c.get("bullets")):
-			_words(v, str((b as Dictionary)["label"]).trim_suffix(".") + ".", 24)
+			_words(v, str((b as Dictionary)["label"]).trim_suffix(".") + ".", 24, Side.ink(true) if b["positive"] else BAD)
 		_field.gap(12, v)
 		_button(v, "Choose %s" % str(c["name"]), func() -> void:
 			walk[next_ch] = pick

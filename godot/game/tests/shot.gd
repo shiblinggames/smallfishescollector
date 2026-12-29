@@ -1239,6 +1239,15 @@ func _init() -> void:
 						var lt: Array = Js.list(bst._raid.get("loot")).filter(func(x: Dictionary) -> bool: return RaidRun.rollable(x, []))
 						cr.items = lt.slice(0, int(OS.get_environment("CRATE_N")) if OS.get_environment("CRATE_N") != "" else 2).map(func(x: Dictionary) -> Dictionary: return RaidTable.spoils_item(x))
 						bst.add_child(cr)
+					"status":
+						# What helps and what hurts, on both ships' plates.
+						Battle.apply_status(bst.b["seats"][0]["statuses"], "weaken", 0.2, 2.0)
+						Battle.apply_status(bst.b["enemy"]["statuses"], "enrage", 0.2, 2.0)
+						Battle.apply_status(bst.b["enemy"]["statuses"], "corrode", 0.2, 2.0)
+						Battle.apply_status(bst.b["enemy"]["statuses"], "regen", 5.0, 2.0)
+						bst.b["seats"][0]["charges"] = 2.0
+					"stamp":
+						bst._stamp("coop", true, "You have not heard the last of me.")
 					"tide":
 						bst._tide(Rules.data()["tides"]["pool"][int(OS.get_environment("TIDE_I")) if OS.get_environment("TIDE_I") != "" else 0], "A TIDE TURNS")
 					"aim":
@@ -1447,6 +1456,10 @@ func _init() -> void:
 				print("  saved ", out)
 				quit()
 				return
+			if cs == "chips":
+				for sx0: Dictionary in kb["seats"]:
+					Battle.apply_status(sx0["statuses"], "marked", 0.2, 2.0)
+				Battle.apply_status(kb["seats"][0]["statuses"], "fortify", 0.2, 2.0)
 			if cs == "chips" or cs == "xfire":
 				kb["seats"][0]["charges"] = 3.0
 				kb["seats"][1]["charges"] = 3.0
@@ -1810,6 +1823,13 @@ func _init() -> void:
 				if OS.get_environment("CAMP_NOINTRO") != "":
 					NodeSheet._intro_seen[OS.get_environment("CAMP_OPEN")] = true
 				sea.open_node(OS.get_environment("CAMP_OPEN"))
+				# CAMP_PICK: the row chosen on the sheet, by its id.
+				if OS.get_environment("CAMP_PICK") != "":
+					for f: int in 40:
+						await process_frame
+					for ns: Node in sea._hud_layer.find_children("", "", true, false):
+						if ns is NodeSheet:
+							(ns as NodeSheet)._choose(OS.get_environment("CAMP_PICK"))
 				# CAMP_PRESS: the sheet's button that begins with these words.
 				if OS.get_environment("CAMP_PRESS") != "":
 					for f: int in 40:

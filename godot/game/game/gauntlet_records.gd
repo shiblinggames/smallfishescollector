@@ -80,7 +80,7 @@ static func _told(m: SideMenu, v: VBoxContainer, snap: Dictionary, best: String,
 		var h: HBoxContainer = m._row(v, 8)
 		for o: Array in all.slice(i, i + per):
 			var t: TextureRect = Side.picture(h, o[0], px, px)
-			Rewards.backed(t, o[3])
+			Side.backed(t, o[3])
 			t.mouse_filter = Control.MOUSE_FILTER_PASS
 			t.tooltip_text = o[2]
 			if o[1] != "":

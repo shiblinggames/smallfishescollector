@@ -5030,3 +5030,8 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   `tests/chart_check.gd`. Done so: voyages,
   crates, vouchers, notices, recruits (better or weaker first), closed portals, the career page, the
   boosts at home, hooks and reels, the loadout's dial.
+- **Help and harm in a fight** (2026-12-28). What a ship is under shows on her plate as slips, blue
+  what helps her and red what hurts her, with the stat card's picture and, when they fit, the name
+  (`BattleLook.under`, `EnemyCard.helps`); the stat cards' pictures stand on the same two. The dice, the
+  voyage chances and a lost hand use them too. The boosts stay plain: all of them help. Fight words are
+  15 and up in plain case, plates are `BattleStage.PLATE`, and alone nothing says "Waiting on you".

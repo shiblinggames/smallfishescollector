@@ -31,6 +31,15 @@ const STATUS: Dictionary = {
 	"blinded": ["Blinded", false, "sees only near its needle"],
 	"narrowed": ["Narrowed", false, "has a smaller mark to hit"],
 }
+## What is on a ship and helps it, besides the statuses that do.
+const BOONS: Array = ["ward", "brace", "aegis"]
+
+
+## Whether what is on a ship helps it or hurts it.
+static func helps(id: String) -> bool:
+	return BOONS.has(id) or (STATUS.has(id) and STATUS[id][1])
+
+
 const ROLE_DESC: Dictionary = {
 	"shieldwright": "Every few turns it spends its turn throwing a barrier over its most hurt ally (or itself).",
 	"sawbones": "Every few turns it spends its turn patching up its most hurt ally (or itself).",
@@ -113,7 +122,7 @@ func _content(box: VBoxContainer) -> void:
 	if not now.is_empty():
 		_head(box, "Right now")
 		for it: Array in now:
-			_one(box, pic(it[3]), it[0], it[1], it[2])
+			_one(box, pic(it[3]), it[0], it[1], it[2], "", [], false, _kind(it[3]))
 	var does: Array = _does_what()
 	if not does.is_empty():
 		_head(box, "What it does")
