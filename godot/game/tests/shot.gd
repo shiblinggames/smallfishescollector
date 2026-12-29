@@ -833,7 +833,7 @@ func _init() -> void:
 				hud._shot = { "fishId": gd["speciesId"], "catchDifficulty": gd["difficulty"], "biteRarity": 5.0, "waitMs": 3000.0, "great": gd["id"] }
 				hud._mods = hud._tackle()
 				hud._bite()
-				if OS.get_environment("GREAT_STAGE") == "2":
+				for f: int in maxi(0, int(OS.get_environment("GREAT_STAGE")) - 1):
 					hud._loop._next_phase("catch")
 					await create_timer(1.3).timeout
 			elif what == "great" and OS.get_environment("GREAT_CHART") != "":

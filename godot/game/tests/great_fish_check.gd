@@ -59,6 +59,9 @@ func _one(sea: Sea, db: CaptainStore, uid: String, p: Dictionary, q: Dictionary,
 	db.set_bait_count(uid, bait, 50.0)
 	check(Chart.water_at(at).get("id") == d["zone"] and d["zone"] == q["zone"], "%s keeps to its own water" % d["name"])
 	check(not Chart.off_shore(at)["hit"] and Chart.berth_at(at).is_empty(), "%s: open water" % d["name"])
+	for k: int in 9:
+		var q2: Vector2 = at + (Vector2.ZERO if k == 0 else Vector2.from_angle(k * TAU / 8.0) * float(d["r"]))
+		check(float(SeaFlow.current_at(q2.x, q2.y)["k"]) < 0.1 and SeaFlow.kelp_at(q2.x, q2.y) < 0.1, "%s: still water, no kelp" % d["name"])
 	var fm: Dictionary = Finn.haunt(0.0, 1)
 	check(at.distance_to(Vector2(fm["x"], fm["y"])) > 900.0, "%s is clear of Finn" % d["name"])
 	var cast: Callable = func(where: Dictionary) -> Dictionary:

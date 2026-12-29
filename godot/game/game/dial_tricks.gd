@@ -13,6 +13,7 @@ extends RefCounted
 ##   lantern  dark, but for a light at the needle's point
 ##   reverse  the needle skids and turns back now and then
 ##   run      the needle quickens the longer it is left (The Runaway)
+##   flicker  the lantern stutters and goes out for a moment (Nightlight)
 ##
 ## The Ancient Deep's gyre and drift are rock and turn at full strength, and
 ## wear the same water. A Dial can carry several at once ("ink+turn").
@@ -30,6 +31,9 @@ const TURN_CLEAR: float = 40.0
 ## Running, the needle comes to this much faster again, most of it in RUN_S.
 const RUN: float = 0.8
 const RUN_S: float = 6.0
+## The lantern out for this long, this often (a stutter first).
+const OUT_S: float = 0.75
+const OUT_EVERY: Array = [1.7, 3.0]
 const LAMP_R: float = 78.0
 const BLOTS: int = 14
 ## What each water is under the glass (fx/dial_glass.gdshader).
@@ -60,6 +64,8 @@ var dark: float = 0.0
 ## Seconds into this ink (-1: none on the glass).
 var ink_t: float = -1.0
 var _ink_next: float = LOOK_S
+var _out_t: float = -1.0
+var _out_next: float = 2.0
 var _live: float = 0.0
 var _t: float = 0.0
 var _spin: float = 0.0
@@ -169,6 +175,8 @@ func reset() -> void:
 	dark = 0.0
 	ink_t = -1.0
 	_ink_next = LOOK_S
+	_out_t = -1.0
+	_out_next = 2.0
 	_wide = 0.0
 	_cracks.clear()
 	_t = 0.0
@@ -195,6 +203,16 @@ func advance(delta: float) -> void:
 			d.zone_rot = fposmod(d._gyre_base + rock_at(m), 360.0)
 	if d.has("lantern") and _t > LOOK_S:
 		dark = minf(1.0, dark + delta / DARK_S)
+	if d.has("flicker"):
+		if _out_t >= 0.0:
+			_out_t += delta
+			if _out_t >= OUT_S:
+				_out_t = -1.0
+				_out_next = randf_range(OUT_EVERY[0], OUT_EVERY[1])
+		else:
+			_out_next -= delta
+			if _out_next <= 0.0:
+				_out_t = 0.0
 	if d.has("ink"):
 		if ink_t >= 0.0:
 			ink_t += delta
@@ -205,6 +223,15 @@ func advance(delta: float) -> void:
 			_ink_next -= delta
 			if _ink_next <= 0.0:
 				_splat()
+
+
+## How much of the lantern shows: a stutter, out, and up again.
+func lamp() -> float:
+	if _out_t < 0.0:
+		return 1.0
+	if _out_t < 0.2:
+		return 0.35 + 0.5 * absf(sin(_out_t * 32.0))
+	return smoothstep(OUT_S - 0.14, OUT_S, _out_t)
 
 
 func rock_at(m: String) -> float:
@@ -292,7 +319,7 @@ func show(delta: float) -> void:
 		l.set_shader_parameter("dark", smoothstep(0.0, 1.0, maxf(dark, _black)) * _live)
 		# A blackout: no lamp, and thin enough to feel for the zones through.
 		var out: bool = _black > 0.0 and dark <= 0.0
-		l.set_shader_parameter("reach", 0.0 if out else 44.0)
+		l.set_shader_parameter("reach", 0.0 if out else 44.0 * lamp())
 		l.set_shader_parameter("depth", 0.9 if out else 0.965)
 		l.set_shader_parameter("t", d._t)
 

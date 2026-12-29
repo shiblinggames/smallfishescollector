@@ -317,18 +317,18 @@ _Opens at Fishing 30. Deep water, bigger fish, and a longer way home._
 
 **Done:** Excellent! Six unique fish...and so many more out there.
 
-### Job 24: Land a legendary in the Deep  `q29`
+### Job 24: Land Longbill in the Deep  `q29`
 
 **First, the story** `w25`:
 - Make sure to keep track of your fishing orders...for a little extra doubloons.
 - As you level up your fishing, your fishing guide will show you what new skills you learn.
 - It's always good to collect achievements and badges as well. No one likes a show off...unless you can back it up.
 
-**Gives it:** It's about time...go and catch me a legendary fish from the Deep. This could take a while...or maybe you'll be lucky.
+**Gives it:** Last job in the Deep. There's a marlin out here I call Longbill. Fights like it's holding a sword, and I've never won a duel with that fish. It's marked on your chart. Watch the needle...it'll turn right back on you.
 
-**Not yet:** That's not a legendary fish, that's for sure.
+**Not yet:** Longbill still winning? It's on your chart whenever you want another round.
 
-**Done:** Incredible. A legendary fish of the deep. What else could exist out there?
+**Done:** You beat Longbill! I've gone home empty handed from that one more times than I can count. What else could exist out there?
 
 ## Chapter IV: Where It Stops Being Blue
 
@@ -425,18 +425,18 @@ _Opens at Fishing 50. Everything down here has teeth or lights or both. Finn say
 
 **Done:** Now THAT is a fish. Hang it somewhere everyone can see it.
 
-### Job 32: Land a legendary in the Abyss  `q32`
+### Job 32: Land Nightlight in the Abyss  `q32`
 
 **First, the story** `s32`:
 - Do you keep an eye on the weather chart? With enough time at sea you start reading the sky two storms ahead.
 - Some fish only come out in certain weather. Knowing what's coming lets you be in the right place before everyone else.
 - There's water past the Abyss, captain. Older than anything you've fished. I've been waiting a long time for someone to be ready for it.
 
-**Gives it:** The Abyss is full of legendary fish...go ahead and catch me one of them.
+**Gives it:** There's a light down in the Abyss that moves on its own. That's Nightlight...and there's something very big on the other end of it. I marked it on your chart. It'll put out every light but its own, so trust your timing.
 
-**Not yet:** Not quite legendary. Try again.
+**Not yet:** Dark down there, isn't it? Nightlight's marked on your chart. Keep your eye on that light.
 
-**Done:** I haven't met a more capable fisher in all my years...the world is about to be your oyster.
+**Done:** You brought up Nightlight... I haven't met a more capable fisher in all my years. The world is about to be your oyster.
 
 ## Chapter V: The Old Water
 

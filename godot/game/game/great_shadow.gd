@@ -8,9 +8,9 @@ extends Node2D
 
 const LONG: float = 430.0
 ## Each shape's ring round its patch: how far out, and radians a second.
-const SWIMS: Dictionary = { "catfish": [135.0, 0.2], "tuna": [190.0, 0.46] }
+const SWIMS: Dictionary = { "catfish": [135.0, 0.2], "tuna": [190.0, 0.46], "marlin": [175.0, 0.34], "angler": [95.0, 0.11] }
 ## Its water beside the chart.
-const WATERS: Dictionary = { "shallows": Color(0.15, 0.4, 0.45), "open_waters": Color(0.12, 0.33, 0.46) }
+const WATERS: Dictionary = { "shallows": Color(0.15, 0.4, 0.45), "open_waters": Color(0.12, 0.33, 0.46), "deep": Color(0.13, 0.23, 0.42), "abyss": Color(0.18, 0.17, 0.36) }
 
 var d: Dictionary = {}
 var sea: Sea
@@ -85,37 +85,78 @@ static func shape(on: CanvasItem, at: Vector2, ang: float, long: float, c: Color
 	match kind:
 		"tuna":
 			_tuna(on, at, ang, long, c, t)
+		"marlin":
+			_tuna(on, at, ang, long, c, t, true)
+		"angler":
+			_angler(on, at, ang, long, c, t)
 		_:
 			_catfish(on, at, ang, long, c, t)
 
 
 ## A spear: thick in the shoulder, a wrist at the tail, long fins swept back,
-## and only the tail beating.
-static func _tuna(on: CanvasItem, at: Vector2, ang: float, long: float, c: Color, t: float) -> void:
+## and only the tail beating. A marlin is the same, slimmer, behind its bill.
+static func _tuna(on: CanvasItem, at: Vector2, ang: float, long: float, c: Color, t: float, bill: bool = false) -> void:
 	var fwd: Vector2 = Vector2.from_angle(ang)
 	var side: Vector2 = fwd.orthogonal()
 	const N: int = 24
 	var left: PackedVector2Array = PackedVector2Array()
 	var right: PackedVector2Array = PackedVector2Array()
 	var tail: Vector2 = at
+	var beat: float = 3.6 if bill else 5.0
+	var nose: float = 0.24 if bill else 0.5
 	for i: int in N:
 		var s: float = i / float(N - 1)
-		tail = at + fwd * long * (0.5 - 0.93 * s) + side * long * 0.045 * pow(s, 3.0) * sin(t * 5.0)
-		var w: float = long * maxf(0.105 * pow(sin(PI * pow(s, 0.62)), 0.85), 0.008 if i > 0 else 0.0)
+		tail = at + fwd * long * (nose - (nose + 0.43) * s) + side * long * 0.045 * pow(s, 3.0) * sin(t * beat)
+		var w: float = long * maxf((0.078 if bill else 0.105) * pow(sin(PI * pow(s, 0.62)), 0.85), 0.008 if i > 0 else 0.0)
 		left.append(tail + side * w)
 		right.append(tail - side * w)
 	# The tail's crescent, in the one outline with the body.
-	var back: Vector2 = fwd.rotated(0.3 * cos(t * 5.0 - 0.6))
+	var back: Vector2 = fwd.rotated(0.3 * cos(t * beat - 0.6))
 	var out: Vector2 = back.orthogonal()
-	var body: PackedVector2Array = left.duplicate()
+	var body: PackedVector2Array = PackedVector2Array()
+	if bill:
+		body.append(at + fwd * long * 0.62)
+		left[0] = at + fwd * long * nose + side * long * 0.012
+		right[0] = at + fwd * long * nose - side * long * 0.012
+	body.append_array(left)
 	for p: Array in [[0.02, 0.03], [-0.035, 0.09], [-0.1, 0.135], [-0.045, 0.06], [-0.02, 0.0], [-0.045, -0.06], [-0.1, -0.135], [-0.035, -0.09], [0.02, -0.03]]:
 		body.append(tail + back * long * float(p[0]) + out * long * float(p[1]))
 	right.reverse()
 	body.append_array(right)
 	on.draw_colored_polygon(body, c)
 	for w: float in [-1.0, 1.0]:
-		var root: Vector2 = at + fwd * long * 0.2 + side * w * long * 0.098
+		var root: Vector2 = at + fwd * long * (0.02 if bill else 0.2) + side * w * long * (0.073 if bill else 0.098)
 		on.draw_colored_polygon(PackedVector2Array([root + fwd * long * 0.02, root + side * w * long * (0.1 + 0.008 * sin(t * 1.4)) - fwd * long * 0.13, root - fwd * long * 0.045]), c)
+
+
+## Round and slow, a small ragged tail, and its own light held out in front.
+static func _angler(on: CanvasItem, at: Vector2, ang: float, long: float, c: Color, t: float) -> void:
+	var fwd: Vector2 = Vector2.from_angle(ang)
+	var side: Vector2 = fwd.orthogonal()
+	const N: int = 26
+	var left: PackedVector2Array = PackedVector2Array()
+	var right: PackedVector2Array = PackedVector2Array()
+	for i: int in N:
+		var s: float = i / float(N - 1)
+		var mid: Vector2 = at + fwd * long * (0.26 - 0.66 * s) + side * long * 0.05 * s * s * sin(t * 1.3)
+		var w: float = long * (0.2 * pow(sin(PI * pow(minf(s / 0.86, 1.0), 0.62)), 0.7) + 0.03 * smoothstep(0.55, 0.75, s) + 0.075 * smoothstep(0.82, 1.0, s)) + (long * 0.012 * (i % 2) if i > 20 else 0.0)
+		left.append(mid + side * w)
+		right.append(mid - side * w)
+	right.reverse()
+	left.append_array(right)
+	on.draw_colored_polygon(left, c)
+	for w: float in [-1.0, 1.0]:
+		var root: Vector2 = at + side * w * long * 0.18 - fwd * long * 0.06
+		var flap: Vector2 = side.rotated(0.18 * w * sin(t * 1.1)) * w
+		on.draw_colored_polygon(PackedVector2Array([root + fwd * long * 0.03, root + flap * long * 0.1 + fwd * long * 0.01, root + flap * long * 0.085 - fwd * long * 0.06, root - fwd * long * 0.06]), c)
+	var stalk: PackedVector2Array = PackedVector2Array()
+	var thin: PackedFloat32Array = PackedFloat32Array()
+	for j: int in 8:
+		var u: float = j / 7.0
+		stalk.append(at + fwd * long * (0.22 + 0.24 * u) + side * long * (0.05 * sin(u * PI) + 0.02 * u * sin(t * 0.9)))
+		thin.append(maxf(1.2, long * 0.011 * (1.0 - 0.5 * u)))
+	FxSheet.ribbon(on, stalk, thin, c)
+	on.draw_circle(stalk[7], long * 0.024, Color(0.98, 0.8, 0.42, minf(1.0, c.a * 1.7) * (0.85 + 0.15 * sin(t * 2.3))))
 
 
 ## Broad in the head, narrowing to the tail, swaying.

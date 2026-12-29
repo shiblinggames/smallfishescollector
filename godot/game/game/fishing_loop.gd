@@ -125,13 +125,16 @@ func _skips_left() -> int:
 ## and a giant's palette.
 func _zones(breath: float = 0.0) -> Array:
 	var diff: float = float(_shot["catchDifficulty"])
-	if _boss.is_empty() and breath > 0.0:
+	if (_boss.is_empty() or _boss.has("great")) and breath > 0.0:
 		breath = minf(breath, _room_to_shrink())
 	var zd: Dictionary = (Rules.data()["dial"]["zoneDifficulty"] as Dictionary).get(_cast_zone, {})
 	var zones: Array = Dial.build_zones(diff, _mods["hook"], _mods["line"], float(zd.get("catchMultiplier", 1.0)),
 		Rules.level_catch_bonus(float(_mods["level"])) + float(_mods["baitCatch"]) + float(_mods["rodCatch"]) - breath, float(_mods["rodPerfect"]) + 1.0)
 	if _boss.is_empty():
 		return BossFight.apply_mods(zones, "split", 0.0) if _trick == "split" else zones
+	if _boss.has("great"):
+		# (Its window closes as an ordinary fish's does, above.)
+		return BossFight.apply_mods(zones, "split", 0.0) if "split" in str(_boss["mechanic"]).split("+") else zones
 	var shrink: float = breath if _boss["mechanic"] == "shrink" else float(_boss["shrink"])
 	zones = BossFight.apply_mods(zones, _boss["mechanic"], shrink)
 	if _boss["giant"]:
@@ -277,6 +280,7 @@ func _next_phase(result: String) -> void:
 	if cfg.has("tricks"):
 		_boss["mechanic"] = cfg["tricks"][int(_boss["stage"]) - 1]
 		h._dial.mechanic = _boss["mechanic"]
+		h._dial.rebuild = _zones if h._dial.has("shrink") else Callable()
 	if cfg.get("wildcard", false):
 		var nxt: String = BossFight.WILDCARD[randi() % BossFight.WILDCARD.size()]
 		_boss["mechanic"] = nxt
