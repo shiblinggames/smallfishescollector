@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## One file, user://charters/<id>.json: the Charter's name, whether it is
 ## hardcore (fixed at founding), who founded it, whether it has set sail (the
-## roster locks then), a berth per member (up to four) holding that member's
+## hardcore roster locks then; a normal one can take a friend on later), a berth per member (up to four) holding that member's
 ## CHARTER CAPTAIN as a whole save, and what the crew SHARES. Charter captains
 ## live only in here, so nothing reaches a solo game and nothing comes in from
 ## one. Written atomically after every change.
@@ -154,6 +154,11 @@ func id() -> String:
 	return data["id"]
 
 
+## Nobody new can join: a hardcore Charter that has sailed.
+func locked() -> bool:
+	return sailed() and data.get("hardcore", false) == true
+
+
 func sailed() -> bool:
 	return data.get("sailed", false) == true
 
@@ -184,8 +189,11 @@ func refusal(key: String) -> String:
 	for r: Variant in Js.list(data.get("released")):
 		if r is Dictionary and str((r as Dictionary).get("key", "")) == key:
 			return "%s released your berth on %s. Your captain is kept in its file, but sails no more." % [founder, cname]
-	if sailed():
-		return "%s has already set sail, so its crew is fixed. Found your own Charter, or ask %s to start a new one." % [cname, founder]
+	# A HARDCORE crew locks at Set Sail (its lives are counted from it). A
+	# normal Charter takes a friend on any time a berth is open, once the
+	# founder says yes (Kong, 2026-12-28; CrewNet.knocks).
+	if locked():
+		return "%s is hardcore and has already set sail, so its crew is fixed. Found your own Charter, or ask %s to start a new one." % [cname, founder]
 	if (data["berths"] as Array).size() >= BERTHS:
 		return "Every berth in %s is taken." % cname
 	return ""
@@ -214,7 +222,9 @@ func add_member(key: String, captain_name: String) -> Session:
 		_start_shared(s)
 	else:
 		var brought: float = Js.num(s.profile().get("doubloons"))
-		if brought > 0.0:
+		# Only before it sails: taken on at sea, a captain shares the purse and
+		# adds nothing (or releasing and taking on would mint coin).
+		if brought > 0.0 and not sailed():
 			_shared()["profile"]["doubloons"] = Js.num(_shared()["profile"].get("doubloons")) + brought
 			_note(s.captain_name(), brought, "Brought %s ⟡ aboard" % Js.thousands(brought))
 		_spread("")
@@ -558,8 +568,8 @@ func _members_view() -> Array:
 
 
 ## The founder frees a crewmate's berth. Their captain stays in the file under
-## "released" (never deleted), but nobody plays them again. A Charter that has
-## sailed cannot fill the berth again; one still in harbor can.
+## "released" (never deleted), but nobody plays them again. The berth can be
+## filled again, except in a hardcore Charter that has sailed.
 func release(key: String) -> String:
 	if key == data["founder"]:
 		return "The founder cannot release their own berth. Hand the Charter over first."

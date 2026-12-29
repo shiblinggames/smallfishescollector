@@ -444,8 +444,9 @@ func _charter(c: Dictionary, v: VBoxContainer) -> void:
 	var looks: Array = names.map(func(_n: Variant) -> Dictionary: return { "color": "default" })
 	for i: int in mini(looks.size(), (c.get("looks", []) as Array).size()):
 		looks[i] = c["looks"][i]
-	# A sailed Charter's crew is fixed: no open berths it can never fill.
-	var open: int = 0 if c["sailed"] else maxi(0, Charter.BERTHS - names.size())
+	# A sailed hardcore Charter's crew is fixed: no open berths it can never fill.
+	var locked: bool = c["sailed"] and c["hardcore"]
+	var open: int = 0 if locked else maxi(0, Charter.BERTHS - names.size())
 	for i: int in open:
 		looks.append({ "color": "default", "boat": "mahogany", "empty": true })
 	var cols: Array = _fleet(v, looks, 178.0)
@@ -459,20 +460,20 @@ func _charter(c: Dictionary, v: VBoxContainer) -> void:
 		# The founder can free a crewmate's berth.
 		if founder and i < keys.size() and keys[i] != mine:
 			_once(col, "release|%s|%s" % [id, keys[i]], "Release", "Release for good?", func() -> void: _release(id, str(keys[i]), names[i]),
-				"Free this berth. Their captain stays in the Charter's file but sails no more.%s" % (" A Charter that has sailed cannot fill it again." if c["sailed"] else ""))
+				"Free this berth. Their captain stays in the Charter's file but sails no more.%s" % (" A hardcore Charter that has sailed cannot fill it again." if locked else " Somebody new can take it."))
 	# Released captains, said plainly (they no longer vanish without a word).
 	var gone: Array = c.get("released", [])
 	if not gone.is_empty():
 		_words(v, "Released: %s" % ", ".join(PackedStringArray(gone)), 21)
 	_field.gap(14, v)
-	var nums: Array = [["%d of %d" % [names.size(), names.size() if c["sailed"] else Charter.BERTHS], "Crew"]]
+	var nums: Array = [["%d of %d" % [names.size(), names.size() if locked else Charter.BERTHS], "Crew"]]
 	if c["hardcore"]:
 		nums.append([int(c.get("lives", 0.0)), "Lives left"])
 	Side.numbers(v, nums, 48)
 	if c["hardcore"]:
 		_words(v, "Hardcore: when the lives run out, the Charter is gone for good.", 22)
 	else:
-		_words(v, "At sea. Its crew is set." if c["sailed"] else "Friends can join until it sails.", 22)
+		_words(v, ("At sea. Every berth is taken." if open == 0 else "At sea. A friend can ask to join while you host it.") if c["sailed"] else "Friends can join, now or once it has sailed.", 22)
 	_go(v, "Host", func() -> void: host.emit(id), not founder)
 	if not founder:
 		_words(v, "Only its founder can host it.", 22)
@@ -543,7 +544,7 @@ func _found_form(v: VBoxContainer) -> void:
 			_hardcore = hard
 			_paint())
 		modes.add_child(b)
-	_words(v, "The crew shares its lives: one for each captain, and one spare. A sunk ship spends one. With none left, the Charter is gone for good." if _hardcore else "Sail as long as you like. A Charter can only be made hardcore now, never later.", 22)
+	_words(v, "The crew shares its lives: one for each captain, and one spare. A sunk ship spends one. With none left, the Charter is gone for good." if _hardcore else "Friends can join any time, even once you have sailed. A Charter can only be made hardcore now, never later.", 22)
 	_field.gap(8, v)
 	var send: Callable = func() -> void:
 		if _charter_draft.strip_edges() == "":

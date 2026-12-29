@@ -35,6 +35,11 @@ extends Node
 signal roster_changed(list: Array)
 signal welcomed(info: Dictionary, session: Session)
 signal refused_by_founder(why: String)
+## A Charter already at sea: this game is asking to come aboard, and waits for
+## the founder's yes.
+signal asking(info: Dictionary)
+## The founder's side: somebody new asks to join (they stand in `knocks`).
+signal knocked(who: String)
 signal sailing
 ## Set Sail was pressed: every harbour card casts off (STARTING TOGETHER).
 signal casting_off
@@ -438,6 +443,7 @@ func join_lobby(lobby: int, as_name: String = "") -> void:
 
 
 func _reset() -> void:
+	knocks.clear()
 	_members.clear()
 	_leaving.clear()
 	last_roster = []
@@ -506,6 +512,16 @@ func _on_lobby_joined(lobby: int, _perms: int, _locked: bool, response: int) -> 
 	multiplayer.multiplayer_peer = peer
 
 
+## Where friends hail this game on the local network, its port with it.
+func address() -> String:
+	var at: String = "127.0.0.1"
+	for a: String in IP.get_local_addresses():
+		if a.count(".") == 3 and not a.begins_with("127.") and not a.begins_with("169.254"):
+			at = a
+			break
+	return at if port == 0 else "%s:%d" % [at, port]
+
+
 ## Invite friends through the Steam overlay (Steam only).
 func invite() -> void:
 	if SteamLayer.up and lobby_id != 0:
@@ -563,6 +579,7 @@ func leave() -> void:
 	port = 0
 	hailing = ""
 	charter = null
+	knocks.clear()
 	_answering.clear()
 	_skipped.clear()
 	_reset_tables()
@@ -614,6 +631,7 @@ func _on_connected() -> void:
 func _on_peer_disconnected(id: int) -> void:
 	if not hosting:
 		return
+	knocks.erase(id)
 	var k: Variant = _members.get(id)
 	_members.erase(id)
 	var how: String = "left" if _leaving.has(id) else "dropped"
@@ -669,19 +687,71 @@ func _hello(k: String, as_name: String) -> void:
 		if _members.values().has(k):
 			why = "That captain is already aboard."
 	if why != "":
-		_refused.rpc_id(id, why)
-		await get_tree().create_timer(0.5).timeout
-		if multiplayer.multiplayer_peer != null:
-			multiplayer.multiplayer_peer.disconnect_peer(id)
+		_turn_away(id, why)
 		return
 	var s: Session = charter.session_for(k)
-	if s == null and casting:
-		# Set Sail is casting off: the roster is as good as locked.
-		_refused.rpc_id(id, "%s is casting off, so its crew is fixed. Ask %s to found another Charter." % [charter.data["name"], captain_name])
-		await get_tree().create_timer(0.5).timeout
-		if multiplayer.multiplayer_peer != null:
-			multiplayer.multiplayer_peer.disconnect_peer(id)
+	if s == null and casting and charter.data.get("hardcore", false):
+		# Set Sail is casting off: a hardcore roster is as good as locked.
+		_turn_away(id, "%s is casting off, so its crew is fixed. Ask %s to found another Charter." % [charter.data["name"], captain_name])
 		return
+	if s == null and (casting or charter.sailed()):
+		_knock(id, k, as_name)
+		return
+	_take_aboard(id, k, s, as_name)
+
+
+## Told why, then the line to them closed (after the words have gone out).
+func _turn_away(id: int, why: String) -> void:
+	_refused.rpc_id(id, why)
+	await get_tree().create_timer(0.5).timeout
+	if multiplayer.multiplayer_peer != null and multiplayer.get_peers().has(id):
+		multiplayer.multiplayer_peer.disconnect_peer(id)
+
+
+## JOINING AT SEA (Kong, 2026-12-28): a normal Charter that has sailed takes a
+## friend on whenever a berth is open, once the founder says yes. Until then
+## they are nobody aboard: they wait here (peer id -> { key, name }), and only
+## the founder's answer makes them a captain. A berth once given is theirs for
+## good; coming back later never asks again.
+var knocks: Dictionary = {}
+
+
+func _knock(id: int, k: String, as_name: String) -> void:
+	for old: Variant in knocks.keys():
+		if knocks[old]["key"] == k:
+			knocks.erase(old)
+			if int(old) != id:
+				_turn_away(int(old), "You asked again from another game.")
+	if (charter.data["berths"] as Array).size() + knocks.size() >= Charter.BERTHS:
+		_turn_away(id, "Somebody else is asking for the last open berth in %s. Try again in a moment." % charter.data["name"])
+		return
+	var who: String = as_name.strip_edges().left(24)
+	knocks[id] = { "key": k, "name": who if who != "" else "A friend" }
+	_asking.rpc_id(id, _info())
+	knocked.emit(str(knocks[id]["name"]))
+
+
+## The founder's answer to one who asks.
+func answer_knock(id: int, yes: bool) -> void:
+	if not hosting or not knocks.has(id):
+		return
+	var who: Dictionary = knocks[id]
+	knocks.erase(id)
+	var why: String = charter.refusal(who["key"]) if yes else "%s said not now. Talk it over, then ask again." % captain_name
+	if why != "":
+		_turn_away(id, why)
+		return
+	_take_aboard(id, who["key"], charter.session_for(who["key"]), who["name"])
+
+
+@rpc("authority", "reliable")
+func _asking(info: Dictionary) -> void:
+	heard_ms = Time.get_ticks_msec()
+	asking.emit(info)
+
+
+## Aboard: a member's own captain, or a new one in a new berth.
+func _take_aboard(id: int, k: String, s: Session, as_name: String) -> void:
 	var info: Dictionary = _info()
 	if s == null:
 		s = charter.add_member(k, as_name)
@@ -736,7 +806,7 @@ func _send_roster() -> void:
 		_roster.rpc(list)
 
 
-## The founder locks the roster and everyone sails (at once: the harbour's
+## The founder sets sail (a hardcore roster locks) and everyone sails (at once: the harbour's
 ## Set Sail goes through cast_off first).
 func set_sail() -> void:
 	if not hosting:
@@ -745,15 +815,17 @@ func set_sail() -> void:
 	_cast_n += 1
 	charter.set_sail()
 	_hready.clear()
-	if multiplayer.multiplayer_peer != null and not multiplayer.get_peers().is_empty():
-		_sail.rpc()
+	# Only the crew: one still asking to join is not sailing yet.
+	for id: Variant in _members:
+		if int(id) != 1:
+			_sail.rpc_id(int(id))
 	sailing.emit()
 
 
 ## CASTING OFF (STARTING TOGETHER, Kong, 2026-10-11): Set Sail in the harbour
 ## starts a CAST_OFF-second "Casting off" on every harbour card (the berths
 ## seal one by one), then the crew sail. The founder may sail with whoever is
-## aboard, ready or not: the roster locks for every berth, as it always did.
+## aboard, ready or not.
 func cast_off() -> void:
 	if not hosting or casting or charter == null or charter.sailed():
 		return

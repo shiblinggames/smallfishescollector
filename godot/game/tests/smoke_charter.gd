@@ -5,7 +5,9 @@ extends SceneTree
 ##   godot --headless --path godot/game -s tests/smoke_charter.gd -- --role=host --as=anna
 ##   godot --headless --path godot/game -s tests/smoke_charter.gd -- --role=crew --as=ben
 ##
-## (Run both at once, the host first.) The founder founds a Charter
+##   ... -- --role=late --as=cal   (joins once the others have sailed)
+##
+## (Run them all at once, the host first.) The founder founds a Charter
 ## and hosts it; the crewmate joins, picks their captain's look (the look
 ## card, STARTING TOGETHER) and readies up in the harbour; the founder's Set
 ## Sail casts off on both harbour cards, then both sail. On the sea the crewmate casts and reels for real (the
@@ -14,6 +16,8 @@ extends SceneTree
 ## must hold them; each must see the other's ship, named. Then the crewmate
 ## leaves and the founder sees them go.
 
+## Written by the founder once they have sailed (the late one waits for it).
+const SAILED: String = "user://smoke_charter_sailed"
 var bad: int = 0
 var role: String = ""
 
@@ -45,12 +49,16 @@ func _init() -> void:
 		if DirAccess.dir_exists_absolute(d):
 			for f: String in DirAccess.get_files_at(d):
 				DirAccess.remove_absolute("%s/%s" % [d, f])
+	if role == "host" and FileAccess.file_exists(SAILED):
+		DirAccess.remove_absolute(SAILED)
 	Main.straight_to_sea = false
 	var main: Main = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	await process_frame
 	if role == "host":
 		await _host(main)
+	elif role == "late":
+		await _late(main)
 	else:
 		await _crew(main)
 	print("  [%s] charter smoke: %s" % [role, "ok" if bad == 0 else "%d failed" % bad])
@@ -92,13 +100,23 @@ func _host(main: Main) -> void:
 	check(net.casting and main._screen is HarbourLobby, "Set Sail casts off first, in the harbour")
 	check(await until(func() -> bool: return main._screen is Sea, CrewNet.CAST_OFF + 5.0), "then takes the founder to the sea")
 	check(main._screen.has_node("SetsSail"), "where the Charter's name rises on the water")
-	check(c.sailed() and c.refusal("local-somebody-else") != "", "the roster is locked")
+	check(c.sailed() and c.refusal("local-somebody-else") == "", "a normal Charter can still take a friend on")
 	var sea: Sea = main._screen
 	check(await until(func() -> bool: return sea._mates.has(ben) and (sea._mates[ben] as Shipmate).mate_name == "Ben", 20.0), "the crewmate's ship is on the founder's sea, named")
 	check(await until(func() -> bool: return (sea._mates[ben] as Shipmate).status != "", 10.0), "the crewmate's ship says what they are doing")
 	# A ping (game/crew_pings.gd): it reaches the crewmate's water.
 	main.net.send_ping("hotspot", sea._boat.position + Vector2(300, 0))
 	check(sea._pings != null and sea._pings.pings.any(func(p: Dictionary) -> bool: return p["kind"] == "hotspot"), "the founder's own ping shows on the founder's water")
+	# JOINING AT SEA: Cal asks; not now the first time, welcome the second.
+	FileAccess.open(SAILED, FileAccess.WRITE).store_string("1")
+	var link: Variant = sea.get_node("CrewLink")
+	for yes: bool in [false, true]:
+		check(await until(func() -> bool: return is_instance_valid(link._ask) and not Motion.closing(link._ask), 60.0), "a friend's asking comes up on the founder's sea")
+		check(c.data["berths"].size() == 2 and link._ask.head == "Cal asks to join", "and nobody is aboard before the answer")
+		link._ask.done(yes)
+		await create_timer(0.3).timeout
+	check(await until(func() -> bool: return sea._mates.values().any(func(m4: Shipmate) -> bool: return m4.mate_name == "Cal"), 40.0), "welcomed, their ship is on the founder's sea")
+	check(c.data["berths"].size() == 3 and str(c.berth_of("local-cal").get("name")) == "Cal", "and the berth is theirs")
 	var their: Session = c.session_for(ben)
 	check(await until(func() -> bool: return their.store.hold_count(their.uid) > 0.0 and (their.save["ledger"] as Array).any(func(l: Dictionary) -> bool: return str(l["reason"]).begins_with("Bought 10× Worms")), 90.0), "the crewmate's catch and bait are in their captain, on the founder's game")
 	# THE SHARED RULES. One purse: both captains hold the same doubloons, and
@@ -194,7 +212,7 @@ func _crew(main: Main) -> void:
 	check(r is Dictionary and not (r as Dictionary).has("error") and Js.num((s.save["bait"] as Dictionary).get("worm")) == worms + 10.0, "buying bait goes through the founder and comes back (%s)" % str(r))
 	var nope: Variant = await s.act("buyBait", ["nonsense", 1.0])
 	check(nope is Dictionary and (nope as Dictionary).has("error"), "a refusal comes back as a refusal")
-	check(s.save.has("charter") and Js.list((s.save["charter"] as Dictionary).get("crew")).size() == 2, "the crewmate's save carries the crew")
+	check(s.save.has("charter") and Js.list((s.save["charter"] as Dictionary).get("crew")).size() == 3, "the crewmate's save carries the crew")
 	# A prestige is put to the crew: agreed the first time (the rules then
 	# decide), refused the second.
 	var first: Variant = await s.act("prestigeZone", ["shallows"])
@@ -209,3 +227,28 @@ func _crew(main: Main) -> void:
 	sea.left.emit()
 	await process_frame
 	check(main._screen is Title, "leaving the Charter goes to the title")
+
+
+## Cal, who asks to join once the others are at sea: refused, asks again, taken
+## on, picks a look, and is out with the crew; then leaves and comes straight
+## back to the same berth, unasked.
+func _late(main: Main) -> void:
+	var net: CrewNet = main.net
+	check(await until(func() -> bool: return FileAccess.file_exists(SAILED), 90.0), "the others have sailed")
+	main.join("127.0.0.1", "Cal")
+	check(await until(func() -> bool: return main._screen is Title, 40.0) and (main._screen as Title)._form_note.contains("not now"), "a no comes back with its reason")
+	main.join("127.0.0.1", "Cal")
+	check(await until(func() -> bool: return main._screen.has_signal("chosen"), 40.0), "a yes opens the look first")
+	var card: Control = main._screen
+	card.set("_color", "pink")
+	card.call("_go")
+	check(main._screen is Sea, "then straight out to sea")
+	check(await until(func() -> bool: return (main._screen as Sea)._mates.size() >= 2, 20.0), "with both of the crew on the water")
+	check(str((main._screen as Sea).session.profile().get("character_color")) == "pink", "in the color they picked")
+	(main._screen as Sea).left.emit()
+	await create_timer(1.5).timeout
+	main.join("127.0.0.1", "Cal")
+	check(await until(func() -> bool: return main._screen is Sea, 20.0), "back later, nobody is asked again")
+	await create_timer(1.0).timeout
+	(main._screen as Sea).left.emit()
+	await process_frame

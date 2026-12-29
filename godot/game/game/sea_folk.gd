@@ -9,6 +9,7 @@ extends RefCounted
 
 # ── The crew ───────────────────────────────────────────────────────────────────
 
+const Cards = preload("res://game/charter_cards.gd")
 const DEN_CALLOUT: GDScript = preload("res://game/den_callout.gd")
 
 ## The Den's games as a status says them.
@@ -165,8 +166,43 @@ class CrewLink:
 	var _quiet: Label = null
 	var _quiet_t: float = 0.0
 
+	## SOMEBODY ASKS TO JOIN (the founder's sea; CrewNet.knocks): a card, once
+	## they are at nothing else (a fight, a fish on, an open menu). Until then a
+	## line says who waits. It goes by itself if they stop asking.
+	var _ask: Cards.Asking = null
+	var _ask_id: int = 0
+	var _told: Dictionary = {}
+
+	func _knocks() -> void:
+		if _ask != null:
+			if not is_instance_valid(_ask) or Motion.closing(_ask):
+				_ask = null
+			elif not sea.net.knocks.has(_ask_id):
+				_ask.away()
+			return
+		for id: Variant in sea.net.knocks:
+			var who: String = str(sea.net.knocks[id]["name"])
+			var main: Main = sea.get_parent() as Main
+			if sea.stage != null or stage() != null or sea._hud.busy() or not sea._hud.phase in ["idle", "result"] or (main != null and main.menu_open()):
+				if not _told.has(id):
+					_told[id] = true
+					sea._hud.toast("%s asks to join. They will wait until you are free." % who)
+				return
+			_ask_id = int(id)
+			_ask = Cards.Asking.new()
+			_ask.head = "%s asks to join" % who
+			_ask.words = "They start as a new captain, share the crew's purse and Crew Hall, and keep their berth for good."
+			_ask.note = "Only say yes to somebody you know."
+			_ask.yes_word = "Welcome aboard"
+			_ask.answered.connect(func(yes: bool) -> void: sea.net.answer_knock(int(id), yes))
+			sea._hold(_ask, sea._room_layer)
+			Sound.bell()
+			return
+
 	func _process(delta: float) -> void:
 		_age += delta
+		if sea.net.hosting:
+			_knocks()
 		var net: CrewNet = sea.net
 		var silent: bool = false
 		if net != null and not net.hosting and net.sunk_info.is_empty() and net.heard_ms > 0 and _age > SETTLING:
@@ -191,48 +227,18 @@ class CrewLink:
 			_quiet.self_modulate.a = 0.7 + 0.3 * cos(_quiet_t * 2.2)
 
 
-## The crew is asked to agree to something: a small panel over the sea,
-## Agree or Not now.
+## The crew is asked to agree to something: whoever asks, in their boat on the
+## softened sea, Agree or Not now.
 static func on_proposed(o: Sea, n: int, by: String, text: String) -> void:
-	var p: Control = Control.new()
-	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	p.mouse_filter = Control.MOUSE_FILTER_STOP
-	p.theme = UiTheme.make()
-	Kit.scrim(p)
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	p.add_child(center)
-	var card: Pane = Kit.pane(center, Kit.modal(Kit.GOLD, 22))
-	card.custom_minimum_size = Vector2(480, 0)
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	card.add_child(v)
-	Kit.text(v, "A crew vote", "eyebrow", Kit.a(Kit.GOLD, 0.8))
-	Kit.text(v, "%s asks the crew" % by, "title")
-	Kit.text(v, text, "body", Kit.INK_2, true)
-	Kit.text(v, "It goes ahead only if everyone aboard agrees.", "note", Kit.DIM, true)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	v.add_child(row)
-	var no: Button = Kit.button("Not now", "secondary")
-	no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(no)
-	var yes: Button = Kit.button("Agree", "primary")
-	yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(yes)
-	no.pressed.connect(func() -> void:
-		o.net.vote(n, false)
-		p.queue_free())
-	yes.pressed.connect(func() -> void:
-		o.net.vote(n, true)
-		p.queue_free())
-	# Esc / B is "Not now".
-	SeaFinds.back_closes(p, func() -> void:
-		o.net.vote(n, false)
-		p.queue_free())
+	var p: Cards.Asking = Cards.Asking.new()
+	for m: Dictionary in o.net.last_roster:
+		if str(m.get("name", "")) == by:
+			p.look = Js.obj(m.get("look"))
+	p.head = "%s asks the crew" % by
+	p.words = text
+	p.note = "It goes ahead only if everyone aboard agrees."
+	p.answered.connect(func(yes: bool) -> void: o.net.vote(n, yes))
 	o._hold(p, o._room_layer)
-	Kit.modal_in(card)
-	no.grab_focus.call_deferred()
 
 
 # ── Finn ───────────────────────────────────────────────────────────────────────

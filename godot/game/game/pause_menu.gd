@@ -12,6 +12,8 @@ signal resumed
 
 var on_captains: Callable
 var on_quit: Callable
+## The crew line, in a Charter: the founder is told how a friend joins.
+var friends: CrewNet = null
 var captains_label: String = "Captains"
 ## In a Charter, what leaving (the captains button) and quitting do to the
 ## crew ("" for no question): the first press asks, with these words under it,
@@ -108,6 +110,26 @@ func _you(v: VBoxContainer) -> void:
 		[Rules.level_from_xp(Js.num(p.get("fishing_xp"))), "Fishing"],
 		[Loadout.nav_level_from_xp(Js.num(p.get("expedition_xp"))), "Navigation"],
 		["%s ⟡" % Js.thousands(Js.num(p.get("doubloons"))), "Doubloons"]])
+	_friends(v)
+
+
+## A berth still open in a Charter this game hosts: how a friend asks for it.
+func _friends(v: VBoxContainer) -> void:
+	if friends == null or not friends.hosting or friends.charter == null or friends.charter.locked():
+		return
+	var open: int = Charter.BERTHS - (friends.charter.data["berths"] as Array).size()
+	if open <= 0:
+		return
+	_field.gap(14, v)
+	var left: String = "%d %s open." % [open, "berth is" if open == 1 else "berths are"]
+	if SteamLayer.up:
+		_words(v, left, 24)
+		var b: Side.Tag = Side.Tag.new("Invite friends", true, true, true)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.pressed.connect(friends.invite)
+		v.add_child(b)
+	else:
+		_words(v, "%s A friend can ask to join from their title screen at %s" % [left, friends.address()], 24)
 
 
 # ── What is pressed ───────────────────────────────────────────────────────────

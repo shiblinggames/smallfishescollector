@@ -1600,7 +1600,7 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     between the title, the harbor and the sea.
   - THE CHARTER'S FILE (`game/charter.gd`): `charters/<id>.json` on the founder's machine,
     with up to four berths, each holding that member's Charter captain as a whole save. Set
-    Sail locks the roster (`refusal()` turns newcomers away).
+    Sail locks a hardcore roster (`refusal()` turns newcomers away).
   - THE CREW'S LINE (`game/crew_net.gd`): the founder's game runs every action. A crewmate's
     `Session.act(op, args)` goes to the founder by its TS name, runs through `RulesApi` on
     their captain there, is written into the Charter file, and comes back with the save,
@@ -3935,11 +3935,19 @@ its system's doc.
            hardcore (fixed from then on), and make your Charter captain (Steam name by
            default). The founder hosts a harbour lobby, friends join by Steam invite and
            make their captains (up to 4 berths), and the founder presses SET SAIL.
-         - THE ROSTER LOCKS AT SET SAIL: nobody joins afterwards, as in Old School RuneScape's
-           Group Ironman.
+         - JOINING LATE (Kong, 2026-12-28, replacing "the roster locks at Set Sail" for normal
+           Charters): a NORMAL Charter takes a friend on whenever a berth is open. Before it
+           sails they walk into the harbor; once it is at sea they ask, and the founder says
+           yes or no on their own sea (`CrewNet.knocks`, `answer_knock`; the card is
+           `charter_cards.gd Asking`, held back while the founder is in a fight, has a fish on
+           or a menu open). They start as a new captain, pick a look and go straight to sea;
+           they share the purse and add nothing to it. The berth is theirs for good and they
+           never ask again. Everyone they ask must be known: a yes also opens the purse.
+           A HARDCORE Charter still locks at Set Sail (`Charter.locked()`), since its lives are
+           counted from the crew.
          - LEAVING: a member who stops playing keeps their berth, and their captain waits
-           for them. The founder can release a berth, which shrinks the crew (a locked roster
-           cannot refill it).
+           for them. The founder can release a berth; somebody new can take it, except in
+           a hardcore Charter that has sailed.
          - HANDOVER: the founder can pass the whole Charter to another member, who hosts from
            then on.
        - HARDCORE CHARTER:

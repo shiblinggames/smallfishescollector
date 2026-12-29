@@ -249,7 +249,7 @@ class LookCard:
 ## the harbour card faded into), and "<Charter> sets sail" rises in words on
 ## the water under this captain's boat, for every captain. Each hull rings
 ## the water as it casts off; a horn. Nothing is held: the sea is live under it.
-static func sets_sail(sea: Sea, cname: String) -> void:
+static func sets_sail(sea: Sea, cname: String, hardcore: bool = false) -> void:
 	if sea == null or sea.has_node("SetsSail"):
 		return
 	var layer: CanvasLayer = CanvasLayer.new()
@@ -282,7 +282,7 @@ static func sets_sail(sea: Sea, cname: String) -> void:
 	host.add_child(words)
 	var head: Label = Kit.lift(Kit.text(words, "%s sets sail" % (cname if cname != "" else "The Charter"), "display", Kit.SEA_INK))
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var sub: Label = Kit.lift(Kit.text(words, "The crew is fixed. Fair winds, all of you.", "body_strong", Kit.SEA_INK))
+	var sub: Label = Kit.lift(Kit.text(words, "The crew is fixed. Fair winds, all of you." if hardcore else "Fair winds, all of you.", "body_strong", Kit.SEA_INK))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Motion.rise_word(head, 0.5)
 	Motion.rise_word(sub, 0.9)

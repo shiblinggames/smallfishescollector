@@ -66,6 +66,7 @@ func _ready() -> void:
 			_join_failed(why, false)
 		else:
 			title(why))
+	net.asking.connect(_on_asking)
 	net.ended.connect(func(why: String) -> void: title(why))
 	net.lost.connect(_on_lost)
 	net.sunk.connect(_on_sunk)
@@ -217,6 +218,20 @@ func join(address: String, cap: String) -> void:
 			_join_failed("No founder answered at %s. Check the address and that they are in their harbour." % _join_addr, true))
 
 
+## The Charter is already at sea: somebody answered, and the founder is being
+## asked. No clock runs on it; Cancel stops asking.
+func _on_asking(info: Dictionary) -> void:
+	_join_n += 1
+	if not _screen is Cards.Hailing:
+		# A Steam join has no hailing card of its own.
+		var card: Control = Cards.Hailing.new()
+		card.connect("cancelled", func() -> void:
+			net.leave()
+			title(""))
+		_show(card)
+	(_screen as Cards.Hailing).wait_for(str(info.get("name", "the Charter")), str(info.get("founder", "the founder")))
+
+
 ## Rejoin a remembered Charter (its card on the title, or the founder-left
 ## card): hail its last address as its captain.
 func rejoin(charter_id: String) -> void:
@@ -303,10 +318,10 @@ func _on_welcomed(info: Dictionary, s: Session) -> void:
 		Charter.remember(_joined_id, mem)
 	_mine = s
 	net.bind(s)
-	if info.get("sailed", false):
-		_sea(s, true)
-	elif info.get("fresh", false) and not net.hosting:
+	if info.get("fresh", false) and not net.hosting:
 		_look(info, s)
+	elif info.get("sailed", false):
+		_sea(s, true)
 	else:
 		_harbour(info)
 
@@ -321,7 +336,11 @@ func _look(info: Dictionary, s: Session) -> void:
 	card.set("captain", s.captain_name())
 	card.connect("chosen", func(n: String, color: String) -> void:
 		_send_look(n, color)
-		_harbour(info))
+		# Taken on at sea: straight out to the crew.
+		if info.get("sailed", false):
+			_sea(s, true)
+		else:
+			_harbour(info))
 	card.connect("leave", func() -> void:
 		net.leave()
 		title(""))
@@ -366,7 +385,16 @@ func _on_sailing() -> void:
 	else:
 		return
 	if from_harbour and _screen is Sea:
-		Start.sets_sail(_screen as Sea, cname)
+		Start.sets_sail(_screen as Sea, cname, _hardcore())
+
+
+func _hardcore() -> bool:
+	return net.charter.data.get("hardcore", false) == true if net.hosting and net.charter != null else net.joined_info.get("hardcore", false) == true
+
+
+## The Esc menu is open over the sea.
+func menu_open() -> bool:
+	return _menu_layer != null and _menu_layer.get_child_count() > 0
 
 
 func _sea(s: Session, crewed: bool) -> void:
@@ -421,6 +449,7 @@ func _open_menu() -> void:
 		for m: Dictionary in sea.net.last_roster:
 			if m.get("aboard", false) and str(m.get("key", "")) != sea.net.key:
 				others.append(str(m.get("name", "A crewmate")))
+		pm.friends = sea.net
 		if sea.net.hosting:
 			pm.captains_label = "Close the Charter"
 			if not others.is_empty():

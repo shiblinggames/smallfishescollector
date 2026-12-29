@@ -28,6 +28,8 @@ func _init() -> void:
 	await _harbor(false)
 	await _look()
 	await _cards()
+	await _asks()
+	_locks()
 	print("charter screens ok" if bad == 0 else "charter screens: %d wrong" % bad)
 	quit(0 if bad == 0 else 1)
 
@@ -152,6 +154,53 @@ func _cards() -> void:
 	_press(e, "Back to port")
 	check(got == ["home"], "and goes home")
 	e.free()
+
+
+## Joining at sea: a normal Charter keeps its berths open, a hardcore one
+## locks, and the card answers once.
+func _locks() -> void:
+	for hard: bool in [false, true]:
+		var c: Charter = Charter.found("Lock check", hard, "a", "Anna")
+		c.add_member("b", "Ben")
+		c.set_sail()
+		check(c.locked() == hard and (c.refusal("c") != "") == hard, "%s: a stranger is %s once sailed" % ["hardcore" if hard else "normal", "turned away" if hard else "heard"])
+		if not hard:
+			var purse: float = Js.num(c.session_for("a").profile().get("doubloons"))
+			var cal: Session = c.add_member("c", "Cal")
+			check(Js.num(cal.profile().get("doubloons")) == purse and Js.num(c.session_for("a").profile().get("doubloons")) == purse, "taken on at sea, they share the purse and add nothing")
+			c.add_member("d", "Dot")
+			check(c.refusal("e").contains("taken") and c.refusal("c") == "", "a full crew takes nobody, and a berth stays theirs")
+			c.release("d")
+			check(c.refusal("e") == "" and c.refusal("d") != "", "a released berth can be filled again")
+		var id: String = c.id()
+		c.close()
+		DirAccess.remove_absolute(Charter._path(id))
+
+
+func _asks() -> void:
+	for esc: bool in [false, true]:
+		var a: Cards.Asking = Cards.Asking.new()
+		a.head = "Cal asks to join"
+		a.yes_word = "Welcome aboard"
+		got = []
+		a.answered.connect(func(yes: bool) -> void: got.append(yes))
+		root.add_child(a)
+		await _wait()
+		if esc:
+			_esc(a)
+		else:
+			_press(a, "Welcome aboard")
+		a.done(true)
+		check(got == [not esc], "asked, it answers once")
+		await create_timer(0.8).timeout
+		check(not is_instance_valid(a), "and goes")
+	var h: Cards.Hailing = Cards.Hailing.new()
+	h.address = "10.0.0.7"
+	root.add_child(h)
+	h.wait_for("The Salt Ledger", "Anna")
+	await _wait()
+	check(_says(h, "Asking to join The Salt Ledger") and _says(h, "Waiting for Anna"), "the one who asks is told who they wait for")
+	h.free()
 
 
 func _wait() -> void:

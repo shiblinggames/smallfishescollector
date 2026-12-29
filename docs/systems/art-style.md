@@ -349,7 +349,12 @@ the title's own name box and colors. Hailing is the painted lantern swinging, it
 flat on the water; the founder gone shows your captain safe in their boat; a lost Charter shows each
 captain with their biggest catch, then every life. Pressed through by `tests/charter_screens_check.gd`;
 photographs: `harbor` with `HARB` (host, crew, cast, look, hail, rejoin, closed, lost, handed, ending,
-endsea).
+endsea,
+ask, vote, asking, menu).
+
+A yes or no over the sea is one card, `charter_cards.gd Asking`: whoever asks in their boat, the words,
+a quiet no and the one button. Somebody asking to join and the crew vote both use it. Still in the older
+paper: the crew chest (`crew_chest.gd`) and the crew sheet (`menus.gd _purse_body`).
 
 ### Settings and the Esc menu (2026-12-28)
 

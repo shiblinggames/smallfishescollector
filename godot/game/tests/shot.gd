@@ -2546,6 +2546,47 @@ func _harbor(out: String) -> void:
 	for i: int in mini(4, hulls.size()):
 		looks[i]["boat"] = hulls[i]
 	var c: Control
+	if kind in ["ask", "vote", "menu"]:
+		Main.straight_to_sea = true
+		var mn: Node = (load("res://main.tscn") as PackedScene).instantiate()
+		root.add_child(mn)
+		await create_timer(1.5).timeout
+		var sea: Sea = mn.get_child(mn.get_child_count() - 1) as Sea
+		if kind == "menu":
+			var line: CrewNet = CrewNet.new()
+			root.add_child(line)
+			line.hosting = true
+			line.port = 24651
+			line.charter = Charter.found("The Salt Ledger", false, "a", "Anna")
+			var pm: PauseMenu = PauseMenu.new()
+			pm.session = sea.session
+			pm.captains_label = "Close the Charter"
+			pm.friends = line
+			var over: CanvasLayer = CanvasLayer.new()
+			over.layer = 90
+			root.add_child(over)
+			over.add_child(pm)
+		else:
+			var card: Control = CC.Asking.new()
+			card.set("head", "Cal asks to join" if kind == "ask" else "Ben_the_Bold asks the crew")
+			card.set("words", "They start as a new captain, share the crew's purse and Crew Hall, and keep their berth for good." if kind == "ask" else "Prestige the Shallows for the whole crew?")
+			card.set("note", "Only say yes to somebody you know." if kind == "ask" else "It goes ahead only if everyone aboard agrees.")
+			card.set("yes_word", "Welcome aboard" if kind == "ask" else "Agree")
+			card.set("look", {} if kind == "ask" else looks[1])
+			sea._hold(card, sea._room_layer)
+		await create_timer(1.5).timeout
+		root.get_texture().get_image().save_png(out)
+		quit()
+		return
+	if kind == "asking":
+		var hail: Control = CC.Hailing.new()
+		root.add_child(hail)
+		await process_frame
+		hail.call("wait_for", "The Salt Ledger", "Anna")
+		await create_timer(1.5).timeout
+		root.get_texture().get_image().save_png(out)
+		quit()
+		return
 	if kind == "endsea":
 		Main.straight_to_sea = true
 		var main: Node = (load("res://main.tscn") as PackedScene).instantiate()

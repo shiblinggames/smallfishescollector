@@ -4,7 +4,7 @@ extends Control
 ## gathering before it sails. Four berths, filled as friends join and make
 ## their Charter captains; the founder invites (the Steam overlay) or reads out
 ## this machine's address (on the local network), and presses SET SAIL, which
-## locks the roster for good. A crewmate waits for that. Either can leave.
+## locks a hardcore roster for good. A crewmate waits for that. Either can leave.
 ##
 ## STARTING TOGETHER (Kong, 2026-10-11; it was plain text rows on the title's
 ## day paper, a card that jumped as crew came, the lock-in note shown to the
@@ -18,11 +18,11 @@ extends Control
 ##               everyone else sees a Ready slip thump onto it. The founder's
 ##               button reads "Set Sail (2 of 3 ready)" and is pressable
 ##               whenever two berths are filled: the founder sails with whoever
-##               is aboard, ready or not (the roster locks for every berth, as
-##               it did). That it locks is said to everyone.
+##               is aboard, ready or not. A hardcore roster locks, a normal one
+##               does not; which it is, is said to everyone.
 ##   CASTING OFF Set Sail starts CrewNet.CAST_OFF seconds of "Casting off" in
 ##               every harbor: the berths seal one by one with a small slip
-##               (Sails, or Closed on an open one), a bar fills, and it all
+##               (Sails, or Closed on a hardcore one's open berth), a bar fills, and it all
 ##               fades into the night; the sea then fades in with the
 ##               Charter's name on the water (charter_start.gd).
 
@@ -78,7 +78,7 @@ func _ready() -> void:
 		else:
 			# With its port (hosting takes the first free one of a few), so a
 			# crewmate types exactly this.
-			Cards.say(v, "Friends join from their title screen at %s" % (_address() if net.port == 0 else "%s:%d" % [_address(), net.port]), 26)
+			Cards.say(v, "Friends join from their title screen at %s" % net.address(), 26)
 	Cards.gap(v, 16)
 	var berths: HBoxContainer = Cards.row(v, 10)
 	for i: int in Charter.BERTHS:
@@ -100,7 +100,7 @@ func _ready() -> void:
 				set_sail.emit())
 		Cards.gap(v, 8)
 	# Shown to everyone (it was the founder's alone).
-	Cards.say(v, "Setting sail locks the crew for good. Nobody joins afterwards, and a crewmate who stops playing keeps their berth.", 22)
+	Cards.say(v, "Setting sail locks a hardcore crew for good. Nobody joins afterwards, and a crewmate who stops playing keeps their berth." if info.get("hardcore", false) else "A friend can still ask to join after you sail, while a berth is open. A crewmate who stops playing keeps theirs.", 22)
 	_out = Cards.way_out(self, "Leave", func() -> void: leave.emit())
 	# The night it fades into as the crew cast off.
 	_night = ColorRect.new()
@@ -128,13 +128,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	Sound.plip()
 	_out.text = "Leave the harbor?"
 	_out.grab_focus()
-
-
-func _address() -> String:
-	for a: String in IP.get_local_addresses():
-		if a.count(".") == 3 and not a.begins_with("127.") and not a.begins_with("169.254"):
-			return a
-	return "127.0.0.1"
 
 
 # ── The berths ────────────────────────────────────────────────────────────────
@@ -322,6 +315,9 @@ func _process(delta: float) -> void:
 ## open one, which goes quiet.
 func _seal_stamp(i: int, quiet: bool) -> void:
 	var filled: bool = i < _list.size()
+	# A normal Charter's open berth stays open: a friend can ask for it at sea.
+	if not filled and not info.get("hardcore", false):
+		return
 	if _stamps[i] == null or not is_instance_valid(_stamps[i]):
 		# Your own boat (its Ready button): the button gives way to the seal.
 		if _ready_btn != null and is_instance_valid(_ready_btn) and filled and str(_list[i].get("key", "")) == net.key:

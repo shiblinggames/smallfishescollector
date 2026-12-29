@@ -106,6 +106,9 @@ class Hailing:
 	var founder: String = ""
 	var captain: String = ""
 	var _status: Label
+	var _head: Label
+	var _who: Label
+	var _doing: String = "Calling across the water"
 	var _t: float = 0.0
 
 	func _ready() -> void:
@@ -114,11 +117,13 @@ class Hailing:
 		var mark: Lantern = Lantern.new()
 		mark.custom_minimum_size = Vector2(0, 400)
 		v.add_child(mark)
-		CharterCards_.title(v, "Hailing %s" % (charter_name if known else address))
+		_head = CharterCards_.title(v, "Hailing %s" % (charter_name if known else address))
+		_who = CharterCards_.say(v, "")
+		_who.visible = known
 		if known:
-			CharterCards_.say(v, "%s hosts it%s." % [founder if founder != "" else "Its founder", ", and your captain %s waits aboard" % captain if captain != "" else ""])
+			_who.text = "%s hosts it%s." % [founder if founder != "" else "Its founder", ", and your captain %s waits aboard" % captain if captain != "" else ""]
 		CharterCards_.gap(v, 6)
-		_status = CharterCards_.say(v, "Calling across the water", 28)
+		_status = CharterCards_.say(v, _doing, 28)
 		CharterCards_.gap(v, 22)
 		var c: Side.Tag = CharterCards_.button(v, "Cancel", func() -> void: cancelled.emit())
 		c.tooltip_text = "Esc"
@@ -128,12 +133,73 @@ class Hailing:
 		_t += delta
 		if _status != null:
 			# The dots fill as the seconds go: plain, never a spinner.
-			_status.text = "Calling across the water" + ".".repeat(int(_t * 1.5) % 4)
+			_status.text = _doing + ".".repeat(int(_t * 1.5) % 4)
+
+	## Answered, and the Charter is already at sea: its founder is being asked.
+	func wait_for(cname: String, by: String) -> void:
+		_head.text = "Asking to join %s" % cname
+		Side.fit(_head, 1280.0, 72, 36)
+		_who.text = "It is already at sea, and %s has been asked to take you on." % by
+		_who.visible = true
+		_doing = "Waiting for %s" % by
 
 	func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("fish_back"):
 			get_viewport().set_input_as_handled()
 			cancelled.emit()
+
+
+## A YES OR NO ON THE SEA (Kong, 2026-12-28): somebody asks to join, or the
+## crew vote. The sea softened behind, whoever asks in their boat, the words,
+## and two buttons. Esc is the no. `answered` once, then it goes.
+class Asking:
+	extends Control
+
+	signal answered(yes: bool)
+	signal closed
+
+	var look: Dictionary = {}
+	var head: String = ""
+	var words: String = ""
+	var note: String = ""
+	var yes_word: String = "Agree"
+	var no_word: String = "Not now"
+
+	func _ready() -> void:
+		var v: VBoxContainer = CharterCards_.page(self, true)
+		CharterCards_.afloat(v, look, 330.0)
+		CharterCards_.title(v, head, 66)
+		CharterCards_.say(v, words, 30)
+		if note != "":
+			CharterCards_.say(v, note, 24)
+		CharterCards_.gap(v, 24)
+		var h: HBoxContainer = CharterCards_.row(v, 26)
+		CharterCards_.button(h, no_word, done.bind(false), true)
+		var yes: Side.Tag = CharterCards_.button(h, yes_word, done.bind(true))
+		# It comes up over whatever they were at: a key already on its way down
+		# (a cast) must not answer it.
+		await get_tree().create_timer(0.6).timeout
+		if is_instance_valid(yes) and not Motion.closing(self):
+			yes.grab_focus()
+
+	func done(yes: bool) -> void:
+		if Motion.closing(self):
+			return
+		Sound.plip()
+		answered.emit(yes)
+		away()
+
+	## Gone without an answer (whoever asked has left).
+	func away() -> void:
+		if Motion.closing(self):
+			return
+		closed.emit()
+		Motion.dismiss(self)
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if event.is_action_pressed("fish_back"):
+			get_viewport().set_input_as_handled()
+			done(false)
 
 
 ## The lantern, swinging from its ring, its light going out over the water in

@@ -1,12 +1,12 @@
 #!/bin/bash
 # Before a commit: every *_check.gd, the two smokes, the two-copy Charter
 # smoke and parity. Expect "test files with problems: 0", "0 failed, 0
-# errors" twice and "parity ok".
+# errors" three times and "parity ok".
 #   tools/checks.sh
 G="${GODOT:-/c/Users/Kong/AppData/Local/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe/Godot_v4.7.2-stable_win64_console.exe}"
 P="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$P"
-H=$(mktemp); C=$(mktemp)
+H=$(mktemp); C=$(mktemp); L=$(mktemp)
 # Six at a time: each keeps its saves in a folder of its own, but the two
 # smokes share one, so they go one after the other.
 one() {
@@ -39,7 +39,8 @@ bad=$(grep -c "^PROBLEM" "$B")
 echo "test files with problems: $bad"
 timeout 300 "$G" --headless --path "$P" -s tests/smoke_charter.gd -- --role=host --as=anna --charter-port=24671 > "$H" 2>&1 &
 sleep 3
+timeout 300 "$G" --headless --path "$P" -s tests/smoke_charter.gd -- --role=late --as=cal --charter-port=24671 > "$L" 2>&1 &
 timeout 300 "$G" --headless --path "$P" -s tests/smoke_charter.gd -- --role=crew --as=ben --charter-port=24671 > "$C" 2>&1
 wait
-echo "host: $(grep -c FAILED "$H") failed, $(grep -c 'SCRIPT ERROR' "$H") errors; crew: $(grep -c FAILED "$C") failed, $(grep -c 'SCRIPT ERROR' "$C") errors"
+echo "host: $(grep -c FAILED "$H") failed, $(grep -c 'SCRIPT ERROR' "$H") errors; crew: $(grep -c FAILED "$C") failed, $(grep -c 'SCRIPT ERROR' "$C") errors; late: $(grep -c FAILED "$L") failed, $(grep -c 'SCRIPT ERROR' "$L") errors"
 cat "$R"
