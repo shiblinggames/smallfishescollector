@@ -1,6 +1,6 @@
 extends SceneTree
 ## SEA DAYS, THE FIRST MORNING, A CONTROLLER IN A FIGHT, AND THE TIP AFTER A
-## LOSS (Kong, 2026-12-29). Days turn at sunrise and seven make a week; a new
+## LOSS (Kong, 2026-12-29). Days turn at sunrise and thirty make a month; a new
 ## captain (and a new Charter) starts just after dawn and keeps that hour; a
 ## whole turn of a fight is played with pad buttons only; a loss says one
 ## thing that would make the ship stronger.
@@ -44,16 +44,16 @@ func _press(b: JoyButton) -> void:
 
 
 func _days() -> void:
-	var rise: float = SeaClock.CYCLE_MS * 700.0 + SeaClock.SUNRISE_MS
+	var rise: float = SeaClock.CYCLE_MS * 3000.0 + SeaClock.SUNRISE_MS
 	check(SeaClock.day(rise) == SeaClock.day(rise - 1.0) + 1, "a day turns at sunrise")
-	check(SeaClock.week(rise) == 100 and SeaClock.week(rise + 7.0 * SeaClock.CYCLE_MS) == 101, "seven make a week")
-	check(SeaClock.next_week(rise) == "in 7 sea days" and SeaClock.next_week(rise + 6.0 * SeaClock.CYCLE_MS) == "at sunrise", "the next week is told in sea days")
+	check(SeaClock.month(rise) == 100 and SeaClock.month(rise + 30.0 * SeaClock.CYCLE_MS) == 101, "thirty make a month")
+	check(SeaClock.next_month(rise) == "in 30 sea days" and SeaClock.next_month(rise + 29.0 * SeaClock.CYCLE_MS) == "at sunrise", "the next month is told in sea days")
 	Clock.install(func() -> float: return rise + 1000.0)
 	var puzzle: String = ChartRoom.week()
 	var chips: String = Casino.day_start()
-	check(puzzle > "2026-12-28", "the new weeks sort after the old dates")
+	check(puzzle > "w9999999", "the new months sort after the old dates and weeks")
 	check(chips == Js.iso(rise), "the chip count starts over at sunrise")
-	Clock.install(func() -> float: return rise + SeaClock.CYCLE_MS * 7.0 + 1000.0)
+	Clock.install(func() -> float: return rise + SeaClock.CYCLE_MS * 30.0 + 1000.0)
 	check(ChartRoom.week() > puzzle and Casino.day_start() > chips, "and both move on")
 	Clock.install(Callable())
 

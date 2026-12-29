@@ -5,7 +5,7 @@ extends HBoxContainer
 ## falls, new gems drop in, and cascades score more each level. A line of
 ## four leaves a Compass (a wild that completes any line it lands in); a line
 ## of five clears its whole colour. 25 swaps a run; the best run's score sets
-## the week's tier (0 to 5 points); unlimited runs on the week's one board.
+## the month's tier (0 to 5 points); unlimited runs on the month's one board.
 ## The board runs here on the same seeded engine the rules replay
 ## (core/chart_room.gd): the swaps are sent, never the score.
 ##
@@ -111,7 +111,7 @@ func _ready() -> void:
 	_result = VBoxContainer.new()
 	_result.add_theme_constant_override("separation", 4)
 	side.add_child(_result)
-	_how = ChartStudy.says(side, "Line up three or more. Four leaves a Compass that finishes any line; five clears that whole color. Your best run this week sets your points.", 21, Side.soft(true), true)
+	_how = ChartStudy.says(side, "Line up three or more. Four leaves a Compass that finishes any line; five clears that whole color. Your best run this month sets your points.", 21, Side.soft(true), true)
 	ChartStudy.space(side, 10)
 	_again = ChartStudy.second("Start a fresh run")
 	_again.pressed.connect(func() -> void:
@@ -169,7 +169,7 @@ func _new_run() -> void:
 func _words() -> void:
 	_moves_l.text = str(_left)
 	var best: float = float(_st["bestScore"])
-	_best_l.text = "Best this week %s, for %d of 5 points." % [Js.thousands(best), int(_st["pointsAwarded"])]
+	_best_l.text = "Best this month %s, for %d of 5 points." % [Js.thousands(best), int(_st["pointsAwarded"])]
 	_ladder.queue_redraw()
 
 

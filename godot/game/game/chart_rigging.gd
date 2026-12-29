@@ -4,7 +4,7 @@ extends HBoxContainer
 ## pair of matching cleats together across the board, so that every square is
 ## under a rope and no two ropes cross. Drag from a cleat (or a rope's loose
 ## end) through the squares; drawing over another rope cuts it there; going
-## back over your own rope takes it up. The week's board is solvable by
+## back over your own rope takes it up. The month's board is solvable by
 ## construction; the solve is judged by the rules (core/chart_room.gd).
 ##
 ## ON THE SEA (no panel, 2026-12-28): the board's dark squares lie straight on
@@ -139,7 +139,7 @@ func _words() -> void:
 	_ropes_l.text = str(ropes)
 	_squares_l.text = str(_cols * _rows - _covered())
 	if _done:
-		ChartStudy.say(_msg, "Rigged this week. %d points banked." % int(_st["pointsAwarded"]), ChartStudy.GOOD)
+		ChartStudy.say(_msg, "Rigged this month. %d points banked." % int(_st["pointsAwarded"]), ChartStudy.GOOD)
 
 
 func _cell_at(p: Vector2) -> int:

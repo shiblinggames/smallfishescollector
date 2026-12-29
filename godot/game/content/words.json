@@ -863,6 +863,9 @@
 		"You sketched one chart of me. There's always a deeper sounding.": "You only charted the top half of me.",
 		"You think the bill's settled? I always collect twice.": "All paid up, are we? I always collect twice."
 	},
+	"badges": {
+		"Stow all four holds in a single week": "Stow all four holds in a single month"
+	},
 	"chartRoom": {
 		"The shallows where every chart begins. Bright water, brighter coral.": "Everybody starts here. It's shallow, and it's very pretty.",
 		"A ring of green around a still lagoon, calm as a held breath.": "A ring of palm trees with a lagoon in the middle. Good place for a nap.",

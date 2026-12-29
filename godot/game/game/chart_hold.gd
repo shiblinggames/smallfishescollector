@@ -1,7 +1,7 @@
 class_name ChartHold
 extends HBoxContainer
 ## THE QUARTERMASTER'S HOLD (Godot port of chart-room/hold/QuartermastersHold):
-## four sudoku a week, a hold of nine bays each; stow the cargo lots 1 to 9 so
+## four sudoku a sea month, a hold of nine bays each; stow the cargo lots 1 to 9 so
 ## no deck (row), hull section (column) or bay holds two of one. Skiff,
 ## Galleon, Dreadnought, Man-o-War, all open. Press a cell and a number (or
 ## type it); Pencil writes small notes; a Tally marks the wrong cells but
@@ -189,7 +189,7 @@ func _words() -> void:
 	(_points_l.get_parent().get_child(1) as Label).text = "point" if int(meta["points"]) == 1 else "points"
 	if not _solved.is_empty():
 		_pays_l.text = "%s ⟡" % Js.thousands(float(_solved["doubloons"]))
-		_info.text = "Stowed this week%s." % (", and clean" if _solved["clean"] else "")
+		_info.text = "Stowed this month%s." % (", and clean" if _solved["clean"] else "")
 		return
 	_pays_l.text = "%s ⟡" % Js.thousands(float(meta["payout"]))
 	var clean_extra: float = float(Js.round(float(meta["payout"]) * float(ChartRoom.c()["hold"]["cleanFraction"])))

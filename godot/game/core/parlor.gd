@@ -13,9 +13,9 @@ extends RefCounted
 ## waits. A card shows its topic and its worth face down; turning it over
 ## draws a question you have not seen, in that topic and tier, and starts its
 ## 12-second clock. Right pays the tier (50, 100, 200 ⟡) and Parlor points.
-## THE PIRATE KING (Fishing 25): one run a week up ten rungs, easier to
+## THE PIRATE KING (Fishing 25): one run a sea month up ten rungs, easier to
 ## harder, the web's prizes, havens at 4 and 7, one 50/50, walk away banking
-## the last prize. SPIN THE CAPSTAN: three phrases a week, the web's wheel,
+## the last prize. SPIN THE CAPSTAN: three phrases a sea month, the web's wheel,
 ## letters, vowels for 250 from the round's bank, three strikes. Points climb
 ## the web's ranks (their gem rewards are retired; what a rank grants instead
 ## is to be settled).
@@ -57,7 +57,7 @@ static func _now() -> float:
 
 
 static func week_key(now: float) -> String:
-	return "w%07d" % SeaClock.week(now)
+	return "x%07d" % SeaClock.month(now)
 
 
 static func timed_out(revealed_at: float, now: float) -> bool:
@@ -276,7 +276,7 @@ static func king_start(db: CaptainStore, uid: String) -> Dictionary:
 		return { "error": gate }
 	var k: Dictionary = _king(db, uid)
 	if k["status"] != "active":
-		return { "error": "The run is over for this week" }
+		return { "error": "The run is over for this month" }
 	var r: int = int(k["rung"])
 	if (k["ladder"] as Array).size() <= r:
 		# A rung of its tier, any topic, one not met before.
@@ -294,7 +294,7 @@ static func king_answer(db: CaptainStore, uid: String, rung: float, chosen: floa
 		return { "error": "Invalid answer" }
 	var k: Dictionary = _king(db, uid)
 	if k["status"] != "active":
-		return { "error": "The run is over for this week" }
+		return { "error": "The run is over for this month" }
 	if int(rung) != int(k["rung"]) or (k["ladder"] as Array).size() <= int(rung) or float(k["started_at"]) < 0.0:
 		return { "error": "Out of step with the ladder" }
 	if k["fifty"] is Dictionary and int(k["fifty"]["rung"]) == int(rung) and Js.includes(k["fifty"]["removed"], chosen):
@@ -338,7 +338,7 @@ static func king_answer(db: CaptainStore, uid: String, rung: float, chosen: floa
 static func king_fifty(db: CaptainStore, uid: String) -> Dictionary:
 	var k: Dictionary = _king(db, uid)
 	if k["status"] != "active":
-		return { "error": "The run is over for this week" }
+		return { "error": "The run is over for this month" }
 	if k["fifty"] != null:
 		return { "error": "The 50/50 is already spent" }
 	if (k["ladder"] as Array).size() <= int(k["rung"]):

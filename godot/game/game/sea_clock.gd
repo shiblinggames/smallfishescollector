@@ -11,23 +11,26 @@ const FADE: float = 0.09
 ## Sunrise, into each cycle: when a sea day begins (the market's prices, the
 ## Crew Hall's board, everything that is "once a day").
 const SUNRISE_MS: float = CYCLE_MS * 2.0 / 3.0
-const WEEK: int = 7
+const MONTH: int = 30
 
 
-## THE SEA DAY AND THE SEA WEEK (Kong, 2026-12-29: "switch everything to sea
+## THE SEA DAY AND THE SEA MONTH (Kong, 2026-12-29: "switch everything to sea
 ## days"). Nothing in the port waits on a real day or a real Monday: a day
-## turns at sunrise, and a week is seven of them.
+## turns at sunrise. What the web did weekly comes round once a sea MONTH, 30
+## days, which is 24 real hours: a week of sea days (5.6 hours) paid out the
+## Parlor and the Chart Room faster than fishing did (Kong, 2026-12-29: keep
+## the pay, make the wait longer).
 static func day(now_ms: float) -> int:
 	return int(floor((now_ms - SUNRISE_MS) / CYCLE_MS))
 
 
-static func week(now_ms: float) -> int:
-	return int(floor(float(day(now_ms)) / WEEK))
+static func month(now_ms: float) -> int:
+	return int(floor(float(day(now_ms)) / MONTH))
 
 
-## When the next week begins, in words: "in 3 sea days", or "at sunrise".
-static func next_week(now_ms: float) -> String:
-	var left: int = WEEK - posmod(day(now_ms), WEEK)
+## When the next month begins, in words: "in 3 sea days", or "at sunrise".
+static func next_month(now_ms: float) -> String:
+	var left: int = MONTH - posmod(day(now_ms), MONTH)
 	return "at sunrise" if left == 1 else "in %d sea days" % left
 
 

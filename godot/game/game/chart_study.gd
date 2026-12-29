@@ -1,8 +1,8 @@
 class_name ChartStudy
 extends Room
 ## THE CHART ROOM (Godot port of app/(app)/tavern/chart-room and charting;
-## Kong, 2026-10-03: "do it all"). Four puzzles a week, each with its own
-## board for the week; every one banks charting points, and the points burn
+## Kong, 2026-10-03: "do it all"). Four puzzles a sea month, each with its own
+## board for the month; every one banks charting points, and the points burn
 ## the fog off the World Chart, landmark by landmark; each landmark pays a
 ## skin voucher. Rules: core/chart_room.gd.
 ##
@@ -115,7 +115,7 @@ func _build() -> void:
 	_field.gap(8, v)
 	_next_l = Side.word(v, "", 21, Side.soft(false), false, "read", true)
 	_charted_l = Side.word(v, "", 21, Side.soft(false), false, "read")
-	Side.word(v, "New puzzles %s." % SeaClock.next_week(Clock.now_ms()), 21, Side.soft(false), false, "read")
+	Side.word(v, "New puzzles %s." % SeaClock.next_month(Clock.now_ms()), 21, Side.soft(false), false, "read")
 	_field.gap(34)
 	var bar: HBoxContainer = Side.top_bar(_right, close)
 	_said = Side.word(bar, "", 23, GOLD, true, "read", true)

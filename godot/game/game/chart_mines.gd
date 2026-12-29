@@ -4,7 +4,7 @@ extends HBoxContainer
 ## sea mines. Press a tile of water to sound it: a number says how many mines
 ## touch it, open water spreads. Right press (or Flag mode) marks a mine.
 ## Strike one and the harbour resets to its opening (flags kept); clear every
-## safe tile to bank the week's points. The mines never leave the rules; the
+## safe tile to bank the month's points. The mines never leave the rules; the
 ## board learns of one only by striking it.
 ##
 ## ON THE SEA (no panel, 2026-12-28): unsounded water is flat sea-wash tiles
@@ -126,7 +126,7 @@ func _words() -> void:
 	_flags_l.text = str(_flags.size())
 	_busts_l.text = str(int(_st["busts"]))
 	if _st["status"] == "cleared":
-		ChartStudy.say(_msg, "Harbour cleared this week. %d points banked." % int(_st["pointsAwarded"]), ChartStudy.GOOD)
+		ChartStudy.say(_msg, "Harbour cleared this month. %d points banked." % int(_st["pointsAwarded"]), ChartStudy.GOOD)
 
 
 func _board_input(e: InputEvent) -> void:

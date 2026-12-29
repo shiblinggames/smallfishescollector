@@ -848,9 +848,9 @@ func _king_page() -> void:
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var lines: Dictionary = {
 		"active": "%s questions, easier to harder. A wrong answer drops you to the last safe rung, or you can walk away with what you have climbed to." % _count_word(prizes.size()).capitalize(),
-		"crowned": "You climbed all %s this week: %s ⟡. A new ladder %s." % [_count_word(prizes.size()), Js.thousands(float(k["awarded"])), SeaClock.next_week(Clock.now_ms())],
-		"busted": "You fell this week with %s ⟡. A new ladder %s." % [Js.thousands(float(k["awarded"])), SeaClock.next_week(Clock.now_ms())],
-		"walked": "You walked away this week with %s ⟡. A new ladder %s." % [Js.thousands(float(k["awarded"])), SeaClock.next_week(Clock.now_ms())],
+		"crowned": "You climbed all %s this month: %s ⟡. A new ladder %s." % [_count_word(prizes.size()), Js.thousands(float(k["awarded"])), SeaClock.next_month(Clock.now_ms())],
+		"busted": "You fell this month with %s ⟡. A new ladder %s." % [Js.thousands(float(k["awarded"])), SeaClock.next_month(Clock.now_ms())],
+		"walked": "You walked away this month with %s ⟡. A new ladder %s." % [Js.thousands(float(k["awarded"])), SeaClock.next_month(Clock.now_ms())],
 	}
 	var copy: Label = _words(v, str(lines.get(status, "")), "body", PP.CHALK_SOFT, true)
 	copy.add_theme_font_size_override("font_size", 23)
@@ -861,7 +861,7 @@ func _king_page() -> void:
 	Motion.rise_word(copy, 0.1)
 	if status != "active":
 		return
-	Side.numbers(v, [[" and ".join(PackedStringArray(havens.map(func(h: Variant) -> String: return str(int(h))))), "Safe rungs"], ["0" if k["fiftyUsed"] else "1", "50/50 left"], ["1", "Run a week"]], 44)
+	Side.numbers(v, [[" and ".join(PackedStringArray(havens.map(func(h: Variant) -> String: return str(int(h))))), "Safe rungs"], ["0" if k["fiftyUsed"] else "1", "50/50 left"], ["1", "Run a month"]], 44)
 	var air: Control = Control.new()
 	air.custom_minimum_size = Vector2(0, 10)
 	v.add_child(air)
@@ -957,7 +957,7 @@ func _king_after(r: Dictionary, rung: int) -> void:
 				_verdict.text = "You fell to the safe rung: you keep %s ⟡" % Js.thousands(won)
 				_fly("+%s ⟡" % Js.thousands(won), _mast.marker_point(), _purse_point(), Kit.SEA_GOLD, func() -> void: _purse_to(Js.num(session.profile().get("doubloons"))))
 			else:
-				_verdict.text = "You fell to the deck with nothing this week."
+				_verdict.text = "You fell to the deck with nothing this month."
 	Motion.rise_word(_verdict)
 
 

@@ -51,9 +51,9 @@ static func week_of(ms: float) -> String:
 
 
 static func week() -> String:
-	# The port's week is seven sea days ("w" sorts after the old dates, which
-	# _trim and _board count on).
-	return week_of(Clock.now_ms()) if Rules.web_only else "w%07d" % SeaClock.week(Clock.now_ms())
+	# The port's is a sea month ("x" sorts after the old dates and weeks,
+	# which _trim and _board count on).
+	return week_of(Clock.now_ms()) if Rules.web_only else "x%07d" % SeaClock.month(Clock.now_ms())
 
 
 static func _ch(db: CaptainStore) -> Dictionary:

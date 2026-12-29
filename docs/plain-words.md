@@ -1713,6 +1713,11 @@ To change one, edit the RIGHT side in `godot/game/content/words.json`, then run 
 - **All paid up, are we? I always collect twice.**
   - was: You think the bill's settled? I always collect twice.
 
+## Badges
+
+- **Stow all four holds in a single month**
+  - was: Stow all four holds in a single week
+
 ## The World Chart
 
 - **Everybody starts here. It's shallow, and it's very pretty.**
