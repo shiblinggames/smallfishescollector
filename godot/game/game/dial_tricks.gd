@@ -265,6 +265,7 @@ func show(delta: float) -> void:
 			w.set_shader_parameter("swirl", 1.0 if turning else 0.0)
 			w.set_shader_parameter("rot", _spin if turning else deg_to_rad(lean))
 			w.set_shader_parameter("t", d._t)
+			w.set_shader_parameter("sea", Color(0.17, 0.2, 0.33) if d.water == "ancient_deep" else Color(0.13, 0.4, 0.47))
 			w.set_shader_parameter("strength", minf(1.0, _t / 0.5))
 		# The water keeps level late: it tips against the rock.
 		(_slosh.material as ShaderMaterial).set_shader_parameter("tilt", deg_to_rad(lean * 0.55))

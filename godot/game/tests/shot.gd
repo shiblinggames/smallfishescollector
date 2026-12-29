@@ -811,9 +811,11 @@ func _init() -> void:
 			sea._boat.position = Vector2(0, 19000)
 			p["fishing_xp"] = float((Rules.data()["xpTable"] as Array)[89])
 			hud._cast_zone = "ancient_deep"
-			hud._shot = { "fishId": 147.0, "catchDifficulty": 5.0, "biteRarity": 5.0, "waitMs": 9000.0, "vigilRank": 3.0 }
+			hud._shot = { "fishId": float(OS.get_environment("BOSS_ID")) if OS.get_environment("BOSS_ID") != "" else 147.0, "catchDifficulty": 5.0, "biteRarity": 5.0, "waitMs": 9000.0, "vigilRank": float(OS.get_environment("BOSS_RANK")) if OS.get_environment("BOSS_RANK") != "" else 3.0 }
 			hud._mods = hud._tackle()
 			hud._bite()
+			# (Its zones, not a blackout, in the photo.)
+			hud._dial.blackout_chance = 0.0
 		"slain", "finn", "rankup":
 			var a: AncientScenes = AncientScenes.new()
 			a.kind = { "slain": "slain", "finn": "finn", "rankup": "rank_up" }[what]

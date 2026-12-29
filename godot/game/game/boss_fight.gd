@@ -135,10 +135,22 @@ static func apply_mods(zones: Array, mechanic: String, shrink: float) -> Array:
 	return result
 
 
+## The ranks' colors as flat paint (the web's were neon): catch, by rank. A snag
+## is the same red as on every other dial.
+const PAINT: Dictionary = { "1": "#4b9fb0", "2": "#7fa3cc", "3": "#4aa57c", "4": "#9380cc", "5": "#d9a63e" }
+const SNAG: String = "#c25546"
+
+
 ## applyAncientPalette: a giant's dial in its Vigil rank's colors.
 static func palette(zones: Array, rank: Variant) -> Array:
 	var pal: Dictionary = (Rules.data()["vigilDial"] as Dictionary).get(str(int(rank) if rank != null else 1), (Rules.data()["vigilDial"] as Dictionary)["1"])
+	var key: String = str(int(rank) if rank != null else 1)
 	var out: Array = []
 	for z: Array in zones:
-		out.append([z[0], z[1], z[2], pal.get(z[2], "#4b3a63")])
+		var col: String = pal.get(z[2], "#4b3a63")
+		if z[2] == "catch":
+			col = PAINT.get(key, col)
+		elif z[2] == "penalty":
+			col = SNAG
+		out.append([z[0], z[1], z[2], col])
 	return out

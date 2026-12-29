@@ -375,7 +375,7 @@ func _toast_step(delta: float) -> void:
 		(n as Control).update_minimum_size()
 	_toasts.size = Vector2(_toasts.size.x, 0.0)
 	if h._dial != null and h._dial.visible:
-		var bottom: float = h._dial.position.y - (80.0 if h._status.text != "" else 10.0)
+		var bottom: float = h._dial.position.y - (100.0 if h._status.text != "" else 10.0)
 		_toasts.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		_toasts.offset_top = bottom
 		_toasts.offset_bottom = bottom

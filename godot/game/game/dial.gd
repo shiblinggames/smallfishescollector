@@ -373,6 +373,10 @@ func _draw_back() -> void:
 	var k: float = _k()
 	var c: Vector2 = size / 2.0
 	var r_out: float = 96.0 * k
+	if ancient_aura:
+		# (The streak shows as embers alone on a giant's.)
+		_draw_deep(c, k)
+		return
 	var i: float = fire_intensity(streak)
 	if i > 0.0:
 		var flicker: float = 0.9 + 0.05 * sin(7.3 * _t) + 0.05 * sin(11.7 * _t)
@@ -387,13 +391,36 @@ func _draw_back() -> void:
 		if fire_level == 2:
 			var pulse2: float = 0.5 + 0.5 * sin(_t * TAU / 1.4)
 			_back.draw_arc(c, 116.0 * k, 0.0, TAU, 96, Color("#f97316", lerpf(0.1, 0.28, pulse2)), 10.0 * k, true)
-	if ancient_aura:
-		var b1: float = sin(_t * 0.9)
-		var b2: float = sin(_t * 1.37 + 1.1)
-		_back.draw_circle(c, r_out * (1.9 + b1 * 0.26) * 0.62 + 14.0 * k, Color("#7c3aed", (0.16 + b1 * 0.13) * 0.5))
-		_back.draw_circle(c, r_out * (1.28 + b2 * 0.07) + 12.0 * k, Color("#67e8f9", (0.1 + b2 * 0.1) * 0.35))
-		_back.draw_arc(c, r_out + 20.0 * k, 0.0, TAU, 96, Color("#7c3aed", 0.24), 12.0 * k, true)
-		_back.draw_arc(c, r_out + 13.0 * k, 0.0, TAU, 96, Color("#67e8f9", 0.6), 1.5 * k, true)
+
+
+## SOMETHING VERY BIG IS UNDER THIS ONE (a giant; Kong, 2026-12-29: the dial in
+## the hand the rest is drawn in): the sea round the face is dragged after it in
+## broad flat strokes, in the rank's own color, foam on their backs. No glow,
+## and never a shape: a giant not landed yet is not shown (hide_unlanded).
+func _draw_deep(c: Vector2, k: float) -> void:
+	var tone: Color = _rank_tone()
+	# (A turning or rocking ring has its own water; only the near strokes then.)
+	var pool: bool = tricks._water != null and tricks._water.visible
+	for n: int in 9:
+		if pool and n % 3 != 0:
+			continue
+		var way: float = 0.34 - 0.05 * (n % 3)
+		var at: float = TAU * n / 9.0 + _t * way + 0.6 * sin(n * 2.3)
+		var r: float = (111.0 + 8.5 * (n % 3) + 2.5 * sin(_t * 0.9 + n)) * k
+		var span: float = 1.05 + 0.35 * sin(n * 1.7)
+		FxSheet.arc(_back, c, r, at, at + span, (19.0 - 3.0 * (n % 3)) * k, tone.darkened(0.25 - 0.12 * (n % 3)))
+		if n % 2 == 0:
+			FxSheet.arc(_back, c, r + 5.0 * k, at + span * 0.3, at + span * 0.85, 2.6 * k, Color(0.86, 0.92, 0.92, 0.7))
+
+
+## The rank's color: the empty part of its ring (vigilDial), readable on the
+## dark water.
+func _rank_tone() -> Color:
+	for z: Array in zones:
+		if z[2] == "miss" and z.size() > 3:
+			var own: Color = Color(z[3])
+			return Color.from_hsv(own.h, clampf(own.s, 0.3, 0.55), 0.38)
+	return Color(0.26, 0.25, 0.38)
 
 
 ## THE FACE, drawn (2026-10-01; the Locker's gauge is the model): a cream
@@ -410,7 +437,7 @@ const FACES: Dictionary = {
 	"open_waters": [Color(0.87, 0.93, 0.89), Color(0.8, 0.88, 0.85), Color(0.68, 0.77, 0.75), Color(0.12, 0.2, 0.22)],
 	"deep": [Color(0.66, 0.76, 0.83), Color(0.2, 0.36, 0.48), Color(0.47, 0.6, 0.7), Color(0.07, 0.13, 0.2)],
 	"abyss": [Color(0.09, 0.15, 0.19), Color(0.03, 0.06, 0.08), Color(0.17, 0.26, 0.3), Color(0.66, 0.85, 0.84)],
-	"ancient_deep": [Color(0.14, 0.09, 0.2), Color(0.06, 0.03, 0.1), Color(0.26, 0.19, 0.35), Color(0.83, 0.76, 0.93)],
+	"ancient_deep": [Color(0.09, 0.1, 0.17), Color(0.05, 0.05, 0.1), Color(0.2, 0.2, 0.31), Color(0.82, 0.82, 0.9)],
 }
 const PLAIN_FACE: Array = [Color(0.96, 0.93, 0.86), Color(0.93, 0.9, 0.82), Color(0.78, 0.75, 0.68), Color(0.2, 0.16, 0.13)]
 
@@ -423,9 +450,14 @@ func _draw_face(c: Vector2, k: float, under_i: int) -> void:
 	var r: float = 100.0 * k
 	var look: Array = face()
 	var ink: Color = look[3]
+	if ancient_aura:
+		look = [look[0], look[1], _rank_tone(), ink]
 	draw_circle(c + Vector2(0, 4) * k, r + 6.0 * k, Color(0, 0, 0, 0.3))
 	draw_circle(c, r + 6.0 * k, Color(look[0], 0.96))
-	draw_arc(c, r + 6.0 * k, 0.0, TAU, 96, Color(ink, 0.55), 1.6 * k, true)
+	if ancient_aura:
+		FxSheet.brush_ring(self, c, r + 5.0 * k, 4.5 * k, Color(ink, 0.8), 4.0)
+	else:
+		draw_arc(c, r + 6.0 * k, 0.0, TAU, 96, Color(ink, 0.55), 1.6 * k, true)
 	draw_circle(c, 58.0 * k, look[1])
 	var band_r: float = 78.0 * k
 	var band_w: float = 26.0 * k

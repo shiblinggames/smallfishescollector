@@ -3,7 +3,7 @@ shader_type canvas_item;
 // face's middle, and only a breath of it over the ring, so the zones always
 // read. water: 0 Shallows (sunlight through ripples), 1 Open Waters (long
 // swells), 2 Deep (shafts of cold light), 3 Abyss (glowing specks in the
-// black), 4 Ancient Deep (slow violet smoke).
+// black), 4 Ancient Deep (dark water coiling, in flat tones).
 uniform float half_units = 104.0;
 uniform int water = 0;
 uniform float t = 0.0;
@@ -77,8 +77,10 @@ void fragment() {
 		vec2 q = p * 0.028;
 		float w = fbm(q + vec2(t * 0.05, -t * 0.03));
 		float s = fbm(q + 2.4 * vec2(w, fbm(q + 5.0 - t * 0.04)));
-		vec3 sea = mix(vec3(0.05, 0.02, 0.1), vec3(0.42, 0.24, 0.62), smoothstep(0.35, 0.8, s));
-		c = vec4(sea + vec3(0.3, 0.6, 0.65) * smoothstep(0.62, 0.8, s) * 0.35, 0.94 * middle);
+		vec3 sea = mix(vec3(0.04, 0.045, 0.09), vec3(0.09, 0.1, 0.19), smoothstep(0.42, 0.44, s));
+		sea = mix(sea, vec3(0.17, 0.19, 0.32), smoothstep(0.56, 0.58, s));
+		sea = mix(sea, vec3(0.55, 0.62, 0.72), smoothstep(0.68, 0.69, s) * 0.6);
+		c = vec4(sea, 0.96 * middle);
 	}
 	COLOR = vec4(c.rgb, c.a * face);
 }

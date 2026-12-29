@@ -5110,3 +5110,7 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   An item or a power that TRIGGERS shows it (a feint read, a double strike, a blow turned aside or dampened,
   a second ball, death cheated, the kraken's coils); one that only raises a number does not. Never a bare "0".
   Photos: BITS=items with ITEM. Finn's dial stands dead center. A boss's name card is plain words (TitleCard).
+  THE GIANTS' DIAL is painted too (2026-12-29): flat strokes of dark water dragged round the face in the rank's
+  own color (`Dial._draw_deep`), no glow; ranks as flat paint (`BossFight.PAINT`), the snag the same red as on
+  every dial; the water round and inside a turning or rocking ring in flat tones. One warning over it, the stages
+  on the line under. Photos: `boss` with BOSS_ID and BOSS_RANK. THE MEDALS STAY AS THEY ARE, hands and all (Kong).

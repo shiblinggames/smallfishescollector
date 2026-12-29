@@ -184,7 +184,7 @@ func _fight_hud() -> void:
 	var pips: String = ""
 	for i: int in n:
 		pips += "● " if i < int(_boss["stage"]) else "○ "
-	h._status.text = ("Rank %s  ·  " % ["", "I", "II", "III", "IV", "V"][int(rank)] if rank != null else "") + "Stage %d/%d" % [int(_boss["stage"]), n]
+	h._status.text = ("Rank %s  ·  " % ["", "I", "II", "III", "IV", "V"][int(rank)] if rank != null else "") + "Stage %d of %d" % [int(_boss["stage"]), n]
 	h._dots.text = pips.strip_edges()
 	h._timer.text = ""
 	_readouts(true)
@@ -227,10 +227,8 @@ func _bite() -> void:
 		if _wait_tw != null and _wait_tw.is_valid():
 			_wait_tw.kill()
 		h._timer.text = ""
-		# One message, in the toast lane over the dial: the encounter, then
-		# the warning under it.
-		h.toast("Ancient Encounter  ·  %d stages required" % int(_boss["cfg"]["phases"]), "name")
-		h.toast("Miss once and it escapes. Stay sharp.", "danger")
+		# One warning over the dial; the stages are on the line under it.
+		h.toast("Miss once and it escapes", "danger")
 		_fight_hud()
 	var skips: int = _skips_left()
 	h._tide.visible = skips > 0
@@ -253,7 +251,7 @@ func _next_phase(result: String) -> void:
 		Rumble.tap(6)
 	_set_phase("reeling")
 	var n: int = int(cfg["phases"])
-	h._status.text = "Stage %d/%d" % [int(_boss["stage"]), n]
+	h._status.text = "Stage %d of %d" % [int(_boss["stage"]), n]
 	await h.get_tree().create_timer(1.1).timeout
 	_boss["stage"] = int(_boss["stage"]) + 1
 	if cfg.has("perfectShrinkStep"):
@@ -805,8 +803,8 @@ func _readouts(fight: bool) -> void:
 		FishingHud._place(h._dots, Vector2(0.5, 0.5), Vector2(-150, 80), Vector2(300, 30))
 		return
 	var top: float = h._dial.position.y
-	FishingHud._place(h._status, Vector2(0.5, 0.0), Vector2(-300, top - 72.0), Vector2(600, 32))
-	FishingHud._place(h._dots, Vector2(0.5, 0.0), Vector2(-150, top - 38.0), Vector2(300, 30))
+	FishingHud._place(h._status, Vector2(0.5, 0.0), Vector2(-300, top - 92.0), Vector2(600, 32))
+	FishingHud._place(h._dots, Vector2(0.5, 0.0), Vector2(-150, top - 56.0), Vector2(300, 30))
 
 
 func _label(parent: Control, text: String, px: int, col: Color, title: bool = false) -> Label:
