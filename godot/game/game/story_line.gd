@@ -110,7 +110,7 @@ func apply(st: Dictionary) -> void:
 			_text.text = str(qv["label"])
 			_text.add_theme_color_override("font_color", Side.ink(true))
 			# Short: the job's words already say "in a row" or "raise".
-			_count.text = "" if def.get("type") == "catch_ancient" else "%d of %d" % [mini(int(have), int(target)), int(target)]
+			_count.text = "" if def.get("type") in ["catch_ancient", "catch_great"] else "%d of %d" % [mini(int(have), int(target)), int(target)]
 			_count.add_theme_color_override("font_color", Side.ink(true))
 			var to: float = clampf(have / maxf(1.0, target), 0.0, 1.0)
 			if grew:

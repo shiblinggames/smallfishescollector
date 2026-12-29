@@ -35,7 +35,7 @@ static func cast_line(db: CaptainStore, uid: String, bait_type: String, habitat:
 	# Which patch of water this is, if any: derived from the clock, never trusted.
 	var spot: Dictionary = Hotspots.at_point(float(at["x"]), float(at["y"]), Clock.now_ms()) if at is Dictionary else {}
 	var hs: Dictionary = Hotspots.effect(spot.get("kind"), int(spot.get("tier", 1)))
-	var profile: Dictionary = db.profile(uid, "rod_tier, completionist_effects, hook_tier, fishing_xp, fish_hold_tier, ancient_catches, ancient_vigil, active_event, catch_pending, pending_cast, fishing_renown_alloc, has_ancient_deep_access, current_perfect_streak, equipped_special_2, has_anglers_patience, anglers_patience_xp, borrowed_jaw_xp, equipped_raid_items, finn_spoil_free, finn_spoil_paid, pending_reroll, lifetime_species, line_tier, prestige_levels, is_premium, premium_expires_at, is_admin, finn_quests_done, finn_quest")
+	var profile: Dictionary = db.profile(uid, "rod_tier, completionist_effects, hook_tier, fishing_xp, fish_hold_tier, ancient_catches, ancient_vigil, active_event, catch_pending, pending_cast, fishing_renown_alloc, has_ancient_deep_access, current_perfect_streak, equipped_special_2, has_anglers_patience, anglers_patience_xp, borrowed_jaw_xp, equipped_raid_items, finn_spoil_free, finn_spoil_paid, pending_reroll, lifetime_species, line_tier, prestige_levels, is_premium, premium_expires_at, is_admin, finn_quests_done, finn_quest, finn_tally")
 
 	settle_deferred_species_credit(db, uid, profile)
 
@@ -71,7 +71,10 @@ static func cast_line(db: CaptainStore, uid: String, bait_type: String, habitat:
 
 	var live: Variant = profile.get("pending_cast")
 	var live_shot: bool = live != null and Js.truthy((live as Dictionary).get("shot"))
-	var resuming: bool = live_shot and (live as Dictionary)["habitat"] == habitat
+	# A great fish keeps this patch while Finn wants it (never under parity). A
+	# line left out resumes only if it is the same one's.
+	var great: Dictionary = GreatFish.under(profile, habitat, at)
+	var resuming: bool = live_shot and (live as Dictionary)["habitat"] == habitat and ((live as Dictionary)["shot"] as Dictionary).get("great") == great.get("id")
 
 	if not no_bait and (bait_held == null or float(bait_held) <= 0):
 		return { "error": "No bait remaining." }
@@ -113,6 +116,8 @@ static func cast_line(db: CaptainStore, uid: String, bait_type: String, habitat:
 	})
 	if roll.has("error"):
 		return { "error": roll["error"] }
+	if not great.is_empty():
+		roll = GreatFish.hook(roll, great, bait_type)
 
 	var cast_update: Dictionary = { "last_used_bait": bait_type, "catch_pending": true }
 	if Js.truthy(profile.get("catch_pending")):
@@ -220,6 +225,10 @@ static func reel_in(db: CaptainStore, uid: String, fish_id: float, result: Strin
 	var locked_qty: float = float(Js.nz(token.get("catchQty"), 1.0))
 
 	var renown_xp_mult: float = float(Rules.fishing_renown(profile.get("fishing_renown_alloc"))["xpMult"]) * (1.0 + HomeBoosts.on(db, "floor"))
+
+	var great: Variant = Js.obj(token.get("shot")).get("great")
+	if great != null and not GreatFish.def(great).is_empty():
+		return GreatFish.land(db, uid, str(great), profile, fish, result, bait_type, Rules.effective_rod(Js.num(profile.get("rod_tier")), profile.get("completionist_effects")), eye, renown_xp_mult)
 
 	if fish["habitat"] == "ancient_deep" and Js.num(fish.get("sell_value")) == 0.0:
 		var land: Dictionary = FishingRules.land_ancient(profile, fish_id, result, renown_xp_mult)

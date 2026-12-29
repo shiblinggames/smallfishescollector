@@ -101,18 +101,18 @@ _Opens at Fishing 1. Somebody has started watching how you fish, and will not sa
 
 **Done:** Isn't it just the most beautiful time to reel these in? Great work.
 
-### Job 8: Land 25 fish in the Shallows  `q23`
+### Job 8: Land Old Whiskers in the Shallows  `q23`
 
 **First, the story** `e25`:
 - You're starting to outgrow these waters...
 - Are you talking to the others out there as well?
 - I'm not about making friends...but I will say cozying up to certain individuals has its benefits.
 
-**Gives it:** Your final task in the Shallows...catch me 25 fish. Should be easy peasy for you now.
+**Gives it:** Your final task in the Shallows...ever heard of Old Whiskers? Biggest catfish out here, and he's been stealing my bait for years. I marked his spot on your chart. He's gonna rock that dial on you, so take your time.
 
-**Not yet:** That's not quite 25. Keep 'em coming.
+**Not yet:** No Old Whiskers yet? Check your chart, he never goes far. And if he gets away, just cast again.
 
-**Done:** That's it. My my, how far you've come!
+**Done:** You got Old Whiskers! Years I've been after that fish. My my, how far you've come!
 
 ## Chapter II: Past the Shelf
 

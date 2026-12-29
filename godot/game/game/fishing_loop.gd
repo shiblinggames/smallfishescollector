@@ -160,6 +160,15 @@ func _start_fight() -> void:
 	if float(_shot["fishId"]) != FishingRules.CRATE_FISH_ID:
 		_trick = DialTricks.of(str((h.session.store.species(float(_shot["fishId"])) as Dictionary)["name"]))
 	_boss = {}
+	var great: Dictionary = GreatFish.def(_shot.get("great"))
+	if not great.is_empty():
+		# A great fish: each stage is its own trick (port_rules greatFish).
+		_trick = ""
+		_boss = {
+			"name": great["name"], "mechanic": great["stages"][0], "cfg": { "phases": (great["stages"] as Array).size(), "tricks": great["stages"], "noBlackout": true },
+			"stage": 1, "shrink": 0.0, "mult": 1.0, "giant": false, "allPerfect": true, "great": true,
+		}
+		return
 	if _cast_zone != "ancient_deep" or float(_shot["fishId"]) == FishingRules.CRATE_FISH_ID:
 		return
 	var fish: Dictionary = h.session.store.species(float(_shot["fishId"]))
@@ -203,7 +212,7 @@ func _bite() -> void:
 	var sweep: float = (float(sp["speedMin"]) + randf() * (float(sp["speedMax"]) - float(sp["speedMin"]))) * float(_mods["reel"])
 	h._dial.streak = h._streak()
 	h._dial.water = _cast_zone
-	h._dial.easy = _boss.is_empty()
+	h._dial.easy = _boss.is_empty() or _boss.has("great")
 	h._dial.mechanic = _trick if _boss.is_empty() else _with_trick(String(_boss["mechanic"]))
 	h._dial.rebuild = _zones if h._dial.has("shrink") else Callable()
 	h._dial.blackout_chance = (DialTricks.EASY_DARK if _trick == "blackout" else 0.0) if _boss.is_empty() else 0.0 if _boss["cfg"].get("noBlackout", false) else 0.12 * diff / 5.0
@@ -228,7 +237,7 @@ func _bite() -> void:
 			_wait_tw.kill()
 		h._timer.text = ""
 		# One warning over the dial; the stages are on the line under it.
-		h.toast("Miss once and it escapes", "danger")
+		h.toast("Miss once and he slips away" if _boss.has("great") else "Miss once and it escapes", "danger")
 		_fight_hud()
 	var skips: int = _skips_left()
 	h._tide.visible = skips > 0
@@ -260,6 +269,9 @@ func _next_phase(result: String) -> void:
 			_boss["mult"] = minf(float(_boss["mult"]) * float(cfg["speedStepMult"]), 4.0)
 	elif _boss["mechanic"] == "accelerate" or _boss["mechanic"] == "surge":
 		_boss["mult"] = minf(float(_boss["mult"]) * 1.4, 4.0)
+	if cfg.has("tricks"):
+		_boss["mechanic"] = cfg["tricks"][int(_boss["stage"]) - 1]
+		h._dial.mechanic = _boss["mechanic"]
 	if cfg.get("wildcard", false):
 		var nxt: String = BossFight.WILDCARD[randi() % BossFight.WILDCARD.size()]
 		_boss["mechanic"] = nxt
@@ -397,15 +409,17 @@ func _on_struck(raw: String, _angle: float) -> void:
 		h.toast(str(r["error"]))
 	elif crate and landed:
 		_stow_card(r)
+	elif r.has("great"):
+		_xp_flies(r, result == "perfect")
 	elif r.get("caught") == true:
 		_fish_card(r, result == "perfect")
 	else:
 		# Said where it happened: over her, where a catch's note would rise.
 		var at: Vector2 = _boat_screen() + Vector2(0, -150.0)
 		if result == "penalty":
-			Fx.rise(h, "Snagged, bait lost", at, Kit.DANGER_INK, 16, 30.0, 1.6)
+			Fx.rise(h, "Snagged, bait lost" if not _shot.has("great") else "Snagged. Cast again, he is still here", at, Kit.DANGER_INK, 16, 30.0, 1.6)
 		else:
-			Fx.rise(h, "Got away", at, Kit.DIM, 16, 30.0, 1.6)
+			Fx.rise(h, "Got away" if not _shot.has("great") else "He got away. Cast again, he is still here", at, Kit.DIM, 16, 30.0, 1.6)
 	if not _fly_pending:
 		h._hold_shown = -1
 	h.refresh()
@@ -413,6 +427,11 @@ func _on_struck(raw: String, _angle: float) -> void:
 	var giant: bool = r.get("caught") == true and (r["fish"] as Dictionary)["habitat"] == "ancient_deep" and Js.num((r["fish"] as Dictionary).get("sell_value")) == 0.0
 	if giant:
 		await _ceremony(r)
+	if r.has("great"):
+		_auto_t = -1.0
+		# (The XP is seen to land first.)
+		await h.get_tree().create_timer(0.9).timeout
+		await _scene("great", GreatFish.def(r["great"]).merged({ "perfect": result == "perfect" }))
 	if h.session.level() > before_level or r.get("isShiny") == true:
 		# One thing at a time: the bar crosses (the XP poured, the line run
 		# to full and flashed) before the level card comes.
@@ -469,7 +488,13 @@ func _fish_card(r: Dictionary, perfect: bool) -> void:
 	if r.get("isNewSpecies") == true or r.get("isPB") == true or str(r.get("sizeTier", "")) == "trophy" or r.get("isShiny") == true:
 		h._log_dot = true
 		h._paint_log_dot()
-	# The XP rises off the boat; the fish flies to the hold.
+	_xp_flies(r, perfect)
+	if float(r.get("catchQty", 0.0)) > 0.0 and r.get("isShiny") != true:
+		_fly_pending = _fly_to_hold(r["fish"], float(r["catchQty"]))
+
+
+## The XP rises off the boat and into the bar.
+func _xp_flies(r: Dictionary, perfect: bool) -> void:
 	var mid: Vector2 = Vector2(h.size.x / 2.0, h.size.y * 0.5 - 70.0)
 	# What made it: the streak's multiplier, shown when it is working.
 	var sm: float = Rules.streak_mult(float(h._streak()), float(h.session.level()))
@@ -481,8 +506,6 @@ func _fish_card(r: Dictionary, perfect: bool) -> void:
 	var rar: float = float(Js.nz((r["fish"] as Dictionary).get("bite_rarity"), 1.0))
 	var src: Vector2 = h.boat.get_parent().get_global_transform_with_canvas() * h.boat.hook_at()
 	h._xp.gain(float(r["xpGained"]), src, 0.6 + rar * 0.35 + (0.8 if perfect else 0.0) + minf(1.0, float(h._streak()) * 0.1))
-	if float(r.get("catchQty", 0.0)) > 0.0 and r.get("isShiny") != true:
-		_fly_pending = _fly_to_hold(r["fish"], float(r["catchQty"]))
 
 
 ## A crate reeled up: it breaks the surface beside her and is hauled aboard
@@ -679,16 +702,22 @@ func _ceremony(r: Dictionary) -> void:
 	for sc: Array in scenes:
 		if sc[0] == "rank_up" or sc[0] == "capstone":
 			await h.get_tree().create_timer(1.5).timeout
-		var a: AncientScenes = AncientScenes.new()
-		a.kind = sc[0]
-		a.data = sc[1]
-		h._modal = a
-		h.add_child(a)
-		await a.done
-		h._modal = null
+		await _scene(sc[0], sc[1])
 	h.refresh()
 	if r.get("vigilPetGranted") == true:
 		h.boat.set_look(Skipper.look_of(h.session.profile()))
+
+
+## One full-screen moment, held until it is over.
+func _scene(kind: String, data: Dictionary) -> void:
+	var a: AncientScenes = AncientScenes.new()
+	a.kind = kind
+	a.data = data
+	h._modal = a
+	h.add_child(a)
+	await a.done
+	h._modal = null
+	h._update_action()
 
 
 ## After a catch (and on opening the sea): celebrate levels crossed, then ask
@@ -883,7 +912,7 @@ func step(delta: float) -> void:
 				h._timer.text = "%.1fs" % _since_cast
 		if _wait_left <= 0.0:
 			_bite()
-	if phase == "hooked" and h._auto_on and h._auto_tier() == 2 and float(_shot["fishId"]) != FishingRules.CRATE_FISH_ID \
+	if phase == "hooked" and not _shot.has("great") and h._auto_on and h._auto_tier() == 2 and float(_shot["fishId"]) != FishingRules.CRATE_FISH_ID \
 			and float(Js.nz(_shot.get("biteRarity"), 1.0)) <= h._auto_max_rarity():
 		_catch_t += delta
 		if _catch_t >= 0.42 and h._dial.zone_at(h._dial.angle) == "catch":

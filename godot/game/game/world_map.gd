@@ -468,6 +468,9 @@ func _mark_picture(v: Control, m: Dictionary) -> void:
 		"hotspot":
 			v.add_child(HotspotPatch.View.new(m["data"], 380.0))
 			return
+		"great":
+			v.add_child(GreatShadow.View.new(380.0))
+			return
 	if tex != null:
 		Side.picture(v, tex, 210.0, ROOM)
 
@@ -516,6 +519,8 @@ func _card_lines(m: Dictionary) -> Array:
 			return ["Sailing in your Charter."]
 		"hotspot":
 			return [str(Hotspots.DEFS[d["kind"]]["tiers"][int(d["tier"]) - 1][1])]
+		"great":
+			return ["Finn marked this for you. Cast here and it always bites."]
 		"dig":
 			return ["Dug." if d["dug"] else "Something lies on the bottom here. Sail over it and drop the grapple."]
 		"pin":
@@ -949,6 +954,10 @@ func _all_marks() -> Array:
 		for k: String in sea._mates:
 			var m: Shipmate = sea._mates[k]
 			out.append({ "kind": "mate", "at": m.position, "name": m.mate_name, "color": Color(0.25, 0.45, 0.75), "data": {} })
+	# The great fish Finn is waiting on: always on the chart, he marked it.
+	var gf: Dictionary = GreatFish.asked(sea.session.profile())
+	if not gf.is_empty():
+		out.append({ "kind": "great", "at": GreatFish.spot(gf), "name": str(gf["name"]), "color": Color(0.05, 0.2, 0.25), "data": gf })
 	if _layers["hotspots"]:
 		for h: Dictionary in Hotspots.at_time(now):
 			out.append({ "kind": "hotspot", "at": Vector2(float(h["x"]), float(h["y"])), "name": _hotspot_name(h), "color": _hotspot_color(h), "data": h })
@@ -1097,6 +1106,10 @@ func _draw_marks() -> void:
 				var hr: float = HotspotPatch.mark(_marks, at, float(m["data"]["r"]) * _scale, str(m["data"]["kind"]), int(m["data"]["tier"]), c, _t)
 				var left: float = maxf(0.0, (float(m["data"]["endsAt"]) - now) / 60000.0)
 				_name(small, at + Vector2(hr + 4, 4), "%s  \u00b7  %dm" % [m["name"], int(ceil(left))], 17, ink, false, hot)
+			"great":
+				var gl: float = maxf(46.0, GreatShadow.LONG * _scale)
+				GreatShadow.shape(_marks, at, -0.2, gl, Color(c, 0.95), _t)
+				_name(small, at + Vector2(gl * 0.5 + 6.0, 5), str(m["name"]), 17, ink, false, true)
 			"dig":
 				var dug: bool = m["data"]["dug"]
 				var xc: Color = Color(0.4, 0.4, 0.38) if dug else c

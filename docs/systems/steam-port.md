@@ -5128,3 +5128,15 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   name large in the water below. Landing: the six in a row, landed ones pictured, the rest question marks. Rank: five
   bars, each in what the wall frames it in, the new one laid on last. The Vigil: six turning gold, then the pet comes up
   the same way. They stand over any news. Photos: `slain`, `rankup` (RANK), `capstone`, each with SHOT_F.
+- **The great fish** (Kong, 2026-12-29: "a special fighting fish at the end of each of fishing chapters I to IV").
+  Each is its chapter's LAST job, in place of the old one (job type `catch_great`; same pay, still 45 jobs). Rules:
+  `core/great_fish.gd`, data: port_rules `greatFish`. It keeps to one patch while Finn's job is open; a cast there
+  always finds it; its stages are dial tricks one after another; a miss costs the bait and it is still there. Landed
+  it gives a catch's XP and goes back in the water: never the hold, the Log, a record, a golden or a derby. The Auto
+  Catcher leaves it to the captain. On the water it is only a dark shape (`GreatShadow`), marked on the chart and
+  compass. BUILT: I Old Whiskers (rock, then sway). TO BUILD: II The Runaway (bluefin: turn, then turn and quicker;
+  the "bring me a big one" job moves to job 15), III Longbill (blue marlin: reverse, split, both), IV Nightlight
+  (anglerfish: lantern, shrink, then a flickering light). Test: `great_fish_check` (plays each through). Photos:
+  `great` (GREAT_CHART), `greatfight` (GREAT_STAGE), `greatland`, with GREAT_JOB.
+  THE CREW'S GREAT FISH is a separate thing, after these four (Kong: "a challenge mode sort of thing. Like a world
+  boss in an mmo"): one enormous fish a whole crew fights at once, each on their own dial. Not designed in detail.

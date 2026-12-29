@@ -289,6 +289,7 @@ static func finn_refresh(o: Sea) -> void:
 		return
 	o._finn_st = r
 	o._finn.gone = Finn.gone(o.session.profile())
+	GreatShadow.refresh(o)
 	var q: Variant = o._finn_st.get("quest")
 	if o._finn_st.get("questReady", false):
 		o._finn.mark = "!"

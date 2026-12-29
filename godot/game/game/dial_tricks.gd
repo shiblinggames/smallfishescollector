@@ -7,6 +7,7 @@ extends RefCounted
 ## how a fish fights can be learned; common fish are plain.
 ##
 ##   rock     the ring rocks gently (28 degrees either way, 2.8s)
+##   sway     rock, harder (40 degrees, 2.1s): a great fish's second wind
 ##   turn     the ring turns slowly (38 degrees a second)
 ##   ink      ink lands over part of the ring, runs and thins, again and again
 ##   lantern  dark, but for a light at the needle's point
@@ -16,7 +17,7 @@ extends RefCounted
 ## wear the same water. A Dial can carry several at once ("ink+turn").
 
 const TURN: Dictionary = { "turn": 38.0, "drift": 80.0, "surge": 80.0 }
-const ROCK: Dictionary = { "rock": [28.0, 2.8], "gyre": [46.0, 1.5] }
+const ROCK: Dictionary = { "rock": [28.0, 2.8], "sway": [40.0, 2.1], "gyre": [46.0, 1.5] }
 ## The whole dial is seen for this long before ink or dark comes.
 const LOOK_S: float = 0.6
 const INK_S: float = 3.2

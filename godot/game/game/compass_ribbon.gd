@@ -191,6 +191,8 @@ func _gather() -> Array:
 				roles.append(_mark("buyer:" + str(w["id"]), str(b.info.get("name", "The buyer")), b, GOLD, "buys here"))
 		if sea._finn != null and sea._finn.mark != "":
 			roles.append(_mark("finn", "Finn", sea._finn, AMBER, "a job done" if sea._finn.mark == "!" else "has work"))
+		if sea._great != null:
+			roles.append(_mark("great", str(sea._great.d["name"]), GreatFish.spot(sea._great.d), AMBER, "Finn's job"))
 		for k2: String in sea._regulars:
 			var wn: Wanderer = sea._regulars[k2]
 			var fid: String = str(wn.info.get("folkId", ""))

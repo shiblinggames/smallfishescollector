@@ -168,6 +168,8 @@ var _finn: FinnHull
 var _finn_st: Dictionary = {}
 var _finn_t: float = 99.0
 var _finn_ring: float = 0.0
+## The great fish Finn is waiting on, under the water (GreatShadow), or null.
+var _great: GreatShadow = null
 ## THROUGH THE ARCH (Kong, 2026-10-02: make the crossing feel great), by
 ## where she is, not by a timer, so turning back runs it backward: the view
 ## eases out as she enters the passage (the stone's scale), and under the span
@@ -677,6 +679,7 @@ func _hotspots(delta: float, now: float) -> void:
 		if _boat.position.distance_to(Vector2(float(h["x"]), float(h["y"]))) <= float(h["r"]):
 			inside = h
 	_hud.set_spot(inside)
+	_hud.set_great(str(_great.d["name"]) if _great != null and _great.near(_boat.position) else "")
 
 
 ## The northern fog lifting for the first time: what it pays rises off that

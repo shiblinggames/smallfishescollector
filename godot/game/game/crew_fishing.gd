@@ -124,7 +124,9 @@ func on_reel(key: String, result: String, r: Variant) -> void:
 		# The moments the whole crew hears about.
 		var line: String = ""
 		var kind: String = ""
-		if ANCIENTS.has(Js.num(fish.get("id"))):
+		if d.has("great"):
+			line = "%s landed %s" % [who, fname]
+		elif ANCIENTS.has(Js.num(fish.get("id"))):
 			line = "%s landed an ancient: the %s" % [who, fname]
 		elif golden:
 			line = "%s landed a golden %s" % [who, fname]

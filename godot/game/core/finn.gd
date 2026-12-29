@@ -80,6 +80,8 @@ static func tally_key(q: Dictionary) -> String:
 			return "trophy:%s" % q["zone"]
 		"catch_big":
 			return "big:%s" % q["zone"]
+		"catch_great":
+			return "great:%s" % q["great"]
 	return ""
 
 
@@ -109,6 +111,8 @@ static func on_catch(db: CaptainStore, uid: String, out: Dictionary) -> void:
 	# Large or trophy: about one catch in six (a trophy alone is one in 33).
 	if str(out.get("sizeTier", "")) in ["large", "trophy"]:
 		keys.append("big:%s" % zone)
+	if out.has("great"):
+		keys.append("great:%s" % out["great"])
 	for k: String in keys:
 		tally[k] = Js.num(tally.get(k)) + 1.0
 	if not keys.is_empty():
@@ -258,6 +262,8 @@ static func progress_label(q: Dictionary, have: float) -> String:
 		return "Best run since he asked: %d of %d" % [mini(int(have), target), target]
 	if q["type"] == "catch_ancient":
 		return "Landed" if have >= 1.0 else "Not yet raised"
+	if q["type"] == "catch_great":
+		return "Landed" if have >= 1.0 else "Not landed yet"
 	return "%d of %d" % [mini(int(have), target), target]
 
 
@@ -377,7 +383,7 @@ static func progress(db: CaptainStore, uid: String, q: Dictionary, stored: Dicti
 			return _lifetime_of(db, float(q["speciesId"])) - Js.num(stored.get("spec0"))
 		"catch_distinct":
 			return float(Js.list(stored.get("kinds")).size())
-		"catch_condition", "catch_hotspot", "catch_trophy", "catch_big":
+		"catch_condition", "catch_hotspot", "catch_trophy", "catch_big", "catch_great":
 			return Js.num(Js.obj(db.me(uid).get("finn_tally")).get(tally_key(q))) - Js.num(stored.get("tally0"))
 	return 0.0
 

@@ -127,6 +127,11 @@ func _work(db: CaptainStore, uid: String, q: Dictionary, sea: Sea) -> void:
 			check(Finn.state(db, uid)["quest"]["have"] == 1.0, "%s: another water does not count" % q["id"])
 			for id: float in kinds:
 				Finn.on_catch(db, uid, { "fish": { "habitat": q["zone"], "id": id } })
+		"catch_great":
+			# The same kind, caught as any other, is not him.
+			Finn.on_catch(db, uid, { "fish": { "habitat": q["zone"], "id": GreatFish.def(q["great"])["speciesId"] } })
+			check(Finn.state(db, uid)["quest"]["have"] == 0.0, "%s: another of its kind does not count" % q["id"])
+			Finn.on_catch(db, uid, { "fish": { "habitat": q["zone"] }, "great": q["great"] })
 		"catch_condition", "catch_hotspot", "catch_trophy", "catch_big":
 			# A catch in the water, not under the condition: nothing. (At a
 			# moment the condition is not on: the weather follows the clock.)

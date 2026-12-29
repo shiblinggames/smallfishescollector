@@ -29,7 +29,7 @@ func _init() -> void:
 	var out: String = args[0] if args.size() > 0 else "user://shot.png"
 	var night: bool = args.has("night")
 	var what: String = "dial"
-	for w: String in ["dial", "card", "crate", "golden", "level", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "capstone", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor", "news"]:
+	for w: String in ["dial", "card", "crate", "golden", "level", "great", "greatfight", "greatland", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "capstone", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor", "news"]:
 		if args.has(w):
 			what = w
 	var cycle: float = SeaClock.CYCLE_MS
@@ -814,6 +814,31 @@ func _init() -> void:
 				sea._zoom_to = 1.6
 				for f: int in 200:
 					await process_frame
+		"great", "greatfight", "greatland":
+			# A great fish (GREAT_JOB: its job): on the water, on the dial
+			# (GREAT_STAGE, SHOT_F frames in), or landed.
+			p["finn_quest"] = { "id": OS.get_environment("GREAT_JOB") if OS.get_environment("GREAT_JOB") != "" else "q23" }
+			var gd: Dictionary = GreatFish.asked(p)
+			sea._boat.position = GreatFish.spot(gd) + Vector2(-60, 215)
+			for f: int in 150:
+				await process_frame
+			if what == "greatfight":
+				hud._cast_zone = gd["zone"]
+				hud._shot = { "fishId": gd["speciesId"], "catchDifficulty": gd["difficulty"], "biteRarity": 5.0, "waitMs": 3000.0, "great": gd["id"] }
+				hud._mods = hud._tackle()
+				hud._bite()
+				if OS.get_environment("GREAT_STAGE") == "2":
+					hud._loop._next_phase("catch")
+					await create_timer(1.3).timeout
+			elif what == "great" and OS.get_environment("GREAT_CHART") != "":
+				sea._open_chart()
+				for f: int in 20:
+					await process_frame
+				sea._chart._show(sea._chart._all_marks().filter(func(m: Dictionary) -> bool: return m["kind"] == "great")[0])
+			elif what == "greatland":
+				hud._loop._scene("great", gd.merged({ "perfect": true }))
+			for f: int in int(OS.get_environment("SHOT_F")) if OS.get_environment("SHOT_F") != "" else 60:
+				await process_frame
 		"boss":
 			sea._boat.position = Vector2(0, 19000)
 			p["fishing_xp"] = float((Rules.data()["xpTable"] as Array)[89])

@@ -1056,6 +1056,17 @@ func set_recall(left_ms: float) -> void:
 		_recall.modulate.a = 1.0 if left_ms <= 0.0 else 0.6
 
 
+## The great fish a line put in here would find (GreatFish), "" for none.
+var _great: String = ""
+
+
+func set_great(named: String) -> void:
+	if named == _great:
+		return
+	_great = named
+	_update_action()
+
+
 ## The one button: Cast, Reel In, Cast Again, or why it cannot.
 func _update_action() -> void:
 	_blocked.text = ""
@@ -1069,7 +1080,7 @@ func _update_action() -> void:
 			_action.text = "…"
 			_action.disabled = true
 		_:
-			_action.text = "Cast again" if phase == "result" else "Cast"
+			_action.text = "Cast for %s" % _great if _great != "" else "Cast again" if phase == "result" else "Cast"
 			_action.disabled = false
 			if water.is_empty():
 				_action.disabled = true
