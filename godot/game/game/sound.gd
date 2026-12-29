@@ -536,6 +536,12 @@ static func anvil(last: bool = false) -> void:
 		return _render(v, 1.0), 1.0)
 
 
+## Paper torn off a wall.
+static func rip() -> void:
+	_play_made("rip", func() -> AudioStreamWAV:
+		return _render([[0.0, 0.0, 0.16, 0.004, 0.09, "noise"], [0.0, 0.05, 0.2, 0.01, 0.1, "noise"], [0.0, 0.12, 0.24, 0.02, 0.18, "noise"]], 0.4), 1.0)
+
+
 ## A ball rammed home: a short wooden clunk.
 static func clunk() -> void:
 	_play_made("clunk", func() -> AudioStreamWAV:

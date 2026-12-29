@@ -56,28 +56,27 @@ func _bounties() -> void:
 	check(_tag(b, "Collect") == null, "nothing to collect at 24 points")
 	# Every order opened.
 	for o: Dictionary in b._st["bounties"]:
-		b._choose(str(o["id"]))
-		await _wait()
 		check(_says(b, str(o["desc"])), "%s says what to do" % o["id"])
 	var ids: Array = (b._st["bounties"] as Array).map(func(o: Dictionary) -> String: return str(o["id"]))
-	b._choose(ids[1])
-	_press(b, "Swap it")
-	await _wait(8)
-	check(str(b._st["bounties"][1]["id"]) != ids[1] and str(b._picks[""]) == str(b._st["bounties"][1]["id"]), "the swap puts a new order in its place, and shows it")
+	_press(b._wall._by_id[ids[1]], "Swap it")
+	await create_timer(1.2).timeout
+	check(str(b._st["bounties"][1]["id"]) != ids[1] and b._wall._by_id.has(str(b._st["bounties"][1]["id"])), "the swap puts a new order in its place, and nails it up")
 	check(_tag(b, "Swap it") == null, "one swap a board")
 	# The first order done, by hand, and claimed.
 	var row: Dictionary = p["bounty_board"]
 	row["ids"][0] = "krust_down"
 	s.store.add_clear(s.uid, "captain_krust", 300000.0)
 	await b._load()
-	b._choose("krust_down")
 	var had: float = Js.num(p.get("doubloons"))
 	_press(b, "Claim")
-	await _wait(8)
-	check(Js.num(p.get("doubloons")) > had and _says(b, "You are a Freebooter now"), "the claim pays and gives the rank")
+	await create_timer(2.2).timeout
+	check(b._tab == "rank" and Js.num(p.get("doubloons")) > had and _says(b, "You are a Freebooter now"), "the claim pays and gives the rank")
 	_press(b, "Collect")
 	await _wait(8)
 	check(_says(b, "Collected: 5,000") and int(p["bounty_milestones_claimed"]) == 1, "the milestone is collected")
+	b._tab = "board"
+	b._paint()
+	check(not b._wall._by_id.has("krust_down") and b._wall._by_id.size() == b._st["bounties"].size() - 1, "a paid order is off the wall")
 	b.close()
 
 

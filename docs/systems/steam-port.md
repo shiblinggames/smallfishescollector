@@ -5217,7 +5217,7 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   quay, leaving "Aboard" where they stood. The notices hang at the right, picked and posted the same way; the
   pull and the full-roster question are unchanged. The hall's other rooms keep their lists.
   tests/crew_line_check.gd. The test for which screens get this: you go there to DO something, not to look
-  something up. Next in his agreed order: the bounty board, the voyage board, the tavern.
+  something up. Next in his agreed order: the voyage board, the tavern.
 - **THE ANVIL (2026-12-29, the second of those).** The Forge's Anvil tab has no list (game/forge_anvil.gd): the
   anvil (`forge_anvil.png`, `forge_hammer.png`) stands large with the two items lying on it, what they would
   make is beside it, and everything you hold is a tray along the bottom (held over, it says what it does; with
@@ -5225,3 +5225,9 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   apart. Forge it: the rules' call first, then three falls of the hammer, the two run together hotter each
   time, and the new item is left lying there until something else is pressed. The sparks are strokes
   (FxSheet), never art. The recipe book and Your items keep their lists.
+- **THE POSTERS (2026-12-29, the third of those).** The bounty board's Orders room is the wall itself
+  (game/bounty_posters.gd; `bounty_wall.png`, `bounty_sheet_0..2.png`): every order a poster on a nail with
+  all there is to know on it, and Claim or Swap it at its foot. Nothing is picked first. Claimed, it is
+  stamped PAID (drawn, not art) and torn down, and a scrap stays under the nail; a swap or a new board is
+  nailed up. Five posters (a crew's own order) are narrower and written smaller. The medals and the
+  milestone are a second room, Your rank; a claim that earns a new rank opens it.

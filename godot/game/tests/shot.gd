@@ -2593,8 +2593,8 @@ func _init() -> void:
 				bdb2.add_clear(sea.session.uid, rr, 400000.0)
 			p["bounty_points"] = 140.0
 			p["bounty_milestones_claimed"] = 2.0
-			if OS.get_environment("BNEWS") == "":
-				p["bounty_rung_seen"] = 4.0
+			p.erase("bounty_board")
+			p["bounty_rung_seen"] = 4.0 if OS.get_environment("BNEWS") == "" else 0.0
 			var bst: Dictionary = Bounties.state(bdb2, sea.session.uid)
 			bdb2.add_clear(sea.session.uid, "captain_krust", 300000.0)
 			Bounties.log_event(bdb2, sea.session.uid, "raid_hit", 320.0)
@@ -2607,7 +2607,24 @@ func _init() -> void:
 			for n: Node in sea._room_layer.get_children():
 				if n is BountyBoard and OS.get_environment("BPICK") != "":
 					var bk: String = OS.get_environment("BPICK")
-					n._choose(bk if not bk.is_valid_int() else str(n._st["bounties"][bk.to_int()]["id"]))
+					if bk == "standing":
+						n._tab = "rank"
+						n._paint()
+					elif bk == "swap":
+						Engine.time_scale = 0.25
+						n._swap(str(n._st["bounties"][2]["id"]))
+					else:
+						Engine.time_scale = 0.25
+						n._claim(str(n._st["bounties"][bk.to_int()]["id"]))
+				# BCREW: a crew's order beside the rest.
+				if n is BountyBoard and OS.get_environment("BCREW") != "":
+					var co: Dictionary = Bounties.CREW_ORDERS[5]
+					(n._st["bounties"] as Array).append({ "id": co["id"], "name": co["name"], "desc": co["desc"], "tier": "crew", "pay": 4000.0, "points": 3, "target": 5.0, "progress": 2.0, "claimed": false, "crew": true })
+					(n._st["bounties"] as Array)[2]["name"] = "Beat the Cartographer on Challenge"
+					(n._st["bounties"] as Array)[2]["desc"] = "Clear The Tollmaster's Cut on Challenge in under five and a quarter minutes."
+					n._paint()
+			for f: int in int(OS.get_environment("BWAIT")) - 20:
+				await process_frame
 			for f: int in 20:
 				await process_frame
 		"voyages":
