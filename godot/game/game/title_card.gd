@@ -4,8 +4,7 @@ extends Control
 ## main story campaign"): the campaign's chapters and its bosses announced the
 ## way the finale's ONE LAST RIDE is, over the live sea instead of a sheet.
 ##   A CHAPTER: a letterbox; "Chapter II complete" first, alone; then the new
-##              chapter's numeral, its name set wide in cream Cinzel, a rule
-##              running out under it and the line of what it is about; any
+##              chapter's numeral, its name in large plain cream, and the line of what it is about; any
 ##              press goes on once it has landed (or it goes on by itself).
 ##   A BOSS:    as the boss's fight begins, their name across a dark band,
 ##              what they are above it, held a moment and gone (a press skips).
@@ -30,9 +29,7 @@ var _bars: Array = []
 var _pre: Label
 var _eye: Label
 var _name: Label
-var _rule: ColorRect
 var _sub: Label
-var _font: FontVariation
 var _landed: bool = false
 var _gone: bool = false
 
@@ -56,47 +53,29 @@ func _ready() -> void:
 			bar.set_meta("top", top)
 			add_child(bar)
 			_bars.append(bar)
-	_font = FontVariation.new()
-	_font.base_font = Kit.font("cinzel", 800)
-	_font.spacing_glyph = 2
-	_pre = _label(prelude, Kit.font("cinzel", 700), 22, Color(BattleLook.CREAM, 0.85), 8)
-	_eye = _label(eyebrow, Kit.font("karla", 700), 17 if not chapter else 19, Color(1.0, 0.82, 0.38, 0.95), 5)
-	_name = _label(title.to_upper(), _font, 70 if chapter else 58, BattleLook.CREAM, 0)
-	_sub = _label(subtitle, Kit.font("karla", 500), 21, Color(0.92, 0.88, 0.8, 0.85), 0)
+	# Plain words, as everywhere: no spread letters, no capitals, no rule.
+	_pre = _label(prelude, 34, true)
+	_eye = _label(eyebrow, 28, false)
+	_name = _label(title, 78 if chapter else 68, true)
+	_sub = _label(subtitle, 26, false)
 	_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_rule = ColorRect.new()
-	_rule.color = Color(1.0, 0.82, 0.38, 0.7)
-	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_rule)
 	resized.connect(_layout)
 	_layout()
 	_play()
 
 
-func _label(t: String, f: Font, fs: int, c: Color, spacing: int) -> Label:
-	var l: Label = Label.new()
-	l.text = t
-	var fv: Font = f
-	if spacing > 0:
-		var v: FontVariation = FontVariation.new()
-		v.base_font = f
-		v.spacing_glyph = spacing
-		fv = v
-	l.add_theme_font_override("font", fv)
-	l.add_theme_font_size_override("font_size", fs)
-	l.add_theme_color_override("font_color", c)
+func _label(t: String, fs: int, display: bool) -> Label:
+	var l: Label = Side.word(self, t, fs, Side.ink(true), true) if display else Side.word(self, t, fs, Side.ink(true), true, "read")
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
 	l.add_theme_constant_override("shadow_offset_y", 3)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.modulate.a = 0.0
-	add_child(l)
 	return l
 
 
 func _layout() -> void:
 	var vp: Vector2 = size
-	var cy: float = vp.y * (0.42 if chapter else 0.3)
+	var cy: float = vp.y * (0.42 if chapter else 0.2)
 	var w: float = minf(1300.0, vp.x - 80.0)
 	var x0: float = (vp.x - w) / 2.0
 	_band.position = Vector2(0, cy - 150.0)
@@ -107,8 +86,6 @@ func _layout() -> void:
 	_eye.size = Vector2(w, 30.0)
 	_name.position = Vector2(x0, cy - 50.0)
 	_name.size = Vector2(w, 90.0)
-	_rule.position = Vector2(vp.x / 2.0 - _rule.size.x / 2.0, cy + 50.0)
-	_rule.size.y = 2.0
 	_sub.position = Vector2(x0 + w * 0.15, cy + 66.0)
 	_sub.size = Vector2(w * 0.7, 60.0)
 	for bar: ColorRect in _bars:
@@ -140,7 +117,7 @@ func _play() -> void:
 		await p.finished
 	else:
 		await _wait(0.25)
-	# The name: wide, settling in as it comes up; the line over it; the rule.
+	# The name: wide, settling in as it comes up; the line over it.
 	if chapter:
 		Sound.horn()
 	else:
@@ -148,10 +125,6 @@ func _play() -> void:
 	var n: Tween = create_tween().set_parallel()
 	n.tween_property(_eye, "modulate:a", 1.0, 0.6)
 	n.tween_property(_name, "modulate:a", 1.0, 0.9).set_delay(0.15)
-	n.tween_method(func(g: float) -> void: _font.spacing_glyph = int(g), 26.0, 8.0, 1.6).set_delay(0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	n.tween_method(func(wd: float) -> void:
-		_rule.size.x = wd
-		_rule.position.x = size.x / 2.0 - wd / 2.0, 0.0, 360.0 if chapter else 260.0, 1.2).set_delay(0.5).set_trans(Tween.TRANS_SINE)
 	if subtitle != "":
 		n.tween_property(_sub, "modulate:a", 1.0, 0.9).set_delay(1.1)
 	await n.finished
@@ -169,7 +142,7 @@ func _out() -> void:
 		return
 	_gone = true
 	var tw: Tween = create_tween().set_parallel()
-	for c: Control in [_band, _pre, _eye, _name, _rule, _sub]:
+	for c: Control in [_band, _pre, _eye, _name, _sub]:
 		tw.tween_property(c, "modulate:a", 0.0, 0.6)
 	if chapter:
 		tw.tween_method(_bar_h, 72.0, 0.0, 0.6)

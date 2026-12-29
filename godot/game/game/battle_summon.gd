@@ -16,6 +16,7 @@ var tex: Texture2D
 var col: Color = Color(0.65, 0.55, 1.0)
 var _spr: Sprite2D
 var _glow: Sprite2D
+var _foam: Node2D
 var _t: float = 0.0
 var _rings: Array = []
 
@@ -36,6 +37,15 @@ func _ready() -> void:
 	_spr.modulate = Color(col.lightened(0.6), 0.0)
 	_spr.material = _cut()
 	add_child(_spr)
+	# Foam where it breaks the surface, over the straight cut.
+	_foam = Node2D.new()
+	_foam.draw.connect(func() -> void:
+		var up_a: float = _spr.modulate.a
+		for k: int in 13:
+			var f: float = k / 12.0 * 2.0 - 1.0
+			var r: float = 36.0 + 8.0 * sin(_t * 3.0 + k * 1.7)
+			_foam.draw_texture_rect(FxSheet.puff(k), Rect2(f * 190.0 - r, -22.0 + 26.0 * (1.0 - f * f) - r * 0.5 + 6.0 * sin(_t * 2.2 + k), r * 2.0, r * 1.1), false, Color(0.86, 0.94, 0.97, 0.6 * up_a)))
+	add_child(_foam)
 
 
 ## The creature cut at the waterline so it seems to rise out of the sea.
@@ -65,7 +75,7 @@ func rise() -> void:
 	for k: int in 5:
 		get_tree().create_timer(0.08 * k).timeout.connect(func() -> void:
 			if field != null:
-				field.ring(global_position_in_world(), 160.0 + 60.0 * k, 1.6, 0.9))
+				field.ring(global_position_in_world(), 160.0 + 60.0 * k, 1.6, 0.4))
 	var tw: Tween = create_tween().set_parallel()
 	tw.tween_property(_glow, "modulate:a", 0.45, 0.4)
 	tw.tween_property(_spr, "position:y", 0.0, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -116,5 +126,7 @@ func sink() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _foam != null:
+		_foam.queue_redraw()
 	if _spr != null:
 		_spr.rotation = sin(_t * 1.6) * 0.03

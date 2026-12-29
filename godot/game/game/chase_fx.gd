@@ -88,7 +88,7 @@ func _rise(lx: float, dur: float, delay: float, r: float, c: Color, ring: bool, 
 	draw_circle(p, r * 2.4, Color(c, 0.18 * op))
 	if ring:
 		draw_circle(p, r, Color(c, 0.13 * op))
-		draw_arc(p, r, 0.0, TAU, 12, Color(c, 0.73 * op), 1.0, true)
+		FxSheet.arc(self, p, r, PI * 0.9, PI * 1.9, maxf(1.5, r * 0.4), Color(c.lightened(0.3), 0.9 * op))
 	else:
 		draw_circle(p, r, Color(c, op))
 
@@ -100,7 +100,7 @@ func _ticks(radius: float, from: float, to: float, n: int, col_a: Color, col_b: 
 	for i: int in n:
 		var a: float = angle + TAU * float(i) / float(n) - PI / 2.0
 		var d: Vector2 = Vector2.from_angle(a)
-		draw_line(c + d * from * k, c + d * to * k, Color(col_a if i % 2 else col_b, op), width, true)
+		FxSheet.stroke(self, c + d * to * k, c + d * from * k, width * 3.0, Color(col_a if i % 2 else col_b, op), true)
 
 
 func _dashed(radius: float, col: Color, width: float, angle: float, op: float, dash: float, gap: float) -> void:
@@ -115,7 +115,7 @@ func _dashed(radius: float, col: Color, width: float, angle: float, op: float, d
 		for j: int in 4:
 			var a: float = lerpf(a0, a1, float(j) / 3.0)
 			pts.append(c + Vector2(cos(a), sin(a)) * radius * k)
-		draw_polyline(pts, Color(col, op), width, true)
+		FxSheet.ribbon(self, pts, PackedFloat32Array([0.0, width * 2.6, width * 2.6, 0.0]), Color(col, op))
 
 
 func _draw() -> void:
@@ -176,7 +176,9 @@ func _galaxy() -> void:
 		var sz: float = (5.0 if summon else 3.2) * _fat() * float(STARS[i][2]) * lerpf(0.2, 1.0, w)
 		var p: Vector2 = _at(STARS[i][0], STARS[i][1])
 		draw_circle(p, sz * 2.4, Color(color, 0.25 * w))
-		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -sz), p + Vector2(sz, 0), p + Vector2(0, sz), p + Vector2(-sz, 0)]), Color(1, 1, 1, w))
+		# A star of two strokes, not a diamond.
+		FxSheet.stroke(self, p + Vector2(0, -sz * 1.7), p + Vector2(0, sz * 1.7), sz * 0.7, Color(1, 1, 1, w), true)
+		FxSheet.stroke(self, p + Vector2(-sz * 1.2, 0), p + Vector2(sz * 1.2, 0), sz * 0.7, Color(1, 1, 1, w), true)
 	for s: Array in [[22.0, 3.0 if summon else 7.0, 0.5 if summon else 2.0], [58.0, 3.6 if summon else 8.5, 1.7 if summon else 5.0]]:
 		var u2: float = _phase(s[1], s[2])
 		if u2 < 0.0 or u2 > 0.13:
@@ -184,7 +186,7 @@ func _galaxy() -> void:
 		var k: float = u2 / 0.13
 		var op: float = smoothstep(0.0, 0.3, k) * (1.0 - smoothstep(0.3, 1.0, k)) * 0.95
 		var head: Vector2 = Vector2(size.x * (-0.16 + 1.14 * k) + size.x * 0.4, size.y * s[0] / 100.0 + size.y * 0.86 * k * 0.25)
-		draw_line(head - Vector2(size.x * 0.4, size.y * 0.09), head, Color(color, op * 0.6), 2.0, true)
+		FxSheet.stroke(self, head, head - Vector2(size.x * 0.4, size.y * 0.09), 6.0 if summon else 3.0, Color(color.lightened(0.3), op * 0.8))
 		draw_circle(head, 2.0, Color(1, 1, 1, op))
 
 
@@ -204,7 +206,7 @@ func _hunters_bane() -> void:
 	var op: float = 0.6 if summon else 0.35
 	_dashed(37.0, color, 1.0, a, op, 3.0, 4.0)
 	var c: Vector2 = size / 2.0
-	draw_arc(c, 26.0 * minf(size.x, size.y) / 100.0, 0.0, TAU, 48, Color(color, op), 1.0, true)
+	FxSheet.brush_ring(self, c, 26.0 * minf(size.x, size.y) / 100.0, 5.0 if summon else 2.5, Color(color, op), 4.0, -a)
 	_ticks(37.0, 43.0, 34.0, 4, color, color, 1.4, a, op)
 	# chase-reticle-lock: brackets pulsing in on the mark.
 	var u: float = _phase(1.7 if summon else 3.2, 0.0)
@@ -217,8 +219,8 @@ func _hunters_bane() -> void:
 	for sx: float in [-1.0, 1.0]:
 		for sy: float in [-1.0, 1.0]:
 			var corner: Vector2 = c + Vector2(sx * half.x, sy * half.y)
-			draw_line(corner, corner - Vector2(sx * arm, 0), Color(color, lop), bw)
-			draw_line(corner, corner - Vector2(0, sy * arm), Color(color, lop), bw)
+			FxSheet.stroke(self, corner, corner - Vector2(sx * arm, 0), bw * 3.0, Color(color, lop))
+			FxSheet.stroke(self, corner, corner - Vector2(0, sy * arm), bw * 3.0, Color(color, lop))
 
 
 func _idol() -> void:
@@ -230,7 +232,7 @@ func _idol() -> void:
 	for i: int in 24:
 		var ang: float = a + TAU * float(i) / 24.0 - PI / 2.0
 		var d: Vector2 = Vector2.from_angle(ang)
-		draw_line(c + d * 44.0 * k, c + d * (38.0 if i % 2 else 40.0) * k, Color(color if i % 2 else IDOL_GOLD, op), 1.6, true)
+		FxSheet.stroke(self, c + d * (37.0 if i % 2 else 39.0) * k, c + d * 45.0 * k, 5.0, Color(color if i % 2 else IDOL_GOLD, op))
 	_haze(color, 46, 42, 74, 4.5 if summon else 8.0, 0.0)
 	_haze(IDOL_GOLD, 56, 56, 58, 4.5 if summon else 8.0, 2.4)
 	var n: int = 14 if summon else 10

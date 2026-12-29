@@ -78,6 +78,10 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 			await bs._wait(0.3)
 			_react(bs, rs, "reload")
 			var got: int = 1 + int(Js.num(x.get("extra")))
+			# A second ball caught on the wind: it goes in after the first.
+			if got > 1:
+				bs._fx.reload(bs._seat_at(rs), true)
+				bs._fx.rise(bs._seat_at(rs), BattleLook.GOLD, 8)
 			bs._num(bs._seat_at(rs) + Vector2(0, -70), "+%d ball%s" % [got, "" if got == 1 else "s"], BattleLook.CREAM)
 			await bs._wait(0.2)
 		"brace":
@@ -93,6 +97,14 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 			var mid: String = str(x.get("mega", ""))
 			var fire_cb: Callable = func(_k: int) -> void: _react(bs, ss, "recoil")
 			var land_cb: Callable = func(k: int) -> void: _landed(bs, -1 - fj, land, k)
+			# The feint read through a glass: the mark closes on her first.
+			if x.get("pierced", false):
+				bs._fx.mark("reticle", bs._enemy_at, BattleLook.GOLD, 1.1, 1.2)
+				bs._num(bs._enemy_at + Vector2(0, -90), "Feint read", BattleLook.GOLD)
+				await bs._wait(0.3)
+			if x.get("double", false) or x.get("every", false):
+				bs._fx.rise(bs._seat_at(ss), BattleLook.GOLD, 10)
+				bs._num(bs._seat_at(ss) + Vector2(0, -90), "Double strike" if x.get("double", false) else "The count comes up", BattleLook.GOLD)
 			if x["action"] == "mega":
 				var mg2: Dictionary = Armory.augment(mid)
 				bs._say(str(mg2.get("name", "")) + "!")
@@ -113,8 +125,14 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 				await bs._fx.shot(bs._seat_at(ss), bs._enemy_at, land, 3 if x["action"] == "volley" else 1, x["action"] == "volley", fire_cb, land_cb, _box(bs, ss), _box(bs, -1 - fj))
 			if x.get("dodged", false):
 				bs._num(bs._enemy_at, "Dodged!", BattleLook.MUTED)
+			elif x.get("eParried", false):
+				_turned(bs, bs._enemy_at)
+			elif x.get("walled", false):
+				pass # The wall says so itself (aegisHit).
 			elif float(x["dmg"]) > 0.0 or x["aim"] != "miss":
-				bs._dmg(bs._enemy_at, int(x["dmg"]), false, land == "crit")
+				var why: String = "Glancing" if x.get("partial", false) or x.get("grazed", false) else (str(x["armour"]) if x.has("armour") else ("Ironclad" if x.get("ironclad", false) else ""))
+				if float(x["dmg"]) > 0.0 or not x.has("shielded"):
+					bs._dmg(bs._enemy_at, int(x["dmg"]), false, land == "crit", why)
 				if x.has("shielded"):
 					bs._num(bs._enemy_at + Vector2(-40, -30), "-%d shield" % int(x["shielded"]), BattleLook.SHIELD)
 			else:
@@ -155,8 +173,18 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 				bs._num(bs._seat_at(ti), "Lost in the fog", BattleLook.WORD)
 			elif x.get("dodged", false):
 				bs._num(bs._seat_at(ti), "Dodged!", BattleLook.SHIELD)
+			elif x.get("parried", false):
+				_turned(bs, bs._seat_at(ti))
 			else:
-				bs._dmg(bs._seat_at(ti), int(x["dmg"]), true, x["crit"])
+				if float(x["dmg"]) > 0.0 or not x.has("shielded"):
+					bs._dmg(bs._seat_at(ti), int(x["dmg"]), true, x["crit"], "Glancing" if x.get("partial", false) else "")
+				if x.has("shielded"):
+					bs._num(bs._seat_at(ti) + Vector2(-40, -30), "-%d shield" % int(x["shielded"]), BattleLook.SHIELD)
+				if x.get("dampened", false):
+					# The plate took the worst of it.
+					bs._fx.pulse(bs._seat_at(ti), BattleLook.SHIELD)
+					bs._fx.glyph_burst(bs._seat_at(ti), "hex", BattleLook.SHIELD, 8, 200.0, 34.0)
+					bs._num(bs._seat_at(ti) + Vector2(0, -40), "Dampened", BattleLook.SHIELD)
 				if x.get("braced", false):
 					bs._num(bs._seat_at(ti) + Vector2(0, -40), "Braced", BattleLook.SHIELD)
 				Rumble.buzz([0, 40] if not x["crit"] else [0, 60, 30, 60])
@@ -196,6 +224,12 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 		"cheat":
 			bs._say("The anchor holds!" if x.get("anchor", false) else "The ward holds!")
 			bs._shown_hp[int(x["seat"])] = float(x["hp"])
+			# She will not go down: gold light standing up round her.
+			var held: Vector2 = bs._seat_at(int(x["seat"]))
+			bs._fx.mark("aureole", held, BattleLook.GOLD, 2.0, 1.2)
+			bs._fx.status_burst(held, "fortify")
+			bs._fx.rise(held, BattleLook.GOLD, 16)
+			bs._num(held, "Still afloat", BattleLook.GOLD, true)
 			await bs._wait(0.9)
 		"sunk":
 			# The ship that went down settles low on the water (yours or a
@@ -496,17 +530,27 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 			bs._fx.motes(bs._enemy_at, bs._seat_at(int(x["seat"])), Color(0.85, 1.0, 0.6), 12)
 			bs._num(bs._seat_at(int(x["seat"])) + Vector2(0, -70), "+%d" % int(x["heal"]), BattleLook.HEAL, true, false, "Tithe", BattleLook.HEAL)
 		"coil":
+			# One more arm round her for every coil.
+			bs._fx.mark("tentacles", bs._enemy_at, Color(0.3, 0.75, 0.68), 1.3, 0.7, { "n": int(x["coils"]) })
 			bs._fx.splash(bs._enemy_at + Vector2(randf_range(-60, 60), 10))
 			bs._num(bs._enemy_at + Vector2(0, -90), "Coils %d/%d" % [int(x["coils"]), int(x["of"])], Color(0.55, 0.85, 0.8))
 		"grip":
 			bs._say("Kraken's Grip!")
+			bs._fx.mark("tentacles", bs._enemy_at, Color(0.3, 0.85, 0.75), 1.9, 1.05, { "n": 6 })
+			await bs._wait(0.45)
+			bs._fx.burst(bs._enemy_at, true)
 			_react(bs, -1 - bs._cur, "hit")
 			bs._dmg(bs._enemy_at, int(x["crush"]), false)
 			bs._shown_hp[bs._ek()] = float(x["enemyHp"])
 			await bs._wait(0.5)
 		"thermal":
 			bs._say("Thermal Shock!")
-			bs._fx.splash(bs._enemy_at)
+			# Fire on ice: she flares, then the frost cracks off her.
+			bs._fx.flare_up(bs._enemy_at, true)
+			await bs._wait(0.2)
+			bs._fx.freeze_snap(bs._enemy_at)
+			bs._fx.glyph_burst(bs._enemy_at, "ice", Color(0.85, 0.95, 1.0), 14, 320.0, 32.0, 500.0)
+			bs._fx.burst(bs._enemy_at, true)
 			bs._dmg(bs._enemy_at, int(x["dmg"]), false)
 			bs._shown_hp[bs._ek()] = float(x["enemyHp"])
 			await bs._wait(0.5)
@@ -530,6 +574,13 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 			bs._num(bs._enemy_at + Vector2(0, -100), str(x["status"]).capitalize(), Color(0.8, 0.6, 1.0))
 		"tided":
 			await _tide_shown(bs, Js.obj(Js.obj(x.get("picks")).get(bs.my_key)))
+
+
+## A blow turned aside: sparks off the plate, and the word for it.
+static func _turned(bs: BattleStage, at: Vector2) -> void:
+	bs._fx.pulse(at, BattleLook.SHIELD)
+	bs._fx.glyph_burst(at, "spark", BattleLook.SHIELD, 12, 320.0, 24.0)
+	bs._num(at, "Turned aside", BattleLook.SHIELD, true)
 
 
 ## A BROADSIDE: the call over the water, the enemy heeling with the recoil,
@@ -589,15 +640,17 @@ static func _ability_card(bs: BattleStage, x: Dictionary) -> void:
 	cast.crew_name = str(c.get("name", x.get("name", "")))
 	cast.order = "%s  ·  %s" % [cls.get("name", ""), cls.get("shortLabel", "")]
 	cast.skin = skin
+	# (Kept: the cast frees itself, and the breach wants its picture after.)
+	var face: Texture2D = cast.tex
 	bs.add_child(cast)
 	await cast.done
 	# What it did, on the water: each order its own strike.
 	var tgt: int = int(x.get("target", si))
 	var tat: Vector2 = bs._seat_at(tgt if tgt >= 0 else si)
+	if chase != "":
+		await bs._fx.chase_strike(chase, bs._seat_at(si), tat if cid in ["mender", "vengeance", "abyssal_tide", "anchor", "navigator"] else bs._enemy_at, col)
 	match cid:
 		"mender":
-			if chase == "catfish_galaxy":
-				bs._fx.cosmic(tat, col)
 			await bs._fx.heal_rain(tat, col if chase != "" else FxSheet.status_color("regen"))
 		"abyssal_tide":
 			await bs._fx.tide(tat, col)
@@ -619,10 +672,7 @@ static func _ability_card(bs: BattleStage, x: Dictionary) -> void:
 				bs._fx.toss(tat + Vector2(randf_range(-120, 120), -420), tat)
 				await bs._wait(0.15)
 		"leviathan":
-			if chase == "dole_krakenhunter":
-				bs._fx.splash(bs._enemy_at)
-				bs._fx.glyph_burst(bs._enemy_at, "ember", col, 24, 300.0, 16.0, 500.0)
-			await _breach(bs, cast.tex, col)
+			await _breach(bs, face, col)
 		"blitz":
 			var hits: Array = Js.list(x.get("hits"))
 			for h: Variant in hits:
@@ -643,13 +693,16 @@ static func _ability_card(bs: BattleStage, x: Dictionary) -> void:
 			if chase != "mako_tempest" and not hits.is_empty():
 				await bs._wait(BattleFx.flight(bs._seat_at(si), bs._enemy_at) - 0.1)
 		"foresight":
-			bs._fx.mark("glyphs", bs._enemy_at, col, 1.8, big)
+			if chase == "":
+				bs._fx.mark("glyphs", bs._enemy_at, col, 1.8, big)
 		"vengeance":
-			bs._fx.mark("aureole", tat, col, 1.8, big)
+			if chase == "":
+				bs._fx.mark("aureole", tat, col, 1.8, big)
 			bs._fx.status_burst(tat, "fortify")
 		"requiem":
-			bs._fx.mark("reticle", bs._enemy_at, col, 1.6, big)
-			await bs._wait(0.45)
+			if chase == "":
+				bs._fx.mark("reticle", bs._enemy_at, col, 1.6, big)
+				await bs._wait(0.45)
 			bs._fx.status_burst(bs._enemy_at, "marked")
 	# The numbers.
 	if x.has("heal") and float(x["heal"]) > 0.0:

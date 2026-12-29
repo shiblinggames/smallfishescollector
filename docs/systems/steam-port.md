@@ -5105,3 +5105,8 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   the dives' moments (`gauntlet_moments.gd`) and the recap. The shield dome covers a ship whatever its
   height, and a shield shows inside the hull bar. Photos: BATTLE_SHOW=bits with BITS (symbols, bolt, dial,
   descent, homeward, drowned, or an arrival's name) and FX_S.
+  THE CHASE SKINS each have a strike of their own on the water (`BattleFx.chase_strike`): the kraken's arms,
+  the harpoon, the galaxy, the storm, the molten sea, the sun. They stay bigger than any plain order's.
+  An item or a power that TRIGGERS shows it (a feint read, a double strike, a blow turned aside or dampened,
+  a second ball, death cheated, the kraken's coils); one that only raises a number does not. Never a bare "0".
+  Photos: BITS=items with ITEM. Finn's dial stands dead center. A boss's name card is plain words (TitleCard).

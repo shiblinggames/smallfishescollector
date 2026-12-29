@@ -550,8 +550,9 @@ static func _choose(bs: BattleStage, act: String) -> void:
 			bar.anchor_bottom = 0.5
 			bar.offset_left = -210.0
 			bar.offset_right = 210.0
-			bar.offset_top = -300.0
-			bar.offset_bottom = 170.0
+			# (Its face, 214 down in its own box, dead in the middle.)
+			bar.offset_top = -214.0
+			bar.offset_bottom = 256.0
 		else:
 			bs._deck_box.add_child(bar)
 		# The bar floats free over the water, like the fishing dial: the

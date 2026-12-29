@@ -1101,6 +1101,20 @@ func _init() -> void:
 								var ks: Array = ["bubble", "hex", "plus", "cross", "chevron", "tick", "crack", "ice", "ward", "ring", "splash", "smoke"]
 								for k: int in ks.size():
 									bst._fx.paint(ks[k], BattleFx.up(at0) + Vector2(-420 + 150 * (k % 6), -60 + 170 * (k / 6)), Vector2.ZERO, 6.0, 90.0, 90.0, Color(0.75, 0.9, 1.0))
+							"items":
+								# ITEM: one trigger of an item or a power.
+								var me0: Dictionary = { "t": "shot", "seat": 0, "action": "fire", "aim": "hit", "dmg": 9.0, "enemyHp": 11.0, "raw": 9.0 }
+								var foe0: Dictionary = { "t": "eShot", "target": 0, "action": "fire", "crit": false, "dmg": 12.0, "hp": 60.0 }
+								var evs: Dictionary = {
+									"feint": me0.merged({ "pierced": true, "aim": "critical" }, true), "double": me0.merged({ "double": true }),
+									"eparry": me0.merged({ "eParried": true, "dmg": 0.0 }, true), "armor": me0.merged({ "ironclad": true }),
+									"parry": foe0.merged({ "parried": true, "dmg": 0.0 }, true), "dampen": foe0.merged({ "dampened": true, "shielded": 6.0 }),
+									"cheat": { "t": "cheat", "seat": 0, "hp": 1.0, "anchor": true }, "coil": { "t": "coil", "seat": 0, "coils": 3.0, "of": 5.0 },
+									"grip": { "t": "grip", "seat": 0, "crush": 14.0, "enemyHp": 6.0 }, "thermal": { "t": "thermal", "seat": 0, "dmg": 14.0, "enemyHp": 6.0 },
+									"reload": { "t": "reload", "seat": 0, "extra": 1.0, "charges": 2.0 }, "steal": { "t": "steal", "seat": 0, "kept": true } }
+								while bst._busy:
+									await process_frame
+								bst._one(evs[OS.get_environment("ITEM")])
 							"dial":
 								var ad: AimDial = AimDial.new()
 								ad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1345,8 +1359,13 @@ func _init() -> void:
 			for f: int in 150:
 				await process_frame
 			if step == "aim" or step == "round":
+				# (A boss's entrance runs long: wait it out.)
+				while bst._busy:
+					await process_frame
 				bst._choose("reload")
 				for f: int in 260:
+					await process_frame
+				while bst._busy:
 					await process_frame
 				bst._choose("fire")
 				for f: int in 40:

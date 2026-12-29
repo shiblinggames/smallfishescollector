@@ -504,6 +504,30 @@ func _draw() -> void:
 			var q: Vector2 = a0.lerp(mid, f).lerp(mid.lerp(b0, f), f)
 			var fade: float = sin(f * PI)
 			draw_circle(q, 2.4, Color(ln[2], 0.75 * fade))
+	# The kraken's arms: dark, lit down the inner side with its suckers, foam
+	# where each comes up. (Shaped with the light, _draw_marks.)
+	for mk2: Dictionary in _marks:
+		if str(mk2["kind"]) != "tentacles" or not mk2.has("arms"):
+			continue
+		var ku: float = float(mk2["t"]) / float(mk2["life"])
+		var ka: float = minf(1.0, ku * 8.0) * (1.0 - smoothstep(0.78, 1.0, ku))
+		var kc: Color = mk2["c"]
+		for ar: Array in mk2["arms"]:
+			var line: PackedVector2Array = ar[0]
+			var wide: PackedFloat32Array = ar[1]
+			FxSheet.ribbon(self, line, wide, Color(kc.darkened(0.82), ka))
+			var inner: PackedVector2Array = PackedVector2Array()
+			var thin: PackedFloat32Array = PackedFloat32Array()
+			for j: int in line.size():
+				var along: Vector2 = (line[mini(j + 1, line.size() - 1)] - line[maxi(j - 1, 0)]).normalized()
+				inner.append(line[j] + Vector2(-along.y, along.x) * wide[j] * 0.27 * float(ar[2]))
+				thin.append(wide[j] * 0.34)
+			FxSheet.ribbon(self, inner, thin, Color(kc.darkened(0.5), ka))
+			for j: int in range(2, line.size() - 3, 2):
+				draw_circle(inner[j], wide[j] * 0.1, Color(kc.lerp(Color(0.85, 0.8, 0.62), 0.6), 0.9 * ka), true, -1.0, true)
+			var fr: float = 27.0 * float(mk2["big"])
+			for j: int in 3:
+				draw_texture_rect(FxSheet.puff(j), Rect2(line[0] + Vector2((j - 1) * fr * 0.7 - fr, -fr * 0.55), Vector2(fr * 2.0, fr)), false, Color(0.75, 0.88, 0.92, 0.5 * ka))
 	# The particles that are not light.
 	for pp: Dictionary in _paint:
 		if not LIGHT.has(pp["k"]) and float(pp["t"]) >= 0.0:
@@ -582,6 +606,93 @@ func _draw_marks() -> void:
 					core.append(v * 9.0)
 				FxSheet.ribbon(_add, pts, halo, Color(c, 0.28 * fl))
 				FxSheet.ribbon(_add, pts, core, Color(c.lightened(0.6), fl))
+				# Its forks, thinner, going nowhere.
+				for fk: PackedVector2Array in mk.get("forks", []):
+					FxSheet.ribbon(_add, fk, PackedFloat32Array([16.0, 12.0, 6.0, 0.0]), Color(c, 0.25 * fl))
+					FxSheet.ribbon(_add, fk, PackedFloat32Array([6.0, 4.5, 2.5, 0.0]), Color(c.lightened(0.6), 0.9 * fl))
+			"tentacles":
+				# Arms up out of the sea round the hull, curling in over her.
+				var arms: int = int(mk.get("n", 7))
+				var arms_now: Array = []
+				var grow: float = smoothstep(0.0, 0.3, u) * (1.0 - smoothstep(0.78, 1.0, u))
+				for k: int in arms:
+					var ta: float = TAU * k / arms + 0.4
+					var foot: Vector2 = up(mk["p"]) + Vector2(cos(ta) * 165.0, sin(ta) * 48.0) * float(mk["big"])
+					var tall: float = (210.0 + 60.0 * sin(k * 2.3)) * float(mk["big"])
+					var turn: float = -signf(cos(ta) + 0.01)
+					# A dark body rising out of its own foam (_draw), lit here.
+					var tp: PackedVector2Array = PackedVector2Array()
+					var tw: PackedFloat32Array = PackedFloat32Array()
+					var at_p: Vector2 = foot
+					for j: int in 19:
+						var f: float = j / 18.0
+						tp.append(at_p)
+						tw.append(maxf(2.0, 78.0 * pow(1.0 - f, 0.8)) * float(mk["big"]) * minf(1.0, grow * 1.6))
+						# Up, then over, then curled tight at the tip.
+						var bend: float = turn * (0.15 + 3.6 * f * f * f) + 0.16 * sin(float(mk["t"]) * 3.2 + k * 1.7 + f * 5.0)
+						at_p += Vector2(sin(bend), -cos(bend)) * tall / 18.0 * grow
+					arms_now.append([tp, tw, turn])
+				mk["arms"] = arms_now
+				_add.draw_texture_rect(_glow, Rect2(p - Vector2(230, 190), Vector2(460, 380)), false, Color(c, 0.13 * a))
+			"harpoon":
+				var h0: Vector2 = up(mk["from"]) + Vector2(40, -60)
+				var fly: float = clampf(float(mk["t"]) / 0.12, 0.0, 1.0)
+				var h1: Vector2 = h0.lerp(p, fly)
+				var slack: float = 26.0 * sin(float(mk["t"]) * 30.0) * exp(-float(mk["t"]) * 5.0)
+				var rope: PackedVector2Array = PackedVector2Array()
+				var rw: PackedFloat32Array = PackedFloat32Array()
+				for j: int in 13:
+					var f: float = j / 12.0
+					rope.append(h0.lerp(h1, f) + Vector2(0, slack * sin(f * PI)))
+					rw.append(9.0 + 5.0 * f)
+				FxSheet.ribbon(_add, rope, rw, Color(c, 0.85 * a))
+				var hd: Vector2 = (p - h0).normalized()
+				FxSheet.stroke(_add, h1 - hd * 10.0, h1 + hd * 120.0, 26.0, Color(c.lightened(0.55), a), true)
+				# What it leaves in her: three long cuts.
+				if fly >= 1.0:
+					for k: int in 3:
+						var cut: Vector2 = p + Vector2(-50.0 + 50.0 * k, 0)
+						FxSheet.stroke(_add, cut + Vector2(60, -130), cut + Vector2(-60, 90), 20.0, Color(c.lightened(0.2), a), true)
+			"galaxy":
+				var open: float = smoothstep(0.0, 0.3, u)
+				_add.draw_set_transform_matrix(gt * Transform2D(-0.12, Vector2(1.0, 0.42), 0.0, p + Vector2(0, -120)))
+				for k: int in 4:
+					var gp: PackedVector2Array = PackedVector2Array()
+					var gw: PackedFloat32Array = PackedFloat32Array()
+					for j: int in 25:
+						var f: float = j / 24.0
+						gp.append(Vector2.from_angle(TAU * k / 4.0 + f * 3.4 - float(mk["t"]) * 1.5) * (14.0 + 235.0 * f) * open)
+						gw.append(46.0 * sin(PI * minf(1.0, f * 0.9 + 0.1)))
+					FxSheet.ribbon(_add, gp, gw, Color(c if k % 2 else Color("#4dc9ff"), 0.5 * a))
+				_add.draw_texture_rect(_glow, Rect2(Vector2(-150, -150), Vector2(300, 300)), false, Color(1.0, 0.93, 0.85, a))
+				_add.draw_set_transform_matrix(gt)
+			"magma":
+				_add.draw_set_transform_matrix(gt * Transform2D(0.0, Vector2(1.0, 0.4), 0.0, up(mk["p"])))
+				var run: float = smoothstep(0.0, 0.25, u)
+				var beat: float = 0.75 + 0.25 * sin(float(mk["t"]) * 7.0)
+				_add.draw_texture_rect(_glow, Rect2(Vector2(-300, -300), Vector2(600, 600)), false, Color(1.0, 0.4, 0.1, 0.5 * a * beat))
+				for k: int in 11:
+					var ma: float = TAU * k / 11.0
+					var mp: PackedVector2Array = PackedVector2Array()
+					var mw: PackedFloat32Array = PackedFloat32Array()
+					for j: int in 7:
+						var f: float = j / 6.0
+						mp.append(Vector2.from_angle(ma + (FxSheet._h(k * 7.0 + j) - 0.5) * 0.45) * (40.0 + (230.0 + 90.0 * FxSheet._h(k * 3.0)) * f) * run)
+						mw.append(26.0 * (1.0 - f))
+					FxSheet.ribbon(_add, mp, mw, Color(1.0, 0.42, 0.1, a * beat))
+					for j: int in mw.size():
+						mw[j] *= 0.4
+					FxSheet.ribbon(_add, mp, mw, Color(1.0, 0.86, 0.5, a))
+				_add.draw_set_transform_matrix(gt)
+			"sun":
+				var sc: Vector2 = p + Vector2(0, lerpf(40.0, -20.0, smoothstep(0.0, 0.35, u)))
+				var gold: Color = Color(1.0, 0.78, 0.3)
+				_add.draw_texture_rect(_glow, Rect2(sc - Vector2(260, 260), Vector2(520, 520)), false, Color(c, 0.45 * a))
+				FxSheet.brush_ring(_add, sc, 104.0, 14.0, Color(gold, a), 5.0, float(mk["t"]) * 0.5)
+				for k: int in 14:
+					var sa: float = TAU * k / 14.0 + float(mk["t"]) * 0.5
+					var far: float = (190.0 if k % 2 else 164.0) * smoothstep(0.05, 0.35, u)
+					FxSheet.stroke(_add, sc + Vector2.from_angle(sa) * 122.0, sc + Vector2.from_angle(sa) * maxf(123.0, far), 22.0, Color(gold if k % 2 else c, a))
 			"chains":
 				# Rings of light pulling tight round the hull.
 				for k: int in 3:
@@ -792,8 +903,58 @@ func summon_circle(at: Vector2, col: Color, big: float = 1.0) -> void:
 		field.ring(at, 180.0 * big, 1.6, 0.8)
 
 
-func mark(kind: String, at: Vector2, col: Color, life: float = 1.4, big: float = 1.0) -> void:
-	_marks.append({ "kind": kind, "p": at, "t": 0.0, "life": life, "c": col, "big": big })
+func mark(kind: String, at: Vector2, col: Color, life: float = 1.4, big: float = 1.0, more: Dictionary = {}) -> void:
+	var m: Dictionary = { "kind": kind, "p": at, "t": 0.0, "life": life, "c": col, "big": big }
+	m.merge(more, true)
+	_marks.append(m)
+
+
+## THE CHASE SKINS' STRIKES: each of the six has one of its own on the water,
+## bigger than any plain order's (Kong, 2026-12-29: they stay the showpieces).
+func chase_strike(id: String, from: Vector2, at: Vector2, col: Color) -> void:
+	var u: Vector2 = up(at)
+	match id:
+		"dole_krakenhunter":
+			# The kraken's own arms come up round the hull.
+			mark("tentacles", at, col, 2.6, 1.15, { "n": 7 })
+			splash(at)
+			glyph_burst(at, "bubble", col.lightened(0.3), 14, 170.0, 26.0, -120.0)
+			await _wait(0.55)
+		"doby_huntersbane":
+			# A harpoon the length of the water, and its rope drawn tight.
+			mark("reticle", at, col, 2.0, 1.7)
+			await _wait(0.4)
+			mark("harpoon", at, col, 1.6, 1.0, { "from": from })
+			await _wait(0.12)
+			burst(at, true)
+			glyph_burst(at, "spark", col.lightened(0.3), 20, 420.0, 30.0)
+			await _wait(0.3)
+		"catfish_galaxy":
+			# A galaxy turning over the ship, its stars falling onto her.
+			mark("galaxy", at, col, 2.8, 1.0)
+			cosmic(at, col)
+			for k: int in 26:
+				paint("spark", u + Vector2(randf_range(-190, 190), randf_range(-300, -200)), Vector2(randf_range(-20, 20), randf_range(150, 260)), 1.0, randf_range(18, 34), 8.0, Color("#4dc9ff") if k % 3 == 0 else col.lightened(0.4), { "delay": 0.3 + k * 0.04, "fade": 0.6 })
+			await _wait(0.6)
+		"mako_tempest":
+			# The storm gathers over her before the first bolt.
+			for k: int in 20:
+				paint("smoke", u + Vector2(randf_range(-230, 230), -470.0 + randf_range(-40, 40)), Vector2(randf_range(-16, 16), 0), randf_range(1.5, 2.1), 90.0, randf_range(170, 240), Color(0.12, 0.17, 0.26, 0.75), { "delay": k * 0.012, "fade": 0.6 })
+			await _wait(0.35)
+		"coelacanth_fossil":
+			# The sea splits like cooling stone, the fire under it showing.
+			mark("magma", at, col, 2.6, 1.0)
+			mark("aureole", at, Color(1.0, 0.55, 0.2), 2.4, 1.5)
+			for k: int in 44:
+				paint("ember", u + Vector2(randf_range(-170, 170), randf_range(-20, 20)), Vector2(randf_range(-50, 50), -randf_range(200, 460)), randf_range(0.9, 1.6), randf_range(16, 30), 6.0, Color(1.0, 0.45, 0.12) if k % 3 else Color(1.0, 0.82, 0.4), { "delay": randf() * 0.9, "g": 180.0 })
+			await _wait(0.55)
+		"moorish_idol_idol":
+			# The idol's sun rises over the ship.
+			mark("sun", at, col, 2.6, 1.0)
+			for k: int in 30:
+				var an: float = TAU * k / 30.0
+				paint("ember", u + Vector2(0, -80) + Vector2.from_angle(an) * 130.0, Vector2.from_angle(an + 0.9) * 150.0, 1.3, 26.0, 6.0, Color(1.0, 0.8, 0.35) if k % 2 else col.lightened(0.2), { "delay": 0.15 + k * 0.012, "drag": 1.2 })
+			await _wait(0.6)
 
 
 ## Healing falling on a ship: plus signs drifting down out of the sky onto it,
@@ -830,7 +991,14 @@ func lightning(at: Vector2, col: Color) -> void:
 		x = lerpf(x, tip.x, 0.35) + randf_range(-36, 36)
 		pts.append(Vector2(x, minf(y, tip.y)))
 	# Drawn in the light layer's standing space (un-squashed y).
-	_marks.append({ "kind": "bolt", "p": at, "pts": pts, "t": 0.0, "life": 0.32, "c": col, "big": 1.0 })
+	var forks: Array = []
+	for i: int in range(2, pts.size() - 2, 2):
+		var side: float = -1.0 if (i / 2) % 2 else 1.0
+		var fp: PackedVector2Array = PackedVector2Array([pts[i]])
+		for j: int in 3:
+			fp.append(fp[j] + Vector2(side * randf_range(26, 52), randf_range(18, 48)))
+		forks.append(fp)
+	_marks.append({ "kind": "bolt", "p": at, "pts": pts, "forks": forks, "t": 0.0, "life": 0.42, "c": col, "big": 1.0 })
 	paint("flash", tip, Vector2.ZERO, 0.25, 60.0, 200.0, col.lightened(0.5), { "fade": 0.1 })
 	glyph_burst(at, "spark", col.lightened(0.4), 8, 260.0, 20.0)
 	Sound.lightning()
