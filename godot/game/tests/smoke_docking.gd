@@ -107,6 +107,16 @@ func _init() -> void:
 	await shop._do("b", "buyBait", ["worm", 25.0])
 	check(Js.num((s.save["bait"] as Dictionary).get("worm")) == worms + 25.0, "bait is bought")
 	shop._open("rod")
+	var shelf: Array = shop._shop_rods().map(func(r: Dictionary) -> float: return float(r["tier"]))
+	check(shelf.size() == (Rules.data()["rods"] as Array).size() - 1, "every rod is on the shelf (and the Completionist after them)")
+	for far: float in [15.0, 18.0, 19.0, 20.0]:
+		shop._picks["rod"] = far
+		shop.rebuild()
+		var said: String = " ".join(shop.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+		check(said.contains("Not sold here") and said.contains(TackleRoom._whereabouts(Rules.rod(far))), "rod %d says it is not sold here, and where to look" % int(far))
+		check(not shop.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.text.begins_with("Buy")), "and has no button to buy it")
+	check(not LevelUp.gains(70, 80).any(func(u: Array) -> bool: return str(u[1]).contains("Rod")), "no level promises a rod the shop does not sell")
+	shop._picks.erase("rod")
 	await shop._do("r", "purchaseRod", [1.0], ["equipTackleRod", [1.0]])
 	check(Js.num(p.get("rod_tier")) == 1.0, "a bought rod is in hand (%s)" % shop._error)
 	shop._sell_confirm = 1.0

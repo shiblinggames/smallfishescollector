@@ -3286,7 +3286,9 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     price list.
   - The Tackle Shop (`game/tackle_room.gd`): the landing with Ready to Buy and the category
     states; bait; the hook and reel ladders; lines; the rod wall with its filters, Buy
-    (equips), Equip and Sell asked twice; the Completionist card, its view and its claim
+    (equips), Equip and Sell asked twice; EVERY ROD STANDS ON IT (Kong, 2026-12-29), the four only
+    met at sea (YOLO, Galaxy, Lightsaber, Yoon's) last and marked "Not sold here", with the water to
+    look in but no name, and no level promises them; the Completionist card, its view and its claim
     reveal.
   - The buyer moored in each water (`game/buyer.gd`, `game/buyer_panel.gd`), dressed in the
     look SeaMap hashes off the water's id (exported with the rules), drifting on a short

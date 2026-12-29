@@ -124,12 +124,13 @@ static func gains(from: int, to: int) -> Array:
 		var need: int = int(mins.get(w["id"], 1))
 		if need > from and need <= to:
 			out.append(["Unlocked", "%s is open to you, and the portal to it" % w["name"]])
-	var rods: Array = d["rods"]
-	for k: Variant in d["rodShop"]:
-		var lr: int = int(Js.num((d["rodShop"][k] as Dictionary).get("levelReq")))
-		if lr > from and lr <= to and int(k) < rods.size():
-			var captain: bool = (d["rodShop"][k] as Dictionary).get("captainRod") == true
-			out.append(["Unlocked", "%s at the Tackle Shop%s" % [rods[int(k)]["name"], " (Captain)" if captain else ""], Skipper.tex("%s_thumb.png" % rods[int(k)].get("slug", ""))])
+	# Only the rods the shop sells: the rest are met out at sea, at any level.
+	for rod: Dictionary in d["rods"]:
+		if rod.get("traderOnly") == true or rod.get("earnedOnly") == true:
+			continue
+		var lr: int = int(Js.num(Js.obj(Js.obj(d["rodShop"]).get(Js.key(rod["tier"]))).get("levelReq")))
+		if lr > from and lr <= to:
+			out.append(["Unlocked", "%s at the Tackle Shop" % rod["name"], Skipper.tex("%s_thumb.png" % rod.get("slug", ""))])
 	for kind: Array in [["reels", "reel"], ["hooks", "hook"]]:
 		for g: Dictionary in d[kind[0]]:
 			var lr2: int = int(Js.num(g.get("levelReq")))

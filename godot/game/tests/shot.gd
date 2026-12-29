@@ -361,7 +361,7 @@ func _init() -> void:
 				room._open("rod")
 			if what == "shelf":
 				room._open("bait")
-			if OS.get_environment("TACKLE") == "rod":
+			if OS.get_environment("TACKLE") == "rod" and OS.get_environment("TACKLE_SHOW") == "":
 				var ri: Dictionary = Js.obj(room.session.save.get("rodItems")).duplicate()
 				for r: Dictionary in Rules.data()["rods"]:
 					if Rules.rod_has_unique_effect(r) or float(r["tier"]) == 14.0:
@@ -373,6 +373,9 @@ func _init() -> void:
 				p["has_auto_caster"] = true
 				p["has_phantom_hook"] = true
 				room._open(OS.get_environment("TACKLE"))
+				# TACKLE_SHOW=unowned: a captain without the special rods, and what is not theirs.
+				if OS.get_environment("TACKLE_SHOW") != "":
+					room._ownership = OS.get_environment("TACKLE_SHOW")
 				if OS.get_environment("TACKLE_FORGE") != "":
 					room._forging = true
 					room._comp_pick = [13.0, 10.0]

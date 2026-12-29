@@ -8,7 +8,9 @@ extends Room
 ## by the bundle, hats and specials.
 ##
 ## Opening a shelf picks what comes next for this captain. Selling a rod asks
-## once more on its own button. The Completionist stands last among the rods;
+## once more on its own button. EVERY ROD IS ON THE SHELF (Kong, 2026-12-29),
+## the four only met out at sea too: "Not sold here", and a word of where to
+## look. The Completionist stands last among the rods;
 ## owned, up to three rods' own effects are forged into it (the shelf becomes
 ## the rods to choose from). Every purchase is Harbour.*, the ported rules; a
 ## refusal shows along the top of the sea.
@@ -25,6 +27,11 @@ const GAP: int = 8
 const LAMP: Color = Color(0.93, 0.86, 0.68)
 const GOOD: Color = Color(0.62, 0.92, 0.66)
 const BAD: Color = Color(1.0, 0.64, 0.54)
+## What two rods do that no number says, in full where there is room for it.
+const GIFTS: Dictionary = {
+	"galaxy": "After a catch, you can swap it for a different fish from the same water.",
+	"yoons": "3 perfect catches in a row bring quicker bites, 5 land three fish at a time, and 10 draw rarer fish.",
+}
 const BUNDLES: Array[int] = [10, 25]
 
 ## The shelf last open, kept between visits.
@@ -194,7 +201,7 @@ func _waiting(key: String) -> bool:
 			return t < list.size() and _can(float(list[t]["cost"]), int(list[t]["levelReq"]))
 		"rod":
 			var owned: Dictionary = _owned_rods()
-			return _shop_rods().any(func(r: Dictionary) -> bool: return not owned.has(float(r["tier"])) and _can(float(r["cost"]), _req(r))) \
+			return _shop_rods().any(func(r: Dictionary) -> bool: return _sold(r) and not owned.has(float(r["tier"])) and _can(float(r["cost"]), _req(r))) \
 				or (session.store.rod_held(session.uid, "completionist") <= 0.0 and _completionist()["eligible"])
 		"special":
 			return _special_list().any(func(d: Dictionary) -> bool: return _special_deal(d)["can"])
@@ -357,13 +364,27 @@ func _price(cost: float, req: int) -> String:
 
 # ── Rods ───────────────────────────────────────────────────────────────────────
 
-## The rods sold here, cheapest first, and any of a friend's you own.
+## Every rod but the Completionist: the ones sold here, cheapest first, then
+## the ones only met out at sea.
 func _shop_rods() -> Array:
-	var owned: Dictionary = _owned_rods()
-	var rods: Array = (Rules.data()["rods"] as Array).filter(func(r: Dictionary) -> bool:
-		return r.get("earnedOnly") != true and (r.get("traderOnly") != true or owned.has(float(r["tier"]))))
-	rods.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["cost"]) < float(b["cost"]))
+	var rods: Array = (Rules.data()["rods"] as Array).filter(func(r: Dictionary) -> bool: return r.get("earnedOnly") != true)
+	rods.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["cost"]) < float(b["cost"]) if _sold(a) == _sold(b) else _sold(a))
 	return rods
+
+
+static func _sold(rod: Dictionary) -> bool:
+	return rod.get("traderOnly") != true
+
+
+## Where to look for a rod this shop does not sell: a water, never a name.
+static func _whereabouts(rod: Dictionary) -> String:
+	for f: Dictionary in Rules.data()["regulars"]["folk"]:
+		if f.get("rodTier") != null and float(f["rodTier"]) == float(rod["tier"]):
+			for w: Dictionary in Chart.WATERS:
+				if w["id"] == f["zoneId"]:
+					return "Someone out in the %s has one, and only parts with it for a friend." % str(w["name"]).trim_prefix("The ")
+	return "They say there is a captain out at sea who will wager one."
 
 
 static func _rod_art(rod: Dictionary) -> String:
@@ -389,7 +410,7 @@ func _rods(box: VBoxContainer, v: VBoxContainer) -> void:
 	var tiers: Array = list.map(func(r: Dictionary) -> float: return float(r["tier"]))
 	var first: float = hand if tiers.has(hand) else float(tiers[0])
 	for r: Dictionary in list:
-		if not owned.has(float(r["tier"])) and float(r["tier"]) != COMPLETIONIST_TIER and _can(float(r["cost"]), _req(r)):
+		if _sold(r) and not owned.has(float(r["tier"])) and float(r["tier"]) != COMPLETIONIST_TIER and _can(float(r["cost"]), _req(r)):
 			first = float(r["tier"])
 			break
 	var pick: float = _picked(tiers, first)
@@ -397,8 +418,8 @@ func _rods(box: VBoxContainer, v: VBoxContainer) -> void:
 	for r: Dictionary in list:
 		var t: float = float(r["tier"])
 		var mine: bool = owned.has(t)
-		var sub: String = "In your hand" if t == hand else ("Yours" if mine else ("Earned" if t == COMPLETIONIST_TIER else _price(float(r["cost"]), _req(r))))
-		_thing(g, 172.0, t, _rod_art(r), str(r["name"]).replace("Completionist Rod", "Completionist"), sub, not mine and (t == COMPLETIONIST_TIER or _lvl() < _req(r)))
+		var sub: String = "In your hand" if t == hand else ("Yours" if mine else ("Earned" if t == COMPLETIONIST_TIER else (_price(float(r["cost"]), _req(r)) if _sold(r) else "Not sold here")))
+		_thing(g, 172.0, t, _rod_art(r), str(r["name"]).replace("Completionist Rod", "Completionist"), sub, not mine and (t == COMPLETIONIST_TIER or not _sold(r) or _lvl() < _req(r)))
 	var rod: Dictionary = Rules.rod(pick)
 	if pick == COMPLETIONIST_TIER:
 		_completionist_side(v, rod, has_comp, hand)
@@ -409,9 +430,14 @@ func _rods(box: VBoxContainer, v: VBoxContainer) -> void:
 func _rod_side(v: VBoxContainer, rod: Dictionary, mine: bool, in_hand: bool) -> void:
 	var tier: float = float(rod["tier"])
 	var key: String = "rod%s" % Js.key(tier)
-	_picture(v, _rod_art(rod), 0.44, Color(str(rod.get("color", "#ffffff"))) if rod.get("glow") == true else LAMP)
+	_picture(v, _rod_art(rod), 0.44 if mine or _sold(rod) else 0.36, Color(str(rod.get("color", "#ffffff"))) if rod.get("glow") == true else LAMP)
 	_title(v, str(rod["name"]))
 	_does(v, rod)
+	if not mine and not _sold(rod):
+		_field.gap(14, v)
+		_words(v, "Not sold here.", 28)
+		_words(v, _whereabouts(rod), 26)
+		return
 	if not mine:
 		_buy(v, key, float(rod["cost"]), _req(rod), func() -> void: _do(key, "purchaseRod", [tier], ["equipTackleRod", [tier]]))
 		return
@@ -421,7 +447,7 @@ func _rod_side(v: VBoxContainer, rod: Dictionary, mine: bool, in_hand: bool) -> 
 	else:
 		_use_rod(v, tier)
 	# A friend's rod is a keepsake: it is not sold back here.
-	if float(rod["cost"]) > 0.0 and rod.get("traderOnly") != true:
+	if float(rod["cost"]) > 0.0 and _sold(rod):
 		_field.gap(6, v)
 		var refund: float = floorf(float(rod["cost"]) * float(Rules.data()["rodSellRate"]))
 		var sure: bool = _sell_confirm == tier
@@ -449,13 +475,14 @@ func _use_rod(v: VBoxContainer, tier: float) -> void:
 ## What it does: the numbers, then anything that is not one.
 func _does(v: VBoxContainer, rod: Dictionary) -> void:
 	var each: Array = effects(rod)
-	if each.is_empty() and effect_words(rod) == "":
+	var gift: String = str(GIFTS.get(rod.get("id"), effect_words(rod)))
+	if each.is_empty() and gift == "":
 		_words(v, "A plain, honest rod.", 26)
 	for i: int in range(0, each.size(), 4):
 		Side.numbers(v, each.slice(i, i + 4), 54 if each.size() <= 3 else 44)
-	if effect_words(rod) != "":
+	if gift != "":
 		_field.gap(6, v)
-		_words(v, effect_words(rod), 24)
+		_words(v, gift, 24)
 
 
 ## The Completionist: how far off it is, or what is forged into it.
