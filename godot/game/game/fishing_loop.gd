@@ -463,10 +463,10 @@ func _fish_card(r: Dictionary, perfect: bool) -> void:
 	for st: Variant in Js.list(r.get("clueSteps")):
 		var sd: Dictionary = st
 		if sd.get("ok", false) and sd.has("next"):
-			h.notify("%s  ·  STEP %d OF %d" % [str(Clues.TIER_NAME[sd["tier"]]).to_upper(), int(sd["stepNo"]), int(sd["of"])], "That is the fish", str(sd["next"]["text"]), Skipper.tex("sea/sea-bottle.png"))
+			h.news("finds", "That is the fish", "Step %d of %d. %s" % [int(sd["stepNo"]), int(sd["of"]), str(sd["next"]["text"])], Skipper.tex("sea/sea-bottle.png"))
 	# An order this catch finished.
 	for lbl: Variant in Js.list(r.get("ordersDone")):
-		h.toast("Order done: %s. Claim it under Orders." % str(lbl), "good")
+		h.news("finds", "Order done", "%s. Claim it under Orders." % str(lbl), Skipper.tex("set_quill.png"))
 	# The Log has something new to show.
 	if r.get("isNewSpecies") == true or r.get("isPB") == true or str(r.get("sizeTier", "")) == "trophy" or r.get("isShiny") == true:
 		h._log_dot = true
@@ -500,7 +500,7 @@ func _stow_card(r: Dictionary) -> void:
 	var total: int = 0
 	for k: Variant in Js.obj(r.get("stash")):
 		total += int(Js.num(Js.obj(r.get("stash"))[k]))
-	h.toast("%s stowed  ·  %d in your stash (Locker, Crates)" % [t[0], total])
+	h.news("finds", "%s stowed" % t[0], "%d in your Locker, under Crates." % total, Skipper.tex("%sclosed.png" % t[2]))
 
 
 ## THE CATCH, IN A NOTE: the fish over her with the light of how rare it is,
@@ -703,7 +703,7 @@ func _after_catch(from_catch: bool, shiny: bool = false, wait_bar: bool = false)
 		var floors: Variant = await h.session.act("levelFloors")
 		if floors is Array and not (floors as Array).is_empty():
 			for f: Array in floors:
-				h.toast("Fishing %d: %s upgraded for free" % [int(f[2]), { "hull_speed_tier": "Hull", "hull_handling_tier": "Rudder", "hull_accel_tier": "Rig" }.get(f[0], f[0])], "good")
+				h.news("feats", "%s upgraded for free" % { "hull_speed_tier": "Hull", "hull_handling_tier": "Rudder", "hull_accel_tier": "Rig" }.get(f[0], f[0]), "For reaching Fishing %d." % int(f[2]), Skipper.tex("set_cogs.png"))
 		h.session.persist()
 		_level_seen = h.session.level()
 		if claim.has("error"):

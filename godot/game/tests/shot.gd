@@ -29,7 +29,7 @@ func _init() -> void:
 	var out: String = args[0] if args.size() > 0 else "user://shot.png"
 	var night: bool = args.has("night")
 	var what: String = "dial"
-	for w: String in ["dial", "card", "crate", "golden", "level", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor"]:
+	for w: String in ["dial", "card", "crate", "golden", "level", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor", "news"]:
 		if args.has(w):
 			what = w
 	var cycle: float = SeaClock.CYCLE_MS
@@ -321,6 +321,12 @@ func _init() -> void:
 			far.set_look({ "color": "pink" })
 			far.state({ "x": 2400.0, "y": 1800.0, "pose": "rest" })
 			sea.net = (main as Main).net
+			# CREW_ZOOM: how far back the view is drawn; Ben alongside, at work.
+			if OS.get_environment("CREW_ZOOM") != "":
+				sea._zoom_to = float(OS.get_environment("CREW_ZOOM"))
+				for f: int in 120:
+					m.state({ "x": 180.0, "y": 2330.0, "vx": 0.0, "vy": 0.0, "pose": "wait", "facing": 1.0, "do": "Fishing the Shallows" })
+					await process_frame
 		"ashore":
 			sea._go_ashore()
 		"market":
@@ -982,6 +988,22 @@ func _init() -> void:
 			hud._stow_card({ "stowed": "gold", "stash": { "gold": 2.0, "wooden": 1.0 } })
 			for f: int in 45:
 				await process_frame
+		"news":
+			# NEWS: "note" (three at once, one note), "fold" (going away),
+			# "open" (the menu; NEWS_KIND the line picked).
+			var nw: Array = [["finds", "Order done", "Land 5 Bluegill. Claim it under Orders.", "set_quill.png"], ["finds", "Wooden crate stowed", "3 in your Locker, under Crates.", "crateclosed.png"], ["crew", "Ben_the_Bold is on the water", "", ""], ["feats", "First Mate", "Recruit your first hand  ·  +5 points", ""], ["feats", "Deep Pockets", "Fill the hold  ·  +10 points", ""], ["feats", "Night Owl", "Land a fish after dark  ·  +5 points", ""]]
+			hud._notes.told.clear()
+			hud._notes._news_q.clear()
+			for o_n: Array in nw if OS.get_environment("NEWS") == "open" else nw.slice(3):
+				hud.news(o_n[0], o_n[1], o_n[2], Skipper.tex(o_n[3]) if o_n[3] != "" else null)
+			if OS.get_environment("NEWS") == "open":
+				hud.open_news()
+				if OS.get_environment("NEWS_KIND") != "":
+					hud._modal._picks[""] = OS.get_environment("NEWS_KIND")
+					hud._modal._paint()
+				await create_timer(0.8).timeout
+			else:
+				await create_timer(1.6).timeout
 		"baitpick":
 			hud._toggle_bait_picker()
 			for f: int in 20:

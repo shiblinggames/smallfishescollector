@@ -391,8 +391,8 @@ static func crew_morning(o: Sea, now: float) -> void:
 	if first and o.session.profile().get("last_free_recruit_date") == null and Crew.live(o.session.store).is_empty():
 		# A captain who has never been to the hall hears of it once they have.
 		return
-	o._hud.notify("SUNRISE", "New hopefuls at the Crew Hall",
-		"A fresh board of hands is looking for a ship. Moor at the Crew Hall, north through the arch, to meet them.",
+	o._hud.news("sea", "New hopefuls at the Crew Hall",
+		"A fresh board of hands is looking for a ship, north through the arch.",
 		Skipper.tex("crew/hall_%d.png" % Crew.clamp_hall(o.session.profile().get("crew_hall_tier"))))
 
 

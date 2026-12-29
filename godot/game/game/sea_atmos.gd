@@ -169,6 +169,8 @@ static func night_water(o: Sea, dark: float, at: Vector2) -> void:
 	for list: Dictionary in [o._regulars, o._strangers]:
 		for k: String in list:
 			(list[k] as Wanderer).night = dark
+	if o._finn != null:
+		o._finn.night = dark
 	for b: Buyer in o._buyers:
 		b.night = dark
 	if dark < 0.05:

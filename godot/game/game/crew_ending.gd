@@ -3,9 +3,10 @@ extends Control
 ## dives (the founder's tables: game/raid_table.gd, game/gauntlet_table.gd):
 ##
 ##   THE FOLLOW CARD   a captain who fled or sank out of a co-op raid, or is out
-##                     of a dive, is not left with nothing: a small night card
-##                     on the sea while the crew fight on ("The crew fight on
-##                     · Anna · fight 2 of 5"), updating as the line goes.
+##                     of a dive, is not left with nothing: who is still
+##                     in it, by their own faces, and how far along they are
+##                     stand on the sea while the crew fight on, no card
+##                     behind them (2026-12-28), updating as the line goes.
 ##   THE SPOILS SHEET  when a co-op raid ends (won or lost), every captain of
 ##                     it gets the shared sheet (game/crew_spoils.gd) once
 ##                     their own fight screen has closed; so does a captain
@@ -18,6 +19,7 @@ extends Control
 ## Solo raids and dives (one captain in the line) keep their own endings.
 
 const CrewSpoils = preload("res://game/crew_spoils.gd")
+const Rewards = preload("res://game/rewards.gd")
 
 var sea: Sea
 var my_key: String = ""
@@ -31,8 +33,7 @@ var _live: Dictionary = {}
 var _done: Dictionary = {}
 ## The follow card, the run it follows, and runs whose card was put away.
 var _card: Control = null
-var _card_l: Label = null
-var _card_sub: Label = null
+var _card_said: String = ""
 var _card_rid: String = ""
 var _hidden: Dictionary = {}
 var _sheet: Control = null
@@ -79,7 +80,7 @@ func _process(_delta: float) -> void:
 		elif follow.is_empty():
 			var f: Array = _following(st, t)
 			if not f.is_empty():
-				follow = [rid, f[0], f[1]]
+				follow = [rid] + f
 	_paint_card(follow)
 
 
@@ -99,8 +100,8 @@ func _mine(st: Dictionary) -> bool:
 	return seats.size() >= 2 and seats.has(my_key)
 
 
-## [the line, the line under it] for a captain out of a run still going, or
-## [] (still in it, not in it, or nothing to follow).
+## [the line, where, who is still in it (their seats), how far, of how many (0:
+## no end, a depth)] for a captain out of a run still going, or [] (still in it, not in it, or nothing to follow).
 func _following(st: Dictionary, t: Node) -> Array:
 	var ph: String = str(st.get("phase", ""))
 	if ["idle", "muster", "done"].has(ph) or RaidMuster.stage_up(sea, t):
@@ -125,19 +126,18 @@ func _following(st: Dictionary, t: Node) -> Array:
 			am_in = true
 			am_out = out
 		elif not out:
-			in_line.append(str(s.get("name", "A captain")))
+			in_line.append(s)
 	if not am_in or not am_out or in_line.is_empty():
 		return []
-	var names: String = BattleLook.join_names(in_line)
 	if caps.is_empty():
 		var raid: Dictionary = Battle.raid_def(str(st.get("raidId", "")))
 		var of: int = int(Battle.fight_at(raid, 0)["of"]) if not raid.is_empty() else 0
-		return ["The crew fight on  ·  %s  ·  fight %d of %d" % [names, int(Js.num(b.get("fight"))) + 1, of], str(raid.get("raidTitle", "The raid"))]
+		return ["The crew fight on", str(raid.get("raidTitle", "The raid")), in_line, int(Js.num(b.get("fight"))) + 1, of]
 	var run: Dictionary = Js.obj(st.get("run"))
 	var depth: int = int(Js.num(Js.obj(st.get("fight")).get("depth")))
 	if depth <= 0:
 		depth = int(Js.num(Js.obj(run.get("roll")).get("cleared"))) + int(Js.num(run.get("skip")))
-	return ["The crew dive on  ·  %s  ·  depth %d" % [names, depth], "The Don's Gauntlet" if str(run.get("variant", "")) == "don" else "Davy's Gauntlet"]
+	return ["The crew dive on", "The Don's Gauntlet" if str(run.get("variant", "")) == "don" else "Davy's Gauntlet", in_line, depth, 0]
 
 
 # ── The follow card ──────────────────────────────────────────────────────────
@@ -150,45 +150,51 @@ func _paint_card(follow: Array) -> void:
 			_card = null
 			Motion.note_out(c)
 		return
+	_card_rid = str(follow[0])
+	var said: String = "%s|%s|%s|%s|%s" % [follow[1], follow[2], (follow[3] as Array).map(func(x: Dictionary) -> String: return str(x.get("key", ""))), follow[4], follow[5]]
 	if _card == null:
 		_build_card()
-	_card_rid = str(follow[0])
-	if _card_l.text != str(follow[1]):
-		_card_l.text = str(follow[1])
-	_card_sub.text = "%s  ·  you will see the spoils when it ends" % follow[2]
+		_card_said = ""
+	if said != _card_said:
+		_card_said = said
+		_fill_card(follow)
 
 
 func _build_card() -> void:
-	var holder: Control = Control.new()
-	holder.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	holder.offset_left = -280
-	holder.offset_right = 280
-	holder.offset_top = 96
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(holder)
-	var spec: Dictionary = Kit.modal(Kit.GOLD, 14)
-	spec["night"] = true
-	var pane: Pane = Kit.pane(holder, spec)
-	pane.custom_minimum_size = Vector2(560, 0)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	pane.add_child(row)
-	var col: VBoxContainer = VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 2)
-	row.add_child(col)
-	_card_l = Kit.text(col, "", "body_strong", Dossier.INK, true)
-	_card_sub = Kit.text(col, "", "small", Dossier.SOFT, true)
-	var hide: Button = BattleLook.night_button("Hide")
-	hide.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hide.tooltip_text = "Put the card away. The result comes as a note when the crew are done."
+	var v: VBoxContainer = VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	v.offset_left = -320
+	v.offset_right = 320
+	v.offset_top = 132
+	v.add_theme_constant_override("separation", 6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The water softly darker behind it.
+	var soft: Texture2D = Glow.radial(128, Side.OUTLINE, false)
+	v.draw.connect(func() -> void:
+		v.draw_texture_rect(soft, Rect2(Vector2(-60, -v.size.y * 0.35), Vector2(v.size.x + 120, v.size.y * 1.7)), false, Color(1, 1, 1, 0.85)))
+	add_child(v)
+	_card = v
+	Motion.note_in(v)
+
+
+func _fill_card(follow: Array) -> void:
+	for c: Node in _card.get_children():
+		_card.remove_child(c)
+		c.queue_free()
+	Side.word(_card, str(follow[1]), 36, Side.ink(true), true)
+	Side.word(_card, "%s  ·  %s" % [follow[2], ("fight %d of %d" % [follow[4], follow[5]]) if int(follow[5]) > 0 else ("depth %d" % follow[4])], 24, Side.ink(true), true, "read")
+	if int(follow[5]) > 0:
+		Side.pips(_card, int(follow[4]), int(follow[5]))
+	Rewards.faces(_card, (follow[3] as Array).map(func(x: Dictionary) -> Array:
+		return [Avatar.texture_of(Js.obj(x.get("face")), _card), str(x.get("name", "A captain")), true]), 84.0)
+	var hide: Side.Tag = Side.Tag.new("Hide", true, true, true)
+	hide.tooltip_text = "Put this away. The result comes as a note when the crew are done."
 	hide.pressed.connect(func() -> void:
 		Sound.plip()
 		_hidden[_card_rid] = true)
-	row.add_child(hide)
-	Pane.set_night(pane, true)
-	_card = holder
-	Motion.note_in(holder)
+	_card.add_child(hide)
+	# As tall as what is in it now, and still in the middle.
+	_card.size.y = 0.0
 
 
 # ── The end ──────────────────────────────────────────────────────────────────
@@ -198,7 +204,8 @@ func _finish(st: Dictionary, t: Node, op: String) -> void:
 	var hud: FishingHud = sea._hud
 	# Put away, or busy elsewhere (a room, a menu): a toast instead.
 	if _hidden.has(rid) or (hud != null and hud.busy()) or (_sheet != null and is_instance_valid(_sheet)):
-		hud.toast(summary(Js.obj(st.get("spoils")), my_key))
+		var said: PackedStringArray = summary(Js.obj(st.get("spoils")), my_key).split("  ·  ", true, 1)
+		hud.news("crew", said[0], said[1] if said.size() > 1 else "")
 		return
 	var sh: Control = CrewSpoils.new()
 	sh.set("sea", sea)

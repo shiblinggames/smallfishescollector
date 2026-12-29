@@ -5053,3 +5053,18 @@ read and not very pleasing", the voyage screen "so hard to understand"; the rebu
   one on the line on a cream slip, and the one pointed at says what it does in large numbers over them.
   `tests/bait_and_finn_check.gd` presses through both; photos: `finn` with FINN_LINE, `baitpick` with
   BAIT_AT.
+- **The words on the sea, no boxes** (2026-12-28). Names under hulls are `game/sea_name.gd` (no plate):
+  bare lettering that keeps one size on the screen at any zoom, what they are under it only when near, a
+  stranger's name fading out past 1000 units, a crewmate's always up in teal with what they are doing.
+  Corner notes are a large picture and words on softly darkened water. The follow card (`crew_ending.gd`) shows who is still in the
+  fight by their own faces, the fights as marks (a dive says its depth) and Hide. Finn now hears of the
+  night (his name went dim and his lantern stayed out). `tests/sea_words_check.gd`; photos: `crew` with
+  CREW_ZOOM (SHOT_T=0.5 for night), `ending` with ENDING=follow.
+- **The news** (Kong, 2026-12-29: "grouped as well? or collapsed?"). Two streams, never mixed. A
+  `toast()` in the middle ANSWERS what the captain just did (a refusal, a reason). Whatever HAPPENS is
+  `hud.news(kind, title, line, art)`, kind one of `HudNotes.KINDS`: feats, finds, crew, sea. It gathers
+  for 0.6 s and waits while a line is out, a fight is on or a menu is open; then one note a kind ("3
+  achievements"), or one for the lot from three kinds up. A note folds away into the News button by the
+  Chart, which counts what is new and opens all of it by kind (N, RB; `game/news_sheet.gd`; this sitting
+  only, not saved). Settings, Play, News: "Only count it" shows no notes. New things to tell go through
+  `news()`. Photos: mode `news` with NEWS=note or open, NEWS_KIND.

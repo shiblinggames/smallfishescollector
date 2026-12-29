@@ -789,8 +789,9 @@ func _plates_apart() -> void:
 		var m: Shipmate = _mates[k]
 		if not is_instance_valid(m) or m._plate == null:
 			continue
-		var w: float = maxf(m._plate.size.x, 60.0)
-		var h: float = maxf(m._plate.size.y, 20.0) + 4.0
+		var over: Vector2 = m._plate.covers()
+		var w: float = maxf(over.x, 60.0)
+		var h: float = maxf(over.y, 20.0)
 		var base: Vector2 = Vector2(m.position.x, m.position.y * Chart.GROUND)
 		var drop: float = 0.0
 		var moved: bool = true
@@ -1103,6 +1104,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("locker") and _locker == null and _chart == null:
 		get_viewport().set_input_as_handled()
 		_open_locker("loadout", "")
+		return
+	if event.is_action_pressed("news") and _locker == null and _chart == null and stage == null:
+		get_viewport().set_input_as_handled()
+		_hud.open_news()
 		return
 	if event.is_action_pressed("chart") and _chart == null:
 		get_viewport().set_input_as_handled()

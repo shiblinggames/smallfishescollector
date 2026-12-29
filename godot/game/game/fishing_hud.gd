@@ -95,6 +95,8 @@ var _blurb: Label
 var _stir: Label
 var _clock: Label
 var _recall: Button
+const NewsSheet = preload("res://game/news_sheet.gd")
+var _news_btn: Button
 var _action: DialButton
 ## The rod's four menus; _hold is the Hold button's count, where fish land.
 var _m_loadout: Button
@@ -240,7 +242,7 @@ func _ready() -> void:
 	purse_row.add_child(_chest_btn)
 	# The boosts from home, with their time (game/boost_row.gd).
 	_boosts = BoostRow.new(session)
-	_boosts.ended.connect(func(slot: String) -> void: toast("%s has worn off." % str(HomeBoosts.kinds()[slot]["name"])))
+	_boosts.ended.connect(func(slot: String) -> void: news("sea", "%s has worn off" % str(HomeBoosts.kinds()[slot]["name"]), "Set another going at the Homestead."))
 	tl.add_child(_boosts)
 	session.changed.connect(func() -> void:
 		if is_inside_tree():
@@ -303,6 +305,13 @@ func _ready() -> void:
 	chart.pressed.connect(func() -> void: chart_pressed.emit())
 	clock_row.add_child(chart)
 	clock_row.move_child(chart, 0)
+	# THE NEWS: what has happened, counted, and all of it on a press.
+	_news_btn = _water_button("News")
+	_news_btn.tooltip_text = "What has happened, by kind  (N)"
+	_news_btn.visible = false
+	_news_btn.pressed.connect(open_news)
+	clock_row.add_child(_news_btn)
+	clock_row.move_child(_news_btn, 0)
 	# The hotspot, once its arrival has been read: a small chip by the clock
 	# (its effect on hover).
 	_spot_pill = Kit.pane(clock_row, Kit.water_pill())
@@ -1388,9 +1397,31 @@ func show_zoom(z: float) -> void:
 
 # ── Notes (game/fishing_hud_notes.gd) ────────────────────────────────────────
 
-## A note in the same slip as an achievement's: eyebrow, title, line, picture.
-func notify(eyebrow: String, title: String, line: String, art: Texture2D = null) -> void:
-	_notes.notify(eyebrow, title, line, art)
+## Something happened: it comes in at the top right and stays under News.
+## kind: "feats", "finds", "crew" or "sea" (HudNotes.KINDS).
+func news(kind: String, title: String, line: String = "", art: Texture2D = null) -> void:
+	_notes.news(kind, title, line, art)
+
+
+## The News button: there once there is any, and how much of it is new.
+func paint_news() -> void:
+	var n: int = _notes.fresh()
+	_news_btn.visible = not _notes.told.is_empty()
+	_news_btn.text = "News  ·  %d new" % n if n > 0 else "News"
+
+
+## Where a note folds away to.
+func news_at() -> Vector2:
+	return _news_btn.global_position - global_position + _news_btn.size / 2.0
+
+
+func open_news() -> void:
+	if _modal != null or _notes.told.is_empty() or not phase in ["idle", "result"]:
+		return
+	var s: NewsSheet = NewsSheet.new()
+	s.notes = _notes
+	_crew_menu(s)
+	paint_news()
 
 
 ## Where the top-right lane is free from (the derby sits here).

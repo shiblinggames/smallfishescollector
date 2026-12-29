@@ -29,6 +29,7 @@ const WHAT: Dictionary = {
 	"rumble": ["set_drum.png", "Rumble", "The controller shakes with your catches, fights and presses."],
 	"reduce_flash": ["set_lantern.png", "Softer flashes", "Gentler bursts and lightning in fights."],
 	"combat_log_open": ["set_log.png", "Full combat log", "Fights start with the whole log open down the right. L opens and shuts it."],
+	"news": ["set_bell.png", "News", "What happens while you sail: finds, achievements, your crew. Shown as it comes, or only counted on the News button."],
 	"story_speed": ["set_quill.png", "Story speed", "How fast the story's words are written out."],
 	"story_auto": ["set_book.png", "Story turns itself", "Each line moves on by itself once you have had time to read it."],
 	"story_voices": ["set_horn.png", "Voices", "A soft sound under each speaker's words."],
@@ -36,7 +37,7 @@ const WHAT: Dictionary = {
 const TABS: Dictionary = {
 	"sound": ["vol_master", "vol_music", "vol_sfx", "vol_amb", "quiet_unfocused"],
 	"display": ["window_mode", "window_size", "vsync", "fps_cap", "show_fps"],
-	"play": ["bite_timer", "rumble", "reduce_flash", "combat_log_open", "story_speed", "story_auto", "story_voices"],
+	"play": ["bite_timer", "rumble", "reduce_flash", "combat_log_open", "news", "story_speed", "story_auto", "story_voices"],
 }
 ## What is done, its keys (a list per way of doing it), and its button on a pad.
 const AT_SEA: Array = [
@@ -47,6 +48,7 @@ const AT_SEA: Array = [
 	["The chart", [["M"]], "Back"],
 	["The locker", [["I"]], "X"],
 	["Swap bait", [["Q"]], "LB"],
+	["The news", [["N"]], "RB"],
 ]
 const IN_A_FIGHT: Array = [
 	["Fire", "F"], ["Volley", "V"], ["The Mega", "M"], ["Reload", "R"], ["Dodge", "D"], ["Repair kit", "S"],
@@ -122,6 +124,7 @@ static func options(key: String) -> Array:
 		"window_mode": return [["windowed", "Windowed"], ["borderless", "Borderless"], ["fullscreen", "Full screen"]]
 		"window_size": return GameSettings.SIZES.map(func(s: String) -> Array: return [s, s.replace("x", "×")])
 		"fps_cap": return GameSettings.CAPS.map(func(c: int) -> Array: return [c, "None" if c == 0 else str(c)])
+		"news": return [["show", "Show it"], ["count", "Only count it"]]
 		"story_speed": return [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"], ["instant", "Instant"]]
 	return []
 

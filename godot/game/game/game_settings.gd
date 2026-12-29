@@ -15,7 +15,7 @@ const DEFAULTS: Dictionary = {
 	"vol_master": 0.9, "vol_music": 0.75, "vol_sfx": 0.9, "vol_amb": 0.8, "quiet_unfocused": true,
 	"window_mode": "windowed", "window_size": "1600x900", "vsync": true, "fps_cap": 0, "show_fps": false,
 	"rumble": true, "reduce_flash": false,
-	"story_speed": "normal", "story_auto": false, "story_voices": true,
+	"news": "show", "story_speed": "normal", "story_auto": false, "story_voices": true,
 }
 ## The story's words: how fast they type (a multiple of the house cadence;
 ## instant shows each line whole).

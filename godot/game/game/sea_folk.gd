@@ -113,12 +113,23 @@ static func on_mate_look(o: Sea, k: String, mate_name: String, look: Dictionary)
 		var link: CrewLink = o.get_node_or_null("CrewLink") as CrewLink
 		if link != null and link.left.has(k):
 			link.left.erase(k)
-			o._hud.toast("%s is back aboard" % mate_name)
+			o._hud.news("crew", "%s is back aboard" % mate_name, "", face_of(o, look))
 			var bs: BattleStage = link.stage()
 			if bs != null and (bs.b.get("seats", []) as Array).any(func(s: Dictionary) -> bool: return s.get("key") == k):
 				bs._log_line("%s is back in the line." % mate_name)
 		else:
-			o._hud.toast("%s is on the water" % mate_name)
+			o._hud.news("crew", "%s is on the water" % mate_name, "", face_of(o, look))
+
+
+## A crewmate's own face, for the news of them (each look made once).
+static var _faces: Dictionary = {}
+
+
+static func face_of(o: Sea, look: Dictionary) -> Texture2D:
+	var key: String = "%s|%s|%s" % [o.get_instance_id(), look.get("color"), look.get("hat")]
+	if not _faces.has(key):
+		_faces[key] = Avatar.texture_of({ "characterColor": look.get("color", "default"), "hat": look.get("hat") }, o._hud)
+	return _faces[key]
 
 
 ## THE CREW'S COMINGS AND GOINGS on this Sea (a child of it, so its
@@ -145,7 +156,7 @@ class CrewLink:
 		var who: String = gone.mate_name
 		left[k] = true
 		var line: String = "%s left the Charter" % who if how == "left" else "Lost touch with %s's game" % who
-		sea._hud.toast(line)
+		sea._hud.news("crew", line, "", (load("res://game/sea_folk.gd") as GDScript).call("face_of", sea, gone._look))
 		var bs: BattleStage = stage()
 		if bs != null and (bs.b.get("seats", []) as Array).any(func(s: Dictionary) -> bool: return s.get("key") == k):
 			bs._log_line("%s. The line sails on." % line)
@@ -312,7 +323,7 @@ static func open_finn(o: Sea) -> void:
 			if moment[0] < chs.size():
 				var band: String = str((chs[moment[0]] as Dictionary)["band"])
 				if Finn.water_lock(band, o.session.level(), Js.list(o.session.profile().get("finn_quests_done"))) == "":
-					o._hud.toast("%s is open to you now." % Finn.WATER_NAMES.get(band, band), "good")
+					o._hud.news("sea", "%s is open to you" % Finn.WATER_NAMES.get(band, band), "A new water to fish.")
 		finn_refresh(o)
 		o._hud.after_story.call_deferred())
 	o._hold(sc, o._hud_layer)
@@ -384,6 +395,8 @@ static func wanderers(o: Sea, now: float, clock: Dictionary, lift: Color) -> voi
 	for list: Dictionary in [o._regulars, o._strangers]:
 		for k: String in list:
 			(list[k] as Wanderer).lift = lift
+	if o._finn != null:
+		o._finn.lift = lift
 
 
 static func load_dealt(o: Sea) -> void:

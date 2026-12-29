@@ -1,7 +1,7 @@
 class_name Shipmate
 extends Node2D
 ## A CREWMATE'S SHIP ON YOUR SEA (Godot port, the Charter slice): drawn as your
-## own boat is (Skipper, in their look), with their captain's name on a plate
+## own boat is (Skipper, in their look), with their captain's name on the water
 ## under the hull, and moved smoothly between the ten updates a second their
 ## game sends (CrewNet.send_boat): it runs on from the last one at its speed
 ## and eases toward where that puts it, so a lost packet is a small glide
@@ -10,11 +10,10 @@ extends Node2D
 var mate_name: String = ""
 var lift: Color = Color.WHITE
 var skipper: Skipper
-var _plate: PanelContainer
-var _name_l: Label
+const SeaName = preload("res://game/sea_name.gd")
+var _plate: SeaName
 ## What they are doing, under their name (Sea._status_text on their game).
 var status: String = ""
-var _do_l: Label
 var _at: Vector2 = Vector2.ZERO
 var _vel: Vector2 = Vector2.ZERO
 var _age: float = 0.0
@@ -35,13 +34,8 @@ func _ready() -> void:
 	holder.position = Vector2(-18.0, 62.0 / Chart.GROUND)
 	holder.z_index = 5
 	add_child(holder)
-	# The one nameplate on the water (Wanderer.plate), in the crew's teal; what
-	# they are doing under the name, in soft ink.
-	var pl: Dictionary = Wanderer.plate(mate_name, "", Kit.TEAL)
-	_plate = pl["plate"]
-	_name_l = pl["name"]
-	_do_l = pl["sub"]
-	_do_l.add_theme_color_override("font_color", Kit.PAPER_INK_SOFT)
+	# Their name on the water, in the crew's teal; what they are doing under it.
+	_plate = SeaName.new(mate_name, "", true)
 	holder.add_child(_plate)
 	set_mate_name(mate_name)
 	# A ship coming into your sea fades in (never pops onto the water).
@@ -67,8 +61,8 @@ func leave() -> void:
 
 func set_mate_name(n: String) -> void:
 	mate_name = n
-	if _name_l != null:
-		_name_l.text = n
+	if _plate != null:
+		_plate.say(n, status)
 
 
 func set_look(look: Dictionary) -> void:
@@ -124,9 +118,8 @@ func state(st: Dictionary) -> void:
 	var d: String = at_rest(str(st.get("do", "")), _vel)
 	if d != status:
 		status = d
-		if _do_l != null:
-			_do_l.text = d
-			_do_l.visible = d != ""
+		if _plate != null:
+			_plate.say(mate_name, d)
 	var f: float = float(st.get("facing", -1.0)) if face_lock == 0.0 else face_lock
 	skipper.scale.x = -f
 
@@ -145,9 +138,8 @@ func _process(delta: float) -> void:
 			_hull.aim(Vector2(face_lock, 0))
 		else:
 			_hull.turn(-1.0 if skipper.scale.x > 0.0 else 1.0)
-	_plate.modulate = lift
 	_drop_at = lerpf(_drop_at, plate_drop, 1.0 - exp(-8.0 * delta))
-	_plate.position = Vector2(-_plate.size.x / 2.0, _drop_at)
+	_plate.hold(delta, lift, _drop_at)
 	var way: float = clampf(_vel.length() / 300.0, 0.0, 1.0)
 	var rough: float = 1.0 + clampf((position.length() - 1400.0) / 21200.0, 0.0, 1.0) * 1.4
 	var pitch: float = -signf(_vel.x) * way * 2.8 if absf(_vel.x) > 8.0 else 0.0

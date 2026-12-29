@@ -1,9 +1,9 @@
 extends RefCounted
 ## Part of FishingHud: THE NOTES. The toasts in the lane under the top stack
 ## (or over the dial while it is up), and the corner notes at the top right
-## (achievements earned, colours unlocked, a hunt's next step, anything sent
-## through notify()). Split out of game/fishing_hud.gd on 2026-10-10 for size;
-## the HUD forwards toast(), notify(), notes_bottom() and _toast.
+## (the news: achievements, finds, the crew's comings and goings, all through
+## news()). Split out of game/fishing_hud.gd on 2026-10-10 for size;
+## the HUD forwards toast(), news(), notes_bottom() and _toast.
 
 ## The HUD these notes are said on.
 var h: FishingHud
@@ -46,9 +46,31 @@ func build() -> void:
 	_toast = _stub
 
 
-## [title, line, art] waiting to be shown, one at a time.
-var _badge_q: Array = []
-var _badge_t: float = 0.0
+## THE NEWS (Kong, 2026-12-29: "grouped as well? or collapsed?"). A toast in
+## the middle ANSWERS what you just did; what HAPPENS (an achievement, an order
+## done, a crewmate coming in) is news, and all of it comes through news() to
+## one place at the top right:
+##   - what comes in together, of one kind, is one note ("3 achievements");
+##   - it waits while you are reeling, fighting or in a menu, and what waited
+##     comes as one note a kind, or one for the lot if there were many kinds;
+##   - a note folds away into the News button, which counts what is new and
+##     opens all of it, by kind (game/news_sheet.gd).
+## Settings, Play, News: "count" shows no notes, only the count.
+const KINDS: Dictionary = {
+	"feats": { "name": "Achievements", "many": "%d achievements", "art": "set_horn.png" },
+	"finds": { "name": "Finds and orders", "many": "%d finds and orders", "art": "sea/sea-bottle.png" },
+	"crew": { "name": "Your Charter", "many": "%d from your Charter", "art": "set_lantern.png" },
+	"sea": { "name": "Around the sea", "many": "%d around the sea", "art": "navigatorscompass.png" },
+}
+const KEEP: int = 60
+## How long the news lets itself gather before it is told.
+const GATHER: float = 0.6
+## All of it this sitting, newest first: { kind, title, line, art, at, new }.
+var told: Array = []
+## Not yet shown.
+var _news_q: Array = []
+var _news_wait: float = 0.0
+var _note_t: float = 0.0
 
 
 ## What the rules just earned (Achievements.sweep queues it in the save),
@@ -67,22 +89,22 @@ func _drain_badges() -> void:
 		defs[d["id"]] = d
 	var badges: Array = q.filter(func(x: Variant) -> bool: return not str(x).begins_with("color:"))
 	var cols: Array = q.filter(func(x: Variant) -> bool: return str(x).begins_with("color:"))
-	if badges.size() > 3:
+	if badges.size() > 8:
 		var sum: float = 0.0
 		for b: Variant in badges:
 			sum += float(pts.get(b, 0.0))
-		_badge_q.append(["ACHIEVEMENTS", "%d achievements" % badges.size(), "+%d points  ·  press the level bar to see them" % int(sum), null])
+		news("feats", "%d achievements" % badges.size(), "+%d points. Press the level bar to see them." % int(sum))
 	else:
 		for b: Variant in badges:
 			var d: Dictionary = defs.get(b, {})
-			_badge_q.append(["ACHIEVEMENT", str(d.get("name", b)), "+%d point%s  ·  %s" % [int(pts.get(b, 0.0)), "" if int(pts.get(b, 0.0)) == 1 else "s", d.get("description", "")], Skipper.tex(d.get("imageUrl"))])
+			news("feats", str(d.get("name", b)), "%s  ·  +%d point%s" % [d.get("description", ""), int(pts.get(b, 0.0)), "" if int(pts.get(b, 0.0)) == 1 else "s"], Skipper.tex(d.get("imageUrl")))
 	for c: Variant in cols:
 		var cid: String = str(c).trim_prefix("color:")
 		var nm: String = cid.capitalize()
 		for cc: Dictionary in Rules.data()["characterColors"]:
 			if cc["id"] == cid:
 				nm = cc["name"]
-		_badge_q.append(["UNLOCKED", "New colour: %s" % nm, "Earned with achievement points. Wear it from the Locker, Look.", Skipper.look_art(cid)])
+		news("feats", "New colour: %s" % nm, "Earned with achievement points. Wear it from the Locker, Look.", Skipper.look_art(cid))
 
 
 var _badge_note: Control
@@ -92,54 +114,106 @@ var _badge_note: Control
 static var _film_quiet: bool = OS.get_environment("FILM_QUIET") != ""
 
 
-## A note in the same slip as an achievement's: eyebrow, title, line, picture.
-func notify(eyebrow: String, title: String, line: String, art: Texture2D = null) -> void:
-	_badge_q.append([eyebrow, title, line, art])
+## Something happened. kind: one of KINDS.
+func news(kind: String, title: String, line: String = "", art: Texture2D = null) -> void:
+	var n: Dictionary = { "kind": kind, "title": title, "line": line, "art": art if art != null else Skipper.tex(KINDS[kind]["art"]), "at": Time.get_ticks_msec(), "new": true }
+	told.push_front(n)
+	if told.size() > KEEP:
+		told.resize(KEEP)
+	_news_q.append(n)
+	_news_wait = GATHER
+	h.paint_news()
+
+
+## How many have not been looked at.
+func fresh() -> int:
+	return told.reduce(func(sum: int, n: Dictionary) -> int: return sum + (1 if n["new"] else 0), 0)
+
+
+## Nothing in hand that news would break into.
+func _calm() -> bool:
+	return h.phase in ["idle", "result"] and not h.busy() and h.is_visible_in_tree() and not is_instance_valid(h._side_banner)
+
+
+## What is waiting, told as few notes as it can be: { title, line, art }.
+static func told_as(q: Array) -> Array:
+	var by: Dictionary = {}
+	for n: Dictionary in q:
+		if not by.has(n["kind"]):
+			by[n["kind"]] = []
+		(by[n["kind"]] as Array).append(n)
+	var out: Array = []
+	for k: String in by:
+		var each: Array = by[k]
+		if each.size() == 1:
+			out.append(each[0])
+			continue
+		var names: PackedStringArray = PackedStringArray()
+		for n: Dictionary in each:
+			if not names.has(str(n["title"])):
+				names.append(str(n["title"]))
+		var said: String = ", ".join(names.slice(0, 3))
+		if names.size() > 3:
+			said += " and %d more" % (names.size() - 3)
+		out.append({ "title": str(KINDS[k]["many"]) % each.size(), "line": said, "art": (each[0] as Dictionary)["art"] })
+	if out.size() < 3:
+		return out
+	var parts: PackedStringArray = PackedStringArray()
+	for k: String in by:
+		parts.append(str(KINDS[k]["many"]) % (by[k] as Array).size() if (by[k] as Array).size() > 1 else str((by[k] as Array)[0]["title"]))
+	return [{ "title": "%d pieces of news" % q.size(), "line": ", ".join(parts), "art": (q[0] as Dictionary)["art"] }]
+
+
+var _to_show: Array = []
 
 
 func _badge_step(delta: float) -> void:
 	# Recording a film (godot/trailer, FILM_QUIET): no notices at the corner.
-	if _film_quiet:
-		_badge_q.clear()
+	if _film_quiet or str(GameSettings.value("news")) == "count":
+		_news_q.clear()
+		_to_show.clear()
 		return
-	_badge_t -= delta
-	if _badge_t > 0.0 or _badge_q.is_empty():
+	_note_t -= delta
+	_news_wait -= delta
+	if _note_t > 0.0 or not _calm():
 		return
-	var n: Array = _badge_q.pop_front()
-	_badge_t = 3.2
+	if _to_show.is_empty():
+		if _news_q.is_empty() or _news_wait > 0.0:
+			return
+		_to_show = told_as(_news_q)
+		_news_q.clear()
+	_show_note(_to_show.pop_front())
+
+
+func _show_note(n: Dictionary) -> void:
+	_note_t = Motion.NOTE_HOLD + 1.4
 	if _badge_note != null and is_instance_valid(_badge_note):
 		Motion.leave(_badge_note)
-	var note: Pane = Kit.pane(h, { "radius": 12, "fill": [Kit.PAPER], "border": [1, Color(Kit.PAPER_INK, 0.35)], "shadow": [Color(0, 0, 0, 0.35), 14, Vector2(0, 4)], "pad": [12, 8, 16, 8], "paper": true })
-	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# No slip (2026-12-28): a large picture and its words, on water darkened
+	# softly behind them.
+	var note: Note = Note.new()
 	# Unseen until it is measured and placed.
 	note.modulate.a = 0.0
+	h.add_child(note)
 	_badge_note = note
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	note.add_child(row)
-	if n[3] != null:
-		var pic: TextureRect = TextureRect.new()
-		pic.texture = n[3]
-		pic.custom_minimum_size = Vector2(48, 48)
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(pic)
+	if n["art"] != null:
+		Side.picture(note, n["art"], 92.0, 92.0).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var col: VBoxContainer = VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(col)
-	Kit.text(col, n[0], "eyebrow", Paper.EYEBROW)
-	Kit.text(col, n[1], "name", Kit.PAPER_INK).add_theme_font_size_override("font_size", 16)
-	var line: Label = Kit.text(col, n[2], "note", Kit.PAPER_INK_SOFT)
-	line.custom_minimum_size = Vector2(300, 0)
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_child(col)
+	var words: Array[Label] = [Side.word(col, str(n["title"]), 28, Side.ink(true), true, "title", true)]
+	if str(n["line"]) != "":
+		words.append(Side.word(col, str(n["line"]), 24, Side.ink(true), true, "read", true))
+	for l: Label in words:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.custom_minimum_size.x = 400.0
 	Sound.chest(false)
 	await h.get_tree().process_frame
 	if not is_instance_valid(note):
 		return
+	note.reset_size()
 	# Under the top-right column as it measures now (the water's name, its
 	# blurb, a stir line that may wrap, the clock row, the back pill).
 	note.position = Vector2(h.size.x - note.size.x - 24.0, _tr_bottom() + 12.0)
@@ -148,8 +222,16 @@ func _badge_step(delta: float) -> void:
 	Motion.ease_fade(tw, note, "modulate:a", 1.0, 0.25)
 	tw.parallel().tween_property(note, "position:x", note.position.x, 0.3).from(note.position.x + 40.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(Motion.NOTE_HOLD)
-	Motion.ease_fade(tw, note, "modulate:a", 0.0, Motion.NOTE_OUT)
-	tw.tween_callback(note.queue_free)
+	# It folds away into the News button.
+	tw.tween_callback(func() -> void:
+		note.pivot_offset = Vector2(note.size.x / 2.0, 0.0)
+		var to: Vector2 = h.news_at() - Vector2(note.size.x / 2.0, 0.0)
+		var out: Tween = note.create_tween().set_parallel()
+		note.set_meta("_motion", out)
+		out.tween_property(note, "position", to, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		out.tween_property(note, "scale", Vector2(0.16, 0.16), 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		out.tween_property(note, "modulate:a", 0.0, 0.14).set_delay(0.22)
+		out.chain().tween_callback(note.queue_free))
 
 
 ## The bottom of the top-right column, in this HUD's coordinates.
@@ -292,3 +374,18 @@ func _toast_step(delta: float) -> void:
 		_toasts.grow_vertical = Control.GROW_DIRECTION_END
 		_toasts.offset_top = y
 		_toasts.offset_bottom = y
+
+
+## A note's row, and the soft dark on the water behind it.
+class Note:
+	extends HBoxContainer
+	static var _soft: Texture2D
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_theme_constant_override("separation", 18)
+		if _soft == null:
+			_soft = Glow.radial(128, Side.OUTLINE, false)
+
+	func _draw() -> void:
+		draw_texture_rect(_soft, Rect2(-size * Vector2(0.28, 0.6), size * Vector2(1.56, 2.2)), false, Color(1, 1, 1, 0.85))

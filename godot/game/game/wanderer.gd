@@ -12,15 +12,15 @@ extends Node2D
 ## in its own.
 
 var info: Dictionary = {}
-## What the plate says under the name, and the colour it is lit with (a
-## regular's own accent; the shop amber for everyone else).
+## What stands under the name, and their colour (a regular's own accent; the
+## shop amber for everyone who trades), kept for the talk.
 var role: String = ""
 var accent: Color = Color(1.0, 0.81, 0.54)
-## Dealt with today: the plate goes grey and says so.
+## Dealt with today: the name goes faint and says so.
 var done: bool = false:
 	set(v):
 		done = v
-		if _kind != null:
+		if _plate != null:
 			_paint()
 ## Undoes the night's dimming on the plate (the sea sets it).
 var lift: Color = Color.WHITE
@@ -28,10 +28,8 @@ var lift: Color = Color.WHITE
 var night: float = 0.0
 var _lamp: PointLight2D
 var skipper: Skipper
-var _plate: PanelContainer
-var _name: Label
-var _kind: Label
-var _box: StyleBoxFlat
+const SeaName = preload("res://game/sea_name.gd")
+var _plate: SeaName
 var _facing: float = 1.0
 
 
@@ -52,11 +50,7 @@ func _ready() -> void:
 	holder.position = Vector2(-18.0, 62.0 / Chart.GROUND)
 	holder.z_index = 5
 	add_child(holder)
-	var pl: Dictionary = plate(str(info["name"]), role, accent)
-	_plate = pl["plate"]
-	_box = pl["box"]
-	_name = pl["name"]
-	_kind = pl["sub"]
+	_plate = SeaName.new(str(info["name"]), role)
 	holder.add_child(_plate)
 	_paint()
 	_place(true)
@@ -69,45 +63,9 @@ func _ready() -> void:
 	add_child(_lamp)
 
 
-## THE NAMEPLATE on the water, one build for everyone who sails (traders,
-## regulars, buyers, crewmates): paper, a hairline in the accent's ink,
-## radius 9, the name in the "name" role and the line under it "small" at
-## 11. Returns { plate, box, name, sub }; the sub line starts hidden when empty.
-static func plate(title: String, sub: String, accent_col: Color) -> Dictionary:
-	var p: PanelContainer = PanelContainer.new()
-	var box: StyleBoxFlat = StyleBoxFlat.new()
-	box.bg_color = Color(Kit.PAPER, 0.95)
-	box.border_color = Color(Kit.ink(accent_col), 0.6)
-	box.shadow_color = Color(0, 0, 0, 0.3)
-	box.shadow_offset = Vector2(0, 2)
-	box.shadow_size = 5
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(Kit.R_SMALL)
-	box.content_margin_left = 10
-	box.content_margin_right = 10
-	box.content_margin_top = 3
-	box.content_margin_bottom = 4
-	p.add_theme_stylebox_override("panel", box)
-	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
-	p.add_child(col)
-	var n: Label = Kit.text(col, title, "name", Kit.PAPER_INK)
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var k: Label = Kit.text(col, sub, "small", Kit.ink(accent_col))
-	k.add_theme_font_size_override("font_size", 11)
-	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	k.visible = sub != ""
-	return { "plate": p, "box": box, "name": n, "sub": k }
-
-
 func _paint() -> void:
-	_name.set_meta("lifted", true)
-	_kind.set_meta("lifted", true)
-	_name.add_theme_color_override("font_color", Color(Kit.PAPER_INK, 0.5) if done else Kit.PAPER_INK)
-	_kind.text = "Traded today" if done else role
-	_kind.visible = _kind.text != ""
-	_kind.add_theme_color_override("font_color", Color(Kit.PAPER_INK_SOFT, 0.6) if done else Kit.ink(accent))
-	_box.border_color = Color(Kit.PAPER_INK, 0.25) if done else Color(Kit.ink(accent), 0.6)
+	_plate.faint = done
+	_plate.say(str(info["name"]), "Traded today" if done else role)
 
 
 func _place(first: bool = false) -> void:
@@ -127,8 +85,7 @@ func _process(delta: float) -> void:
 	_place()
 	_lamp.energy = night * 0.75
 	skipper.sway(delta, 1.0 + clampf((position.length() - 1400.0) / 21200.0, 0.0, 1.0) * 1.4)
-	_plate.modulate = lift
-	_plate.position = Vector2(-_plate.size.x / 2.0, 0)
+	_plate.hold(delta, lift)
 
 
 func near(boat_at: Vector2) -> bool:
