@@ -387,7 +387,11 @@ func _raise_it() -> void:
 		return
 	var r: Variant = await room._act("homesteadBuild", [], true)
 	if r is Dictionary and (r as Dictionary).has("built") and room.is_inside_tree():
-		room._say(("%s is up! Everyone who helped has a new %s in their Locker." if HomeWorks.crewed(_db()) else "%s is up! There is a new %s in your Locker.") % [r["built"], "crown" if Homestead.tier(room._home) >= 5 else "bandana"], SideMenu.GOOD)
+		# (The Castle has no bandana of its own.)
+		var line: String = "%s is up!"
+		if Homestead.tier(room._home) < 5:
+			line = "%s is up! Everyone who helped has a new bandana in their Locker." if HomeWorks.crewed(_db()) else "%s is up! There is a new bandana in your Locker."
+		room._say(line % r["built"], SideMenu.GOOD)
 		room._paint()
 
 

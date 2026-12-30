@@ -1,0 +1,74 @@
+"""HAT COLOURS (Kong, 2026-12-30): the Santa hat and the tricorn, repainted
+from their own two pictures, light and shade kept.
+
+    python tools/hat_colors.py        (from godot/game; needs Pillow, numpy)
+
+Reads port_art/hat_santa.png and hat_tricorn.png, writes hat_<id>.png beside
+them. Then node tools/setup.mjs. The two legendary ones (santa_aurora,
+tricorn_ghost) are paintings of their own.
+"""
+import numpy as np
+from PIL import Image
+
+
+def ramp(v, stops):
+    """Shade v (0 to 1) through colours, dark to light."""
+    at = np.linspace(0, 1, len(stops))
+    return np.stack([np.interp(v, at, [int(s[i:i + 2], 16) for s in stops]) for i in (0, 2, 4)], -1)
+
+
+def load(name):
+    a = np.array(Image.open("port_art/hat_%s.png" % name).convert("RGBA")).astype(float)
+    return a, a[..., :3] @ np.array([0.3, 0.59, 0.11])
+
+
+def norm(l, m):
+    lo, hi = np.percentile(l[m > 0.6], [1, 99])
+    return np.clip((l - lo) / (hi - lo), 0, 1)
+
+
+def put(a, parts, name):
+    out = a.copy()
+    out[..., :3] = sum(c * m[..., None] for m, c in parts)
+    Image.fromarray(np.clip(out, 0, 255).astype("uint8")).save("port_art/hat_%s.png" % name, optimize=True)
+
+
+a, l = load("santa")
+r, g, b = a[..., 0], a[..., 1], a[..., 2]
+seen = a[..., 3] > 200
+cloth = np.clip(((r - g) / np.maximum(r, 1) - 0.25) / 0.25, 0, 1)
+fur = 1 - cloth
+vc, vf = norm(l, cloth * seen), norm(l, fur * seen)
+CREAM = ["b5a68a", "f4ead2"]
+for name, c, f in [
+    ("santa_pine", ["12301f", "1f5a37", "2f7a48"], CREAM),
+    ("santa_frost", ["2c5f8c", "4f93bf", "84bfdd"], ["a9c0d3", "f3f8fb"]),
+    ("santa_gingerbread", ["4a2814", "83491f", "ab672f"], CREAM),
+    ("santa_coal", ["15151b", "2a2a33", "45454f"], ["7d7f88", "cfd1d6"]),
+]:
+    put(a, [(cloth, ramp(vc, c)), (fur, ramp(vf, f))], name)
+# Candy cane: broad stripes across the cloth.
+h, w = l.shape
+yy, xx = np.mgrid[0:h, 0:w]
+s = np.sin((xx * 0.86 + yy * 0.55 + 10 * np.sin(yy / 34.0)) / w * 2 * np.pi * 5.2)
+s = np.clip(s * 5 + 0.5, 0, 1)
+stripes = ramp(vc, ["8f1512", "c2211a", "d8352a"]) * s[..., None] + ramp(vc, ["bfae9a", "eee3cf", "fbf4e6"]) * (1 - s[..., None])
+put(a, [(cloth, stripes), (fur, ramp(vf, CREAM))], "santa_candy")
+
+a, l = load("tricorn")
+r, g, b = a[..., 0], a[..., 1], a[..., 2]
+seen = a[..., 3] > 200
+trim = np.clip((r - b - 55) / 45, 0, 1)
+feather = np.clip((l - 95) / 50, 0, 1) * (1 - trim)
+xs = np.arange(a.shape[1])
+feather *= (xs > a.shape[1] * 0.68)
+felt = np.clip(1 - trim - feather, 0, 1)
+vt, vq, vk = norm(l, trim * seen), norm(l, feather * seen), norm(l, felt * seen)
+GOLD, SILVER = ["9a6a14", "e2ad2b", "f3cf62"], ["76808c", "b9c3cd", "e6ecf0"]
+for name, k, t, q in [
+    ("tricorn_navy", ["0f1b33", "1d3357", "35537f"], SILVER, ["a9b4c2", "f2f5f8"]),
+    ("tricorn_emerald", ["0c2a20", "17503a", "2b7655"], GOLD, ["c9b98d", "f6eed6"]),
+    ("tricorn_crimson", ["3a0a10", "741820", "a32c33"], GOLD, ["1b1518", "4a4046"]),
+    ("tricorn_ivory", ["a8987c", "dccfb4", "f5edda"], GOLD, ["6d1219", "b8262d"]),
+]:
+    put(a, [(felt, ramp(vk, k)), (trim, ramp(vt, t)), (feather, ramp(vq, q))], name)

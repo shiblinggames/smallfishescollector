@@ -190,7 +190,7 @@ static func buy_hat(db: CaptainStore, uid: String, hat_id: String) -> Dictionary
 		db.grant(uid, "doubloons", float(def["cost"]))
 		return { "error": "Already owned" }
 	db.update_profile(uid, { "equipped_hat": hat_id })
-	db.ledger(uid, -float(def["cost"]), "Bought %s bandana" % def["name"])
+	db.ledger(uid, -float(def["cost"]), "Bought %s" % (def["name"] if def.get("bare") == true else "%s bandana" % def["name"]))
 	return { "ok": true, "doubloons": after }
 
 

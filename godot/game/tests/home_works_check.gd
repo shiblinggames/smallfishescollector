@@ -257,7 +257,7 @@ func _init() -> void:
 	b.profile()["bounties_claimed"] = 12.0
 	c._spread("")
 	check((await c.run(a, "homesteadBuild", [])).has("built") and Homestead.tier(Homestead.of(b.store)) == 5, "the Castle stands")
-	check(Js.list(a.profile()["unlocked_hats"]).has("crown") and Js.list(b.profile()["unlocked_hats"]).has("crown") and not Js.list(cal.profile().get("unlocked_hats")).has("crown"), "a crown for both who helped, and only them")
+	check(not (Rules.data()["hats"] as Array).any(func(h: Dictionary) -> bool: return h["id"] == "crown"), "no crown to wear")
 	check(HomeWorks.has(a.store, "lights") and HomeWorks.plan(a.store).is_empty() and Homestead.next_build(Homestead.of(a.store)).is_empty(), "lit at night, and nothing is left to raise")
 	c._shared()["save"]["homestead"].erase("yards")
 	c._shared()["save"]["homestead"]["house"] = 2.0

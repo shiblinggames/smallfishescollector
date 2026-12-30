@@ -35,19 +35,16 @@ func _ready() -> void:
 	turn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mask.add_child(turn)
 
-	var color: String = str(face.get("characterColor", "default"))
-	var known: bool = false
-	for c: Dictionary in Rules.data()["characterColors"]:
-		if c["id"] == color:
-			known = true
-	var body: Texture2D = Skipper.tex("fishing_rest.png" if (color == "default" or not known) else "fishing_%s_rest.png" % color)
+	var body: Texture2D = Skipper.body_tex(face.get("characterColor", "default"), "rest", face.get("hat"))
 	if body == null:
 		return
-	var iw: float = px * 3.17
+	# (A tall hat is framed a little wider and higher, so it is not cut off.)
+	var tall: bool = Skipper._find("hats", face.get("hat")).get("bare") == true
+	var iw: float = px * (2.85 if tall else 3.17)
 	var ih: float = iw * float(body.get_height()) / float(body.get_width())
 	var inner: Control = Control.new()
 	inner.size = Vector2(iw, ih)
-	inner.position = Vector2(px / 2.0 - 0.63 * iw, px / 2.0 - 0.65 * ih)
+	inner.position = Vector2(px / 2.0 - (0.645 if tall else 0.63) * iw, px / 2.0 - (0.62 if tall else 0.65) * ih)
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	turn.add_child(inner)
 	var b: TextureRect = TextureRect.new()
@@ -89,11 +86,13 @@ func _ready() -> void:
 ## menu with no panel (game/side_menu.gd). `wide_px` wide, cut level at the
 ## chest, so it stands on something: a tile's name, or a table.
 const BUST: Rect2 = Rect2(402, 400, 336, 222)
+const BUST_TALL: Rect2 = Rect2(380, 368, 384, 253.7)
 
 static func bust(f: Dictionary, wide_px: float) -> Control:
-	var k: float = wide_px / BUST.size.x
+	var from: Rect2 = BUST_TALL if Skipper._find("hats", f.get("hat")).get("bare") == true else BUST
+	var k: float = wide_px / from.size.x
 	var c: Control = Control.new()
-	c.custom_minimum_size = BUST.size * k
+	c.custom_minimum_size = from.size * k
 	c.size = c.custom_minimum_size
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cut: Control = Control.new()
@@ -104,13 +103,11 @@ static func bust(f: Dictionary, wide_px: float) -> Control:
 		cut.pivot_offset = cut.size / 2.0
 		cut.scale.x = -1.0
 	c.add_child(cut)
-	var sheet: Texture2D = Skipper.tex("fishing_%s_rest.png" % f.get("characterColor", "default"))
-	if sheet == null:
-		sheet = Skipper.tex("fishing_rest.png")
+	var sheet: Texture2D = Skipper.body_tex(f.get("characterColor", "default"), "rest", f.get("hat"))
 	var whole: Vector2 = sheet.get_size()
 	var body: TextureRect = Side.picture(cut, sheet, 0.0)
 	body.stretch_mode = TextureRect.STRETCH_SCALE
-	body.position = -BUST.position * k
+	body.position = -from.position * k
 	body.size = whole * k
 	var hat: Dictionary = Skipper._find("hats", f.get("hat"))
 	var ht: Texture2D = Skipper.tex(hat.get("restImageUrl"))

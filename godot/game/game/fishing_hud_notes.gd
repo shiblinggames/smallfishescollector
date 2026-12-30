@@ -87,7 +87,7 @@ func _drain_badges() -> void:
 	var defs: Dictionary = {}
 	for d: Dictionary in Achievements.defs():
 		defs[d["id"]] = d
-	var badges: Array = q.filter(func(x: Variant) -> bool: return not str(x).begins_with("color:"))
+	var badges: Array = q.filter(func(x: Variant) -> bool: return not str(x).begins_with("color:") and not str(x).begins_with("hat:"))
 	var cols: Array = q.filter(func(x: Variant) -> bool: return str(x).begins_with("color:"))
 	if badges.size() > 8:
 		var sum: float = 0.0
@@ -98,6 +98,10 @@ func _drain_badges() -> void:
 		for b: Variant in badges:
 			var d: Dictionary = defs.get(b, {})
 			news("feats", str(d.get("name", b)), "%s  ·  +%d point%s" % [d.get("description", ""), int(pts.get(b, 0.0)), "" if int(pts.get(b, 0.0)) == 1 else "s"], Skipper.tex(d.get("imageUrl")))
+	for x: Variant in q:
+		if str(x).begins_with("hat:"):
+			var h: Dictionary = Skipper._find("hats", str(x).trim_prefix("hat:"))
+			news("feats", "New hat: %s" % h.get("name", ""), "Wear it from the Locker, Look.", Skipper.tex(h.get("restImageUrl")))
 	for c: Variant in cols:
 		var cid: String = str(c).trim_prefix("color:")
 		var nm: String = cid.capitalize()

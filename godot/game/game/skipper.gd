@@ -86,6 +86,45 @@ static func look_art(color: Variant) -> Texture2D:
 	return at
 
 
+## THE CAPTAIN WITH NO BANDANA, for a hat that is not one ("bare" on the hat):
+## the sheets have a red one painted in, and its tail hung out behind anything
+## else. The piece round the head is laid over the sheet (tools/bare_heads.py
+## makes them, port_art/bare). A few are held; the oldest goes first.
+const BARE_AT: Dictionary = { "rest": Vector2i(496, 400), "wait": Vector2i(562, 368), "cast": Vector2i(556, 401) }
+static var _bare: Dictionary = {}
+
+
+static func body_tex(color: Variant, pose: String, hat: Variant) -> Texture2D:
+	var stem: String = _sheet_stem(str(Js.nz(color, "default")))
+	var sheet: Texture2D = tex(stem % pose)
+	if sheet == null or _find("hats", hat).get("bare") != true:
+		return sheet
+	var id: String = "default" if stem == "fishing_%s.png" else str(color)
+	var key: String = "bare_%s_%s" % [id, pose]
+	if _bare.has(key):
+		return _bare[key]
+	var piece: Texture2D = tex("bare/%s_%s.webp" % [id, pose])
+	var img: Image = sheet.get_image()
+	var over: Image = piece.get_image() if piece != null else null
+	if img == null or over == null:
+		return sheet
+	for i: Image in [img, over]:
+		if i.is_compressed():
+			i.decompress()
+		i.clear_mipmaps()
+		i.convert(Image.FORMAT_RGBA8)
+	img.blit_rect(over, Rect2i(Vector2i.ZERO, over.get_size()), BARE_AT[pose])
+	if sheet.has_mipmaps():
+		img.generate_mipmaps()
+	var t: ImageTexture = ImageTexture.create_from_image(img)
+	# (The hull's measures are kept by a picture's path.)
+	t.take_over_path("bare://" + key)
+	if _bare.size() >= 12:
+		_bare.erase(_bare.keys()[0])
+	_bare[key] = t
+	return t
+
+
 static func tex(url: Variant) -> Texture2D:
 	if url == null or String(url) == "":
 		return null
@@ -152,6 +191,10 @@ static func look_of(p: Dictionary) -> Dictionary:
 
 func set_look(l: Dictionary) -> void:
 	look = l
+	# Every pose now, so the first cast in a new hat does not catch.
+	if l.get("empty") != true and _find("hats", l.get("hat")).get("bare") == true:
+		for f: String in BARE_AT:
+			body_tex(l.get("color", "default"), f, l.get("hat"))
 	_build()
 
 
@@ -301,12 +344,11 @@ func _build() -> void:
 	pose_shift = shift_for(frame)
 	origin += pose_shift
 	# The character, in their color (an unknown color is the default).
-	var base: String = _sheet_stem(look.get("color", "default")) % frame
 	_roles = {}
 	_swingers = []
 	# A boat with nobody in it (look.empty): her hull alone, no captain's sheet.
 	if look.get("empty") != true:
-		_roles["skin"] = _part(tex(base), origin, [0.0, 0.0, 100.0, 0.0], w, h, false)
+		_roles["skin"] = _part(body_tex(look.get("color", "default"), frame, look.get("hat")), origin, [0.0, 0.0, 100.0, 0.0], w, h, false)
 	var hat: Dictionary = _find("hats", look.get("hat"))
 	if not hat.is_empty():
 		_roles["hat"] = _part(tex(hat["castImageUrl"] if frame == "cast" else hat["restImageUrl"]), origin, _pos(hat["positions"][frame]), w, h, false)

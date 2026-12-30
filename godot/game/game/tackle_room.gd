@@ -774,7 +774,11 @@ func _hats(box: VBoxContainer, v: VBoxContainer) -> void:
 	hats.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if a["crateOnly"] != b["crateOnly"]:
 			return not a["crateOnly"]
-		return float(a["cost"]) < float(b["cost"]))
+		if (a.get("bare") == true) != (b.get("bare") == true):
+			return b.get("bare") == true
+		if float(a["cost"]) != float(b["cost"]):
+			return float(a["cost"]) < float(b["cost"])
+		return str(a["id"]) < str(b["id"]))
 	var first: String = hats[0]["id"]
 	for h: Dictionary in hats:
 		if not h["crateOnly"] and not Js.includes(owned, h["id"]):
@@ -789,7 +793,7 @@ func _hats(box: VBoxContainer, v: VBoxContainer) -> void:
 		if h["id"] == pick:
 			hat = h
 	_picture(v, hat["restImageUrl"], 0.38)
-	_title(v, "%s bandana" % hat["name"])
+	_title(v, str(hat["name"]) if hat.get("bare") == true else "%s bandana" % hat["name"])
 	if Js.includes(owned, pick):
 		_words(v, "Yours. Wear it from the Locker.", 26)
 	elif hat["crateOnly"]:

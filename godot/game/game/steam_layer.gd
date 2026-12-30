@@ -111,7 +111,7 @@ static func achieve(ids: Array) -> void:
 	var any: bool = false
 	for id: Variant in ids:
 		var s: String = str(id)
-		if s.begins_with("color:"):
+		if s.begins_with("color:") or s.begins_with("hat:"):
 			continue
 		var got: Dictionary = steam().call("getAchievement", s)
 		if got.get("ret", false) and not got.get("achieved", false):

@@ -91,7 +91,8 @@ static func cosmetics(o: Locker, tier: String) -> Array:
 		return out
 	for e: Dictionary in c["cosmeticPool"]:
 		var band: String = str(rarity.get("%s:%s" % [e["kind"], e["id"]], "common"))
-		if not rarity.is_empty() and float(bands.get(band, 0.0)) <= 0.0:
+		var held: float = Js.num(Js.obj(c.get("legendaryChance")).get(tier)) if band == "legendary" else float(bands.get(band, 0.0))
+		if not rarity.is_empty() and held <= 0.0:
 			continue
 		var owned: bool
 		var art: Texture2D
@@ -106,7 +107,7 @@ static func cosmetics(o: Locker, tier: String) -> Array:
 				owned = Js.includes(Js.list(p.get("unlocked_hats")), e["id"])
 				art = Skipper.tex(e.get("imageUrl"))
 		out.append([e, band, art, owned])
-	var order: Array = ["epic", "rare", "uncommon", "common"]
+	var order: Array = ["legendary", "epic", "rare", "uncommon", "common"]
 	out.sort_custom(func(a: Array, b: Array) -> bool: return order.find(a[1]) < order.find(b[1]))
 	return out
 

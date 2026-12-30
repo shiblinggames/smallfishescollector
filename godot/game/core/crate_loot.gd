@@ -63,6 +63,12 @@ static func roll(tier: String, owned: Dictionary) -> Dictionary:
 	var c: Dictionary = Rules.data()["crate"]
 	var own_sets: bool = not Js.list(Js.obj(c.get("petTiers")).get(tier)).is_empty()
 	var pet: Variant = (roll_pet_from(tier) if own_sets else roll_pet()) if Dice.next() < float((c["petChance"] as Dictionary)[tier]) else null
+	# A legendary, on its own chance (content/port_rules.json, legendaryChance).
+	var leg: float = Js.num(Js.obj(c.get("legendaryChance")).get(tier))
+	if leg > 0.0 and Dice.next() < leg:
+		var gold: Array = legendaries().filter(func(e: Dictionary) -> bool: return not Js.includes(Js.list(owned.get("hats")), e["id"]))
+		if not gold.is_empty():
+			return { "pet": null, "outcome": { "kind": "cosmetic", "entry": gold[int(floor(Dice.next() * gold.size()))] } }
 	var unowned: Array = []
 	var band_w: Array = []
 	# The port's bands (content/port_rules.json): a crate draws only the
@@ -123,6 +129,13 @@ static func roll(tier: String, owned: Dictionary) -> Dictionary:
 			picked = b
 			break
 	return { "pet": pet, "outcome": { "kind": "bait", "baitType": picked["type"], "qty": float((c["baitQty"] as Dictionary)[tier]) } }
+
+
+## The pool's legendary hats.
+static func legendaries() -> Array:
+	var c: Dictionary = Rules.data()["crate"]
+	var rarity: Dictionary = Js.obj(c.get("cosmeticRarity"))
+	return (c["cosmeticPool"] as Array).filter(func(e: Dictionary) -> bool: return rarity.get("%s:%s" % [e["kind"], e["id"]]) == "legendary")
 
 
 ## grantCrateLootTo: roll the crate and put it in the captain's hands.

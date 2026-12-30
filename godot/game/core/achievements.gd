@@ -216,7 +216,8 @@ static func _all_rods(db: CaptainStore, uid: String) -> bool:
 
 
 ## Grant whatever is earned and not yet held, and the colours the points now
-## reach. The new ones, in list order (a colour as "color:<id>").
+## reach. The new ones, in list order (a colour as "color:<id>", a hat
+## as "hat:<id>").
 static func sweep(db: CaptainStore, uid: String) -> Array:
 	if Rules.web_only or _cfg().is_empty():
 		return []
@@ -238,6 +239,17 @@ static func sweep(db: CaptainStore, uid: String) -> Array:
 		if not Js.includes(owned, c):
 			db.add_to_list(uid, "unlocked_character_colors", c)
 			out.append("color:%s" % c)
+	# A hat for a stop on the campaign (portHats node), on what is done, so one
+	# cleared before the hat was made still counts.
+	var cleared: Array = []
+	for h: Dictionary in Js.list(Rules.data().get("portHats")):
+		if h.get("node") == null or Js.includes(Js.list(db.me(uid).get("unlocked_hats")), h["id"]):
+			continue
+		if cleared.is_empty():
+			cleared = Campaign.cleared_set(db, uid, db.me(uid))
+		if cleared.has(h["node"]):
+			db.add_to_list(uid, "unlocked_hats", h["id"])
+			out.append("hat:%s" % h["id"])
 	return out
 
 
