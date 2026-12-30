@@ -540,6 +540,11 @@ static func _fleck() -> ImageTexture:
 const BOW_X: float = (0.308 - 0.5) * SPRITE_W
 const BOW_DOWN: float = (0.599 - 0.5) * SPRITE_W
 const KEEL_Y: float = 34.0
+## Her outline on the water (RestRipple): its middle, down the sprite, and
+## half her length and beam there.
+const REST_DOWN: float = 17.0
+const REST_LONG: float = 54.0
+const REST_BEAM: float = 18.0
 
 
 func wake_contact() -> Dictionary:
@@ -555,6 +560,7 @@ func wake_contact() -> Dictionary:
 		"cx": position.x - 1.0, "cy": position.y + KEEL_Y / Chart.GROUND,
 		"ang": atan2(velocity.y, velocity.x) if speed > 1.0 else heading,
 		"force": minf(1.0, speed / (SPEED * 0.9)) if speed > 26.0 else 0.0, "scale": 1.0,
+		"hx": position.x, "hy": position.y + REST_DOWN / Chart.GROUND, "hl": REST_LONG, "hw": REST_BEAM,
 	}
 
 
@@ -565,6 +571,7 @@ static func contact_for(id: String, at: Vector2, sk: Skipper) -> Dictionary:
 	return {
 		"id": id, "x": at.x + f * BOW_X - 1.0, "y": at.y + BOW_DOWN / Chart.GROUND,
 		"cx": at.x - 1.0, "cy": at.y + KEEL_Y / Chart.GROUND, "scale": 1.0,
+		"hx": at.x, "hy": at.y + REST_DOWN / Chart.GROUND, "hl": REST_LONG, "hw": REST_BEAM,
 	}
 
 

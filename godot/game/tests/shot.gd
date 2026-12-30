@@ -31,7 +31,7 @@ func _init() -> void:
 	var out: String = args[0] if args.size() > 0 else "user://shot.png"
 	var night: bool = args.has("night")
 	var what: String = "dial"
-	for w: String in ["dial", "card", "crate", "golden", "level", "great", "greatfight", "greatland", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "capstone", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor", "news", "hunt", "stuck"]:
+	for w: String in ["dial", "card", "crate", "golden", "level", "great", "greatfight", "greatland", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "capstone", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "atrest", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor", "news", "hunt", "stuck"]:
 		if args.has(w):
 			what = w
 	var cycle: float = SeaClock.CYCLE_MS
@@ -1746,6 +1746,23 @@ func _init() -> void:
 				push.call("playing", ev, {})
 			for f: int in int(OS.get_environment("SHOT_F")) if OS.get_environment("SHOT_F") != "" else 10:
 				await process_frame
+		"atrest":
+			# The fishing boat lying still, close up: a picture every REST_GAP
+			# seconds (out, with _0, _1 ... added). REST_ZOOM: how near;
+			# REST_AT "x,y": where. A regular lies beside her.
+			var ra: PackedStringArray = (OS.get_environment("REST_AT") if OS.get_environment("REST_AT") != "" else "2300,900").split(",")
+			sea._boat.position = Vector2(float(ra[0]), float(ra[1]))
+			sea._boat.velocity = Vector2.ZERO
+			sea._zoom_to = float(OS.get_environment("REST_ZOOM")) if OS.get_environment("REST_ZOOM") != "" else 1.6
+			hud.visible = false
+			await create_timer(6.0).timeout
+			var rims: Array = []
+			for ri: int in 6:
+				await create_timer(float(OS.get_environment("REST_GAP")) if OS.get_environment("REST_GAP") != "" else 0.8).timeout
+				await RenderingServer.frame_post_draw
+				rims.append(root.get_texture().get_image())
+			for ri2: int in rims.size():
+				(rims[ri2] as Image).save_png(OS.get_cmdline_user_args()[0].replace(".png", "_%d.png" % ri2))
 		"dive":
 			# A gauntlet: the whole map cleared, the boat at a maelstrom.
 			# DIVE_V "davy"/"don"; DIVE_STEP: "water" (the maelstrom, near),

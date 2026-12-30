@@ -7,23 +7,20 @@ extends Node2D
 ## side, and each slides outward across the heading as it ages, so the marks
 ## open into a V behind her; a boil of churn falls in close behind the bow
 ## (more of it the faster she goes), and past 45% of top speed the bow throws
-## two short arms of spray. Sitting still, the water rings out from under her
-## keel every 1.53 seconds instead. Everything is drawn on the water plane, so
+## two short arms of spray. Sitting still, ripples leave her outline on the
+## water instead (RestRipple). Everything is drawn on the water plane, so
 ## the World's squash foreshortens it like anything else lying flat.
 ##
 ## Hulls are handed in each frame by `lay` as contacts: { id, x, y (the
 ## cutwater), cx, cy (under the keel), ang (heading), scale, force? }. Without
 ## a force the wake reads the speed off the hull's own movement, so a moored
-## trader drifting slower than 26px/s rings rather than trails.
+## trader drifting slower than 26px/s ripples rather than trails.
 
 const EVERY: float = 32.0
 const DENSITY: float = EVERY / 95.0
 const SPREAD: float = 62.0
 const UNDER_WAY: float = 26.0
-const RING_EVERY: float = 3.4
-const RING_LIFE: float = 4.6
 const CAP: int = 690
-const RING_CAP: int = 240
 ## The plain wake (seaWake.ts STYLES.plain). Ship skins bring their own when
 ## warships come to the port.
 const STYLE: Dictionary = {
@@ -32,21 +29,19 @@ const STYLE: Dictionary = {
 }
 
 var _marks: MultiMeshInstance2D
-var _rings: MultiMeshInstance2D
+var _rest: RestRipple
 var _paint: WakePaint
 ## Per mark: [x, y, ang, side, force, scale, age, life, wobble, drift, churn, bow]
 var _m: Array = []
-var _r: Array = []
 var _next: int = 0
-var _ring_next: int = 0
 var _seen: Dictionary = {}
 var _pending: Array = []
 
 
 func _ready() -> void:
 	_marks = _layer(CAP, _streak_tex())
-	_rings = _layer(RING_CAP, _ring_tex())
-	add_child(_rings)
+	_rest = RestRipple.new()
+	add_child(_rest)
 	add_child(_marks)
 	# The marks press the water (SeaField); what is seen is painted.
 	_marks.visible = false
@@ -55,9 +50,6 @@ func _ready() -> void:
 	for i: int in CAP:
 		_m.append([0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0, 0.0, 1.0, false, false, Color.WHITE])
 		_hide(_marks.multimesh, i)
-	for i: int in RING_CAP:
-		_r.append([0.0, 0.0, 1.0, 1.0, 1.0])
-		_hide(_rings.multimesh, i)
 
 
 func _layer(n: int, tex: Texture2D) -> MultiMeshInstance2D:
@@ -155,30 +147,17 @@ func _emit(s: Dictionary, force: float, side: float, churn: bool, bow: bool) -> 
 	m[12] = cols[randi() % cols.size()]
 
 
-## At rest the water laps along her: each ring starts somewhere along the
-## hull (not one point), a little bigger or smaller, stretched to her length
-## (Godot over the web's single concentric ring).
-func _ring(s: Dictionary) -> void:
-	var r: Array = _r[_ring_next]
-	_ring_next = (_ring_next + 1) % RING_CAP
-	var sc: float = float(s.get("scale", 1.0))
-	r[0] = float(s.get("cx", s["x"])) + randf_range(-55.0, 55.0) * sc
-	r[1] = float(s.get("cy", s["y"])) + randf_range(-6.0, 6.0) * sc
-	r[2] = 0.0
-	r[3] = RING_LIFE * randf_range(0.75, 1.15)
-	r[4] = sc * randf_range(0.7, 1.1)
-
-
 func _process(delta: float) -> void:
 	var d: float = minf(delta, 0.05)
 	var alive: Dictionary = {}
+	var still: Dictionary = {}
 	for s: Dictionary in _pending:
 		var id: String = s["id"]
 		alive[id] = true
 		var x: float = float(s["x"])
 		var y: float = float(s["y"])
 		if not _seen.has(id):
-			_seen[id] = { "x": x, "y": y, "speed": 0.0, "primed": false, "since": 0.0, "ring": 1e9, "ang": PI / 2.0 }
+			_seen[id] = { "x": x, "y": y, "speed": 0.0, "primed": false, "since": 0.0, "ang": PI / 2.0 }
 		var st: Dictionary = _seen[id]
 		var dx: float = x - float(st["x"])
 		var dy: float = y - float(st["y"])
@@ -196,7 +175,6 @@ func _process(delta: float) -> void:
 		_paint.lay(id, Vector2(x, y), Vector2(float(s.get("cx", x)), float(s.get("cy", y))), float(s["ang"]), maxf(0.15, force) if under_way else 0.0, float(s.get("scale", 1.0)), d)
 		if under_way:
 			st["since"] = float(st["since"]) + d * 1000.0
-			st["ring"] = 1e9
 			while float(st["since"]) >= EVERY:
 				st["since"] = float(st["since"]) - EVERY
 				_emit(s, force, -1.0, false, false)
@@ -209,31 +187,13 @@ func _process(delta: float) -> void:
 					_emit(s, force, 1.0, false, true)
 		else:
 			st["since"] = 0.0
-			st["ring"] = float(st["ring"]) + d
-			if float(st["ring"]) >= float(st.get("ring_at", RING_EVERY)):
-				st["ring"] = 0.0
-				st["ring_at"] = RING_EVERY * randf_range(0.45, 1.15)
-				_ring(s)
+			still[id] = true
 	for id: String in _seen.keys():
 		if not alive.has(id):
 			_seen.erase(id)
 			_paint.gone(id)
 	_paint.step(d)
-
-	var rm: MultiMesh = _rings.multimesh
-	for i: int in RING_CAP:
-		var r: Array = _r[i]
-		if float(r[2]) >= float(r[3]):
-			continue
-		r[2] = float(r[2]) + d
-		if float(r[2]) >= float(r[3]):
-			_hide(rm, i)
-			continue
-		var age: float = float(r[2]) / float(r[3])
-		var k: float = (0.42 + (2.2 - 0.42) * age) * float(r[4])
-		var a: float = minf(1.0, age / 0.14) * pow(1.0 - age, 1.6) * 0.16
-		rm.set_instance_transform_2d(i, Transform2D(0.0, Vector2(104.0 * k * 1.45, 30.0 / Chart.GROUND * k), 0.0, Vector2(float(r[0]), float(r[1]))))
-		rm.set_instance_color(i, Color(STYLE["colors"][0], a * 0.6))
+	_rest.lay(_pending, still, d)
 
 	var mm: MultiMesh = _marks.multimesh
 	for i: int in CAP:

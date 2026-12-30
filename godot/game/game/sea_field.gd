@@ -5,7 +5,7 @@ extends Node
 ## shader reads to bend its own surface.
 ##
 ## A SubViewport at half the screen, watched by a camera that follows the
-## chart's, holds height: the wake's own marks and rings (the SAME MultiMeshes
+## chart's, holds height: the wake's own marks (the SAME MultiMesh
 ## the Wake draws, so nothing is computed twice), a push of water under every
 ## hull, and one-off rings for casts, splashes and bobbers. The water samples it
 ## at the screen position and turns its slope into light and shade, foam on the
@@ -100,16 +100,15 @@ func _ready() -> void:
 		_hide(_blobs.multimesh, i)
 
 
-## The wake's marks and rings, drawn again here as height.
+## The wake's marks, drawn again here as height.
 func share_wake(w: Wake) -> void:
-	for src: MultiMeshInstance2D in [w._marks, w._rings]:
-		var mi: MultiMeshInstance2D = MultiMeshInstance2D.new()
-		mi.multimesh = src.multimesh
-		mi.texture = _blob_tex() if src == w._marks else src.texture
-		# The wake draws its foam faint; as height it wants to be felt.
-		mi.material = _gain(5.0 if src == w._marks else 2.4)
-		mi.set_meta("ambient", true)
-		_world.add_child(mi)
+	var mi: MultiMeshInstance2D = MultiMeshInstance2D.new()
+	mi.multimesh = w._marks.multimesh
+	mi.texture = _blob_tex()
+	# The wake draws its foam faint; as height it wants to be felt.
+	mi.material = _gain(5.0)
+	mi.set_meta("ambient", true)
+	_world.add_child(mi)
 
 
 static func _gain(g: float) -> ShaderMaterial:

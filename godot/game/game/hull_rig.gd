@@ -283,6 +283,8 @@ func wake_contact(id: String, at: Vector2) -> Dictionary:
 		"sx": at.x + stern.x, "sy": at.y + stern.y,
 		"id": id, "x": at.x + bow.x, "y": at.y + bow.y,
 		"cx": at.x, "cy": at.y, "scale": HullViews.size(_ship).x * _k / 300.0,
+		"hx": at.x + (bow.x + stern.x) * 0.5, "hy": at.y + (bow.y + stern.y) * 0.5,
+		"hl": bow.distance_to(stern) * 0.5, "hw": bow.distance_to(stern) * 0.15, "ha": (bow - stern).angle(),
 	}
 
 
