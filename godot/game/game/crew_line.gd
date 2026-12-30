@@ -332,7 +332,7 @@ func _hand_ground(row: HBoxContainer) -> void:
 	Side.word(who, hall._kind_words(c), 25, Side.ink(true), false, "read")
 	var tl: String = Crew.trait_label(Js.list(c.get("effects")))
 	if tl != "":
-		Side.more(Side.word(who, tl, 23, Side.soft(true), false, "read"), "%s to their stats, already counted here." % Crew.trait_effect(Js.list(c.get("effects"))))
+		Side.more(Side.word(who, tl, 23, Side.soft(true), false, "read"), Crew.trait_effect(Js.list(c.get("effects"))))
 	var mid: VBoxContainer = _part(row, 0)
 	hall._figures(mid, hall._stats_of(c), cmp if not best.is_empty() else {})
 	if not cmp.is_empty() and best.is_empty():

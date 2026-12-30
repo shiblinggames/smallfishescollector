@@ -452,7 +452,7 @@ func _giants(box: VBoxContainer, v: VBoxContainer) -> void:
 	var vigil: Dictionary = _d["vigil"]
 	var caught: Array = _d["ancientCatches"]
 	if unlocked:
-		_how_to(box, "You can put them back now, if you like. They'll be harder to catch the second time.")
+		_how_to(box, "Let one go and catch it again...if you can!")
 	else:
 		_says(box, "There are six of them. The Market won't buy one. Where would they put it?")
 	var ids: Array = Vigil.ANCIENT_IDS.map(func(x: Variant) -> int: return int(x))
@@ -695,7 +695,7 @@ func _stories(box: VBoxContainer, v: VBoxContainer) -> void:
 # ── Pets ──────────────────────────────────────────────────────────────────────
 
 func _pets(box: VBoxContainer, v: VBoxContainer) -> void:
-	_how_to(box, "Nearly every one came out of a crate, from about 1 in 200 wooden ones up to 1 in 10 Ancient Chests.")
+	_how_to(box, "Most of them are hiding in crates!")
 	var owned: Array = _d["unlockedPets"]
 	var weights: Dictionary = Rules.data()["petSpeciesWeights"]
 	var wsum: float = 0.0

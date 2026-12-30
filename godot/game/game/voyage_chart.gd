@@ -295,7 +295,7 @@ func _edges(on: Control) -> MarginContainer:
 ## The crew's three numbers, each with what it is for. One held over writes
 ## what it would turn into: "32 → 44".
 func _totals(head: HBoxContainer) -> void:
-	for o: Array in [["power", "Power", "Higher power = better loot!"], ["dodge", "Dodge", "More of it gets them home sooner."], ["fortune", "Fortune", "More of it fills the hold."]]:
+	for o: Array in [["power", "Power", "Higher power = better loot!"], ["dodge", "Dodge", "Higher dodge = home sooner!"], ["fortune", "Fortune", "Higher fortune = more loot!"]]:
 		var one: VBoxContainer = VBoxContainer.new()
 		one.custom_minimum_size.x = 150
 		one.add_theme_constant_override("separation", -5)

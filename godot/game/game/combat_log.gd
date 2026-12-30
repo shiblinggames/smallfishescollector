@@ -161,10 +161,10 @@ func _build_mini() -> void:
 	mini.add_child(head)
 	head.alignment = BoxContainer.ALIGNMENT_END
 	head.add_theme_constant_override("separation", 8)
-	var recap: FishingHud.SeaIcon = FishingHud.SeaIcon.new("bars", "Recap: who did what this fight")
+	var recap: FishingHud.SeaIcon = FishingHud.SeaIcon.new("bars", "See who did the most damage!")
 	recap.pressed.connect(func() -> void: _show_recap())
 	head.add_child(recap)
-	var full: FishingHud.SeaIcon = FishingHud.SeaIcon.new("lines", "The whole log  (L)")
+	var full: FishingHud.SeaIcon = FishingHud.SeaIcon.new("lines", "See everything that happened  (L)")
 	full.pressed.connect(func() -> void: toggle())
 	head.add_child(full)
 	_mini_rows = VBoxContainer.new()

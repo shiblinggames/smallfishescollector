@@ -765,7 +765,7 @@ func _breather(fresh: bool) -> void:
 	# The sea: what banking pays you, what the chest may hold, and the choice.
 	var right: Control = Side.open_side(_body, f.w)
 	var bar: HBoxContainer = Side.top_bar(right, _codex, "Codex")
-	(bar.get_child(0) as Control).tooltip_text = "Every power, curse and synergy you have met"
+	(bar.get_child(0) as Control).tooltip_text = "Every power and curse you've found so far"
 	var v: VBoxContainer = Side.show_col(right)
 	v.offset_top = 60
 	v.offset_bottom = -30

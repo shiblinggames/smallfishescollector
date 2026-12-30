@@ -219,12 +219,12 @@ func _ready() -> void:
 	tl.add_child(purse_row)
 	_purse = Side.word(purse_row, "", 26, GOLD, true)
 	# In a Charter the purse is the crew's: its ledger is a press away.
-	_ledger_btn = SeaIcon.new("crew", "Your Charter: the crew and the shared purse")
+	_ledger_btn = SeaIcon.new("crew", "Your crew and your shared doubloons")
 	_ledger_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_ledger_btn.visible = session.save.has("charter")
 	_ledger_btn.pressed.connect(func() -> void: open_crew())
 	purse_row.add_child(_ledger_btn)
-	_chest_btn = SeaIcon.new("chest", "The crew chest: gear anyone can take")
+	_chest_btn = SeaIcon.new("chest", "Shared gear. Take what you need!")
 	_chest_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_chest_btn.visible = session.save.has("charter")
 	_chest_btn.pressed.connect(func() -> void: _crew_menu(CrewChest.new()))
@@ -291,7 +291,7 @@ func _ready() -> void:
 	clock_row.add_child(_recall)
 	var chart: SeaIcon = SeaIcon.new("map", "")
 	chart.focus_mode = Control.FOCUS_NONE
-	chart.tooltip_text = "The world chart: where everything is, and a course to anywhere  (M)"
+	chart.tooltip_text = "See where everything is  (M)"
 	chart.pressed.connect(func() -> void: chart_pressed.emit())
 	clock_row.add_child(chart)
 	clock_row.move_child(chart, 0)
@@ -302,7 +302,7 @@ func _ready() -> void:
 	_chart_call.visible = false
 	tr.move_child(_chart_call, clock_row.get_index() + 1)
 	# THE NEWS: what has happened, counted, and all of it on a press.
-	_news_btn = SeaIcon.new("bell", "News: what has happened, by kind  (N)")
+	_news_btn = SeaIcon.new("bell", "What did I miss?  (N)")
 	_news_btn.visible = false
 	_news_btn.pressed.connect(open_news)
 	clock_row.add_child(_news_btn)
@@ -323,7 +323,6 @@ func _ready() -> void:
 	clock_in.add_child(_sky_arc)
 	_clock = Side.word(clock_in, "", 24, Side.ink(true), true, "read")
 	_clock.custom_minimum_size = Vector2(86, 0)
-	_clock.tooltip_text = "The time at sea. A day is 48 minutes: 32 of daylight, 16 of night."
 	var gear: SeaIcon = SeaIcon.new("cog", "Settings, your Captain's Log and quit  (Esc)")
 	gear.pressed.connect(func() -> void: menu_pressed.emit())
 	clock_row.add_child(gear)
@@ -345,7 +344,7 @@ func _ready() -> void:
 	_menu_say(_bait_val, "None")
 	(_bait_val.get_parent().get_child(0) as Label).visible = false
 	_m_bait.size_flags_stretch_ratio = 1.5
-	_m_bait.tooltip_text = "Choose the bait on your line (Q for the wheel)"
+	_m_bait.tooltip_text = "Swap your bait  (Q)"
 	# The bait on the line, pictured, at the button's left; its words clear of it.
 	(_bait_val.get_parent() as Control).offset_left = 48.0
 	_bait_icon = TextureRect.new()
@@ -357,7 +356,7 @@ func _ready() -> void:
 	_m_bait.add_child(_bait_icon)
 	var lv: Array = _menu(bottom, "Locker", _open_loadout)
 	_m_loadout = lv[0]
-	_m_loadout.tooltip_text = "Your gear, hold, crates and log  (I)"
+	_m_loadout.tooltip_text = "All your gear in one place  (I)"
 	_action = DialButton.new(112.0)
 	# On the PRESS: a button fires on release by default, which held the
 	# needle until the click came back up.

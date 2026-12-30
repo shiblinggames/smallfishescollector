@@ -80,7 +80,7 @@ func _ready() -> void:
 	_busts_l = ChartStudy.figure(two, "strikes", 46)
 	ChartStudy.space(side, 8)
 	_msg = ChartStudy.says(side, "", 24, ChartStudy.BAD, true)
-	ChartStudy.how(side, "mines", "A number says how many mines touch that tile. Right press flags a mine. Strike one and the harbour resets, but your flags stay. Clear it for %d points." % int(_st["reward"]))
+	ChartStudy.how(side, "mines", "Numbers tell you how many mines are touching. Right click to flag them...and don't hit one! Worth %d points." % int(_st["reward"]))
 	ChartStudy.space(side, 10)
 	_mode_b = ChartStudy.second("Flag mode is off")
 	_mode_b.pressed.connect(func() -> void:

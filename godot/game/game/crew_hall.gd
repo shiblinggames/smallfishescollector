@@ -1078,7 +1078,7 @@ func _show_pick() -> void:
 func _trait_words(v: VBoxContainer, c: Dictionary) -> void:
 	var tl: String = Crew.trait_label(Js.list(c.get("effects")))
 	if tl != "":
-		Side.more(Side.word(v, tl, 24, Side.ink(true), true, "read"), "%s to their stats, already counted here." % Crew.trait_effect(Js.list(c.get("effects"))))
+		Side.more(Side.word(v, tl, 24, Side.ink(true), true, "read"), Crew.trait_effect(Js.list(c.get("effects"))))
 
 
 ## The painting, whole, `tall` of the screen's height; skin: its effect with it.

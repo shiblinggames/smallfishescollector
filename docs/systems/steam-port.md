@@ -5424,3 +5424,8 @@ Gauntlet, the repair kits, Sightings, Stories, Pets, the Gallery and the chart; 
 (on the Locker's dial); why a raid tier is shut. In a fight the log's words are two pictures (bars: the recap; lines: the
 whole log) and the knots say which fight it is. A puzzle's rules are written the first three times it is opened, then
 under "How it works" (`ChartStudy.how`). Prices, warnings that cost something, and anything a press needs stay written.
+
+**The hover voice (2026-12-29).** Kong wrote eight hover lines and approved the rest written after them: talk to the
+player, short, common words, "..." to tease ("Higher power = better loot!"). Copy that voice for any new one, and leave
+edge rules out. Hover text waits 0.8 seconds (`timers/tooltip_delay_sec` in project.godot), so crossing the screen with
+the mouse shows nothing; Kong found the earlier 0.2 too eager.

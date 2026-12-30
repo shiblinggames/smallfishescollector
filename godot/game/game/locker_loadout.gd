@@ -22,12 +22,12 @@ const RUNGS: Array[String] = ["hook", "reel", "line"]
 ## Locker's Boat tab has its own line).
 const HOW_TO_GET: Dictionary = {
 	"rod": "You can find new rods at the Tackle Shop...but the strongest ones need to be discovered!",
-	"bait": "Bait is sold at the Tackle Shop, by the traders out on the water, and found in crates.",
-	"skin": "Looks unlock with achievement points (see the Fishing Guide), and come from nowhere else.",
-	"hat": "Hats are bought with doubloons. A few only come out of crates.",
-	"boat": "Boats come only from fishing crates.",
-	"pet": "Pets come out of supply crates.",
-	"special": "One special rides with you. The Auto Caster is sold at the Tackle Shop; the others come back from voyages.",
+	"bait": "Buy it at the Tackle Shop or from traders at sea. You'll find some in crates too!",
+	"skin": "Earn achievements to unlock more!",
+	"hat": "Buy them with doubloons...but the rarest ones only come from crates!",
+	"boat": "Open fishing crates to find new ones!",
+	"pet": "Open crates and you might find a new friend!",
+	"special": "You can only bring one, so pick your favorite!",
 }
 
 
@@ -503,10 +503,10 @@ static func says(o: Locker, op: Array) -> void:
 	if o.slot in ["rod", "bait"]:
 		# What a streak pays is not this rod's doing: it is on the dial's hover.
 		if Pad.on:
-			o._words(v, streak_line(o), 20, Side.soft(true))
+			o._words(v, STREAK_TIP, 20, Side.soft(true))
 		else:
 			dial.mouse_filter = Control.MOUSE_FILTER_STOP
-			dial.tooltip_text = Side.folded(streak_line(o))
+			dial.tooltip_text = Side.folded(STREAK_TIP)
 
 
 ## One rod against another, number by number: what the new one does, and what
@@ -538,10 +538,7 @@ static func change(each: Array, label: String, was: float, now: float, fmt: Stri
 	each.append([fmt % now, label] + ([] if now == was else ["now " + fmt % was, SideMenu.GOOD if now > was else SideMenu.BAD]))
 
 
-static func streak_line(o: Locker) -> String:
-	var n: int = int(Js.num(o.session.profile().get("current_perfect_streak")))
-	var lvl: int = o.session.level()
-	return ("Perfect streak running: %d, paying ×%.2f XP. It pays up to ×%.2f at 10." % [n, Rules.streak_mult(n, lvl), Rules.streak_mult(10, lvl)]) if n > 0 else ("No perfect streak running. Ten in a row pays ×%.2f XP at your level." % Rules.streak_mult(10, lvl))
+const STREAK_TIP: String = "Keep hitting perfects for more XP!"
 
 
 static func zones_for(o: Locker, rod: Dictionary, bait_id: String, trying: String = "", tier: int = 0) -> Array:

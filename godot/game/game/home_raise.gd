@@ -625,7 +625,7 @@ func wanted(box: VBoxContainer, v: VBoxContainer) -> void:
 	ids.sort_custom(func(a: String, b: String) -> bool:
 		var pa: bool = mine.has("item:" + a)
 		return pa if pa != mine.has("item:" + b) else SideMenu.item_name(a) < SideMenu.item_name(b))
-	room._how_to(box, "Pin up to three raid items you are after. The crew sees them here and on the chest.")
+	room._how_to(box, "Pin what you're hunting for so your crew can help!")
 	var pick: String = str(room._picked(ids, ids[0]))
 	var g: GridContainer = room._shelf(box, 3)
 	for id: String in ids:

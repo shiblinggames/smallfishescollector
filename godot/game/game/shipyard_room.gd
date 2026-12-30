@@ -23,11 +23,11 @@ const LADDERS: Array = [
 	["lantern", "refit_lantern.png", "Lantern", "#ffc07a", "of light after dark", "lantern_tier"],
 ]
 const EXPLAIN: Dictionary = {
-	"hull": "A faster boat crosses the sea in less time.",
-	"handling": "She comes round quicker, with less drift.",
-	"accel": "She is back at top speed sooner after every stop.",
-	"hold": "More fish aboard before you have to sell. A full hold stops you casting.",
-	"lantern": "A wider pool of light at night. It does nothing by day.",
+	"hull": "Go faster!",
+	"handling": "Turn sharper!",
+	"accel": "Get up to speed quicker!",
+	"hold": "Carry more fish before you have to sell!",
+	"lantern": "See farther at night!",
 }
 const SLOTS: Array = [["rod", "Rod"], ["skin", "Look"], ["hat", "Hat"], ["boat", "Boat"], ["pet", "Pet"]]
 

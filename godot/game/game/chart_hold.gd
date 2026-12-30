@@ -84,7 +84,7 @@ func _ready() -> void:
 	_points_l = ChartStudy.figure(pays, "points", 54)
 	_info = ChartStudy.says(side, "", 22, Side.ink(true), true)
 	_msg = ChartStudy.says(side, "", 24, ChartStudy.BAD, true)
-	ChartStudy.how(side, "hold", "Stow the lots 1 to 9 so no row, column or bay holds two the same. A Tally marks what is wrong, but spends the clean bonus.")
+	ChartStudy.how(side, "hold", "It's sudoku! Use a Tally if you're stuck, but you'll lose the bonus.")
 	ChartStudy.space(side, 6)
 	var pad: GridContainer = GridContainer.new()
 	pad.columns = 5

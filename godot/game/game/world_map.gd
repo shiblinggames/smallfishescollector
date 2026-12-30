@@ -247,7 +247,7 @@ func _head(v: Control, t: String) -> void:
 func _glance() -> void:
 	var top: VBoxContainer = _in(0)
 	var name_l: Label = Side.word(top, "The Chart", 58, Side.ink(true))
-	var how: String = "Click the water to set a course, or a mark to see what it is." if Rules.skill_block(_xp(), "set_course") == "" else "Click a mark to see what it is."
+	var how: String = "Click anywhere to set a course!" if Rules.skill_block(_xp(), "set_course") == "" else "Click a mark to see what it is!"
 	# The first look says how; after that it is on the title's hover.
 	if not _first:
 		Side.more(name_l, how)
@@ -301,7 +301,7 @@ func _pair(v: Control, name_s: String, big: String, under: String = "") -> void:
 
 ## What a skill still wants, as a bar.
 func _wants(v: Control, id: String, what: String) -> void:
-	Side.more(Side.word(v, str(Rules.skill(id)["name"]), 23, Side.soft(true), false, "read"), "%s %s" % [Rules.skill(id)["name"], what])
+	Side.more(Side.word(v, str(Rules.skill(id)["name"]), 23, Side.soft(true), false, "read"), what)
 	Side.climb(v, "Fishing", Rules.level_from_xp(_xp()), float(Rules.skill(id)["level"]), "", true, ROOM)
 
 
@@ -313,7 +313,7 @@ func _weather(v: Control) -> void:
 	var glass: bool = Rules.skill("storm_glass").is_empty() or Rules.has_skill(_xp(), "storm_glass") or HomeWorks.level(sea.session.store, "watchtower") >= 3
 	if not glass:
 		_pair(v, str(f["name"]) if Weather.depth(f, at, now) > 0.0 else "Fair weather", "Now")
-		_wants(v, "storm_glass", "shows what is coming.")
+		_wants(v, "storm_glass", "See the weather before it hits!")
 		return
 	var when: Vector2 = Weather.passage(f, at) if not f.is_empty() else Vector2.ZERO
 	if now >= when.x and now < when.y:
@@ -374,7 +374,7 @@ func _charted(v: Control) -> void:
 	if bays.is_empty():
 		return
 	_side.gap(8, v)
-	Side.more(Side.word(v, "Bays", 23, Side.soft(true), false, "read"), "Chart a whole bay and it pays its Navigation XP.")
+	Side.more(Side.word(v, "Bays", 23, Side.soft(true), false, "read"), "Uncover a whole bay for bonus XP!")
 	for b: Dictionary in bays:
 		var sh: float = Charting.share(str(b["id"]), sea._xfog.bits)
 		var done: bool = sh >= Charting.DONE_AT

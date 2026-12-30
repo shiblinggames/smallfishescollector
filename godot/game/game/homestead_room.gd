@@ -225,7 +225,7 @@ func _gallery(box: VBoxContainer, v: VBoxContainer) -> void:
 	if earned.is_empty():
 		_says(box, "Earn a badge and it can hang here.")
 	else:
-		_how_to(box, "Press a badge to hang it on the rail, or take it down.")
+		_how_to(box, "Show off your badges!")
 	var g: GridContainer = _shelf(box, 3)
 	for d: Dictionary in Achievements.defs():
 		if not earned.has(d["id"]):
