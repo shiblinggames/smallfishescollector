@@ -1011,6 +1011,8 @@ class Cam:
 	var zoom: float = 1.0
 	## On the boat, by the Locker's framing, once it is open.
 	var boat: bool = false
+	## Close on her, the Locker gone.
+	var close_on: Node2D = null
 
 	func _init() -> void:
 		process_priority = 1000
@@ -1019,6 +1021,9 @@ class Cam:
 		for k: String in sea._strangers.keys():      # no trader rowing through
 			(sea._strangers[k] as Node).queue_free()
 			sea._strangers.erase(k)
+		if close_on != null:
+			zoom = lerpf(zoom, 5.7, 0.09)
+			at = at.lerp(close_on.position + Vector2(-14.0, -34.0), 0.09)
 		if boat and sea.stage != null:
 			var z: float = float(sea.stage["zoom"])
 			var sh: Vector2 = sea.stage["shift"]
@@ -1205,7 +1210,8 @@ func _hearth(brief: bool = false) -> void:
 		db.save["hold"][Js.key(float(small[k]["id"]))] = 10.0
 	# What the Locker will hold.
 	p["unlocked_boats"] = ["oak", "fire", "golden", "celestial", "ice", "abyssal", "mahogany", "periwinkle"]
-	p["unlocked_hats"] = ["golden", "cheetah", "midnight", "sky", "spotted"]
+	p["unlocked_hats"] = ["golden", "cheetah", "midnight", "sky", "spotted", "santa", "santa_candy", "tricorn", "rain", "straw", "horned"]
+	p["unlocked_character_colors"] = ["pink", "sky", "ruby", "crystal", "galaxy", "golden", "mint"]
 	p["unlocked_pets"] = ["parrot_red", "parrot_gold", "monkey_golden", "seal_gray", "lizard_indigo", "crab_gold"]
 	p["rod_tier"] = 5.0
 	var rods: Dictionary = {}
@@ -1235,9 +1241,11 @@ func _hearth(brief: bool = false) -> void:
 	_friends(["Ben", "Cal", "Dot"])
 	var ends: Array = [Vector2(-360, -170), Vector2(370, -140), Vector2(300, 210)]
 	var starts: Array = [Vector2(-1500, -420), Vector2(1550, -330), Vector2(1400, 620)]
+	var m0: int = 0
 	for f: int in range(-50, 150):
 		if f == 0:
 			_mark()
+			m0 = Engine.get_frames_drawn()
 		now[0] = float(now[0]) + 1000.0 / 60.0
 		for i0: int in 3:
 			var u0: float = clampf((f + 50 - i0 * 12) / 170.0, 0.0, 1.0)
@@ -1340,8 +1348,10 @@ func _hearth(brief: bool = false) -> void:
 		["pet", "equipped_pet", "monkey_golden"], ["pet", "equipped_pet", "parrot_gold"],
 	]
 	if brief:
-		picks = [picks[0], picks[1], picks[3], picks[4], picks[6], picks[8]]
-	await _wait_s(0.4 if brief else 0.5)
+		await _dress_up(cam, m0)
+		await _hold()
+		return
+	await _wait_s(0.5)
 	for st: Array in picks:
 		p[st[1]] = st[2]
 		if st[0] == "boat":
@@ -1351,11 +1361,87 @@ func _hearth(brief: bool = false) -> void:
 		sea._boat.set_look(Skipper.look_of(p))
 		Sound.plip()
 		await _wait_s(0.42)
-	if brief:
-		await _wait_s(0.5)
-		sea._locker.close()
-		_clean()
 	await _hold()
+
+
+## EVERYTHING THERE IS TO WEAR, FAST (Kong, 2026-12-30): the Locker flips through
+## boats, rods, captains and hats, a thing to each quarter beat; then it lifts and
+## the view comes in close while whole outfits change, every kind of hat among them.
+## (No flames on the captain or his boat: Kong did not like them here.)
+const FLIPS: Array = [
+	["boat", "equipped_boat", ["mahogany", "periwinkle", "ice", "golden", "celestial"]],
+	["rod", "rod_tier", [3.0, 6.0, 10.0, 17.0, 18.0]],
+	["skin", "character_color", ["pink", "sky", "ruby", "crystal", "galaxy"]],
+	["hat", "equipped_hat", ["cheetah", "golden", "santa", "santa_candy", "tricorn", "rain", "straw", "horned"]],
+]
+## color, boat, hat, rod, pet
+const OUTFITS: Array = [
+	["ruby", "periwinkle", "straw", 10.0, "parrot_red"],
+	["ice", "ice", "santa_glacier", 8.0, "seal_gray"],
+	["forest", "oak", "rain", 5.0, "parrot_gold"],
+	["storm", "jetblack", "horned", 12.0, "lizard_indigo"],
+	["pink", "offwhite", "santa_candy", 6.0, "monkey_golden"],
+	["autumn", "mahogany", "tricorn", 13.0, "parrot_red"],
+	["mint", "pistachio", "straw_palm", 7.0, "crab_gold"],
+	["blue", "charcoal", "rain_storm", 19.0, "seal_gray"],
+	["spectral", "ethereal", "tricorn_ghost", 17.0, "parrot_gold"],
+	["abyssal", "abyssal", "horned_dragon", 16.0, "lizard_indigo"],
+	["gray", "desert", "santa_jolly", 11.0, "parrot_red"],
+	["gilded", "golden", "straw_gold", 10.0, "crab_gold"],
+	["galaxy", "celestial", "santa_aurora", 18.0, "monkey_golden"],
+]
+
+
+func _dress_up(cam: Cam, m0: int) -> void:
+	const Q: float = 60.0 / 86.0 / 4.0        # a quarter beat
+	const IN: float = 0.38                     # where edit_short.py comes in, on a beat
+	var lk: Locker = sea._locker
+	await _wait_s(0.35)
+	# On the music's own grid from here.
+	var q: int = ceili(((Engine.get_frames_drawn() - m0) / 60.0 - IN) / Q)
+	var till: Callable = func(k: int) -> void:
+		while Engine.get_frames_drawn() - m0 < roundi((IN + k * Q) * 60.0):
+			await tree.process_frame
+	print("FLIPS ", Engine.get_frames_drawn() - m0)
+	for row: Array in FLIPS:
+		var many: int = (row[2] as Array).size()
+		for i: int in many:
+			await till.call(q)
+			q += 1
+			p[row[1]] = row[2][i]
+			if row[0] == "boat":
+				lk._show_tab("boat")
+			else:
+				lk.pick_slot(row[0])
+			sea._boat.set_look(Skipper.look_of(p))
+			Sound.plip()
+			# (Down the hats as they go by, kind after kind.)
+			if row[0] == "hat":
+				await tree.process_frame
+				await tree.process_frame
+				var bar: VScrollBar = lk._scroll.get_v_scroll_bar()
+				lk._scroll.scroll_vertical = int((bar.max_value - bar.page) * maxf(0.0, i - 1.0) / (many - 2.0))
+	await till.call(q + 1)
+	lk.close()
+	_clean()
+	cam.boat = false
+	cam.close_on = sea._boat
+	print("OUTFITS ", Engine.get_frames_drawn() - m0)
+	q += 2
+	for bid: String in sea._berths:
+		(sea._berths[bid] as Node2D).visible = false
+	for n: int in OUTFITS.size():
+		var o: Array = OUTFITS[n]
+		await till.call(q)
+		q += 2 if n < 3 else 1            # (picking up speed)
+		for i: int in 5:
+			p[["character_color", "equipped_boat", "equipped_hat", "rod_tier", "equipped_pet"][i]] = o[i]
+		sea._boat.set_look(Skipper.look_of(p))
+		Sound.plip()
+	if sea._boat.field != null:
+		sea._boat.field.ring(sea._boat.position, 150.0, 1.3, 0.7)
+	print("LAST ", Engine.get_frames_drawn() - m0)
+	await _wait_s(1.6)
 
 
 ## One house goes up on the island: a squash as it lands, dust off its foot.

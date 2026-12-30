@@ -13,8 +13,9 @@ EDIT = [
     ("finn", 0.15, 8, 0.45, 1.0),
     ("finn_done", 0.2, 6, 0.35, 1.0),
     ("world", 0.9, 7, 0.45, 1.1),
-    # Home, one take: paid for, raised to a Castle, along to your boat, the Locker
-    ("hearth90", 0.38, 20, 0.45, 1.04),
+    # Home, one take: paid for, raised to a Castle, along to your boat, the Locker,
+    # and everything there is to wear, fast (Kong)
+    ("hearth90", 0.38, 26, 0.45, 1.04),     # (the outfits change on the quarter beat: keep the 0.38)
     # The expedition campaign: Doby's scene lifts off the first of the north's waters,
     # and one ship sails on while only the sea changes (each clip picks up where the
     # last leaves off)
@@ -47,7 +48,8 @@ CAPTIONS = [
     ("Sail it with friends.", "hearth90", 0.15, 1.85),
     ("Build a home worth sailing back to.", "hearth90", 2.25, 2.85, "menu"),
     ("Build a home worth sailing back to.", "hearth90", 4.6, 2.7),     # (and on, as the menu lifts)
-    ("Collect boats, rods, hats and pets.", "hearth90", 10.0, 2.9, "menu"),
+    ("Collect boats, rods, hats and pets.", "hearth90", 10.0, 4.45, "menu"),
+    ("Collect boats, rods, hats and pets.", "hearth90", 14.6, 3.2),     # (and on, close up)
     ("Fight through an expedition campaign.", "story", 0.3, 2.9),
     ("Recruit new crew.", "muster", 0.75, 2.85, "top"),
     ("Arm your ship.", "muster", 4.35, 2.95, "menu"),
