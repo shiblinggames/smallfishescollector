@@ -142,7 +142,7 @@ func _dive(box: VBoxContainer, v: VBoxContainer) -> void:
 	var mode: String = str(_st.get("mode", "solo"))
 	var resume: bool = _st.get("resume", false) == true
 	var held: Dictionary = Js.obj(_st.get("held"))
-	_how_to(box, "A fight at every depth. After each, bank what you have or dive on.")
+	_how_to(box, "Push your luck...but be warned, the fights get harder!")
 	_field.gap(6, box)
 	var opts: Array = [["solo", "Solo", "One ship, one enemy at a time"], ["coop", "Co-op", "Two to four ships" if table.solo == null else "Needs a Charter's crew"]]
 	if not held.is_empty() and Js.list(held.get("keys")).has(my_key):

@@ -93,7 +93,7 @@ var _where: Label
 var _stir: Label
 var _clock: Label
 var _recall: SeaIcon
-const RECALL_TIP: String = "Recall home, free once a sea day"
+const RECALL_TIP: String = "Teleport home"
 const NewsSheet = preload("res://game/news_sheet.gd")
 var _news_btn: SeaIcon
 var _action: DialButton
@@ -1171,10 +1171,9 @@ func _chart_step(delta: float) -> void:
 
 ## The recall's state: ready (0), or the milliseconds until it is.
 func set_recall(left_ms: float) -> void:
-	var t: String = "" if left_ms <= 0.0 else "%dm" % int(ceil(left_ms / 60000.0))
+	var t: String = "" if left_ms <= 0.0 else HomeBoosts.clock(left_ms)
 	if _recall.text != t:
 		_recall.say(t)
-		_recall.tooltip_text = RECALL_TIP if t == "" else "Recall home is ready again in %s" % t
 		_recall.modulate.a = 1.0 if left_ms <= 0.0 else 0.6
 
 

@@ -605,7 +605,7 @@ func _let_go(id: float, name: String) -> void:
 ## painted in, as a new fish is.
 func _sightings(box: VBoxContainer, v: VBoxContainer) -> void:
 	var seen: Dictionary = Js.obj(session.profile().get("sightings"))
-	_how_to(box, "Big animals pass by out on the open sea. Get close to one and it goes in the book.")
+	_how_to(box, "Try and find the big ones out at sea! You just have to spot it to log it!")
 	Side.along(_field.pad(0, box), "Seen", seen.size(), Sightings.LIST.size(), false)
 	var keys: Array = Sightings.LIST.map(func(k: Dictionary) -> String: return k["id"])
 	var first: String = keys[0]
@@ -649,7 +649,7 @@ func _sightings(box: VBoxContainer, v: VBoxContainer) -> void:
 ## read (press one to read it again), and roughly where the rest turn up.
 func _stories(box: VBoxContainer, v: VBoxContainer) -> void:
 	var prof: Dictionary = session.profile()
-	_how_to(box, "Things turn up out there: letters, lanterns, wrecks, stranger things. Pull up beside one to read it.")
+	_how_to(box, "Letters, lanterns, wrecks...and a lot more.")
 	var keys: Array = Finds.list().map(func(d: Dictionary) -> String: return d["id"])
 	if keys.is_empty():
 		return

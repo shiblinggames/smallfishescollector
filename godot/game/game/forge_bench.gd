@@ -585,7 +585,7 @@ func _items(box: VBoxContainer, v: VBoxContainer) -> void:
 	if ids.is_empty():
 		_says(box, "You hold no raid items yet. They come out of raid crates and gauntlet chests.")
 		return
-	_how_to(box, "A spare copy and some scrap make an item stronger. Or break one down into scrap.")
+	_how_to(box, "Use items and scrap to strengthen your weapons. You can also break down excess ones into scrap.")
 	var pick: String = _picked(ids, ids[0])
 	var g: GridContainer = _shelf(box, 3)
 	for id: String in ids:

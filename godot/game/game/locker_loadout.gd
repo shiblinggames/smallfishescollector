@@ -21,7 +21,7 @@ const RUNGS: Array[String] = ["hook", "reel", "line"]
 ## Where to get more, per slot. "boat" is read by the Shipyard's rig tab (the
 ## Locker's Boat tab has its own line).
 const HOW_TO_GET: Dictionary = {
-	"rod": "New rods are sold at the Tackle Shop. Stronger ones unlock as your Fishing level climbs.",
+	"rod": "You can find new rods at the Tackle Shop...but the strongest ones need to be discovered!",
 	"bait": "Bait is sold at the Tackle Shop, by the traders out on the water, and found in crates.",
 	"skin": "Looks unlock with achievement points (see the Fishing Guide), and come from nowhere else.",
 	"hat": "Hats are bought with doubloons. A few only come out of crates.",
