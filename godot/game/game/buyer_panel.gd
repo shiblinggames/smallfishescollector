@@ -15,7 +15,7 @@ var _offer: VBoxContainer
 func _ready() -> void:
 	_build(str(info["name"]), "Buyer", 0.2, 130.0)
 	_line.text = str(info["line"])
-	Page.afloat(_stage, look(info), 400.0)
+	Title.angler(_stage, look(info), 400.0)
 	Page.gap(_stage, 14)
 	_offer = VBoxContainer.new()
 	_offer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -29,7 +29,7 @@ func _ready() -> void:
 ## Someone at sea's look, in the Skipper's own keys.
 static func look(who: Dictionary) -> Dictionary:
 	var l: Dictionary = Js.obj(who.get("look"))
-	return { "color": l.get("characterColor", l.get("color", "default")), "boat": l.get("boatId", l.get("boat")), "hat": l.get("hatId", l.get("hat")) }
+	return { "color": l.get("characterColor", l.get("color", "default")), "boat": l.get("boatId", l.get("boat")), "hat": l.get("hatId", l.get("hat")), "rodSlug": l.get("rodSlug"), "hook": l.get("hook") }
 
 
 ## What the whole hold brings at a rate, in numbers; the sum of it back.

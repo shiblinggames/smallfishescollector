@@ -103,9 +103,16 @@ func _paint_gone() -> void:
 	skipper.set_frame("rest" if gone else "wait")
 
 
-func _look() -> Dictionary:
+## HIM CLOSE TO, for the talk and the Journal (Kong, 2026-12-30: "put him in
+## with the rod and parrot"): the same Finn you sailed up to.
+static func portrait(parent: Node, tall: float) -> TextureRect:
+	return Title.angler(parent, _look(), tall)
+
+
+## The Legendary Rod and a red parrot (Kong, 2026-12-30), over the web's look.
+static func _look() -> Dictionary:
 	var look: Dictionary = Finn.d()["look"]
-	return { "color": look["characterColor"], "boat": look["boatId"], "hat": look["hatId"], "rodSlug": look["rodSlug"], "hook": look["hook"], "pet": "parrot_green" }
+	return { "color": look["characterColor"], "boat": look["boatId"], "hat": look["hatId"], "rodSlug": "rod_legendary", "hook": look["hook"], "pet": "parrot_red" }
 
 
 func _paint_mark(pop: bool) -> void:

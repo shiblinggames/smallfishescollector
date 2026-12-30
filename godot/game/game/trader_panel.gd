@@ -120,7 +120,7 @@ func _draw_all() -> void:
 	elif not rod.is_empty():
 		goods = Skipper.tex("%s_thumb.png" % rod.get("slug", ""))
 	var row: HBoxContainer = Page.row(_stage, 14)
-	Page.afloat(row, BuyerPanel.look(trader), 330.0 if goods != null else 420.0)
+	Title.angler(row, BuyerPanel.look(trader), 330.0 if goods != null else 420.0)
 	if goods != null:
 		Side.shine(Side.picture(row, goods, 0.0, 230.0), "rare", false, false, SideMenu.LAMP)
 	Page.gap(_stage, 14)

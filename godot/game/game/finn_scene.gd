@@ -38,15 +38,13 @@ var _then: Callable = Callable()
 
 
 func _ready() -> void:
-	var fa: Dictionary = Rules.data()["finnAvatar"]
 	var done_n: float = float(Js.list(st.get("questsDone")).size())
 	var tier: int = Finn.standing_tier(Finn.standing(Js.num(st.get("encounters")), done_n))
 	# (The sea hardly darkened: a word with him is the same sunny afternoon.)
 	_build("Finn", str(Finn.d()["standingName"][tier]), 0.05)
 	_line.voice = "Finn"
 	_line.done.connect(_line_done)
-	var pic: TextureRect = Side.picture(_stage, Skipper.tex("finn_portrait.png"), 380.0)
-	pic.flip_h = bool(fa.get("mirrored", true))
+	FinnHull.portrait(_stage, 440.0)
 	# The slip under him. Room is kept for it, so he does not jump when it
 	# comes and goes.
 	_slip_box = CenterContainer.new()

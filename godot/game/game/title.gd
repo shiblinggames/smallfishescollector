@@ -213,6 +213,27 @@ static func boat(on: Control, look: Dictionary, tall: float, at: Vector2, afloat
 	return sk
 
 
+## SOMEBODY AT THEIR FISHING, close to: the same boat, rod and pet they have on
+## the water, in a frame `tall` high (Kong, 2026-12-30: "we need it
+## consistent"). A TextureRect, so a page can size it like any picture; the
+## boat follows the frame.
+static func angler(parent: Node, look: Dictionary, tall: float) -> TextureRect:
+	var p: TextureRect = Side.picture(parent, null, tall, tall * 1.25)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var sk: Skipper = Skipper.new()
+	sk.scale.x = -1.0
+	sk.water = true
+	p.add_child(sk)
+	var fit: Callable = func() -> void:
+		var at: Vector2 = p.size if p.size.y > 1.0 else p.custom_minimum_size
+		sk.box_scale = at.y / 140.0
+		sk.position = at * Vector2(0.44, 0.55)
+		sk.set_look(look)
+	p.resized.connect(fit)
+	fit.call()
+	return p
+
+
 ## Boats side by side on the sea, each a column with its name under it.
 func _fleet(v: Control, looks: Array, tall: float) -> Array:
 	var row: HBoxContainer = _row(v, 6)

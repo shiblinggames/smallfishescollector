@@ -37,7 +37,7 @@ func _tabs() -> Array:
 
 
 func _rest() -> Array:
-	return { "story": [440, 320], "people": [130, 0] }.get(_tab, [])
+	return { "story": [440, 320], "people": [440, 330] }.get(_tab, [])
 
 
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
@@ -99,8 +99,8 @@ func _chapter_side(v: VBoxContainer, w: Dictionary, s: Dictionary, now: bool, do
 		_words(v, "Every job done." if w["complete"] else "Finish the chapter before it first.", 26)
 		return
 	# The job in hand: Finn, what he wants, how far, what it pays.
-	var pic: TextureRect = _picture(v, Skipper.tex("finn_portrait.png"), 0.34)
-	pic.flip_h = bool((Rules.data()["finnAvatar"] as Dictionary).get("mirrored", true))
+	var pic: TextureRect = FinnHull.portrait(v, get_viewport_rect().size.y * 0.34)
+	Side.shine(pic, "rare", false, false, LAMP)
 	var q: Variant = s.get("quest")
 	if q is Dictionary:
 		var job: Dictionary = q
@@ -222,7 +222,7 @@ func _who(v: VBoxContainer, f: Dictionary, r: Dictionary, met: bool) -> void:
 		_title(v, "Someone")
 		Side.want(_row(v), Skipper.tex("sea/isle-%s.webp" % ISLE.get(str(f.get("zoneId", "")), "shallows")), "", "Out in %s" % water, true, 110.0)
 		return
-	Page.afloat(v, _look(f), 330.0)
+	Title.angler(v, _look(f), 330.0)
 	_title(v, str(f["short"]))
 	var points: float = Js.num(r.get("points"))
 	var tier: int = Folk.tier_for(points)

@@ -34,7 +34,7 @@ var _gained: float = 0.0
 func _ready() -> void:
 	_build(str(folk["short"]), Folk.role_for(folk, _tier()))
 	_line.done.connect(_show_choices)
-	Page.afloat(_stage, look, 440.0)
+	Title.angler(_stage, look, 440.0)
 	_bar_box = VBoxContainer.new()
 	_bar_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar_box.add_theme_constant_override("separation", 4)
@@ -204,7 +204,7 @@ func _raise_crest(tier: int, said: String) -> void:
 	_crest.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
 			_drop_crest())
-	Side.shine(Page.afloat(v, look, 400.0), "legendary" if tier >= 4 else "epic", false, tier >= 4, SideMenu.LAMP)
+	Side.shine(Title.angler(v, look, 400.0), "legendary" if tier >= 4 else "epic", false, tier >= 4, SideMenu.LAMP)
 	Page.title(v, Folk.TIER_NAME[tier], 88)
 	Page.say(v, "That is what you are to %s now." % folk["short"], 26)
 	Page.gap(v, 8)
