@@ -21,6 +21,12 @@ var _fit: FitOut = null
 var _p: Dictionary = {}
 
 
+## OPENED AT SEA, from the Ship button: Your ship and nothing else (what is
+## bought is bought at the yard). fit_item: a raid item to go straight to.
+var at_sea: bool = false
+var fit_item: String = ""
+
+
 func _init() -> void:
 	heading = "The Gunwharf"
 	_tab = "hull"
@@ -69,11 +75,13 @@ func _place() -> String:
 
 func _tabs() -> Array:
 	_p = session.profile()
+	if at_sea:
+		return []
 	return [["hull", "Hull"], ["ship", "Your ship"], ["ultimate", "Ultimate"], ["kit", "Repair kit"], ["yard", "Refits"], ["look", "Paint"]]
 
 
 func _purses() -> Array:
-	return [["doubloons", Js.num(_p.get("doubloons")), "%s ⟡"]]
+	return [] if at_sea else [["doubloons", Js.num(_p.get("doubloons")), "%s ⟡"]]
 
 
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:

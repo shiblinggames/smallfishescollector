@@ -8,6 +8,14 @@ extends Control
 ## and what fits there slides up from the bottom: held over, it says what it
 ## does and what your ship would come to; pressed, it goes on. Every change is
 ## the rules' own call.
+##
+## Kong, later that day, of items on both sides: "could be more intuitive". So
+## it opens from the Ship button anywhere at sea; every item says what it does
+## on its own tile, by kind, the new ones first; held over, it says what is
+## gained in green and what is lost in red; and one just won comes in hand.
+const KINDS: Array = [["all", "All"], ["damage", "Damage"], ["defense", "Defense"], ["ailments", "Ailments"], ["charge", "Charges"]]
+## A kind's colour on the night paper (its tab and its words).
+const TINT: Dictionary = { "damage": Color(1.0, 0.77, 0.50), "defense": Color(0.62, 0.82, 1.0), "ailments": Color(0.82, 0.71, 1.0), "charge": Color(0.60, 0.93, 0.83) }
 
 ## How wide each ship stands on the screen (HullViews).
 const WIDE: Dictionary = { "sloop": 390.0, "schooner": 420.0, "brigantine": 470.0, "galleon": 510.0, "man-o-war": 550.0 }
@@ -21,8 +29,8 @@ const ROOM: float = 770.0
 const WATER: float = 690.0
 const WATER_UP: float = 462.0
 const SIDE_AT: float = 196.0
-const SIDE_UP: float = 104.0
-const TRAY: float = 318.0
+const SIDE_UP: float = 82.0
+const TRAY: float = 344.0
 const FIGURES: Array = [["hull", "Hull"], ["damage", "Average hit"], ["dodge", "Dodge"], ["fortune", "Fortune"]]
 
 var sheet: GunwharfSheet
@@ -43,6 +51,17 @@ var _cells: Dictionary = {}
 var _now: Dictionary = {}
 var _tray: Tray
 var _tray_told: Label
+var _under: Label
+var _tray_gain: Label
+var _tray_lose: Label
+## An item in hand with every mount taken: press the mount it goes on.
+var hand: String = ""
+## Which kind of item the tray shows, and what came aboard since last looked.
+var _kind: String = "all"
+var _new: Array = []
+var _looked: bool = false
+## The words under what is mounted (away while the tray is up).
+var _labels: Array = []
 var _tw: Tween
 var _sat: Dictionary = {}
 var _roster: Array = []
@@ -78,6 +97,36 @@ func _ready() -> void:
 	refresh()
 	modulate.a = 0.0
 	Motion.ease_fade(create_tween(), self, "modulate:a", 1.0, 0.2)
+	if sheet.fit_item != "":
+		take_in_hand(sheet.fit_item)
+		sheet.fit_item = ""
+
+
+## What was looked at in the tray is not new any more.
+func _exit_tree() -> void:
+	if _looked:
+		_looked = false
+		sheet.session.act("seeRaidItems", [false])
+		sheet.session.persist()
+
+
+## An item to fit: straight to the place it would go, or, with every mount
+## taken, in hand until one is pressed.
+func take_in_hand(id: String) -> void:
+	if not Js.list(sheet._p.get("raid_items")).has(id) or _normal.has(id) or id == _last:
+		return
+	if GunwharfSheet._is_finale(id):
+		if Armory.finale_mount(sheet._p):
+			show_place("last")
+		return
+	var off: Array = Armory.conflicts(id, _normal)
+	if not off.is_empty():
+		show_place("item:%d" % _normal.find(off[0]))
+	elif _normal.size() < Armory.slots(sheet._p):
+		show_place("item:%d" % _normal.size())
+	else:
+		hand = id
+		_lay_places()
 
 
 ## A press on the open sea puts the tray away.
@@ -118,6 +167,7 @@ func refresh() -> void:
 	for m: Dictionary in _roster:
 		if m.get("raidSlot") != null:
 			_sat[int(m["raidSlot"])] = m
+	_new = Armory.unseen(sheet._p)
 	var on: Array = Armory.live_items(sheet._p)
 	_normal = on.filter(func(id: Variant) -> bool: return not GunwharfSheet._is_finale(id)).map(GunwharfSheet._bare)
 	var fin: Array = on.filter(GunwharfSheet._is_finale).map(GunwharfSheet._bare)
@@ -162,6 +212,7 @@ func _lay_places() -> void:
 		_side.remove_child(c)
 		c.queue_free()
 	_spots.clear()
+	_labels.clear()
 	var was: Dictionary = _stood
 	_stood = {}
 	_section("Raid party", 0.0)
@@ -184,17 +235,64 @@ func _lay_places() -> void:
 	_section("Items", 224.0)
 	var n: int = Armory.slots(sheet._p)
 	var all: int = n + (1 if Armory.finale_mount(sheet._p) else 0)
-	var wide: float = minf(MOUNT + 24.0, ROOM / all)
+	var wide: float = minf(190.0, ROOM / all)
 	for k: int in all:
 		var last: bool = k == n
 		var id: String = _last if last else (str(_normal[k]) if k < _normal.size() else "")
 		var sp: Spot = Spot.new("last" if last else "item:%d" % k, Vector2.ONE * minf(MOUNT, wide - 14.0), true)
 		_side.add_child(sp)
-		sp.position = Vector2(wide * k, 268.0)
+		sp.position = Vector2(wide * k + (wide - 14.0 - sp.size.x) * 0.5, 268.0)
 		if id != "":
 			sp.show_item(SideMenu.item_tex(id), SideMenu.item_shine(id))
 			_stood[sp.key] = id
+			_under_item(id, wide * k, wide - 14.0)
 		_wire(sp, was)
+	if hand != "":
+		_lay_hand()
+
+
+## Its name and the first thing it does, under a mounted item.
+func _under_item(id: String, x: float, w: float) -> void:
+	var v: VBoxContainer = VBoxContainer.new()
+	v.add_theme_constant_override("separation", -2)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_side.add_child(v)
+	v.position = Vector2(x, 268.0 + MOUNT + 2.0)
+	v.custom_minimum_size.x = w
+	v.size.x = w
+	Side.fit(Side.word(v, _item_name(id), 21, Side.ink(true), true, "title", true), w * 1.6, 21 if w > 130.0 else 18, 15)
+	var does: Array = Forge.brief(id, sheet._item_grade(id))
+	if not does.is_empty():
+		var l: Label = Side.word(v, str(does[0]), 24, _tint(id), true, "read", true)
+		l.add_theme_font_size_override("font_size", 19)
+	v.visible = open == "" and hand == ""
+	_labels.append(v)
+
+
+func _tint(id: String) -> Color:
+	var k: Array = Armory.kinds(id)
+	return Side.ink(true) if k.is_empty() else TINT[k[0]]
+
+
+## The item in hand, under the mounts, and what to do with it.
+func _lay_hand() -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_side.add_child(row)
+	row.position = Vector2(0, 406.0)
+	var p: TextureRect = Side.picture(row, SideMenu.item_tex(hand), 120.0, 120.0)
+	Side.shine(p, SideMenu.item_shine(hand))
+	var v: VBoxContainer = VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(v)
+	for o: Array in [[_item_name(hand), 32, "title", Side.ink(true)], [", ".join(PackedStringArray(Forge.brief(hand, sheet._item_grade(hand)).slice(0, 2))), 24, "read", _tint(hand)], ["Press the mount it should go on.", 24, "read", Side.soft(true)]]:
+		var l: Label = Side.word(v, o[0], o[1], o[3], true, o[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		Side.fit(l, 460.0, o[1], 19)
+	_tag(row, "Not now", func() -> void: step_back())
 
 
 func _section(t: String, y: float) -> void:
@@ -206,18 +304,38 @@ func _wire(sp: Spot, was: Dictionary) -> void:
 	sp.light(sp.key == open, open != "")
 	sp.pressed.connect(func() -> void:
 		Rumble.tap(8)
+		if hand != "" and sp.key.begins_with("item"):
+			var next: Array = _with(hand, sp.key)[0]
+			hand = ""
+			_do("saveEquippedRaidItems", [next], Sound.clunk)
+			return
 		show_place("" if open == sp.key else sp.key))
 	for sig: Signal in [sp.mouse_entered, sp.focus_entered]:
 		sig.connect(func() -> void:
-			if open == "":
+			if hand != "" and sp.key.begins_with("item"):
+				var w: Array = _with(hand, sp.key)
+				var d: Array = Forge.swap(w[1], hand, _grades())
+				_tell("%s comes off.%s%s" % [_and_names(w[1]), " You gain %s." % ", ".join(PackedStringArray(d[0])) if not d[0].is_empty() else "", " You lose %s." % ", ".join(PackedStringArray(d[1])) if not d[1].is_empty() else ""])
+				_compare(_trial(func(db: CaptainStore) -> void: Armory.save_equipped(db, sheet.session.uid, w[0])))
+			elif open == "":
 				_tell(_words_for(sp.key)))
 	for sig: Signal in [sp.mouse_exited, sp.focus_exited]:
 		sig.connect(func() -> void:
+			if hand != "":
+				_compare({})
 			if open == "":
 				_tell(""))
 	# Just come aboard: a hop aboard, or bolted on.
 	if not was.is_empty() and _stood.has(sp.key) and was.get(sp.key) != _stood[sp.key]:
 		sp.come_aboard()
+
+
+func _grades() -> Dictionary:
+	return Js.obj(sheet._p.get("raid_item_grades"))
+
+
+func _and_names(ids: Array) -> String:
+	return GunwharfSheet._and(Array(ids.map(func(x: Variant) -> String: return SideMenu.item_name(str(x))), TYPE_STRING, "", null))
 
 
 ## A place's own name.
@@ -253,8 +371,8 @@ func _item_name(id: String) -> String:
 
 
 func _item_words(id: String) -> String:
-	var l: Array = [] if id == "borrowed_jaw" else Forge.lines(id, sheet._item_grade(id))
-	return ". ".join(PackedStringArray(l)) + "." if not l.is_empty() else str(Armory.item(id).get("description", ""))
+	var l: Array = [] if id == "borrowed_jaw" else Forge.brief(id, sheet._item_grade(id))
+	return ", ".join(PackedStringArray(l)) + "." if not l.is_empty() else str(Armory.item(id).get("description", ""))
 
 
 # ── What she comes to ─────────────────────────────────────────────────────────
@@ -345,7 +463,27 @@ func _trial(change: Callable) -> Dictionary:
 	return totals(db, sheet.session.uid)
 
 
-func _tell(t: String) -> void:
+## [gained, lost, what comes off] for an item held over, in the tray.
+func _weigh(d: Array) -> void:
+	_tray_told.visible = false
+	_tray_gain.visible = not d[0].is_empty()
+	_tray_gain.text = "+  " + ",  ".join(PackedStringArray(d[0]))
+	_tray_lose.visible = not d[1].is_empty()
+	_tray_lose.text = "−  " + ",  ".join(PackedStringArray(d[1]))
+	if d[0].is_empty() and d[1].is_empty():
+		_tray_told.visible = true
+		_tray_told.text = "Does the same as what is there now."
+
+
+func _tell(said: Variant) -> void:
+	if _tray_gain != null and is_instance_valid(_tray_gain):
+		_tray_gain.visible = false
+		_tray_lose.visible = false
+		_tray_told.visible = true
+	if said is Array:
+		_weigh(said)
+		return
+	var t: String = said
 	if t == "":
 		if sheet._note != "":
 			t = sheet._note
@@ -361,7 +499,14 @@ func _tell(t: String) -> void:
 
 func show_place(key: String) -> void:
 	sheet._say("")
+	var held: bool = hand != ""
+	hand = ""
 	open = key
+	if held:
+		_lay_places()
+	for v: Control in _labels:
+		v.visible = key == ""
+	_kind = "all"
 	for k: String in _spots:
 		(_spots[k] as Spot).light(k == key, key != "")
 	_compare({})
@@ -373,6 +518,12 @@ func show_place(key: String) -> void:
 
 ## Esc: the tray away first.
 func step_back() -> bool:
+	if hand != "":
+		hand = ""
+		_lay_places()
+		_compare({})
+		_tell("")
+		return true
 	if open == "":
 		return false
 	var sp: Spot = _spots.get(open)
@@ -389,6 +540,8 @@ func _lay_tray() -> void:
 	var old: Tray = _tray
 	_tray = null
 	_tray_told = null
+	_tray_gain = null
+	_tray_lose = null
 	if up:
 		_tray = Tray.new()
 		add_child(_tray)
@@ -429,13 +582,13 @@ func _lay_tray() -> void:
 func _fill_tray() -> void:
 	var v: VBoxContainer = VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_top = 20
+	v.offset_top = 16
 	v.offset_bottom = -44
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 4)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tray.add_child(v)
 	var head: HBoxContainer = HBoxContainer.new()
-	head.custom_minimum_size.y = 66
+	head.custom_minimum_size.y = 62
 	head.add_theme_constant_override("separation", 26)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var edge: MarginContainer = MarginContainer.new()
@@ -452,10 +605,19 @@ func _fill_tray() -> void:
 	head.add_child(names)
 	Side.word(names, _place_name(open), 34, Side.ink(true))
 	var under: String = "Gives all of their stats." if open == "crew:0" else "Gives 80% of their stats."
-	Side.word(names, under if crew else "Press one to mount it.", 21, Side.soft(true), false, "read")
-	_tray_told = Side.word(head, "", 22, Side.ink(true), false, "read", true)
-	_tray_told.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tray_told.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_under = Side.word(names, under if crew else "Press one to mount it.", 21, Side.soft(true), false, "read")
+	var says: VBoxContainer = VBoxContainer.new()
+	says.alignment = BoxContainer.ALIGNMENT_CENTER
+	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	says.add_theme_constant_override("separation", 0)
+	says.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(says)
+	_tray_told = Side.word(says, "", 22, Side.ink(true), false, "read", true)
+	_tray_gain = Side.word(says, "", 22, SideMenu.GOOD, false, "read", true)
+	_tray_lose = Side.word(says, "", 22, SideMenu.BAD, false, "read", true)
+	for l: Label in [_tray_gain, _tray_lose]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.visible = false
 	var here: String = str(_stood.get(open, ""))
 	if here != "":
 		if crew:
@@ -464,6 +626,8 @@ func _fill_tray() -> void:
 		else:
 			_tag(head, "Take it off", func() -> void: _do("saveEquippedRaidItems", [_without(here)], Sound.plip))
 	_tag(head, "Done", func() -> void: step_back())
+	if not crew and open != "last":
+		_kind_tabs(v)
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -486,6 +650,30 @@ func _fill_tray() -> void:
 		none.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	elif get_viewport().gui_get_focus_owner() != null or sheet._refocus:
 		(row.get_child(0) as Control).grab_focus.call_deferred()
+
+
+## The kinds of item in the hold, each in its colour with how many.
+func _kind_tabs(v: VBoxContainer) -> void:
+	var edge: MarginContainer = MarginContainer.new()
+	edge.add_theme_constant_override("margin_left", int(Side.LEFT))
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(edge)
+	var all: Array = _in_hold()
+	var opts: Array = []
+	for o: Array in KINDS:
+		var n: int = all.size() if o[0] == "all" else all.filter(func(id: String) -> bool: return Armory.kinds(id).has(o[0])).size()
+		if n > 0:
+			opts.append([o[0], "%s %d" % [o[1], n]])
+	var tabs: HFlowContainer = sheet._field.tabs(edge, opts, _kind, func(k: Variant) -> void:
+		_kind = str(k)
+		sheet._refocus = get_viewport().gui_get_focus_owner() != null
+		_lay_tray()
+		_tell("")
+		sheet._refocus = false, 21)
+	for b: Node in tabs.get_children():
+		var k: String = str(b.get_meta("key"))
+		var col: Color = TINT.get(k, Side.ink(true))
+		(b as Button).add_theme_color_override("font_color", col if k == _kind else Color(col, 0.72))
 
 
 func _tag(on: Control, t: String, press: Callable) -> void:
@@ -562,10 +750,10 @@ func _without(id: String) -> Array:
 
 
 ## What is on her with id at the place that is open, and what comes off for it.
-func _with(id: String) -> Array:
-	if open == "last":
+func _with(id: String, at: String = open) -> Array:
+	if at == "last":
 		return [_normal + [id], [_last] if _last != "" else []]
-	var k: int = open.get_slice(":", 1).to_int()
+	var k: int = at.get_slice(":", 1).to_int()
 	var off: Array = [_normal[k]] if k < _normal.size() else []
 	for x: Variant in Armory.conflicts(id, _normal):
 		if not off.has(x):
@@ -578,13 +766,25 @@ func _with(id: String) -> Array:
 	return [_with_last(next.filter(func(x: Variant) -> bool: return not off.has(x))), off]
 
 
-func _item_tiles(row: HBoxContainer, here: String) -> void:
-	var held: Array = Js.list(sheet._p.get("raid_items"))
+## What could go on the open place: the new first, then kind by kind, the
+## rarest first in each.
+func _in_hold() -> Array:
 	var hold: Array = []
-	for id: Variant in held:
-		if not hold.has(id) and not _normal.has(str(id)) and str(id) != _last and GunwharfSheet._is_finale(id) == (open == "last"):
+	for id: Variant in Js.list(sheet._p.get("raid_items")):
+		if not hold.has(str(id)) and not _normal.has(str(id)) and str(id) != _last and GunwharfSheet._is_finale(id) == (open == "last"):
 			hold.append(str(id))
-	hold.sort_custom(func(a: String, b: String) -> bool: return SideMenu.item_name(a) < SideMenu.item_name(b))
+	var kinds: Array = Armory.FOR.keys()
+	var rank: Callable = func(id: String) -> Array:
+		var k: Array = Armory.kinds(id)
+		return [0 if _new.has(id) else 1, kinds.find(k[0]) if not k.is_empty() else 9, 0 if Armory.item(id).get("rarity") == "legendary" else 1, SideMenu.item_name(id)]
+	hold.sort_custom(func(a: String, b: String) -> bool: return rank.call(a) < rank.call(b))
+	return hold
+
+
+func _item_tiles(row: HBoxContainer, here: String) -> void:
+	_looked = true
+	var held: Array = Js.list(sheet._p.get("raid_items"))
+	var hold: Array = _in_hold().filter(func(id: String) -> bool: return _kind == "all" or Armory.kinds(id).has(_kind))
 	if here != "":
 		hold.push_front(here)
 	for id: String in hold:
@@ -592,16 +792,32 @@ func _item_tiles(row: HBoxContainer, here: String) -> void:
 		var g: int = sheet._item_grade(id)
 		var n: int = held.count(id)
 		var w: Array = _with(id)
-		_tile(row, on, SideMenu.item_tex(id), SideMenu.item_name(id), "Mounted" if on else ("%d held" % n if n > 1 else ("+%d" % g if g > 0 else "")), SideMenu.item_shine(id),
-			func() -> String:
-				var off: Array = [] if on else (w[1] as Array).map(func(x: Variant) -> String: return SideMenu.item_name(str(x)))
-				return "%s. %s%s" % [_item_name(id), _item_words(id), "" if off.is_empty() else " %s." % (GunwharfSheet._and(Array(off, TYPE_STRING, "", null)) + (" comes off" if off.size() == 1 else " come off"))],
+		var r: Side.Row = _tile(row, on, SideMenu.item_tex(id), SideMenu.item_name(id), "", SideMenu.item_shine(id),
+			func() -> Variant:
+				_under.text = "On your ship now." if on else ("In place of %s." % _and_names(w[1]) if not w[1].is_empty() else "Goes on the empty mount.")
+				return _item_words(id) if on else Forge.swap(w[1], id, _grades()),
 			func() -> Dictionary: return _trial(func(db: CaptainStore) -> void: Armory.save_equipped(db, sheet.session.uid, w[0])),
 			func() -> void:
 				if on:
 					step_back()
 				else:
 					_do("saveEquippedRaidItems", [w[0]], Sound.clunk))
+		# What it does, the first two things, in its kind's colour.
+		var does: Array = Forge.brief(id, g)
+		var col: Color = _tint(id)
+		var lines: VBoxContainer = (r.get_meta("pic") as Control).get_parent()
+		for i: int in mini(2, does.size()):
+			var t: String = str(does[i]) if i == 0 or does.size() == 2 else "and %d more" % (does.size() - 1)
+			var l: Label = Side.fit(Side.give(Side.word(lines, t, 20, col.darkened(0.62) if on else (col if i == 0 else Side.soft(true)), false, "read")), 184.0, 20, 15)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		for o: Array in [["On" if on else ("New" if _new.has(id) else ""), 0, Paper.NIGHT_GOLD if not on else r.ink()], [("+%d" % g if g > 0 else "") + (" x%d" % n if n > 1 else ""), 1, r.ink()]]:
+			if o[0] != "":
+				var m: Label = Side.word(r, str(o[0]).strip_edges(), 20, o[2])
+				m.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT if o[1] == 0 else Control.PRESET_TOP_RIGHT)
+				m.grow_horizontal = Control.GROW_DIRECTION_END if o[1] == 0 else Control.GROW_DIRECTION_BEGIN
+				m.offset_left = 9 if o[1] == 0 else -11
+				m.offset_right = m.offset_left
+				m.offset_top = 3
 
 
 # ── Done ──────────────────────────────────────────────────────────────────────
@@ -614,6 +830,7 @@ func _do(op: String, args: Array, good: Callable) -> void:
 	sheet.session.persist()
 	if not is_inside_tree():
 		return
+	_compare({})
 	if sheet._refused(r):
 		Sound.slack()
 		_tell("")

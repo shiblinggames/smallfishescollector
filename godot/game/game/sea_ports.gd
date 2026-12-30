@@ -444,10 +444,8 @@ static func open_expedition(o: Sea, what: String) -> void:
 		return
 	var c: Control
 	if what == "ship":
-		var sh: ShipSheet = ShipSheet.new()
-		sh.session = o.session
-		sh.closed.connect(func() -> void: o._hud.refresh())
-		c = sh
+		open_fit(o)
+		return
 	else:
 		var ch: CrewHall = CrewHall.new()
 		ch.session = o.session
@@ -456,6 +454,22 @@ static func open_expedition(o: Sea, what: String) -> void:
 		ch.closed.connect(func() -> void: o._hud.refresh())
 		c = ch
 	o._hold(c, o._room_layer)
+
+
+## YOUR SHIP, FITTED OUT ANYWHERE AT SEA (Kong, 2026-12-29): the Gunwharf's
+## own screen (game/fit_out.gd) without the yard. item: a raid item to fit.
+static func open_fit(o: Sea, item: String = "") -> void:
+	if o._hud.busy():
+		return
+	var g: GunwharfSheet = GunwharfSheet.new()
+	g.session = o.session
+	g.at_sea = true
+	g.fit_item = item
+	g._tab = "ship"
+	g.heading = str(Js.nz(o.session.profile().get("ship_name"), "Your ship"))
+	g.out_word = "Back"
+	g.closed.connect(func() -> void: o._hud.refresh())
+	o._hold(g, o._room_layer)
 
 
 ## THE CHANGE OF BOAT (North): past the sign in the arch, the ship.

@@ -66,6 +66,7 @@ var _bottom_exp: HBoxContainer
 var _crew_val: Label
 var _recruit_val: Label
 var _ship_val: Label
+var _ship_dot: Control
 var _recruit_dot: Control
 ## The bait on the line.
 var _bait: String = "worm"
@@ -549,6 +550,7 @@ func _build_expedition_row() -> void:
 	_recruit_dot = _new_dot(rv[0] as Control)
 	var sv: Array = _menu(_bottom_exp, "Ship", func() -> void: expedition_wanted.emit("ship"), true)
 	_ship_val = sv[1]
+	_ship_dot = _new_dot(sv[0] as Control)
 	_bottom_exp.visible = false
 
 
@@ -663,6 +665,8 @@ func _paint_expedition_row() -> void:
 		if int(sd["tier"]) == tier:
 			nm = str(sd["name"])
 	_ship_val.text = nm
+	_ship_dot.set_meta("on", not Armory.unseen(p).is_empty())
+	_ship_dot.queue_redraw()
 
 
 ## A small button on the water: the corners' one look, a flat dark slip with

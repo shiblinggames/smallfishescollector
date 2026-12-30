@@ -428,6 +428,71 @@ static func figure(e: Dictionary) -> Array:
 	return [m.get_string(), _FIGURES[t]] if m != null else []
 
 
+## What follows the number when it is read in a line, where the words under a
+## large number would not do.
+const _SHORT: Dictionary = {
+	"afflicted_damage_mult": "damage to afflicted ships", "first_shot_mult": "first shot damage", "avenge_elite_mult": "damage once an elite is down",
+	"burn_chance": "to burn", "freeze_chance": "to freeze", "parry_chance": "to parry", "first_blow_parry_chance": "to parry the first blow",
+	"charge_on_hit_chance": "to load a charge on a hit", "reload_charge_chance": "for a spare charge", "start_charge_chance": "to start charged",
+	"extra_start_charge_chance": "for an extra first charge", "crit_strip_charge": "to strip a charge", "dodge_pierce_chance": "to hit through a dodge",
+	"crit_upgrade_chance": "to turn a hit critical", "crit_spread_chance": "for criticals to splash", "weaken_on_hit": "to weaken", "corrode_on_hit": "to corrode",
+	"feeble_on_hit": "to enfeeble", "crit_charge_refund_chance": "to refund a critical", "noncrit_damage_mult": "ordinary hit damage", "lifesteal_pct": "of damage healed",
+	"ward_pct": "of hull as a ward", "ward_refill_pct": "of the ward back a turn", "max_hit_pct": "of hull at most a hit", "max_hit_chance": "that cap holds", "speed_roll_nav_pct": "Navigation to speed",
+}
+
+
+## An effect in the fewest words: "+22% boss damage".
+static func short(e: Dictionary) -> String:
+	var f: Array = figure(e)
+	return effect_line(e) if f.is_empty() else "%s %s" % [f[0], _SHORT.get(str(e["type"]), str(f[1]).to_lower())]
+
+
+## All an item does, each in the fewest words.
+static func brief(id: String, grade: int = 0) -> Array:
+	var out: Array = tempered_effects(Armory.effects_of(id), grade).map(short)
+	var drum: Dictionary = Js.obj(Armory.item(id).get("activated"))
+	if not drum.is_empty():
+		var c: float = Js.num(drum.get("chance"))
+		out.append("Readies a spent order" if c >= 1.0 else "%s%% to ready a spent order" % _n(c * 100.0))
+	return out
+
+
+## ONE THING ON FOR ANOTHER: [what is gained, what is lost], each a list of
+## words. off: the ids that come off, on: the one that goes on. What both do
+## the same is not said; what changes says both numbers.
+static func swap(off: Array, on: String, grades: Dictionary) -> Array:
+	var had: Dictionary = {}
+	var gain: Array = []
+	var lose: Array = []
+	for id: Variant in off:
+		for e: Dictionary in tempered_effects(Armory.effects_of(str(id)), int(Js.num(grades.get(id)))):
+			had[e["type"]] = e
+		if not Js.obj(Armory.item(str(id)).get("activated")).is_empty():
+			lose.append("the drum")
+	for e: Dictionary in tempered_effects(Armory.effects_of(on), int(Js.num(grades.get(on)))):
+		var t: String = str(e["type"])
+		# A cost: less of your ordinary damage.
+		var worse: bool = t == "noncrit_damage_mult"
+		if not had.has(t):
+			(lose if worse else gain).append(short(e))
+			continue
+		var a: float = float(had[t]["value"])
+		var b: float = float(e["value"])
+		if not is_equal_approx(a, b):
+			var up: bool = b > a if not (t in ["incoming_damage_mult", "max_hit_pct"]) else b < a
+			var f: Array = figure(had[t])
+			(gain if up else lose).append(short(e) if f.is_empty() else "%s, was %s" % [short(e), f[0]])
+		had.erase(t)
+	if not Js.obj(Armory.item(on).get("activated")).is_empty():
+		gain.append_array(brief(on).slice(-1))
+	for t: String in had:
+		if t == "noncrit_damage_mult":
+			gain.append("no more " + short(had[t]))
+		else:
+			lose.append(short(had[t]))
+	return [gain, lose]
+
+
 ## An item's lines at a grade.
 static func lines(id: String, grade: int = 0) -> Array:
 	return tempered_effects(Armory.effects_of(id), grade).map(func(e: Dictionary) -> String: return effect_line(e))

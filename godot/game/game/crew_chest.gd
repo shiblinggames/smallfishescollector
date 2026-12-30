@@ -14,15 +14,9 @@ const TABS: Array = [["items", "Raid items"], ["rods", "Rods"], ["scrap", "Scrap
 const RARITY_IDX: Dictionary = { "common": 0.0, "uncommon": 1.0, "rare": 2.0, "epic": 3.0, "legendary": 4.0, "ancient": 4.0 }
 const SOME: Array = [10, 100]
 const SORTS: Array = [["best", "Rarest first"], ["new", "Newest first"], ["name", "A to Z"]]
-## What a raid item is for, by its effects. One that does two things is under
+## What a raid item is for (Armory.kinds). One that does two things is under
 ## both.
 const SHOWS: Array = [["all", "All"], ["damage", "Damage"], ["defense", "Defense"], ["ailments", "Ailments"], ["charge", "Charge"]]
-const FOR: Dictionary = {
-	"damage": ["boss_damage_mult", "nonboss_damage_mult", "crit_damage_mult", "ramp_damage_per_turn", "first_shot_mult", "crit_upgrade_chance", "crit_ramp_turns", "avenge_elite_mult", "ambush_each_phase", "dodge_pierce_chance", "pierce_crit"],
-	"defense": ["incoming_damage_mult", "max_hp_mult", "lethal_save", "parry_chance", "first_blow_parry_chance", "max_hit_pct", "ward_pct", "lifesteal_pct"],
-	"ailments": ["burn_chance", "freeze_chance", "weaken_on_hit", "corrode_on_hit", "feeble_on_hit", "afflicted_damage_mult", "crit_spread_chance"],
-	"charge": ["start_charge_chance", "extra_start_charge_chance", "reload_charge_chance", "charge_on_hit_chance", "crit_strip_charge", "speed_roll_nav_pct"],
-}
 
 var _chest: Dictionary = {}
 var _busy: bool = false
@@ -200,10 +194,7 @@ func _fits(o: Dictionary) -> bool:
 		return o["name"] != "" and not HomeWorks.wanted_by(session.store, "item:%s" % o["id"]).is_empty()
 	if _show == "lack":
 		return _count(_rows["hold" if _side == "chest" else "chest"], o["id"]) == 0
-	var def: Dictionary = Armory.item(o["id"])
-	if _show == "charge" and not Js.obj(def.get("activated")).is_empty():
-		return true
-	return Js.list(def.get("effects")).any(func(e: Dictionary) -> bool: return (FOR[_show] as Array).has(e.get("type")))
+	return Armory.kinds(o["id"]).has(_show)
 
 
 ## Does a crewmate want anything (the Homestead's wanted list)?

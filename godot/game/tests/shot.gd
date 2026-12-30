@@ -2180,7 +2180,20 @@ func _init() -> void:
 					p["equipped_raid_items"] = []
 					for c: Dictionary in cdb.save["crew"]:
 						c["raid_slot"] = null
-				sea._dock("gunwharf")
+				# GW_NEW: items just come aboard. GW_SEA: from the Ship button (GW_SEA=an
+				# item: with it in hand). GW_CALL: the callout on the water.
+				if OS.get_environment("GW_NEW") != "":
+					p["raid_items_seen"] = p["raid_items"].filter(func(x: Variant) -> bool: return not OS.get_environment("GW_NEW").split(",").has(str(x)))
+				if OS.get_environment("GW_CALL") != "":
+					hud._set_phase("idle")
+					sea._fit_call._show(Array(OS.get_environment("GW_CALL").split(",")))
+					hud.refresh()
+					for f: int in 40:
+						await process_frame
+				elif OS.get_environment("GW_SEA") != "":
+					sea.open_fit("" if OS.get_environment("GW_SEA") == "1" else OS.get_environment("GW_SEA"))
+				else:
+					sea._dock("gunwharf")
 				for f: int in 5:
 					await process_frame
 				for n: Node in sea._room_layer.get_children():

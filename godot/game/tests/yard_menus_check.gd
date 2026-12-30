@@ -109,7 +109,7 @@ func _init() -> void:
 	await _wait()
 	var was: String = JSON.stringify(s.save)
 	_hold(gw, "Corsair's Prime Cannon")
-	check(_says(gw, "Gunner's Sight comes off"), "a full ship says what comes off")
+	check(_says(gw, "In place of Gunner's Sight"), "a full ship says what comes off")
 	check(JSON.stringify(s.save) == was, "holding over a choice changes nothing")
 	fit._compare({ "hull": fit._now["hull"], "damage": fit._now["damage"], "least": fit._now["least"], "most": fit._now["most"], "dodge": fit._now["dodge"] - 3.0, "fortune": fit._now["fortune"] + 8.0 })
 	check(fit._cells["fortune"]["next"].visible and int(fit._cells["fortune"]["next"].text) == int(fit._now["fortune"]) + 8 and not fit._cells["hull"]["next"].visible, "a number that would change shows what it turns into, and no other does")

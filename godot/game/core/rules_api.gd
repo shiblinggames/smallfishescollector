@@ -210,6 +210,7 @@ static func _run(db: CaptainStore, uid: String, op: String, a: Array) -> Variant
 		"clueAnswer": return Clues.answer(db, uid, str(a[0]), float(a[1]))
 		"getCrewState": return Crew.state(db, uid)
 		"getRaidMapView": return Campaign.view(db, uid)
+		"seeRaidItems": return Armory.see(db, uid, a[0] == true)
 		"saveEquippedRaidItems": return Armory.save_equipped(db, uid, a[0])
 		"buySixthBerth": return Armory.buy_sixth_berth(db, uid)
 		"buyArmoryExpansion": return Armory.buy_armory_expansion(db, uid)

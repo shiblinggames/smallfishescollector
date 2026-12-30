@@ -61,6 +61,48 @@ static func fusion_excluded(result: String) -> Array:
 	return out
 
 
+## WHAT A RAID ITEM IS FOR, by its effects; one that does two things is both.
+## A drum (it brings a crew's order back) stands with the charges.
+const FOR: Dictionary = {
+	"damage": ["boss_damage_mult", "nonboss_damage_mult", "crit_damage_mult", "ramp_damage_per_turn", "first_shot_mult", "crit_upgrade_chance", "crit_ramp_turns", "avenge_elite_mult", "ambush_each_phase", "dodge_pierce_chance", "pierce_crit"],
+	"defense": ["incoming_damage_mult", "max_hp_mult", "lethal_save", "parry_chance", "first_blow_parry_chance", "max_hit_pct", "ward_pct", "lifesteal_pct"],
+	"ailments": ["burn_chance", "freeze_chance", "weaken_on_hit", "corrode_on_hit", "feeble_on_hit", "afflicted_damage_mult", "crit_spread_chance"],
+	"charge": ["start_charge_chance", "extra_start_charge_chance", "reload_charge_chance", "charge_on_hit_chance", "crit_strip_charge", "speed_roll_nav_pct"],
+}
+
+
+static func kinds(id: String) -> Array:
+	var def: Dictionary = item(id)
+	return FOR.keys().filter(func(k: String) -> bool:
+		return (k == "charge" and not Js.obj(def.get("activated")).is_empty()) \
+			or Js.list(def.get("effects")).any(func(e: Dictionary) -> bool: return (FOR[k] as Array).has(e.get("type"))))
+
+
+## Raid items come aboard since this captain last looked at them, and not
+## mounted (raid_items_seen, the port's own).
+static func unseen(prof: Dictionary) -> Array:
+	var out: Array = []
+	if prof.get("raid_items_seen") == null:
+		return out
+	for id: Variant in Js.list(prof.get("raid_items")):
+		if not out.has(str(id)) and not Js.list(prof["raid_items_seen"]).has(id) and not Js.list(prof.get("equipped_raid_items")).has(id) and not item(str(id)).is_empty():
+			out.append(str(id))
+	return out
+
+
+## Everything aboard has been looked at. first: only for a save that has never
+## kept count (what it already holds is not news).
+static func see(db: CaptainStore, uid: String, first: bool) -> Dictionary:
+	var p: Dictionary = db.me(uid)
+	if not first or p.get("raid_items_seen") == null:
+		var all: Array = []
+		for id: Variant in Js.list(p.get("raid_items")):
+			if not all.has(id):
+				all.append(id)
+		db.update_profile(uid, { "raid_items_seen": all })
+	return { "ok": true }
+
+
 ## conflictingRaidItems: what in `equipped` cannot ride beside `id`.
 static func conflicts(id: String, equipped: Array) -> Array:
 	var out: Array = []

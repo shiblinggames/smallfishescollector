@@ -1484,7 +1484,7 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
 - THE EXPEDITION SIDE OF THE HUD (Kong, 2026-10-02): the level bar stays on Fishing until
   you pass under the arch's sign (North.ship_water, the same line as the change of boat),
   not merely north of the Mainland. There the bottom row becomes the expedition's: CREW (the
-  roster), RECRUITS (the board; a dot when a fresh one is in) and SHIP (game/ship_sheet.gd);
+  roster), RECRUITS (the board; a dot when a fresh one is in) and SHIP (the fitting screen, SeaPorts.open_fit; ship_sheet.gd went 2026-12-29);
   Crew and Recruits open the Crew Hall from anywhere, without its building room
   (CrewHall.at_hall), which is only shown moored at the hall. More join as voyages and raids
   are ported. THE CROSSING (Kong: "very satisfying and seamless"): a pool of light under her
@@ -5376,3 +5376,16 @@ Abyssal Forge and the Accelerator. Pressing a known lead lays its other part. Th
 recipes are found, and "Won't fuse" when nothing held could work. An empty anvil lists what can be forged now. A new
 pair's result comes up white-hot, once. Under Forge it, when a last copy goes, what else it could have made.
 Tests: `forge_check` (rules), `forge_guide_check` (screen).
+
+**Raid items, easier to manage (2026-12-29).** Kong: "inventory management and item management ... could be more
+intuitive" on both sides; raid side built first. The Ship button opens the fitting screen anywhere at sea
+(`SeaPorts.open_fit`: the Gunwharf's `FitOut` with `at_sea`, so no yard tabs and no purse; the old read-only sheet is
+gone). In its tray every item says what it does on its tile (`Forge.brief`), in its kind's colour, with tabs by kind
+(`Armory.kinds`, shared with the crew chest: damage, defense, ailments, charges), new ones first and marked. Held
+over, `Forge.swap` says what is gained (green) and lost (red) against what comes off, both numbers where one changes:
+the ship's own four numbers never moved for something like boss damage. NEW is `raid_items_seen` on the profile
+(op `seeRaidItems`; what a save already held is not new); the Ship button carries a dot. However an item came aboard,
+`FitCall` offers it once she is back on quiet water ("Fit it", "Not now"); it opens on the empty mount, on the one it
+cannot ride beside, or, all mounts taken, in hand until a mount is pressed. Test: `fit_out_check`. Photos: `campaign`
+with GW_TAB=ship and GW_SEA, GW_NEW, GW_CALL. Next: the fishing side (hook, reel and line in the Locker, what a rod
+does on its tile, looks apart from gear), then saved builds.

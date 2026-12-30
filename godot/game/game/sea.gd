@@ -443,11 +443,16 @@ func _ready() -> void:
 	# walkthrough, 2026-10-11: they painted over the muster banner's title):
 	# first on the layer, behind the musters and the HUD.
 	hud_layer.move_child(_compass, 0)
+	session.act("seeRaidItems", [true])
+	_fit_call = FitCall.new()
+	_fit_call.sea = self
+	hud_layer.add_child(_fit_call)
 	if net != null:
 		SeaFolk.join_crew(self)
 
 
 var _wall_level: int = -1
+var _fit_call: FitCall
 
 
 var _home_t: float = 9.0
@@ -953,6 +958,10 @@ func _go_ashore() -> void:
 
 func _enter_room(door: String) -> void:
 	SeaPorts.enter_room(self, door)
+
+
+func open_fit(item: String = "") -> void:
+	SeaPorts.open_fit(self, item)
 
 
 func _open_expedition(what: String) -> void:
