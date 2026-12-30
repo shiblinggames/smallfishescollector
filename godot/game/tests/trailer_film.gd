@@ -52,6 +52,7 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 		"dusk": await _dusk()
 		"muster": await _muster()
 		"line": await _line("round")
+		"duel": await _line("duel")
 		"xfire": await _line("xfire")
 		"chase": await _chase()
 		"fuse": await _fuse()
@@ -181,7 +182,7 @@ func _camp() -> void:
 ## party over her, past one island of the bay. Every one of these is framed and
 ## sailed the same, so where one dissolves into the next only the sea changes. No
 ## enemy ships, no names, and never Finn's water.
-func _bay(isle_id: String, told: bool = false) -> void:
+func _bay(isle_id: String, told: bool = false, only: bool = false) -> void:
 	_campaign_open()
 	p["ship_tier"] = _tier()
 	var at: Vector2 = Vector2.ZERO
@@ -221,6 +222,8 @@ func _bay(isle_id: String, told: bool = false) -> void:
 	sea._xfog.bits = seen
 	sea._xfog.visible = false
 	sea._chart_fx.visible = false
+	if only:
+		return
 	if told:
 		await _story()
 		return
@@ -444,7 +447,7 @@ func _crew_up(n: int) -> float:
 	var k: int = 0
 	var last: float = -1.0
 	var used: Array = []
-	for slug: String in ["great_white_shark", "orca", "jellyfish", "giant_squid", "mako", "doby_mick", "dole"]:
+	for slug: String in ["mako", "orca", "jellyfish", "giant_squid", "great_white_shark", "doby_mick", "dole"]:
 		for c: Dictionary in Crew.cards():
 			if str(c.get("slug", "")).to_lower() == slug and k < n and not used.has(slug):
 				used.append(slug)
@@ -481,7 +484,7 @@ func _fit_out(gw: GunwharfSheet, last: float, n: int, gap: float) -> void:
 func _muster() -> void:
 	var rooms: Script = preload("res://game/sea_ports.gd")
 	var db: CaptainStore = sea.session.store
-	var u: String = sea.session.uid
+	await _bay("thread-wax", false, true)
 	_items_owned()
 	p["equipped_raid_items"] = []
 	p["raid_items_seen"] = p["raid_items"]
@@ -495,23 +498,14 @@ func _muster() -> void:
 	db.save["crew"] = []
 	var n: int = Crew.party_slots(p)
 	var last: float = _crew_up(n)
-	# The water, and friends alongside.
-	_clean()
+	# (Her ship's own water, up north, under every menu: they lift off it onto her
+	# under sail, and the campaign goes on from there.)
 	var b: Boat = sea._boat
-	b.position = Vector2(-3600, 4500)
-	b.heading = 0.05
-	b.target = b.position + Vector2(20000, 600)
-	sea._zoom_to = 1.4
-	sea._camera.zoom = Vector2.ONE * 1.4
-	_friends(["Ben", "Cal", "Dot"])
-	_offsets = [Vector2(-300, -190), Vector2(-330, 200), Vector2(280, 210)]
-	var t0: float = _base
-	var now: Array = [t0]
+	b.position.x -= 1000.0
+	b.target = b.position + Vector2(20000, 0)
 	var moored: Array = [false]       # (she waits while the menus are up: open water left)
-	Clock.install(func() -> float: return now[0])
 	tree.process_frame.connect(func() -> void:
-		b.target = b.position + (Vector2.ZERO if moored[0] else Vector2(5000, 150))
-		_keep())
+		b.target = b.position + (Vector2.ZERO if moored[0] else Vector2(5000, -300)))
 	# The hall is open already, out of sight, its notice's first cards turning.
 	var ch: CrewHall = CrewHall.new()
 	ch.session = sea.session
@@ -562,11 +556,8 @@ func _muster() -> void:
 	await _fit_out(gw, last, n, 0.42)
 	await _wait_s(0.7)
 	gw.close()
-	print("NIGHT ", Engine.get_frames_drawn(), " ", b.position)
-	var f_n: int = int(_secs() * 60.0)
-	for f: int in f_n:
-		now[0] = t0 + SeaClock.CYCLE_MS * 0.2 * smoothstep(0.0, 1.0, f / float(f_n))
-		await tree.process_frame
+	print("SAIL ", Engine.get_frames_drawn())
+	await _wait_s(1.6)
 	print("END ", Engine.get_frames_drawn())
 
 
@@ -1011,8 +1002,8 @@ class Cam:
 	var zoom: float = 1.0
 	## On the boat, by the Locker's framing, once it is open.
 	var boat: bool = false
-	## Close on her, the Locker gone.
-	var close_on: Node2D = null
+	## Nearer than the Locker stands (0: as it does).
+	var near: float = 0.0
 
 	func _init() -> void:
 		process_priority = 1000
@@ -1021,11 +1012,8 @@ class Cam:
 		for k: String in sea._strangers.keys():      # no trader rowing through
 			(sea._strangers[k] as Node).queue_free()
 			sea._strangers.erase(k)
-		if close_on != null:
-			zoom = lerpf(zoom, 5.7, 0.09)
-			at = at.lerp(close_on.position + Vector2(-14.0, -34.0), 0.09)
 		if boat and sea.stage != null:
-			var z: float = float(sea.stage["zoom"])
+			var z: float = near if near > 0.0 else float(sea.stage["zoom"])
 			var sh: Vector2 = sea.stage["shift"]
 			zoom = lerpf(zoom, z, 0.14)
 			at = at.lerp(sea._boat.position + Vector2(sh.x / z, sh.y / z / Chart.GROUND), 0.14)
@@ -1210,7 +1198,7 @@ func _hearth(brief: bool = false) -> void:
 		db.save["hold"][Js.key(float(small[k]["id"]))] = 10.0
 	# What the Locker will hold.
 	p["unlocked_boats"] = ["oak", "fire", "golden", "celestial", "ice", "abyssal", "mahogany", "periwinkle"]
-	p["unlocked_hats"] = ["golden", "cheetah", "midnight", "sky", "spotted", "santa", "santa_candy", "tricorn", "rain", "straw", "horned"]
+	p["unlocked_hats"] = ["golden", "cheetah", "midnight", "sky", "spotted", "santa", "santa_candy", "santa_jolly", "santa_glacier", "tricorn", "tricorn_ghost", "rain", "rain_storm", "straw", "straw_gold", "horned", "horned_black", "horned_dragon"]
 	p["unlocked_character_colors"] = ["pink", "sky", "ruby", "crystal", "galaxy", "golden", "mint"]
 	p["unlocked_pets"] = ["parrot_red", "parrot_gold", "monkey_golden", "seal_gray", "lizard_indigo", "crab_gold"]
 	p["rod_tier"] = 5.0
@@ -1303,7 +1291,9 @@ func _hearth(brief: bool = false) -> void:
 	var i: int = 0
 	var off_b: float = 4.5 if brief else 5.0     # beats: the Castle has had its moment
 	var pan_s: float = 1.4 if brief else 1.7     # seconds along to the boat
-	var pan_z: float = 2.9           # the Locker's own framing of her
+	var pan_z: float = 3.7 if brief else 2.9           # (the Locker's own framing of her is 2.9)
+	if brief:
+		cam.near = pan_z
 	for f: int in int((off_b * BEAT + pan_s) * 60.0):
 		var s: float = f / 60.0
 		# She drifts off as the island grows, clear of its shore; and no buyer in the corner.
@@ -1348,7 +1338,7 @@ func _hearth(brief: bool = false) -> void:
 		["pet", "equipped_pet", "monkey_golden"], ["pet", "equipped_pet", "parrot_gold"],
 	]
 	if brief:
-		await _dress_up(cam, m0)
+		await _dress_up(m0)
 		await _hold()
 		return
 	await _wait_s(0.5)
@@ -1365,34 +1355,34 @@ func _hearth(brief: bool = false) -> void:
 
 
 ## EVERYTHING THERE IS TO WEAR, FAST (Kong, 2026-12-30): the Locker flips through
-## boats, rods, captains and hats, a thing to each quarter beat; then it lifts and
-## the view comes in close while whole outfits change, every kind of hat among them.
+## boats, rods and captains, a thing to each quarter beat, then down the hats, kind
+## after kind, with a whole outfit to go with each. All in the one Locker: lifting it
+## to come in close was a cut of its own (Kong: less seamless).
 ## (No flames on the captain or his boat: Kong did not like them here.)
 const FLIPS: Array = [
 	["boat", "equipped_boat", ["mahogany", "periwinkle", "ice", "golden", "celestial"]],
 	["rod", "rod_tier", [3.0, 6.0, 10.0, 17.0, 18.0]],
 	["skin", "character_color", ["pink", "sky", "ruby", "crystal", "galaxy"]],
-	["hat", "equipped_hat", ["cheetah", "golden", "santa", "santa_candy", "tricorn", "rain", "straw", "horned"]],
 ]
-## color, boat, hat, rod, pet
+## color, boat, hat, rod, pet (in the order the Locker lists the hats)
 const OUTFITS: Array = [
-	["ruby", "periwinkle", "straw", 10.0, "parrot_red"],
-	["ice", "ice", "santa_glacier", 8.0, "seal_gray"],
-	["forest", "oak", "rain", 5.0, "parrot_gold"],
-	["storm", "jetblack", "horned", 12.0, "lizard_indigo"],
+	["autumn", "mahogany", "cheetah", 8.0, "parrot_red"],
 	["pink", "offwhite", "santa_candy", 6.0, "monkey_golden"],
-	["autumn", "mahogany", "tricorn", 13.0, "parrot_red"],
-	["mint", "pistachio", "straw_palm", 7.0, "crab_gold"],
-	["blue", "charcoal", "rain_storm", 19.0, "seal_gray"],
-	["spectral", "ethereal", "tricorn_ghost", 17.0, "parrot_gold"],
-	["abyssal", "abyssal", "horned_dragon", 16.0, "lizard_indigo"],
 	["gray", "desert", "santa_jolly", 11.0, "parrot_red"],
-	["gilded", "golden", "straw_gold", 10.0, "crab_gold"],
-	["galaxy", "celestial", "santa_aurora", 18.0, "monkey_golden"],
+	["ice", "ice", "santa_glacier", 9.0, "seal_gray"],
+	["sand", "charcoal", "tricorn", 13.0, "parrot_gold"],
+	["spectral", "ethereal", "tricorn_ghost", 17.0, "parrot_gold"],
+	["forest", "oak", "rain", 5.0, "crab_gold"],
+	["blue", "jetblack", "rain_storm", 19.0, "seal_gray"],
+	["ruby", "periwinkle", "straw", 10.0, "parrot_red"],
+	["gilded", "golden", "straw_gold", 14.0, "crab_gold"],
+	["storm", "pistachio", "horned", 12.0, "lizard_indigo"],
+	["abyssal", "abyssal", "horned_black", 16.0, "lizard_indigo"],
+	["galaxy", "celestial", "horned_dragon", 18.0, "monkey_golden"],
 ]
 
 
-func _dress_up(cam: Cam, m0: int) -> void:
+func _dress_up(m0: int) -> void:
 	const Q: float = 60.0 / 86.0 / 4.0        # a quarter beat
 	const IN: float = 0.38                     # where edit_short.py comes in, on a beat
 	var lk: Locker = sea._locker
@@ -1404,44 +1394,39 @@ func _dress_up(cam: Cam, m0: int) -> void:
 			await tree.process_frame
 	print("FLIPS ", Engine.get_frames_drawn() - m0)
 	for row: Array in FLIPS:
-		var many: int = (row[2] as Array).size()
-		for i: int in many:
+		for one: Variant in row[2]:
 			await till.call(q)
 			q += 1
-			p[row[1]] = row[2][i]
+			p[row[1]] = one
 			if row[0] == "boat":
 				lk._show_tab("boat")
 			else:
 				lk.pick_slot(row[0])
 			sea._boat.set_look(Skipper.look_of(p))
 			Sound.plip()
-			# (Down the hats as they go by, kind after kind.)
-			if row[0] == "hat":
-				await tree.process_frame
-				await tree.process_frame
-				var bar: VScrollBar = lk._scroll.get_v_scroll_bar()
-				lk._scroll.scroll_vertical = int((bar.max_value - bar.page) * maxf(0.0, i - 1.0) / (many - 2.0))
-	await till.call(q + 1)
-	lk.close()
-	_clean()
-	cam.boat = false
-	cam.close_on = sea._boat
 	print("OUTFITS ", Engine.get_frames_drawn() - m0)
-	q += 2
-	for bid: String in sea._berths:
-		(sea._berths[bid] as Node2D).visible = false
 	for n: int in OUTFITS.size():
 		var o: Array = OUTFITS[n]
 		await till.call(q)
 		q += 2 if n < 3 else 1            # (picking up speed)
 		for i: int in 5:
 			p[["character_color", "equipped_boat", "equipped_hat", "rod_tier", "equipped_pet"][i]] = o[i]
+		lk.pick_slot("hat")
 		sea._boat.set_look(Skipper.look_of(p))
 		Sound.plip()
-	if sea._boat.field != null:
-		sea._boat.field.ring(sea._boat.position, 150.0, 1.3, 0.7)
+		# (The page goes down with them, the one she wears in the middle of it.)
+		await tree.process_frame
+		await tree.process_frame
+		var called: String = str(Skipper._find("hats", o[2])["name"])
+		for l: Node in lk._scroll.find_children("*", "Label", true, false):
+			if (l as Label).text == called:
+				lk._scroll.scroll_vertical += int((l as Label).global_position.y - 560.0)
 	print("LAST ", Engine.get_frames_drawn() - m0)
-	await _wait_s(1.6)
+	await _wait_s(1.15)
+	lk.close()
+	_clean()
+	print("SHUT ", Engine.get_frames_drawn() - m0)
+	await _wait_s(1.0)
 
 
 ## One house goes up on the island: a squash as it lands, dust off its foot.
@@ -1515,7 +1500,7 @@ func _line(kind: String) -> void:
 	var tb: RaidTable = RaidTable.new()
 	tree.root.add_child(tb)
 	var seats: Array = []
-	for nm: String in ["Anna", "Ben", "Cal", "Dot"]:
+	for nm: String in (["Anna"] if kind == "duel" else ["Anna", "Ben", "Cal", "Dot"]):
 		var st0: Dictionary = Battle.seat_for(db, u, nm)
 		st0["key"] = nm.to_lower()
 		if seats.size() > 0:
@@ -1527,19 +1512,21 @@ func _line(kind: String) -> void:
 	var kb: Dictionary = Battle.begin(raid, seats, "coop")
 	if OS.get_environment("FIGHT") != "":
 		Battle.start_fight(kb, int(OS.get_environment("FIGHT")))
+	if kind == "duel":              # Krust and nobody else, as his scene left it
+		Battle.foes(kb).resize(1)
 	for fo0: Dictionary in Battle.foes(kb):
 		fo0.erase("role")
 		# Shots land in a film: no armour, and no sidestepping once the round is
 		# resolved (below: their speed is what moves the target on the aim bar).
 		fo0["dr"] = 0.0
 		fo0["acc"] = -40.0
-		if kind == "round":
+		if kind != "xfire":
 			fo0["pattern"] = ["fire"]
 		fo0["affix"] = {}
 		fo0["max"] = 900.0
-		fo0["hp"] = 900.0 if kind == "round" or fo0 != Battle.foes(kb)[0] else 330.0
+		fo0["hp"] = 900.0 if kind != "xfire" or fo0 != Battle.foes(kb)[0] else 330.0
 	var gate: Vector2 = North.SEA_GATE + Vector2(-300, -1300)
-	for i: int in range(1, 4):
+	for i: int in range(1, seats.size()):
 		var m: Shipmate = sea._mate(str(seats[i]["key"]))
 		m.set_mate_name(str(seats[i]["name"]) if seats[i].has("name") else str(seats[i]["key"]).capitalize())
 		m.set_look(Skipper.look_of(p).merged(LOOKS[i - 1], true).merged(CREW_SHIPS[i], true))
@@ -1569,14 +1556,16 @@ func _line(kind: String) -> void:
 	for s: Dictionary in kb["seats"]:
 		s["charges"] = 3.0
 		var i2: int = plans.size()
-		if kind == "round":
+		if kind == "duel":
+			plans.append({ "action": "fire", "aim": "critical", "target": 0 })
+		elif kind == "round":
 			plans.append({ "action": "fire" if i2 % 2 == 0 else "volley", "aim": "critical" if i2 < 3 else "hit", "target": i2 % maxi(1, Battle.foes(kb).size()) })
 		else:
 			plans.append({ "action": "volley" if i2 == 1 else "fire", "aim": "critical", "target": 0 })
 	for fo: Dictionary in Battle.foes(kb):
 		fo.erase("role")
 		var j: int = Battle.foes(kb).find(fo)
-		if kind == "round":
+		if kind != "xfire":
 			fo["action"] = "fire"
 			fo["charges"] = 3.0
 		else:
@@ -1593,7 +1582,24 @@ func _line(kind: String) -> void:
 	await _wait_s(0.55)
 	for fo: Dictionary in Battle.foes(kb):
 		fo["speed"] = -20.0
+	if kind == "duel":
+		_near_fight(1.35)
+		if bs._deck_log != null:
+			bs._deck_log.visible = false
 	push.call("playing", Battle.resolve(kb, plans))
+	if kind == "duel":
+		# He fires back, and again: shot for shot.
+		for r2: int in 2:
+			await _wait_s(0.4)
+			while bs._pumping:
+				await tree.process_frame
+			print("TRADE ", Engine.get_frames_drawn())
+			var fk: Dictionary = Battle.foes(kb)[0]
+			fk["action"] = "fire"
+			fk["charges"] = 3.0
+			fk["speed"] = 60.0 if r2 == 0 else -20.0
+			kb["seats"][0]["charges"] = 3.0
+			push.call("playing", Battle.resolve(kb, [{ "action": "volley", "aim": "hit" if r2 == 0 else "critical", "target": 0 }]))
 	var ga: int = 0
 	while kind == "xfire" and bs._xfire_t <= 0.0 and ga < 600:
 		ga += 1

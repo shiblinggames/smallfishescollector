@@ -148,7 +148,7 @@ fc += f"[{cur}]vignette=angle=PI/8,fade=t=in:d=0.5,fade=t=out:st={TOTAL - 0.9:.3
 # on the first broadside. Under the sunset, the theme's own last bars.
 q = NIN + len(laid)
 inputs += ["-i", str(ART / "fishingsoundtrack.ogg"), "-i", str(ART / "fishingperfect.mp3")]
-night, raid, sun = AT[NIGHT[0]] + NIGHT[1], AT["line"], AT["sunset"]
+night, raid, sun = AT[NIGHT[0]] + NIGHT[1], AT.get("duel", AT.get("line")), AT["sunset"]
 last = min(BEATS, key=lambda b: abs(b - (BEATS[-1] - (TOTAL - sun))))
 fc += (f"[{q}:a]aresample=48000,asplit=2[m1][m2];"
        f"[m1]atrim=end={sun + 0.5:.3f},volume='if(between(t,{night:.3f},{raid:.3f}),max(0.25,1-(t-{night:.3f})*1.6),1)':eval=frame,afade=t=out:st={sun - 0.5:.3f}:d=1[th1];"

@@ -74,7 +74,8 @@ SHOTS = [
     # Night, and the raid
     T("sunset", 12, "0.262"),
     T("dusk", 5, "0.27"),
-    T("muster", 4.5, "0.27"),
+    T("muster", 1, "0.9", FILM_TIER="4"),
+    T("duel", 1, "0.28", RAID="captain_krust", FIGHT="6", FILM_TIER="5"),
     T("line", 6, "0.27", RAID="cartographer", FIGHT="4", FILM_TIER="5"),
     named("chase_doby", T("chase", 1, "0.27", SKIN="Doby_huntersbane.png", SLUG="doby_mick", SHIP_SKIN="golden_gauntlet_hull")),
     named("chase_mako", T("chase", 1, "0.27", SKIN="Mako_tempest.png", SLUG="mako", FILM_TIER="5")),

@@ -72,7 +72,8 @@ func cue_line(_i: int, line: Dictionary) -> void:
 			_frame(Vector2(60.0, 110.0), 1.0)
 		"krust_ahead":
 			Sound.knock()
-			_arrive("ship-hero/brigantine_v3.png", "Captainkrust.png", Vector2(760, -70), Vector2(640, -60), 3.2, "mist", 1.0)
+			# (In his gang's colours, as she is in his raid.)
+			_arrive(North.fleet_art("/ship-hero/brigantine_v3.png", North.raid_bay("captain_krust")).trim_prefix("/"), "Captainkrust.png", Vector2(760, -70), Vector2(640, -60), 3.2, "mist", 1.0)
 			_frame(Vector2(330.0, -40.0), 1.05)
 		"krust_turn":
 			_krust_turn()
