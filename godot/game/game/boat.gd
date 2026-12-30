@@ -318,6 +318,10 @@ var _glide_s: float = 0.0
 var _glide_then: Callable
 
 
+func gliding() -> bool:
+	return _glide_to != null
+
+
 func glide_to(at: Vector2, then: Callable) -> void:
 	if _glide_to != null:
 		return

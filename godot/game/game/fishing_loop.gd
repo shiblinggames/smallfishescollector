@@ -33,7 +33,6 @@ var _boss_sweep: float = 0.0
 var _auto_t: float = -1.0
 var _catch_t: float = 0.0
 var _card: Control
-var _fly_pending: bool = false
 ## The waiting words have faded in for this cast.
 var _wait_shown: bool = false
 var _dial_tw: Tween
@@ -404,7 +403,6 @@ func _on_struck(raw: String, _angle: float) -> void:
 	var crate: bool = float(_shot["fishId"]) == FishingRules.CRATE_FISH_ID
 	var r: Dictionary = {}
 	# The hold reads what it held until the fish lands in it.
-	_fly_pending = false
 	if not crate:
 		h._hold_shown = int(h.session.store.hold_count(h.session.uid))
 	if crate and landed:
@@ -415,7 +413,7 @@ func _on_struck(raw: String, _angle: float) -> void:
 	h._dial.visible = false
 	_set_phase("result")
 	# NO CARD (Kong, 2026-10-01): the catch is a small note that floats up
-	# over her and fades while the fish flies to the hold; she can cast again
+	# over her and fades; she can cast again
 	# at once. Only a wormhole (a choice to make) still brings the card.
 	if r.has("error"):
 		h.toast(str(r["error"]))
@@ -432,8 +430,7 @@ func _on_struck(raw: String, _angle: float) -> void:
 			Fx.rise(h, "Snagged, bait lost" if not _shot.has("great") else "Snagged. Cast again, %s is still here" % _them(), at, Kit.DANGER_INK, 16, 30.0, 1.6)
 		else:
 			Fx.rise(h, "Got away" if not _shot.has("great") else "%s got away. Cast again, %s is still here" % [_them().capitalize(), _them()], at, Kit.DIM, 16, 30.0, 1.6)
-	if not _fly_pending:
-		h._hold_shown = -1
+	h._hold_shown = -1
 	h.refresh()
 	_auto_t = (3.3 if crate else 1.7) if (h._auto_on and h._auto_tier() > 0) else -1.0
 	var giant: bool = r.get("caught") == true and (r["fish"] as Dictionary)["habitat"] == "ancient_deep" and Js.num((r["fish"] as Dictionary).get("sell_value")) == 0.0
@@ -502,7 +499,7 @@ func _fish_card(r: Dictionary, perfect: bool) -> void:
 		h._paint_log_dot()
 	_xp_flies(r, perfect)
 	if float(r.get("catchQty", 0.0)) > 0.0 and r.get("isShiny") != true:
-		_fly_pending = _fly_to_hold(r["fish"], float(r["catchQty"]))
+		_into_hold()
 
 
 ## The XP rises off the boat and into the bar.
@@ -514,9 +511,9 @@ func _xp_flies(r: Dictionary, perfect: bool) -> void:
 	# (The perfect is announced once, by its flash over the dial; the gold
 	# here says it again quietly.)
 	Fx.rise(h, "+%s XP%s" % [FishingHud._thousands(float(r["xpGained"])), why], mid, FishingHud.GOLD if perfect else Kit.UP, 20)
-	# The XP flies from where the fish came up into the bar.
+	# The XP flies from the fish in the boat into the bar.
 	var rar: float = float(Js.nz((r["fish"] as Dictionary).get("bite_rarity"), 1.0))
-	var src: Vector2 = h.boat.get_parent().get_global_transform_with_canvas() * h.boat.hook_at()
+	var src: Vector2 = h.boat.get_parent().get_global_transform_with_canvas() * h.boat.position
 	h._xp.gain(float(r["xpGained"]), src, 0.6 + rar * 0.35 + (0.8 if perfect else 0.0) + minf(1.0, float(h._streak()) * 0.1))
 
 
@@ -615,49 +612,17 @@ func _catch_note(r: Dictionary, perfect: bool) -> void:
 	tw.chain().tween_callback(note.queue_free)
 
 
-## HoldFlight: the fish, as a dark shape, thrown from where it came up to
-## the hold; the count there changes only when it lands. False when there is
-## no art to throw (the count then changes at once).
-func _fly_to_hold(fish: Dictionary, qty: float) -> bool:
-	var path: String = ResultCard.fish_art_path(fish["name"])
-	if not ResourceLoader.exists(path):
-		return false
-	var t: TextureRect = TextureRect.new()
-	t.texture = load(path)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	t.modulate = Color(0.05, 0.1, 0.14, 0.0)
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(t)
-	t.custom_minimum_size = Vector2(64, 40)
-	t.size = Vector2(64, 40)
-	t.pivot_offset = Vector2(32, 20)
-	var from: Vector2 = _hook_screen() - t.size / 2.0
-	var to: Vector2 = h._hold.get_global_rect().get_center() - h.global_position - t.size / 2.0
-	t.position = from
-	if qty > 1.0:
-		var c: Label = _label(t, "×%d" % int(qty), 14, FishingHud.GOLD, true)
-		c.position = Vector2(40, -8)
-	var fly: Callable = func(u: float) -> void:
-		var x: float = lerpf(from.x, to.x, u * u * (3.0 - 2.0 * u))
-		var peak: float = minf(from.y, to.y) - 54.0
-		var y: float = lerpf(from.y, peak, u / 0.42) if u < 0.42 else lerpf(peak, to.y, (u - 0.42) / 0.58)
-		t.position = Vector2(x, y)
-		t.scale = Vector2.ONE * lerpf(1.0, 0.34, u)
-		t.modulate.a = clampf(u / 0.22, 0.0, 1.0)
-	var tw: Tween = h.create_tween()
-	tw.tween_method(fly, 0.0, 1.0, 0.62)
-	tw.tween_callback(func() -> void:
-		t.queue_free()
-		Rumble.tap(8)
-		# It has landed: now the count changes, with a thump.
-		h._hold_shown = -1
-		h._paint_hold()
-		h._hold.pivot_offset = h._hold.size / 2.0
-		var knock: Tween = h.create_tween()
-		knock.tween_property(h._hold, "scale", Vector2(1.14, 1.14), 0.08).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		Motion.ease_pop(knock, h._hold, "scale", Vector2.ONE, 0.22))
-	return true
+## It is aboard (ReelFight lands it in the boat): the hold's count goes up with a
+## thump. No shape flies to the button (Kong, 2026-12-30: it looked like the
+## fish going back into the sea).
+func _into_hold() -> void:
+	Rumble.tap(8)
+	h._hold_shown = -1
+	h._paint_hold()
+	h._hold.pivot_offset = h._hold.size / 2.0
+	var knock: Tween = h.create_tween()
+	knock.tween_property(h._hold, "scale", Vector2(1.14, 1.14), 0.08).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	Motion.ease_pop(knock, h._hold, "scale", Vector2.ONE, 0.22)
 
 
 ## Where the hook is on the screen now (this HUD's coordinates).

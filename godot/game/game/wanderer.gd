@@ -31,6 +31,10 @@ var skipper: Skipper
 const SeaName = preload("res://game/sea_name.gd")
 var _plate: SeaName
 var _facing: float = 1.0
+## THE BOAT THEY ARE TALKING WITH (Sea.meet): they stop where they are and turn
+## to her while it is set, then ease back to their beat.
+var met: Node2D = null
+var _astray: bool = false
 
 
 func _ready() -> void:
@@ -68,9 +72,31 @@ func _paint() -> void:
 	_plate.say(str(info["name"]), "Traded today" if done else role)
 
 
+## Their beat's next spot, or where they really are while they talk (false: they
+## are not on their beat, and it is dealt with).
+func _on_beat(next: Vector2) -> bool:
+	if met != null and is_instance_valid(met):
+		_astray = true
+		if absf(met.position.x - position.x) > 8.0:
+			_facing = 1.0 if met.position.x < position.x else -1.0
+		skipper.scale.x = _facing
+		return false
+	if _astray:
+		var was: float = position.x
+		position = position.move_toward(next, 80.0 * get_process_delta_time())
+		if absf(position.x - was) > 0.1:
+			_facing = 1.0 if position.x < was else -1.0
+		skipper.scale.x = _facing
+		_astray = position.distance_to(next) > 1.0
+		return false
+	return true
+
+
 func _place(first: bool = false) -> void:
 	var at: Dictionary = Folk.drift_pos(float(info["x"]), float(info["y"]), float(info["driftR"]), float(info["driftRate"]), float(info["driftPhase"]), Clock.now_ms() / 1000.0)
 	var next: Vector2 = Vector2(float(at["x"]), float(at["y"]))
+	if not first and not _on_beat(next):
+		return
 	var vx: float = next.x - position.x
 	# Facing follows the way they are going, and holds while they sit.
 	if first:

@@ -275,7 +275,44 @@ static func build_finn(o: Sea) -> void:
 	o._world.add_child(o._finn)
 
 
+## FACE TO FACE (Kong, 2026-12-30: "it feels like you're pulling up past him
+## instead of in front of him"): she eases in bow to bow with them, on the side
+## she came from so she never crosses them, and they stop and turn to her. Then
+## the talk opens. Steer and she is let go.
+const MEET: Vector2 = Vector2(215.0, 24.0)
+
+
+static func meet(o: Sea, w: Wanderer, then: Callable) -> void:
+	if o._boat.gliding():
+		return
+	var side: float = 1.0 if o._boat.position.x >= w.position.x else -1.0
+	var at: Vector2 = w.position + Vector2(MEET.x * side, MEET.y)
+	var off: Dictionary = Chart.off_shore(at, o._boat.clear())
+	if off["hit"]:
+		at = off["at"]
+	if o._met != null and is_instance_valid(o._met):
+		o._met.met = null
+	o._met = w
+	w.met = o._boat
+	o._boat.glide_to(at, func() -> void:
+		if o.stage != null or o._hud.busy() or not is_instance_valid(w):
+			return
+		o._boat.face_to(signf(w.position.x - o._boat.position.x))
+		then.call())
+	o._boat.face_to(-side)
+
+
+## The talk over (or she steered off): they go back to their beat.
+static func meet_tick(o: Sea) -> void:
+	if o._met == null or o._boat.gliding() or o._hud.busy():
+		return
+	if is_instance_valid(o._met):
+		o._met.met = null
+	o._met = null
+
+
 static func finn_tick(o: Sea, delta: float) -> void:
+	meet_tick(o)
 	if o._finn == null:
 		return
 	# The calm round him: slow rings going out, as off nobody else.

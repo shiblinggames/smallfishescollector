@@ -170,6 +170,11 @@ func _init() -> void:
 	await process_frame
 	check(hud._reach_text.begins_with("Hail "), "a buyer in range can be hailed (%s)" % hud._reach_text)
 	hud._press_reach()
+	# (She eases in to them first: SeaFolk.meet.)
+	for w: int in 200:
+		if hud.busy():
+			break
+		await process_frame
 	await process_frame
 	var panel: BuyerPanel = _find(sea, BuyerPanel)
 	check(panel != null, "hailing opens the buyer's panel")
@@ -179,6 +184,11 @@ func _init() -> void:
 	panel.close()
 	await process_frame
 	await process_frame
+	# (The view settles on her again first.)
+	for w2: int in 200:
+		if hud._reach_text.begins_with("Speak to"):
+			break
+		await process_frame
 	check(hud._reach_text.begins_with("Speak to "), "after dealing it is Speak to (%s)" % hud._reach_text)
 
 	# Exploring: an isle, a dig, a bottle.
@@ -227,6 +237,11 @@ func _init() -> void:
 	await process_frame
 	check(hud._reach_text == "Hail %s" % meg.info["name"], "a regular in range can be hailed (%s)" % hud._reach_text)
 	hud._press_reach()
+	# (She eases in to them first: SeaFolk.meet.)
+	for w: int in 200:
+		if hud.busy():
+			break
+		await process_frame
 	for f: int in 4:
 		await process_frame
 	var tp: TraderPanel = _find(sea, TraderPanel)
@@ -269,6 +284,11 @@ func _init() -> void:
 		check(sea._strangers.has(t["key"]), "the %s is on the water near the boat" % t["kind"])
 		check(hud._reach_text == "Hail %s" % t["name"], "a stranger in range can be hailed (%s)" % hud._reach_text)
 		hud._press_reach()
+		# (She eases in to them first: SeaFolk.meet.)
+		for w: int in 200:
+			if hud.busy():
+				break
+			await process_frame
 		await process_frame
 		tp = _find(sea, TraderPanel)
 		check(tp != null, "hailing a stranger opens the trader panel")
@@ -282,6 +302,11 @@ func _init() -> void:
 		tp.close()
 		await process_frame
 		await process_frame
+		# (The view settles on her again first.)
+		for w2: int in 200:
+			if hud._reach_text.begins_with("Speak to"):
+				break
+			await process_frame
 		check(hud._reach_text == "Speak to %s" % t["name"], "after a deal it is Speak to (%s)" % hud._reach_text)
 
 	# The portal: stepped into, a rung built, sailed through; then the recall

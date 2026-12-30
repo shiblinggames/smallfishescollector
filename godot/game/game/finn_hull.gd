@@ -125,6 +125,8 @@ func _place(first: bool = false) -> void:
 		return
 	var h: Dictionary = Finn.haunt(0, 1)
 	var next: Vector2 = Vector2(float(h["x"]), float(h["y"]))
+	if not first and not _on_beat(next):
+		return
 	var vx: float = next.x - position.x
 	if first:
 		_facing = 1.0

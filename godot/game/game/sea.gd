@@ -165,6 +165,8 @@ var _chart_fx: ChartGainFx
 ## read of the local copy, so a crewmate's Charter never sends it), the mark
 ## over him, the story line and the arrow to him.
 var _finn: FinnHull
+## Who she is face to face with (SeaFolk.meet).
+var _met: Wanderer = null
 var _finn_st: Dictionary = {}
 var _finn_t: float = 99.0
 var _finn_ring: float = 0.0
@@ -645,17 +647,17 @@ func _reach(at: Vector2) -> void:
 			return
 	for b: Buyer in _buyers:
 		if b.near(at):
-			_hud.set_reach(("Speak to %s" if _dealt.has(b.info["zoneId"]) else "Hail %s") % b.info["name"], _hail.bind(b))
+			_hud.set_reach(("Speak to %s" if _dealt.has(b.info["zoneId"]) else "Hail %s") % b.info["name"], meet.bind(b, _hail.bind(b)))
 			return
 	if _finn != null and _finn.near(at):
 		var ready: bool = _finn_st.get("questReady", false)
-		_hud.set_reach("Hand the job to Finn" if ready else "Talk to Finn", _open_finn)
+		_hud.set_reach("Hand the job to Finn" if ready else "Talk to Finn", meet.bind(_finn, _open_finn))
 		return
 	for list: Dictionary in [_regulars, _strangers]:
 		for k: String in list:
 			var wn: Wanderer = list[k]
 			if wn.near(at):
-				_hud.set_reach(("Speak to %s" if _dealt_keys.has(k) else "Hail %s") % wn.info["name"], _hail_wanderer.bind(wn))
+				_hud.set_reach(("Speak to %s" if _dealt_keys.has(k) else "Hail %s") % wn.info["name"], meet.bind(wn, _hail_wanderer.bind(wn)))
 				return
 	var story: Variant = SeaHunts.story_in_reach(self, at)
 	if story != null:
@@ -672,6 +674,11 @@ func _reach(at: Vector2) -> void:
 				_enter_room(str(door["door"]))))
 		return
 	_hud.set_reach("", Callable())
+
+
+## Up to someone to talk: face to face with them, then the talk (SeaFolk.meet).
+func meet(w: Wanderer, then: Callable) -> void:
+	SeaFolk.meet(self, w, then)
 
 
 func _tie_up(land: Dictionary, then: Callable) -> void:

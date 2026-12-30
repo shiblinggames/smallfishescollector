@@ -242,7 +242,7 @@ func _finn_job(done: bool) -> void:
 	p["finn_quest"] = null
 	p["finn_revealed"] = false
 	var h: Dictionary = Finn.haunt(0, 1)
-	sea._boat.position = Vector2(float(h["x"]) + 230.0, float(h["y"]) + 140.0)
+	sea._boat.position = Vector2(float(h["x"]) - 215.0, float(h["y"]) + 24.0)
 	if done:
 		Finn.speak(sea.session.store, sea.session.uid, 0.0)
 		for f: Dictionary in sv["species"]:
@@ -256,18 +256,24 @@ func _finn_job(done: bool) -> void:
 		sea._camera.zoom = Vector2.ONE * 1.6
 	await _wait_s(1.0)
 	if not done:
-		# Up alongside him first, and the talk opens on screen.
+		# Up in front of him first (Kong: never past him), and the talk opens on screen.
 		_clean()
-		var to: Vector2 = sea._boat.position
-		sea._boat.position = to + Vector2(-420.0, 30.0)
+		var by: Vector2 = Vector2(float(h["x"]), float(h["y"]))
+		sea._boat.position = by + Vector2(-820.0, 50.0)
 		sea._boat.heading = 0.0
-		sea._boat.target = to
+		sea._boat.target = by + Vector2(-300.0, 24.0)
 		sea._zoom_to = 1.6
 		sea._camera.zoom = Vector2.ONE * 1.6
 		await _wait_s(0.5)
 		_mark()
-		await _wait_s(1.15)
-	sea._open_finn()
+		await _wait_s(0.55)
+		sea.meet(sea._finn, sea._open_finn)
+		var g: int = 0
+		while not hud.busy() and g < 120:
+			g += 1
+			await tree.process_frame
+	else:
+		sea.meet(sea._finn, sea._open_finn)
 	await _frames(4)
 	var sc: FinnScene = null
 	for c: Node in sea._hud_layer.get_children():

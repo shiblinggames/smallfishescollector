@@ -7,9 +7,11 @@ extends Node2D
 ## The line is live (game/fishing_line.gd), so it runs to the fish: from where
 ## the line went in, the fish's shadow is drawn in toward the boat under the
 ## surface, thrashing against a taut, humming line, the water boiling over
-## it, the rod nodding, the reel ratcheting. A PERFECT: the fish breaks the
-## surface in a short leap beside the boat, the line following it up, and
-## drops back in a splash. A CATCH: it comes up under the hull in a splash.
+## it, the rod nodding, the reel ratcheting. Then it is LANDED (Kong,
+## 2026-12-30: it looked like it was going back into the ocean): it breaks the
+## surface once, comes over on the line and drops into the boat, never back
+## into the water. A CATCH is a quick low swing in; a PERFECT is a high one,
+## tumbling over once, with a gold splash.
 ## A MISS: the line goes limp and the shadow darts away into the deep. A
 ## SNAG: the line parts with a crack and both halves spring away.
 ##
@@ -37,6 +39,8 @@ var _at: Vector2
 var _to: Vector2
 var _shadow: Sprite2D
 var _leaper: Sprite2D
+## When (0 to 1) it leaves the water.
+var _up_at: float = 0.5
 var _boil_t: float = 0.0
 var _rod_rot: float = 0.0
 var _rod_seen: Sprite2D
@@ -78,6 +82,7 @@ static func size_of(f: Dictionary) -> String:
 func _ready() -> void:
 	z_index = 3
 	_at = boat.hook_at()
+	_up_at = 0.5 if result == "perfect" else 0.4
 	# In under the rod, just off the hull.
 	_to = boat.position + Vector2((_at.x - boat.position.x) * 0.35, 38.0)
 	_shadow = Sprite2D.new()
@@ -247,11 +252,13 @@ func _process(delta: float) -> void:
 	match result:
 		"perfect", "catch":
 			# Drawn in: slow against the pull at first, then coming, twisting.
-			var e: float = k * k * (3.0 - 2.0 * k)
+			var ks: float = k if crate else minf(1.0, k / _up_at)
+			var e: float = ks * ks * (3.0 - 2.0 * ks)
 			var side: Vector2 = (_to - _from_dir()).orthogonal().normalized()
 			# It pulls side to side against the line, slowly enough to read.
-			var pull: Vector2 = _pull(e, k)
-			var here: Vector2 = _at.lerp(_to, e * 0.85) + side * pull.x + (_to - _at).normalized() * pull.y
+			# (A fish comes up well short of the hull, so its way in is seen.)
+			var pull: Vector2 = _pull(e, ks)
+			var here: Vector2 = _at.lerp(_to, e * (0.85 if crate else 0.3)) + side * pull.x + (_to - _at).normalized() * pull.y
 			var swam: Vector2 = here - _now_at
 			_now_at = here
 			if _leaper == null:
@@ -268,7 +275,7 @@ func _process(delta: float) -> void:
 				sk.line_slack = 0.0
 			else:
 				sk.line_target = _leaper.global_position
-			_show_dress(here, k)
+			_show_dress(here, 1.0 if _leaper != null else ks)
 			_boil_t -= delta
 			if _boil_t <= 0.0 and boat.field != null and _leaper == null:
 				_boil_t = 0.2
@@ -276,7 +283,7 @@ func _process(delta: float) -> void:
 				boat.field.drop(here, (20.0 + 12.0 * e) * big, 0.9, 0.55 + 0.25 * e)
 			var haul: float = { "heavy": 2.2, "run": 1.5, "skitter": 0.5 }.get(_style, 1.0)
 			_nod((sin(_t * 6.5) * 0.02 - 0.04) * (1.0 - e) * haul)
-			if result == "perfect" and k > 0.55 and _leaper == null:
+			if _leaper == null and k >= _up_at and (result == "perfect" or not crate):
 				_leap(here)
 		"miss":
 			# Limp, and gone: the shadow darts off away from the boat.
@@ -291,9 +298,6 @@ func _process(delta: float) -> void:
 			_nod(-0.08 * (1.0 - k) * sin(_t * 30.0))
 			_shadow.modulate.a = 0.3 * (1.0 - minf(1.0, k * 3.0))
 	if k >= 1.0:
-		# A crate's splash is CrateSurface's own, as it breaks the surface.
-		if result == "catch" and not crate:
-			boat.splash(false, _shadow.position)
 		queue_free()
 
 
@@ -301,10 +305,11 @@ func _from_dir() -> Vector2:
 	return _at
 
 
-## A perfect: it breaks the surface in a short leap and drops back, with a
-## splash going out and coming down; the line follows it up.
+## Out of the water in one splash, over in an arc on the line, and down into
+## the boat: behind her near side, so it is seen to drop in.
 func _leap(at: Vector2) -> void:
-	boat.splash(true, at)
+	var perfect: bool = result == "perfect"
+	boat.splash(perfect, at)
 	_shadow.visible = false
 	_leaper = Sprite2D.new()
 	if crate or fish_art == null:
@@ -313,18 +318,32 @@ func _leap(at: Vector2) -> void:
 		return
 	_leaper.texture = fish_art
 	var holder: Node2D = Node2D.new()
-	holder.position = at
 	holder.scale = Vector2(1.0, 1.0 / Chart.GROUND)
 	add_child(holder)
-	_leaper.scale = Vector2(_sc, _sc) * 1.1
+	var out: float = _sc * 1.1
+	# A giant of a fish still has to look as if it fits.
+	var home: float = minf(out * 0.8, 46.0 / float(fish_art.get_width()))
+	_leaper.scale = Vector2(out, out)
 	var dirx: float = -1.0 if (at.x - boat.position.x) < 0.0 else 1.0
-	_leaper.flip_h = dirx < 0.0
+	# It points the way it is going: in, to her.
+	_leaper.flip_h = dirx > 0.0
 	holder.add_child(_leaper)
-	var hop: float = length_s * 0.42
+	var from: Vector2 = at - boat.position
+	var into: Vector2 = Vector2(dirx * 34.0, 4.0 / Chart.GROUND)
+	var high: float = 104.0 if perfect else 62.0
+	var fly: Callable = func(u: float) -> void:
+		# Off her as she sails: it lands in the boat wherever she is by then.
+		holder.position = boat.position + from.lerp(into, u)
+		_leaper.position = Vector2(0.0, -4.0 * u * (1.0 - u) * high)
+		_leaper.rotation = -dirx * ((-0.8 + 1.7 * u) + (TAU * smoothstep(0.15, 0.85, u) if perfect else 0.0))
+		_leaper.scale = Vector2.ONE * lerpf(out, home, smoothstep(0.25, 1.0, u))
+		if u > 0.72:
+			z_index = -1
+	fly.call(0.0)
 	var tw: Tween = create_tween()
-	tw.tween_method(func(u: float) -> void:
-		_leaper.position = Vector2(dirx * 30.0 * u, -sin(u * PI) * 78.0)
-		_leaper.rotation = (-0.75 + 1.5 * u) * dirx, 0.0, 1.0, hop)
+	tw.tween_method(fly, 0.0, 1.0, length_s * (1.0 - _up_at) * 0.94)
 	tw.tween_callback(func() -> void:
-		boat.splash(true, at + Vector2(dirx * 30.0, 0.0))
-		_leaper.visible = false)
+		_leaper.visible = false
+		# She takes the weight: a ring off the hull.
+		if boat.field != null:
+			boat.field.drop(boat.position + Vector2(dirx * 20.0, 34.0), 70.0, 1.3, 0.6))
