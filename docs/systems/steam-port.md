@@ -1786,6 +1786,9 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     back onto the water and you sail up to Finn before he talks; the Homestead opens on the island,
     then its menu. The raid shows you aiming: the needle runs the bar and lands the critical, then
     the guns ("line", "xfire"). The gauntlet is ten seconds: whirlpool, a power, one dive, the chest.
+    The Almanac runs back up from the Abyss to the Shallows with fish opened on the way (Kong: show
+    there are a lot to collect; never down, the giants are below), and the boat is not shown turning
+    into the ship at the Anchorage ("north2" starts after it).
     The two minute film is no longer kept up (Kong: a gameplay trailer may come later).
     "Build a home worth sailing back to." is a placeholder line, not Kong's. The notes just below
     are the FIRST trailer's.

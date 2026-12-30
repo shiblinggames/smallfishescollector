@@ -6,7 +6,7 @@
 EDIT = [
     # One take: past an island, a catch, what it pays, what a level opens
     ("first", 0.3, None, 0, 1.25),
-    ("q_abyss", 0.1, 10, 0.35, 1.2),        # off the hook and onto its page, one take
+    ("q_abyss", 0.1, 14, 0.35, 1.2),        # off the hook and onto its page, one take
     # The fishing campaign: his two best lines, and a job done
     ("finn", 0.15, 8, 0.45, 1.0),
     ("finn_done", 0.2, 5, 0.35, 1.0),
@@ -15,7 +15,7 @@ EDIT = [
     # Home, one take: paid for, raised to a Castle, along to your boat, the Locker
     ("hearth90", 0.0, 17, 0.45, 1.04),
     # The expedition campaign
-    ("north2", 1.2, 3, 0.45, 1.22),
+    ("north2", 3.3, 3, 0.45, 1.22),
     ("story", 0.8, 5, 0.45, 1.15),
     ("krust", 1.4, 6, 0.45, 1.2),
     # A crew and a ship to answer him
@@ -39,7 +39,7 @@ CLOSER = {}
 # (words, the shot they come up on, seconds into it, seconds they stay)
 CAPTIONS = [
     ("Fish the open sea.", "first", 1.4, 3.2),
-    ("Fill the log.", "q_abyss", 3.5, 2.45, "menu"),
+    ("Fill the log.", "q_abyss", 4.0, 4.95, "menu"),
     ("Play through a fishing campaign.", "finn", 1.05, 4.45, "menu"),
     ("Explore a massive world.", "world", 1.2, 3.4),
     ("Sail it with friends.", "mates", 0.1, 1.9),

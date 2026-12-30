@@ -531,10 +531,46 @@ func _into_log(id: float) -> void:
 		big.self_modulate.a = 1.0
 	layer.queue_free()
 	# And shut again, back on the water: the cut to the next shot is sea to sea.
-	await _wait_s(1.75)
+	await _wait_s(0.9)
+	await _leaf_back(bk, 3.2, 7)
+	await _wait_s(0.55)
 	print("SHUT ", Engine.get_frames_drawn())
 	sea._locker.close()
 	_clean()
+
+
+## BACK UP THROUGH THE BOOK (Kong: show there are a lot of fish to collect): the
+## shelves run by from the Abyss to the Shallows, and fish on the way are opened.
+## Up only: the giants are below, and stay unseen.
+func _leaf_back(bk: Almanac, secs: float, opened: int) -> void:
+	var by_thumb: Dictionary = {}
+	for e: Dictionary in bk._entries(func(x: Dictionary) -> bool: return x["everCaught"] and not x["everGolden"] and x["habitat"] != "ancient_deep"):
+		by_thumb[Skipper.fish_thumb(str(e["name"]))] = int(e["id"])
+	var from: float = bk._scroll.scroll_vertical
+	var n: int = int(secs * 60.0)
+	var done: int = 0
+	for f: int in n:
+		var t: float = float(f) / float(n - 1)
+		var y: int = int(lerpf(from, 0.0, t * t * (3.0 - 2.0 * t)))
+		bk._scroll.scroll_vertical = y
+		if t >= float(done + 1) / float(opened):
+			# The one nearest the middle of the page, a column over each time.
+			var best: float = 1e9
+			var id: int = -1
+			for r: Node in bk._scroll.find_children("", "TextureRect", true, false):
+				var tr: TextureRect = r
+				if by_thumb.has(tr.texture):
+					var c: Vector2 = tr.get_global_rect().get_center()
+					var d: float = absf(c.y - 480.0) + 0.6 * absf(c.x - (195.0 + 195.0 * float((done * 3 + 1) % 4)))
+					if d < best:
+						best = d
+						id = by_thumb[tr.texture]
+			done += 1
+			if id >= 0:
+				bk._picks["fish"] = "f:%d" % id
+				bk._paint()
+				bk._scroll.scroll_vertical = y
+		await tree.process_frame
 
 
 ## What stands on the HUD now stays hidden, but for keep; what comes later shows.
