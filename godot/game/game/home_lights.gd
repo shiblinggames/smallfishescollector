@@ -10,8 +10,8 @@ extends Node2D
 const WARM: Color = Color(1.0, 0.66, 0.3)
 ## The strings, in the castle picture's own pixels: from, to, how far it hangs.
 const STRINGS: Array = [
-	[Vector2(640, 262), Vector2(800, 368), 34.0], [Vector2(934, 372), Vector2(1040, 792), 60.0],
-	[Vector2(196, 470), Vector2(14, 846), 60.0], [Vector2(396, 462), Vector2(384, 262), 0.0],
+	[Vector2(647, 259), Vector2(800, 389), 34.0], [Vector2(949, 389), Vector2(1045, 768), 60.0],
+	[Vector2(192, 455), Vector2(14, 797), 60.0], [Vector2(407, 457), Vector2(387, 240), 0.0],
 ]
 
 var _lit: Sprite2D

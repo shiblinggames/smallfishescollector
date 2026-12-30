@@ -5358,3 +5358,4 @@ Kong's own captain (Fishing 100, all six giants) was shut out of the Open Waters
 - **Its site is behind the house:** the scaffold shows over the roof where the keep will stand; the first timber lies out in front (`sites["5"]`, last two numbers).
 - **How a Charter's size counts:** fights scale by who sails in. Only the Homestead's prices go by the Charter's size, fixed when the first load is brought, and less if someone leaves.
 - **Costs are judged, not played.** Tests: `home_works_check.gd`, `home_menus_check.gd`. Photographs: `homestead` with `HTIER=5:HISLE=1:SHOT_T=0.45`; `look` with `LOOK_HAT=crown`.
+- **Repainted from the shipyard** (2026-12-29, Kong: the homestead's art style seemed different beside it): the great hall, Estate, Castle, all 18 yard pictures and all ten half-built stages. Rule and reason in `art-style.md`. The Castle's strings (`HomeLights.STRINGS`) and `home-house-6-lit.png` belong to this painting: repaint one, redo both.

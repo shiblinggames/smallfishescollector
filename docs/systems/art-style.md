@@ -400,4 +400,5 @@ with `PAUSE_NORTH`, `PAUSE_ASK`, `SETTINGS_TAB`, `SETTINGS_KEY`.
 
 ## The six buildings round the Homestead (Godot, 2026-12-29)
 
-- `sea/yard-<id>-<1|2|3>.png`, drawn on two sheets with the great hall as the reference so they are its family: the same raised three-quarter view, slate blue roofs, cream walls, grey stone. Only the bunkhouse has a red roof, to be told apart. Small and plain at level 1, stone and timber at 3.
+- HOMESTEAD ART IS PAINTED FROM THE SHIPYARD, never from the house before it (Kong, 2026-12-29: "compared to the shipyard above, the art style seems a bit different"). Each house had been drawn from the last, and by the Castle they had drifted to even black outlines, ruler-straight roofs, bright blue and drawn stone blocks. The great hall, the Estate, the Castle, the six yard buildings and every half-built stage were repainted with `sea/shipyard-v3.webp` as the first reference and the old picture for its layout only: few big shapes, plain walls and roofs, dry brush, wobbly broken outline. The slate blue is muted to the cottage's. New home art does the same.
+- `sea/yard-<id>-<1|2|3>.png`, two sheets: the same raised three-quarter view, slate blue roofs, cream walls, grey stone. Only the bunkhouse has a red roof, to be told apart. Small and plain at level 1, stone and timber at 3.
