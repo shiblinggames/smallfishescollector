@@ -514,9 +514,9 @@ class Isle:
 			var sc: float = w / float(_prop.texture.get_width())
 			_prop.scale = Vector2(sc, sc / Chart.GROUND)
 			_prop.offset = Vector2(0, -_prop.texture.get_height() / 2.0)
-			_prop.position = Vector2(0, r * 0.08)
-			_glyph.position = Vector2(0, r * 0.08 - _prop.texture.get_height() * sc / Chart.GROUND - 40.0 / Chart.GROUND)
-			_label.position = Vector2(0, minf(-r * 1.05 if r < 300.0 else 0.0, _glyph.position.y - 40.0 / Chart.GROUND))
+			_prop.position = SeaFinds.stand(isle)
+			_glyph.position = _prop.position - Vector2(0, _prop.texture.get_height() * sc / Chart.GROUND + 40.0 / Chart.GROUND)
+			_label.position = Vector2(_glyph.position.x, minf(-r * 1.05 if r < 300.0 else INF, _glyph.position.y - 40.0 / Chart.GROUND))
 			_halo.scale = Vector2(w * 4.2, w * 2.4) / 128.0
 			_halo.position = _prop.position + Vector2(0, -_prop.texture.get_height() * sc / Chart.GROUND * 0.5)
 		var want: Color = STATE_DONE if st == "cleared" else (STATE_LOCKED if st == "locked" else Color.WHITE)

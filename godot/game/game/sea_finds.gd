@@ -5,6 +5,13 @@ extends RefCounted
 ## stage 3), drawn in the World node, and the panel that says what you found.
 
 
+## Where an isle's chest or note stands, from its middle: plate.stand, in
+## shares of its size (a ring of land has water in the middle), or just below it.
+static func stand(isle: Dictionary) -> Vector2:
+	var at: Array = Js.list(Js.obj(isle.get("plate")).get("stand"))
+	return (Vector2(float(at[0]), float(at[1])) if at.size() == 2 else Vector2(0, 0.08)) * float(isle["r"])
+
+
 ## AN ISLE: its land plate, what stands on it (a chest, or a post with a note;
 ## an open chest once you have landed, dimmed), and its name with a tick once
 ## you have been ashore, shown only when you are near or have been.
@@ -40,7 +47,7 @@ class IsleNode:
 		_label = Node2D.new()
 		_label.scale = Vector2(1.0, 1.0 / Chart.GROUND)
 		# (On a big island the name stands over the chest, not off the far shore.)
-		_label.position = Vector2(0, -r * 1.05 if r < 300.0 else -150.0)
+		_label.position = Vector2(0, -r * 1.05) if r < 300.0 else SeaFinds.stand(isle) - Vector2(0, 150.0 + r * 0.08)
 		_label.z_index = 6
 		add_child(_label)
 		var v: VBoxContainer = VBoxContainer.new()
@@ -64,7 +71,7 @@ class IsleNode:
 			var sc: float = w / float(_prop.texture.get_width())
 			_prop.scale = Vector2(sc, sc / Chart.GROUND)
 			_prop.offset = Vector2(0, -_prop.texture.get_height() / 2.0)
-			_prop.position = Vector2(0, r * 0.08)
+			_prop.position = SeaFinds.stand(isle)
 		_prop.modulate = Color(0.78, 0.8, 0.76) if found else Color.WHITE
 		_name.text = ("✓  " if found else "") + String(isle["name"])
 		_name.add_theme_color_override("font_color", Color(0.89, 0.91, 0.88, 0.82) if found else Kit.INK)
