@@ -119,6 +119,8 @@ var gauntlet: String = ""
 ## Criticals in a row: from two the aiming bar burns, as the fishing dial does.
 var _crit_run: int = 0
 var _ov: GauntletOverlay = null
+## The convergences that have shown themselves this fight (ConvergenceFx).
+var _signs: Dictionary = {}
 ## The dive's moments on the water (game/gauntlet_moments.gd), each staged
 ## before its sheet comes up; the phase the sheet shows; what has been staged.
 var _moments: GauntletMoments = null

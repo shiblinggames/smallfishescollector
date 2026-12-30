@@ -1317,6 +1317,31 @@ func _init() -> void:
 						print("  saved ", out)
 						quit()
 						return
+					"cvsign", "fuse":
+						# CV: a convergence's signature, or (fuse) its two halves
+						# meeting; SUM_FILM the seconds to picture.
+						while bst._busy:
+							await process_frame
+						await create_timer(1.6).timeout
+						var cvid: String = OS.get_environment("CV")
+						if OS.get_environment("BATTLE_SHOW") == "fuse":
+							var fov: GauntletOverlay = GauntletOverlay.new()
+							bst.add_child(fov)
+							fov._fuse_play(cvid)
+						else:
+							bst._ctx(0)
+							ConvergenceFx.play(bst, cvid, 0)
+						var cs0: int = Time.get_ticks_msec()
+						var cims: Array = []
+						for cq: String in OS.get_environment("SUM_FILM").split(","):
+							while Time.get_ticks_msec() - cs0 < int(float(cq) * 1000.0):
+								await process_frame
+							await RenderingServer.frame_post_draw
+							cims.append(root.get_texture().get_image())
+						for ci: int in cims.size():
+							(cims[ci] as Image).save_png(out.replace(".png", "_%d.png" % ci))
+						quit()
+						return
 					"crewsummon":
 						# A crew summon (SUM_CLS, SUM_SKIN a skin's filename), captured FX_S in.
 						while bst._busy:

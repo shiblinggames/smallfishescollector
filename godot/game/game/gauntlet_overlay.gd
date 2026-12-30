@@ -57,8 +57,62 @@ func _ready() -> void:
 	theme = UiTheme.make()
 
 
+## The synergies this captain held at the last state (null: none seen yet, so
+## a dive picked up again replays nothing).
+var _held_syn: Variant = null
+var _fuse: SynergyFuse = null
+## A state that came while two powers were fusing: shown after.
+var _after_fuse: Variant = null
+
+
+## Every state the table sends, whatever its phase: a synergy newly taken is
+## fused on the screen (game/synergy_fuse.gd). A crew synergy plays for both.
+func notice(st: Dictionary) -> void:
+	var cap: Dictionary = Js.obj(Js.obj(st.get("caps")).get(my_key))
+	if cap.is_empty():
+		return
+	var ids: Array = Js.list(cap.get("taken")) + Js.list(cap.get("takenCv"))
+	for x: Dictionary in Js.list(Js.obj(st.get("run")).get("crewSyn")):
+		if Js.list(x["keys"]).has(my_key):
+			ids.append(x["id"])
+	var fresh: Array = ids.filter(func(i: Variant) -> bool: return not (_held_syn as Array).has(i)) if _held_syn != null else []
+	_held_syn = ids
+	if not fresh.is_empty() and _fuse == null:
+		_fuse_play(str(fresh[-1]))
+
+
+func _fuse_play(id: String) -> void:
+	var cv: Dictionary = Gauntlet.convergence_def(id)
+	var def: Dictionary = cv if not cv.is_empty() else Gauntlet.confluence_def(id)
+	if def.is_empty():
+		return
+	_fuse = SynergyFuse.new()
+	_fuse.title = str(def["name"])
+	_fuse.pic = _tx(def.get("image"))
+	_fuse.halves = GauntletCodex._halves(def)
+	_fuse.grand = not cv.is_empty()
+	if _fuse.grand:
+		_fuse.col = ConvergenceFx.color_of(id)
+	get_parent().add_child(_fuse)
+	_fuse.done.connect(func() -> void:
+		_fuse = null
+		if _after_fuse != null:
+			var st: Dictionary = _after_fuse
+			_after_fuse = null
+			show_state(st))
+
+
+## Waits out a fusing (the dive does not go down under it).
+func fused() -> void:
+	while _fuse != null and is_inside_tree():
+		await get_tree().process_frame
+
+
 ## A phase to show (or the same one, changed). Empty hides it.
 func show_state(st: Dictionary) -> void:
+	if _fuse != null:
+		_after_fuse = st
+		return
 	_st = st
 	var ph: String = str(st.get("phase", ""))
 	if not PHASES.has(ph):

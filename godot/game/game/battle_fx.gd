@@ -793,6 +793,77 @@ func _draw_marks() -> void:
 				var g1: Vector2 = g0.lerp(up(mk["p"]), gk)
 				for w: Array in [[250.0, 0.22], [130.0, 0.35], [44.0, 0.9]]:
 					FxSheet.ribbon(_add, PackedVector2Array([g0, g0.lerp(g1, 0.5), g1]), PackedFloat32Array([float(w[0]) * 0.35, float(w[0]) * 0.7, float(w[0])]), Color(c.lightened(0.3) if float(w[0]) < 100.0 else c, float(w[1]) * a))
+			"blades":
+				# Five blades falling round her in turn, points down.
+				for k: int in 5:
+					var bk: float = clampf((float(mk["t"]) - 0.08 * k) / 0.1, 0.0, 1.0)
+					if bk <= 0.0:
+						continue
+					var bx: Vector2 = up(mk["p"]) + Vector2([-120.0, 120.0, -62.0, 62.0, 0.0][k], [0.0, 0.0, 26.0, 26.0, 40.0][k])
+					var b1: Vector2 = bx + Vector2(0, -420.0 * (1.0 - bk))
+					FxSheet.stroke(_add, b1 + Vector2(0, -270), b1, 40.0, Color(c, 0.6 * a), true)
+					FxSheet.stroke(_add, b1 + Vector2(0, -255), b1, 14.0, Color(c.lightened(0.75), a), true)
+			"jaws":
+				# Two jaws of light swinging shut on the hull.
+				var jk: float = pow(smoothstep(0.0, 0.26, u), 2.0)
+				for side: float in [-1.0, 1.0]:
+					var jc: Vector2 = p + Vector2(side * lerpf(270.0, 78.0, jk), -20)
+					var jp: PackedVector2Array = PackedVector2Array()
+					var jw: PackedFloat32Array = PackedFloat32Array()
+					for j: int in 13:
+						var f: float = j / 12.0
+						jp.append(jc + Vector2(side * 62.0 * sin(f * PI), lerpf(-150.0, 150.0, f)))
+						jw.append(8.0 + 34.0 * sin(f * PI))
+					FxSheet.ribbon(_add, jp, jw, Color(c, 0.85 * a))
+					for j: int in 5:
+						var tp: Vector2 = jp[2 + j * 2]
+						FxSheet.stroke(_add, tp, tp + Vector2(-side * 58.0, 0), 22.0, Color(c.lightened(0.6), a), true)
+			"dome":
+				# Deep water standing up over the hull, and settling.
+				var dk: float = smoothstep(0.0, 0.25, u)
+				var dc: Vector2 = up(mk["p"]) + Vector2(0, 14)
+				_add.draw_texture_rect(_glow, Rect2(dc + Vector2(-210, -230.0 * dk), Vector2(420, 300)), false, Color(c, 0.3 * a))
+				for k: int in 4:
+					var dp: PackedVector2Array = PackedVector2Array()
+					var dw: PackedFloat32Array = PackedFloat32Array()
+					for j: int in 17:
+						var f: float = j / 16.0
+						dp.append(dc + Vector2(-cos(f * PI) * (172.0 - 52.0 * k) * (1.0 if k == 0 else cos(float(mk["t"]) * 0.8 + k)), -sin(f * PI) * 215.0 * dk))
+						dw.append((24.0 if k == 0 else 9.0) * (0.35 + 0.65 * sin(f * PI)))
+					FxSheet.ribbon(_add, dp, dw, Color(c.lightened(0.35 if k == 0 else 0.1), (0.9 if k == 0 else 0.5) * a))
+				_add.draw_set_transform_matrix(gt * Transform2D(0.0, Vector2(1.0, 0.36), 0.0, dc))
+				FxSheet.brush_ring(_add, Vector2.ZERO, 178.0, 20.0, Color(c.lightened(0.3), a), 4.0, float(mk["t"]))
+				_add.draw_set_transform_matrix(gt)
+			"vortex":
+				# The water turning under her, drawn in to the middle.
+				_add.draw_set_transform_matrix(gt * Transform2D(0.0, Vector2(1.0, 0.42), 0.0, up(mk["p"])))
+				for k: int in 6:
+					var vp: PackedVector2Array = PackedVector2Array()
+					var vw: PackedFloat32Array = PackedFloat32Array()
+					for j: int in 15:
+						var f: float = j / 14.0
+						vp.append(Vector2.from_angle(TAU * k / 6.0 + f * 2.7 + float(mk["t"]) * 5.0) * lerpf(300.0, 46.0, f) * smoothstep(0.0, 0.2, u))
+						vw.append(26.0 * sin(clampf(f * 0.9 + 0.1, 0.0, 1.0) * PI))
+					FxSheet.ribbon(_add, vp, vw, Color(c.lightened(0.45) if k % 2 else c, 0.85 * a))
+				_add.draw_set_transform_matrix(gt)
+			"streams":
+				# What was hers, drawn across the water into the hull that took it.
+				var s0: Vector2 = up(mk["from"]) + Vector2(0, -50)
+				var s1: Vector2 = up(mk["p"]) + Vector2(0, -40)
+				for k: int in 5:
+					var head: float = clampf(u * 2.1 - 0.12 * k, 0.0, 1.0)
+					var tail: float = clampf(u * 2.1 - 0.12 * k - 0.6, 0.0, 1.0)
+					if head <= tail:
+						continue
+					var mid: Vector2 = s0.lerp(s1, 0.5) + Vector2(0, [-190.0, -110.0, -40.0, 30.0, 80.0][k])
+					var sp: PackedVector2Array = PackedVector2Array()
+					var sw: PackedFloat32Array = PackedFloat32Array()
+					for j: int in 15:
+						var f: float = lerpf(tail, head, j / 14.0)
+						sp.append(s0.lerp(mid, f).lerp(mid.lerp(s1, f), f))
+						sw.append(24.0 * j / 14.0)
+					FxSheet.ribbon(_add, sp, sw, Color(c, 0.8))
+					_add.draw_texture_rect(_glow, Rect2(sp[14] - Vector2(26, 26), Vector2(52, 52)), false, Color(c.lightened(0.5), 0.9))
 			"ward":
 				# Two rings of fire turning opposite ways, closing on the hull
 				# and locking.

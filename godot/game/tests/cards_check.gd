@@ -47,7 +47,8 @@ func _slips(n: Node, kind: Color) -> int:
 func _up(phase: String) -> bool:
 	for f: int in 900:
 		await process_frame
-		if ov != null and is_instance_valid(ov) and ov._phase_shown == phase:
+		# (A synergy newly taken is fused first; the sheet waits for it.)
+		if ov != null and is_instance_valid(ov) and ov._phase_shown == phase and ov._fuse == null:
 			await _wait(60)
 			return true
 	check(false, "%s never came up (%s)" % [phase, gt._r.get("phase")])

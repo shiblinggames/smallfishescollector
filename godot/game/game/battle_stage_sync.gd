@@ -176,6 +176,8 @@ static func _notes(bs: BattleStage, st: Dictionary) -> void:
 static func _pump(bs: BattleStage, st: Dictionary) -> void:
 	bs._latest = st
 	bs._scene_follow(st)
+	if bs._ov != null and not bs._gone and not bs.autoplay:
+		bs._ov.notice(st)
 	if not bs._gone:
 		_notes(bs, st)
 	var wt: String = "%s:%s:%s" % [st.get("phase", ""), str(st.get("seq", "")), str(Js.obj(st.get("draft")).get("turn", ""))]

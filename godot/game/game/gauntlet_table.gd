@@ -391,6 +391,8 @@ func _effects_onto(seats: Array) -> void:
 		if float(s.get("lockerTaken", 1.0)) != 1.0:
 			fx.append({ "kind": "incomingDmgMult", "mult": float(s["lockerTaken"]), "scope": "allRemaining" })
 		s["tfx"] = fx
+		# (For the stage alone: whose convergences show themselves.)
+		s["cv"] = Js.list(c["takenCv"]).duplicate()
 		s["runKills"] = float(kills)
 		s["runDepth"] = float(depth)
 		var mx: float = maxf(1.0, float(Js.round(float(s["baseMax"]) * Gauntlet.hp_boon_mult(fx, depth, kills) * float(c["hullMult"]))))

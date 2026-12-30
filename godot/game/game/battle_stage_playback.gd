@@ -89,6 +89,7 @@ static func _one(bs: BattleStage, x: Dictionary) -> void:
 	if bs._clog != null:
 		bs._clog.add(x)
 	await _one_play(bs, x)
+	await ConvergenceFx.after(bs, x)
 	if bs._clog != null:
 		bs._clog.covering = false
 
@@ -485,11 +486,13 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 				await bs._wait(0.6)
 		"begin":
 			if bs.gauntlet != "":
+				await bs._ov.fused()
 				await BattleStageDive._descend(bs)
 				await BattleStageDive._depth_call(bs)
 			await bs._pre_fight_words()
 			await bs._enemy_enters()
 		"nextFight" when bs.gauntlet != "":
+			await bs._ov.fused()
 			await BattleStageDive._descend(bs)
 			await BattleStageDive._depth_call(bs)
 			await bs._enemy_enters()
