@@ -93,6 +93,8 @@ var field: SeaField
 signal cast_landed(at: Vector2)
 var _line_t: float = 0.0
 var _bob_t: float = 0.0
+## Seconds until a thrown hook lands (0: it is in, or was never thrown).
+var _land_in: float = 0.0
 
 
 func _ready() -> void:
@@ -645,12 +647,24 @@ func facing() -> float:
 
 
 func set_pose(pose: String) -> void:
-	if pose == "wait" and skipper.frame != "wait" and field != null:
-		# The line lands: a ring where it went in.
-		field.ring(hook_at(), 100.0, 1.6, 0.8)
-		_bob_t = 0.0
-		cast_landed.emit(hook_at())
+	var was: String = skipper.frame
 	skipper.set_frame(pose)
+	if pose != "wait":
+		_land_in = 0.0
+	elif was == "cast":
+		# Let go: it has its flight to make first.
+		_land_in = Motion.CAST_FLY_S
+	elif was != "wait":
+		_line_landed()
+
+
+## The line lands: a ring where it went in.
+func _line_landed() -> void:
+	if field == null:
+		return
+	field.ring(hook_at(), 100.0, 1.6, 0.8)
+	_bob_t = 0.0
+	cast_landed.emit(hook_at())
 
 
 ## Where the line meets the water while she waits (the sheet's painted ring:
@@ -673,6 +687,11 @@ func _process(delta: float) -> void:
 	# The bobber, twitching now and then while she waits.
 	# Where the line goes in: small rings, steadily, on the sea's own
 	# perspective (the sheet's painted ripple is gone; it was flatter).
+	if _land_in > 0.0:
+		_land_in -= delta
+		if _land_in > 0.0:
+			return
+		_line_landed()
 	if field != null and skipper.frame == "wait":
 		_line_t -= delta
 		if _line_t <= 0.0:

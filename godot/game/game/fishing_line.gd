@@ -8,7 +8,8 @@ extends Node2D
 ## Where the tip and the line's end are, per pose, was measured off the painted
 ## line before it was cleared: the same on every colour's sheet. Resting, it
 ## hangs, swaying a little, with a small hook at its end when no hook is worn.
-## Casting, it flies out from the tip, whipping as it goes. Waiting, it runs
+## Casting, the hook swings back over her, is let go as the rod comes forward,
+## and falls to the water with its line trailing (_throw). Waiting, it runs
 ## down into the water. In a fight it runs to the fish (Skipper.line_target),
 ## taut and humming, or hangs in a slack curve (line_slack); snapped
 ## (line_snap_t), the two halves spring back and are gone.
@@ -36,6 +37,11 @@ const NODES: int = 20
 const GRAVITY: float = 900.0
 
 
+## (Laid at once, so a new pose never shows a frame with the line loose.)
+func _ready() -> void:
+	_step(0.0)
+
+
 func _process(delta: float) -> void:
 	_step(clampf(delta, 0.0, 1.0 / 30.0))
 	queue_redraw()
@@ -50,11 +56,56 @@ func _sheet(p: Vector2) -> Vector2:
 	return sp.transform * (p - sp.texture.get_size() / 2.0)
 
 
+## The rod's tip, wherever the throw has swung it.
+func _tip() -> Vector2:
+	var grip: Vector2 = _sheet(Skipper.GRIP[skipper.frame])
+	return grip + (_sheet(PTS[skipper.frame][0]) - grip).rotated(skipper.rod_swing)
+
+
+## THE THROW: where the hook is, and the line after it. Back over her head,
+## then a plain falling arc out to where the waiting line goes in, so it lands
+## fast and lands where it stays. Sheet points, in the pose's own sheet.
+const BACK: Vector2 = Vector2(880, 320)
+const BACK_OVER: Vector2 = Vector2(380, -640)
+const FLY_OVER: Vector2 = Vector2(-160, -330)
+
+
+func _throw(tip: Vector2, dt: float) -> void:
+	var from: Vector2 = skipper.line_from if skipper.line_from != null else tip
+	var fly: float = skipper.flight()
+	var u: float
+	var over: Vector2
+	var to: Vector2
+	if fly >= 0.0:
+		u = fly / Motion.CAST_FLY_S
+		over = to_global(skipper.sheet_point("wait", FLY_OVER))
+		to = to_global(_sheet(PTS["wait"][1]))
+	else:
+		u = smoothstep(0.0, Motion.CAST_BACK_S, skipper.line_clock - skipper.frame_at)
+		over = to_global(skipper.sheet_point("cast", BACK_OVER))
+		to = to_global(skipper.sheet_point("cast", BACK))
+	var hook: Vector2 = from.lerp(over, u).lerp(over.lerp(to, u), u)
+	var mid: Vector2 = tip.lerp(hook, 0.5)
+	if skipper.line_belly == null:
+		skipper.line_belly = mid
+	skipper.line_belly = (skipper.line_belly as Vector2).lerp(mid, 1.0 - exp(-dt * (15.0 if fly >= 0.0 else 30.0)))
+	var belly: Vector2 = skipper.line_belly
+	var pts: PackedVector2Array = PackedVector2Array()
+	pts.resize(NODES)
+	for n: int in NODES:
+		var k: float = float(n) / (NODES - 1)
+		pts[n] = tip.lerp(belly, k).lerp(belly.lerp(hook, k), k)
+	skipper.line_pts = pts
+	skipper.line_prev = pts.duplicate()
+	skipper.line_end_prev = hook
+	skipper.line_end_ok = true
+
+
 ## Where each end is this frame (global), how long the line is, and whether
 ## the far end is held (else it hangs free).
 func _ends() -> Dictionary:
 	var frame: String = skipper.frame
-	var tip: Vector2 = to_global(_sheet(PTS[frame][0]))
+	var tip: Vector2 = to_global(_tip())
 	var now: float = skipper.line_clock
 	var t: float = now - skipper.frame_at
 	match frame:
@@ -71,15 +122,6 @@ func _ends() -> Dictionary:
 			# Otherwise at rest the line is laid by _rest_line, not simulated:
 			# only the tip is read from here.
 			return { "tip": tip, "len": tip.distance_to(rest_end) * 1.03, "held": rest_end }
-		"cast":
-			var water: Vector2 = to_global(skipper.sheet_point("wait", PTS["wait"][1]))
-			var start: Vector2 = skipper.line_from if skipper.line_from != null else tip
-			# One clock for the cast landing (Motion.CAST_LAND_S): line, plop and ring.
-			var u: float = clampf(t / Motion.CAST_LAND_S, 0.0, 1.0)
-			var e: float = 1.0 - pow(1.0 - u, 2.2)
-			var high: Vector2 = tip + Vector2((water.x - tip.x) * 0.9, -95.0 * absf(global_scale.y))
-			var at: Vector2 = start.lerp(high, e).lerp(high.lerp(water, e), e)
-			return { "tip": tip, "len": maxf(tip.distance_to(at), tip.distance_to(water)) * 1.06, "held": at }
 		_:
 			if skipper.line_target != null:
 				var to: Vector2 = skipper.line_target
@@ -97,6 +139,10 @@ func _step(dt: float) -> void:
 		return
 	if skipper.line_snap_t >= 0.0:
 		return
+	if skipper.frame == "cast" or skipper.flight() >= 0.0:
+		_throw(to_global(_tip()), dt)
+		return
+	skipper.line_belly = null
 	var e: Dictionary = _ends()
 	var tip: Vector2 = e["tip"]
 	# AT REST THE LINE RIDES WITH HER (Kong, 2026-10-05: sailing, the line
@@ -180,7 +226,8 @@ func _draw() -> void:
 	if skipper == null or not PTS.has(skipper.frame) or skipper._roles.get("skin") == null:
 		return
 	var now: float = skipper.line_clock
-	var tip_l: Vector2 = _sheet(PTS[skipper.frame][0])
+	var tip_l: Vector2 = _tip()
+	var air: bool = skipper.frame == "cast" or skipper.flight() >= 0.0
 	if skipper.line_snap_t >= 0.0:
 		_snapped(tip_l, to_local(skipper.line_end_prev), now - skipper.line_snap_t)
 		return
@@ -198,12 +245,12 @@ func _draw() -> void:
 	# rope's last stretch it flipped about "like a ragdoll" going into the
 	# water). Resting, it hangs plumb.
 	var pull: Vector2 = (local[NODES - 1] - local[NODES - 2]).normalized()
-	var want: float = 0.0 if skipper.frame == "rest" else clampf(Vector2.DOWN.angle_to(pull), -0.5, 0.5)
-	var k: float = 1.0 - exp(-get_process_delta_time() * 7.0)
-	_hook_tilt = lerpf(_hook_tilt, want, k)
-	_last_dir = Vector2.DOWN.rotated(_hook_tilt)
+	var want: float = 0.0 if skipper.frame == "rest" else clampf(Vector2.DOWN.angle_to(pull), -1.3 if air else -0.5, 1.3 if air else 0.5)
+	var k: float = 1.0 - exp(-get_process_delta_time() * (18.0 if air else 7.0))
+	skipper.hook_tilt = lerpf(skipper.hook_tilt, want, k)
+	_last_dir = Vector2.DOWN.rotated(skipper.hook_tilt)
 	# The hook: on show at rest and in flight; under the water otherwise.
-	if skipper.frame != "wait":
+	if skipper.frame != "wait" or air:
 		_hook(local[NODES - 1], _last_dir)
 
 
@@ -216,7 +263,6 @@ const HOOK_EYE: Vector2 = Vector2(28.5, 7.0)
 const HOOK_SCALE: float = 0.224
 static var _hooks: Dictionary = {}
 var _last_dir: Vector2 = Vector2.DOWN
-var _hook_tilt: float = 0.0
 
 
 func _hook(at: Vector2, dir: Vector2) -> void:

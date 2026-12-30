@@ -105,8 +105,11 @@ const BARS_OUT: float = 0.5
 ## Pulses, in radians a second.
 const PULSE_CALL: float = 2.4
 const PULSE_BREATH: float = 2.0
-## One clock for the cast landing (sound, ring, pose).
-const CAST_LAND_S: float = 0.55
+## THE THROW, one clock for rod, line, sound and ring: the rod swings back,
+## then whips forward and lets the hook go, which flies and lands.
+const CAST_BACK_S: float = 0.24
+const CAST_FLY_S: float = 0.36
+const CAST_LAND_S: float = CAST_BACK_S + CAST_FLY_S
 ## The golden catch's note holds this long before the choice.
 const GOLDEN_HOLD: float = 1.2
 const STAGGER_STEP: float = 0.03

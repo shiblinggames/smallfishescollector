@@ -83,15 +83,18 @@ func cast() -> void:
 	_since_cast = 0.0
 	_set_phase("waiting")
 	Rumble.tap(12)
-	Sound.cast()
 	h.boat.set_pose("cast")
-	# ONE CLOCK for the line landing: the plop and the wait pose together,
-	# when the rope's flight ends (Motion.CAST_LAND_S).
-	h.get_tree().create_timer(Motion.CAST_LAND_S).timeout.connect(func() -> void:
-		if gen == _gen and phase != "idle":
-			Sound.line_in()
+	# ONE CLOCK for the throw (Motion.CAST_*): the swish as the rod comes
+	# forward, the hook let go with it, and the plop when it lands.
+	h.get_tree().create_timer(Motion.CAST_BACK_S - 0.08).timeout.connect(func() -> void:
+		if gen == _gen and phase == "waiting":
+			Sound.cast())
+	h.get_tree().create_timer(Motion.CAST_BACK_S).timeout.connect(func() -> void:
 		if gen == _gen and phase == "waiting":
 			h.boat.set_pose("wait"))
+	h.get_tree().create_timer(Motion.CAST_LAND_S).timeout.connect(func() -> void:
+		if gen == _gen and phase != "idle":
+			Sound.line_in())
 	h.refresh()
 
 

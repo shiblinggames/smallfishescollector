@@ -158,6 +158,7 @@ func set_look(l: Dictionary) -> void:
 func set_frame(f: String) -> void:
 	if f == frame:
 		return
+	thrown = f == "wait" and frame == "cast"
 	frame = f
 	frame_at = line_clock
 	# The line carries on from where its end was, so nothing jumps.
@@ -189,6 +190,49 @@ var line_prev: PackedVector2Array = PackedVector2Array()
 var line_end_prev: Vector2 = Vector2.ZERO
 var line_end_ok: bool = false
 var line_from: Variant = null
+## THE THROW (Kong, 2026-12-29: the cast "still feels a little bit off": the
+## rod stood still through the whole flight, then snapped down after the hook
+## was in). The rod swings back about her hand, whips forward as the pose turns
+## to waiting, and settles; the line reads its tip from here too. thrown: this
+## wait came out of a cast. line_belly: the line's middle, trailing behind.
+var thrown: bool = false
+var rod_swing: float = 0.0
+var line_belly: Variant = null
+var hook_tilt: float = 0.0
+## Where the rod is held, in each sheet's pixels.
+const GRIP: Dictionary = { "rest": Vector2(488, 509), "wait": Vector2(474, 611), "cast": Vector2(472, 418) }
+## What turns with the rod: [node, its place, its turn].
+var _swingers: Array = []
+
+
+## Seconds since a thrown hook was let go, or -1 when none is in the air.
+func flight() -> float:
+	var t: float = line_clock - frame_at
+	return t if frame == "wait" and thrown and t < Motion.CAST_FLY_S else -1.0
+
+
+func _swing_at() -> float:
+	var t: float = line_clock - frame_at
+	if frame == "cast":
+		return deg_to_rad(lerpf(-38.0, 28.0, smoothstep(0.0, Motion.CAST_BACK_S * 0.85, t)))
+	if frame == "wait" and thrown:
+		if t < 0.13:
+			var u: float = 1.0 - t / 0.13
+			return deg_to_rad(lerpf(-10.0, 72.0, u * u))
+		return deg_to_rad(lerpf(-10.0, 0.0, smoothstep(0.13, 0.42, t)))
+	return 0.0
+
+
+func _swing_rod() -> void:
+	var a: float = _swing_at()
+	if a == rod_swing and a == 0.0:
+		return
+	rod_swing = a
+	var grip: Vector2 = sheet_point(frame, GRIP[frame])
+	for s: Array in _swingers:
+		if is_instance_valid(s[0]):
+			(s[0] as Node2D).position = grip + ((s[1] as Vector2) - grip).rotated(a)
+			(s[0] as Node2D).rotation = float(s[2]) + a
 
 
 ## The captain's sheet name in their colour, with a %s for the pose (an
@@ -256,6 +300,7 @@ func _build() -> void:
 	# The character, in their color (an unknown color is the default).
 	var base: String = _sheet_stem(look.get("color", "default")) % frame
 	_roles = {}
+	_swingers = []
 	# A boat with nobody in it (look.empty): her hull alone, no captain's sheet.
 	if look.get("empty") != true:
 		_roles["skin"] = _part(tex(base), origin, [0.0, 0.0, 100.0, 0.0], w, h, false)
@@ -273,7 +318,7 @@ func _build() -> void:
 	if look.get("rodSlug") != null:
 		_roles["rod"] = _part(tex("%s_%s.png" % [look["rodSlug"], frame]), origin, ROD[frame], w, h, true)
 	if look.get("reel") != null:
-		_part(tex(look["reel"]), origin, REEL[frame], w, h, false)
+		_roles["reel"] = _part(tex(look["reel"]), origin, REEL[frame], w, h, false)
 	for key: String in ["pet", "petBow"]:
 		var pet: Dictionary = _find("pets", look.get(key))
 		if not pet.is_empty():
@@ -282,8 +327,12 @@ func _build() -> void:
 	# The hook hangs on the end of the live line now (game/fishing_line.gd),
 	# so it moves with it; it is no longer placed here.
 	_roles["boat"] = _hull_sprite if _hull_sprite != null else _roles.get("skin")
+	for role: String in ["rod", "reel"]:
+		if _roles.get(role) != null:
+			_swingers.append([_roles[role], (_roles[role] as Node2D).position, (_roles[role] as Node2D).rotation])
 	if water:
 		_water_fx(origin, h, _hull_sprite)
+	_swing_rod()
 	# The line, drawn live from the rod's tip (cleared from the sheets).
 	if look.get("rodSlug") != null:
 		var fl: FishingLine = FishingLine.new()
@@ -357,7 +406,10 @@ func _water_fx(origin: Vector2, h: float, hull: Sprite2D) -> void:
 	_mirror.position = Vector2(0, _mirror_base)
 	_mirror.scale = Vector2(1.0, -LIE)
 	for c: Sprite2D in parts:
-		_mirror.add_child(_twin(c))
+		var tw: Sprite2D = _twin(c)
+		_mirror.add_child(tw)
+		if c == _roles.get("rod") or c == _roles.get("reel"):
+			_swingers.append([tw, tw.position, tw.rotation])
 	add_child(_mirror)
 	move_child(_mirror, 1 if hull != null else 0)
 	# IN the water: every upright part that reaches below the waterline goes
@@ -652,7 +704,8 @@ func sway(delta: float, rough: float, heel: float = 0.0, pitch: float = 0.0) -> 
 	var k: float = 1.0 - exp(-delta * 3.0)
 	_bob = lerpf(_bob, bob, k)
 	_rock = lerpf(_rock, roll + heel + pitch, k)
-	var rot: float = deg_to_rad(_rock)
+	# (A throw rocks her a little, back and then forward.)
+	var rot: float = deg_to_rad(_rock) + rod_swing * 0.045 * signf(scale.x)
 	var pivot: Vector2 = Vector2(0, _waterline)
 	rotation = rot
 	position = Vector2(0, _bob) + pivot - pivot.rotated(rot)
@@ -673,6 +726,7 @@ static func sun(off: Vector2, strength: float) -> void:
 
 func _process(delta: float) -> void:
 	line_clock += delta
+	_swing_rod()
 	if _shadow != null and is_instance_valid(_shadow) and water:
 		_shadow.position = _shadow_base + get_global_transform().basis_xform_inv(_sun_off)
 	if _mirror == null or not is_instance_valid(_mirror):
