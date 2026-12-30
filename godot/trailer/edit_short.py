@@ -30,10 +30,11 @@ EDIT = [
     ("chase_mako", 0.1, 2, 0, 1.2),   # Mako alone: not the strike close up (Kong)
     ("xfire", 0.8, 5, 0, 1.3),
     # The gauntlet, one run
-    ("whirl", 1.6, 3, 0.4, 1.12),
-    ("g_run", 6.42, 10, 0.4, 1.12),
-    ("haul", 2.7, 4, 0.4, 1.15),
-    ("sunset", 0.45, 10, 0.7, 1.08),
+    # (joined through the dark, going down and coming home: never one ship over another, Kong)
+    ("whirl", 2.42, 3, 0, 1.12),
+    ("g_run", 7.08, 5, 0.3, 1.12),
+    ("g_run#2", 25.56, 9, 0, 1.15),
+    ("sunset", 0.45, 10, 0.5, 1.08),
 ]
 FIRST = 13
 CLOSER = {}
@@ -52,8 +53,8 @@ CAPTIONS = [
     ("Arm your ship.", "muster", 4.35, 2.95, "menu"),
     ("Take on raids solo or with friends.", "muster", 12.0, 1.85),
     ("Dive into the gauntlet.", "whirl", 0.1, 1.8),
-    ("Choose your powers.", "g_run", 0.6, 2.05, "menu"),
-    ("Go as far as you can for the best treasure...", "g_run", 4.55, 2.6),
+    ("Choose your powers.", "g_run", 0.4, 2.1, "menu"),
+    ("Go as far as you can for the best treasure...", "g_run#2", 0.6, 4.6, "menu"),
     ("...or just go back to fishing.", "sunset", 0.6, 2.3),
 ]
 MENUS = []

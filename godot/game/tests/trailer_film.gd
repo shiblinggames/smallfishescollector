@@ -1207,6 +1207,8 @@ func _hearth(brief: bool = false) -> void:
 		rods[str(r0.get("slug", r0.get("id", ""))).trim_prefix("rod_")] = 1.0
 	var port: Dictionary = Chart.port("home")
 	var isle: Vector2 = Vector2(float(port["x"]), float(port["y"]))
+	var berth0: Vector2 = Vector2(float(port["berth"]["x"]), float(port["berth"]["y"]))
+	var wide0: float = float(port["r"])
 	sea._boat.position = isle + Vector2(700.0, 400.0)
 	sea._boat.heading = 0.0
 	var t0: float = _base
@@ -1278,6 +1280,8 @@ func _hearth(brief: bool = false) -> void:
 		[2.0, 4, [3, 2, 2, 2, 2, 2]], [3.0, 5, [3, 3, 3, 3, 3, 3]],
 	]
 	var land: Array = Js.list(Rules.data().get("homeLand"))
+	var big: Array = land[land.size() - 1]
+	var dock_end: Vector2 = Vector2(float(big[0]), float(big[1])) + (berth0 - isle) * float(big[2]) / wide0
 	var want_at: Vector2 = cam.at
 	var want_z: float = cam.zoom
 	var from_at: Vector2 = Vector2.ZERO
@@ -1289,7 +1293,8 @@ func _hearth(brief: bool = false) -> void:
 	for f: int in int((off_b * BEAT + pan_s) * 60.0):
 		var s: float = f / 60.0
 		# She drifts off as the island grows, clear of its shore; and no buyer in the corner.
-		sea._boat.position = isle + Vector2(700.0, 400.0).lerp(Vector2(850.0, 500.0), smoothstep(1.4 * BEAT, 3.4 * BEAT, s))
+		# (To the end of the Castle's dock: the zoom ends on her there, over open water.)
+		sea._boat.position = (isle + Vector2(700.0, 400.0)).lerp(dock_end, smoothstep(1.4 * BEAT, 3.0 * BEAT, s))
 		for w: Node in sea._world.get_children():
 			if w is Buyer:
 				(w as Buyer).visible = false
@@ -1624,17 +1629,67 @@ func _g_run() -> void:
 		await tree.process_frame
 	print("DRAFT ", gt._r.get("phase"), " ", Engine.get_frames_drawn(), " ", Js.list(Js.obj(gt._r.get("draft")).get("cards")).map(func(c: Dictionary) -> String: return str(c.get("id"))))
 	await _wait_s(2.3)
-	# Straight on down, and a long way on: no second page between the power
-	# picked and the dive.
-	Js.obj(gt._r["run"].get("roll"))["cleared"] = 18.0
+	# THE JOINS ARE THE DARK (Kong: the gauntlet's were odd): the power picked, down
+	# into the black; and up out of it nineteen deep, where the chest opens over her.
 	gt.handle("me", sea.session, ["pick", { "card": 0.0 }])
+	await _wait_s(0.3)
+	var v: ColorRect = _veil()
+	_dark(v, 1.0, 0.45)
+	await _wait_s(0.5)
+	print("BLACK ", Engine.get_frames_drawn())
 	guard = 0
-	while str(gt._r.get("phase", "")) != "breather" and guard < 600:
+	while (str(gt._r.get("phase", "")) != "breather" or bs._busy) and guard < 900:
 		guard += 1
 		await tree.process_frame
-	print("DEEPER ", Engine.get_frames_drawn())
-	gt.handle("me", sea.session, ["vote", "dive"])
+	var dive: Script = preload("res://game/battle_stage_dive.gd")
+	dive._sheet_aside(bs)
+	dive._hush(bs, true)
+	dive._frame_party(bs)
+	# The depth called by hand, so the view stays put for the chest.
+	var dn: Dictionary = { "depth": 19.0, "band": Gauntlet.band(19, "davy"), "ships": 1.0 }
+	sea.water_theme = dive._water_theme(bs, dn)
+	var dc: Control = preload("res://game/battle_stage_hud.gd").DepthCall.new()
+	dc.depth = 19
+	dc.band = dn["band"]
+	bs.add_child(dc)
+	await _wait_s(0.3)
+	print("UP ", Engine.get_frames_drawn())
+	_dark(v, 0.0, 0.5)
+	await _wait_s(1.3)
+	dc.leave()
+	await _wait_s(0.2)
+	gt._r["run"]["pot"] = 9240.0
+	gt._r["run"]["roll"] = { "cleared": 19.0, "prevWasBoss": true, "roundsSinceBoss": 0.0 }
+	for d0: int in 25:
+		bs._staged["haul:%d" % d0] = true
+	gt._bank()
+	gt._r["pays"]["me"]["items"] = ["davys_hand_cannon", "captains_carapace"]
+	gt._r["pays"]["me"]["vouchers"] = ["captain"]
+	gt._enter("haul")
+	print("HAUL ", Engine.get_frames_drawn())
+	await _wait_s(4.25)
+	_dark(v, 1.0, 0.45)
+	await _wait_s(0.5)
+	print("BLACK2 ", Engine.get_frames_drawn())
 	await _hold()
+
+
+## The dark between one depth and the next: the whole picture, down and up.
+func _veil() -> ColorRect:
+	var l: CanvasLayer = CanvasLayer.new()
+	l.layer = 90
+	tree.root.add_child(l)
+	var v: ColorRect = ColorRect.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.color = Color(0.0, 0.012, 0.03)
+	v.modulate.a = 0.0
+	l.add_child(v)
+	return v
+
+
+func _dark(v: ColorRect, a: float, secs: float) -> void:
+	v.create_tween().tween_property(v, "modulate:a", a, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## THE MAELSTROM: her ship standing in to it, alone.
@@ -1650,4 +1705,25 @@ func _whirl() -> void:
 	sea._boat.target = at + Vector2(-60, 60)
 	await _wait_s(0.7)
 	_mark()
+	# In after her: the view closes on the eye as she goes over the edge, to black.
+	for nm: Node in sea._world.find_children("", "Label", true, false):
+		(nm as Label).visible = false
+	await _wait_s(2.6)
+	var cam: Cam = Cam.new()
+	cam.sea = sea
+	cam.at = Vector2(sea._camera.position.x, sea._camera.position.y / Chart.GROUND)
+	cam.zoom = sea._camera.zoom.x
+	tree.root.add_child(cam)
+	var c0: Vector2 = cam.at
+	var z0: float = cam.zoom
+	var v: ColorRect = _veil()
+	var b0: Vector2 = sea._boat.position
+	for f: int in 110:
+		var u: float = f / 109.0
+		cam.at = c0.lerp(at, smoothstep(0.0, 0.8, u))
+		cam.zoom = z0 * pow(3.2, u * u)
+		sea._boat.scale = Vector2.ONE * lerpf(1.0, 0.45, smoothstep(0.35, 1.0, u))
+		v.modulate.a = smoothstep(0.55, 0.97, u)
+		await tree.process_frame
+	print("BLACK ", Engine.get_frames_drawn())
 	await _hold()

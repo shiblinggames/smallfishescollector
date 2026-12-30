@@ -228,6 +228,8 @@ func _fishing(species: Array, file: String, title: String) -> void:
 			got = called if typeof(called) == TYPE_DICTIONARY else {}
 			var result_null: bool = called == null
 			var normalized: Variant = null if result_null else JsJson.parse(JsJson.stringify(called))
+			if normalized is Dictionary and (normalized as Dictionary).get("error") is String:
+				normalized["error"] = _as_web(normalized["error"], Js.obj(op["result"]).get("error"))
 			var d: String = JsJson.diff(normalized, op["result"])
 			if d != "":
 				_fail("%s %s: call %d (%s) differs at %s" % [title, s["name"], n, op["op"], d.replace("$", "result")])
@@ -362,3 +364,18 @@ func _gauntlet() -> void:
 			return
 		n += 1
 	print("  gauntlets: %d descents (%d depths) roll the same" % [n, steps])
+
+
+## The port says these in plainer words on purpose (Kong, 2026-12-29); the web's
+## own words, frozen. Everything else in a refusal must still match to the letter.
+const REWORDED: Array = [["haven't", "have not"], ["hasn't", "has not"], ["wasn't", "was not"], ["won't", "will not"], ["isn't", "is not"], ["doesn't", "does not"], ["can't", "cannot"], ["don't", "do not"],
+	["Go the long way first, and bring it back.", "Sail it the long way first, then the portal will remember the road."]]
+
+
+func _as_web(said: String, web: Variant) -> String:
+	if not web is String or said == web:
+		return said
+	for w: Array in REWORDED:
+		if (web as String).contains(w[1]):
+			said = said.replace(w[0], w[1])
+	return said

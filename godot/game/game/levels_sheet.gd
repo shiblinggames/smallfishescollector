@@ -85,7 +85,7 @@ static func art_of(l: Array) -> Texture2D:
 	for o: Array in [["Catch zone", "hook_steel_big.png"], ["perfect streak", "hook_gold_big.png"], ["Your hold", "refit_hold.png"], ["Hull speed", "refit_speed.png"],
 		["Rudder", "refit_turning.png"], ["Rig ", "refit_pickup.png"], ["Lantern", "refit_lantern.png"], ["at the Shipyard", "refit_hold.png"],
 		["Market", "sea/market.png"], ["Roulette", "game_roulette.png"], ["Blackjack", "game_blackjack.png"], ["Minefield", "puzzle_mines.png"],
-		["Rigging", "puzzle_rigging.png"], ["The Hold in", "puzzle_hold.png"], ["Pirate King", "game_king.png"], ["The Den", "sea/den.png"], ["Auto Caster", "autocaster.png"], ["Auto Catcher", "autocaster.png"], ["Phantom Hook", "phantomhook.png"], ["Tide Turner", "tideturner.png"], ["Sigil", "perfectedsigil.png"], ["Patience", "set_watch.png"], ["daily challenge", "set_log.png"]]:
+		["Rigging", "puzzle_rigging.png"], ["The Hold in", "puzzle_hold.png"], ["Pirate King", "game_king.png"], ["The Den", "sea/den.png"], ["Auto Caster", "autocaster.png"], ["Auto Catcher", "autocaster.png"], ["Phantom Hook", "phantomhook.png"], ["Tide Turner", "tideturner.png"], ["Sigil", "perfectedsigil.png"], ["Patience", "set_watch.png"], ["daily challenge", "set_log.png"], ["fourth order", "set_log.png"]]:
 		if t.contains(o[0]):
 			return Skipper.tex(o[1])
 	if t.contains("the portal to it"):
