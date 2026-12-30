@@ -99,7 +99,7 @@ static func find_in_reach(o: Sea, at: Vector2) -> Variant:
 	var isle: Dictionary = Explore.isle_near(at.x, at.y)
 	if not isle.is_empty():
 		var been: bool = Js.includes(o.session.save.get("discoveries", []), isle["id"])
-		return [("Look again at %s" if been else "Go ashore at %s") % isle["name"], o._land.bind(isle)]
+		return [("Look again at %s" if been else "Go ashore at %s") % isle["name"], o._tie_up.bind(isle, o._land.bind(isle))]
 	var site: Dictionary = Explore.dig_at(at.x, at.y)
 	if not site.is_empty() and not Clues.on() and not dug(o, site["id"]):
 		return ["Drop the grapple", o._dig.bind(site)]

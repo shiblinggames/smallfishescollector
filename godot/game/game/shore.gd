@@ -12,12 +12,8 @@ extends RefCounted
 static var _polys: Dictionary = {}
 
 
-## A LightOccluder2D hugging this sprite's painted shape (a child of it, so it
-## takes the sprite's transform).
-static func trace(s: Sprite2D) -> void:
-	var tex: Texture2D = Lit.diffuse(s.texture)
-	if tex == null:
-		return
+## The painted ground of a picture, in its own pixels.
+static func _outline(tex: Texture2D) -> Array:
 	var key: String = tex.resource_path
 	if not _polys.has(key):
 		var img: Image = tex.get_image()
@@ -40,9 +36,18 @@ static func trace(s: Sprite2D) -> void:
 				if p.size() >= 3:
 					out.append(p)
 		_polys[key] = out
+	return _polys[key]
+
+
+## A LightOccluder2D hugging this sprite's painted shape (a child of it, so it
+## takes the sprite's transform).
+static func trace(s: Sprite2D) -> void:
+	var tex: Texture2D = Lit.diffuse(s.texture)
+	if tex == null:
+		return
 	var size: Vector2 = tex.get_size()
 	var shift: Vector2 = (-size / 2.0 if s.centered else Vector2.ZERO) + s.offset
-	for p: PackedVector2Array in _polys[key]:
+	for p: PackedVector2Array in _outline(tex):
 		var o: LightOccluder2D = LightOccluder2D.new()
 		var op: OccluderPolygon2D = OccluderPolygon2D.new()
 		var moved: PackedVector2Array = PackedVector2Array()
@@ -53,6 +58,114 @@ static func trace(s: Sprite2D) -> void:
 		o.occluder = op
 		o.sdf_collision = true
 		s.add_child(o)
+
+
+## THE COAST A HULL SAILS ALONG (Kong, 2026-12-30: docking "feels very rigid").
+## An island used to be a circle to the hull and one ring of water to its dock;
+## it is its painted outline now, on the sea's plane, and the outline let out by
+## a hull's room (`clear`), so she follows the real shore and may tie up
+## anywhere along it. land: a port or an isle of the rules. Worked out once for
+## where and how big it is (the home island grows).
+static var _coasts: Dictionary = {}
+
+
+## { rings: [PackedVector2Array], box: Rect2 } of the land let out by `clear`.
+static func coast(land: Dictionary, clear: float) -> Dictionary:
+	var key: String = "%s %s %s %s %s" % [land.get("id", ""), land["x"], land["y"], land["r"], clear]
+	if _coasts.has(key):
+		return _coasts[key]
+	var c: Vector2 = Vector2(float(land["x"]), float(land["y"]))
+	var r: float = float(land["r"])
+	var out: Array = []
+	var pl: Dictionary = Js.obj(land.get("plate"))
+	var tex: Texture2D = Lit.diffuse(Lit.tex(str(pl["art"]))) if pl.has("art") else null
+	if tex != null:
+		# As SeaPorts.draw_port and the isles lay the plate.
+		var size: Vector2 = tex.get_size()
+		var sc: float = r * 2.0 * float(pl.get("width", 1.0)) / size.x
+		var mid: Vector2 = c + Vector2(0, (0.5 - float(pl.get("water", 0.42))) * size.y * sc / Chart.GROUND)
+		for p: PackedVector2Array in _outline(tex):
+			var ring: PackedVector2Array = PackedVector2Array()
+			for v: Vector2 in p:
+				ring.append(mid + (v - size / 2.0) * Vector2(sc, sc / Chart.GROUND))
+			# (Specks of loose rock are not land.)
+			var b: Rect2 = _box(ring)
+			if b.size.x > r * 0.3:
+				out.append(ring)
+	if out.is_empty():
+		var round_: PackedVector2Array = PackedVector2Array()
+		for i: int in 48:
+			round_.append(c + Vector2.from_angle(i * TAU / 48.0) * r * Chart.SHORE)
+		out = [round_]
+	if clear > 0.0:
+		# Let out further than asked and drawn back in, so a nick in the coast too
+		# small for a hull is filled, and she slides by instead of catching in it.
+		var wide: Array = []
+		for ring: PackedVector2Array in out:
+			for q: PackedVector2Array in _grown(ring, clear + NICK):
+				wide.append_array(_grown(q, -NICK))
+		out = wide
+	var box: Rect2 = _box(out[0])
+	for ring: PackedVector2Array in out:
+		box = box.merge(_box(ring))
+	_coasts[key] = { "rings": out, "box": box }
+	return _coasts[key]
+
+
+const NICK: float = 160.0
+
+
+## A ring let out (or in) by `by`: its coast only, a hole inside it filled.
+static func _grown(ring: PackedVector2Array, by: float) -> Array:
+	var got: Array = Geometry2D.offset_polygon(ring, by, Geometry2D.JOIN_ROUND)
+	if got.is_empty():
+		return []
+	got.sort_custom(func(a: PackedVector2Array, b: PackedVector2Array) -> bool: return _box(a).get_area() > _box(b).get_area())
+	var way: bool = Geometry2D.is_polygon_clockwise(got[0])
+	return got.filter(func(q: PackedVector2Array) -> bool: return Geometry2D.is_polygon_clockwise(q) == way)
+
+
+static func _box(ring: PackedVector2Array) -> Rect2:
+	var b: Rect2 = Rect2(ring[0], Vector2.ZERO)
+	for v: Vector2 in ring:
+		b = b.expand(v)
+	return b
+
+
+static func inside(land: Dictionary, at: Vector2, clear: float) -> bool:
+	var k: Dictionary = coast(land, clear)
+	if not (k["box"] as Rect2).has_point(at):
+		return false
+	for ring: PackedVector2Array in k["rings"]:
+		if Geometry2D.is_point_in_polygon(at, ring):
+			return true
+	return false
+
+
+## The nearest point to `at` on the coast let out by `clear`.
+static func nearest(land: Dictionary, at: Vector2, clear: float) -> Vector2:
+	var best: Vector2 = at
+	var bd: float = INF
+	for ring: PackedVector2Array in coast(land, clear)["rings"]:
+		for i: int in ring.size():
+			var q: Vector2 = Geometry2D.get_closest_point_to_segment(at, ring[i], ring[(i + 1) % ring.size()])
+			var d: float = q.distance_squared_to(at)
+			if d < bd:
+				bd = d
+				best = q
+	return best
+
+
+## How far `at` is from the painted land (less than nothing ashore).
+static func gap(land: Dictionary, at: Vector2) -> float:
+	var d: float = nearest(land, at, 0.0).distance_to(at)
+	return -d if inside(land, at, 0.0) else d
+
+
+## The same, but only worked out if it can be under `most` (else INF).
+static func gap_within(land: Dictionary, at: Vector2, most: float) -> float:
+	return gap(land, at) if (coast(land, 0.0)["box"] as Rect2).grow(most).has_point(at) else INF
+
 
 const FOOT_COLS: int = 64
 static var _feet: Dictionary = {}

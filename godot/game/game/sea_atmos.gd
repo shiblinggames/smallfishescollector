@@ -345,14 +345,15 @@ static func feed_berths(o: Sea, at: Vector2) -> void:
 	var near: Array = []
 	for bid: String in o._berths:
 		var b: Berth = o._berths[bid]
-		near.append([b.position.distance_to(at), b])
+		if b.lit > 0.01:
+			near.append([b.spot.distance_to(at), b])
 	near.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
 	var out: Array[Vector4] = []
 	for n: Array in near:
 		if out.size() >= 4:
 			break
 		var b: Berth = n[1]
-		out.append(Vector4(b.position.x, b.position.y, b.r, b.lit))
+		out.append(Vector4(b.spot.x, b.spot.y, 150.0, b.lit))
 	while out.size() < 4:
 		out.append(Vector4(0, 0, 0, 0))
 	o._water.set_shader_parameter("u_berths", out)

@@ -232,7 +232,11 @@ func _ready() -> void:
 		if table == null:
 			(sea._mates[k] as Node2D).create_tween().tween_property(sea._mates[k], "modulate:a", 0.0, 0.6)
 	var sail: Tween = create_tween()
-	sail.tween_property(sea._boat, "position", _at + _offset(me), 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Round the enemy, not through it, when she comes at it from its far side.
+	var to: Vector2 = _at + _offset(me)
+	var by: Vector2 = way_round(_from, to, _enemy_at)
+	var from: Vector2 = _from
+	sail.tween_method(func(k: float) -> void: sea._boat.position = from.lerp(by, k).lerp(by.lerp(to, k), k), 0.0, 1.0, 2.2 if by.is_equal_approx((from + to) / 2.0) else 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	sea._hud.visible = false
 	_fx = BattleFx.new()
 	_fx.face = AimBar.face_for(str(b.get("raidId", "")), gauntlet)
@@ -495,12 +499,24 @@ static func line_from(anchor: Vector2) -> Vector2:
 static func room_at(at: Vector2) -> float:
 	var room: float = INF
 	for p: Dictionary in Chart.ports() + (Rules.data()["isles"] as Array) + (Campaign.water()["isles"] as Array):
-		var c: Vector2 = Vector2(float(p["x"]), float(p["y"]))
-		var shore: float = float(p["r"]) * Chart.SHORE + Chart.HULL
 		for i: int in 4:
-			room = minf(room, (at + _offset(i)).distance_to(c) - shore)
-			room = minf(room, (at + Vector2(GAP, 60) + _foe_offset(i)).distance_to(c) - shore)
+			room = minf(room, Shore.gap_within(p, at + _offset(i), 400.0) - Chart.HULL)
+			room = minf(room, Shore.gap_within(p, at + Vector2(GAP, 60) + _foe_offset(i), 400.0) - Chart.HULL)
 	return room
+
+
+## The bend of her way from `from` to `to`: its middle, or pushed clear of what
+## lies `off` in the way.
+static func way_round(from: Vector2, to: Vector2, off: Vector2) -> Vector2:
+	var mid: Vector2 = (from + to) / 2.0
+	var near: Vector2 = Geometry2D.get_closest_point_to_segment(off, from, to)
+	var miss: float = near.distance_to(off)
+	if miss >= 420.0:
+		return mid
+	var side: Vector2 = (to - from).orthogonal().normalized()
+	if side.dot(near - off) < 0.0 or (miss < 1.0 and side.y < 0.0):
+		side = -side
+	return mid + side * (420.0 - miss) * 2.0
 
 
 ## Where seat i rides in the line, from the first seat's place.

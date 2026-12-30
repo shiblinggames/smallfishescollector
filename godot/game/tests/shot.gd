@@ -2212,6 +2212,10 @@ func _init() -> void:
 			var shp: CampaignWater.Ship = sea._campaign.ship(at_id)
 			if shp != null:
 				where = shp.dock() + Vector2(-40, 30)
+				# CAMP_FROM "x,y": lying that way off the ship instead.
+				if OS.get_environment("CAMP_FROM") != "":
+					var cf: PackedStringArray = OS.get_environment("CAMP_FROM").split(",")
+					where = shp.position + Vector2(float(cf[0]), float(cf[1]))
 			else:
 				for isl: Dictionary in Campaign.water()["beats"] + Campaign.water()["caches"]:
 					if isl["node"] == at_id:

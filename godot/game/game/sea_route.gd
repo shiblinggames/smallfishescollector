@@ -5,8 +5,8 @@ extends RefCounted
 ## 160px cells, the islands (their shores, with room for a hull) blocked, kelp
 ## beds costing more so a course goes round them when that is cheap, then
 ## pulled taut by line of sight so it reads as a course a captain would sail,
-## not a staircase. A destination on land is moved to the water: a port's
-## berth, an isle's landing, or the nearest open water.
+## not a staircase. A destination on land is moved to the water: the near
+## side of a port or an isle, or the nearest open water.
 ##
 ## The water follows the same lines the hull is held by (North.hold,
 ## CampaignWater.hold): the fishing grounds out to Chart.LAST_OUTER (widened by
@@ -17,7 +17,7 @@ extends RefCounted
 
 const CELL: float = 160.0
 ## How far from a shore a course keeps (on top of the hull's own clearance).
-const KEEP_OFF: float = 70.0
+const KEEP_OFF: float = 90.0
 
 ## The grid's bounds, set by _bounds() when the grid is built (after the rules
 ## have widened the chart, so they follow LAST_OUTER).
@@ -79,8 +79,7 @@ static func open_at(p: Vector2) -> bool:
 	if not North.gate_open and _on_wall(p):
 		return false
 	for isl: Dictionary in Chart.ports() + (Rules.data()["isles"] as Array) + CampaignWater.solid:
-		var c: Vector2 = Vector2(float(isl["x"]), float(isl["y"]))
-		if p.distance_to(c) < float(isl["r"]) * Chart.SHORE + Chart.HULL + KEEP_OFF:
+		if Shore.inside(isl, p, Chart.HULL + KEEP_OFF):
 			return false
 	for st: Dictionary in North.stacks():
 		if p.distance_to(Vector2(float(st["x"]), float(st["y"]))) < float(st["r"]) + Chart.HULL + KEEP_OFF:
@@ -123,7 +122,7 @@ static func grid() -> AStarGrid2D:
 				_gate_cells.append(cell)
 	# Each island stamps out its own shore; each kelp bed weighs its cells.
 	for isl: Dictionary in Chart.ports() + (Rules.data()["isles"] as Array):
-		_stamp(Vector2(float(isl["x"]), float(isl["y"])), float(isl["r"]) * Chart.SHORE + Chart.HULL + KEEP_OFF, -1.0)
+		_stamp_land(isl)
 	for st: Dictionary in North.stacks():
 		_stamp(Vector2(float(st["x"]), float(st["y"])), float(st["r"]) + Chart.HULL + KEEP_OFF, -1.0)
 	for k: Dictionary in SeaFlow.flow()["kelp"]:
@@ -144,9 +143,23 @@ static func _lay_live() -> void:
 				g.set_point_solid(c, true)
 				_live.append(c)
 	for isl: Dictionary in CampaignWater.solid:
-		_stamp(Vector2(float(isl["x"]), float(isl["y"])), float(isl["r"]) * Chart.SHORE + Chart.HULL + KEEP_OFF, -1.0, true)
+		_stamp_land(isl, true)
 	for b: Dictionary in CampaignWater.shut:
 		_stamp(Vector2(float(b["centre"]["x"]), float(b["centre"]["y"])), float(b["r"]) + CampaignWater.SKIN + KEEP_OFF, -1.0, true)
+
+
+## Every cell on an island, or too near its shore for a course.
+static func _stamp_land(land: Dictionary, live: bool = false) -> void:
+	var box: Rect2 = Shore.coast(land, Chart.HULL + KEEP_OFF)["box"]
+	var lo: Vector2i = _cell(box.position)
+	var hi: Vector2i = _cell(box.end)
+	for y: int in range(lo.y, hi.y + 1):
+		for x: int in range(lo.x, hi.x + 1):
+			var cell: Vector2i = Vector2i(x, y)
+			if _grid.region.has_point(cell) and not _grid.is_point_solid(cell) and Shore.inside(land, _centre(cell), Chart.HULL + KEEP_OFF):
+				_grid.set_point_solid(cell, true)
+				if live:
+					_live.append(cell)
 
 
 ## Every cell whose centre is within `r` of `c`: solid (weight < 0) or weighted.
@@ -170,14 +183,19 @@ static func _stamp(c: Vector2, r: float, weight: float, live: bool = false) -> v
 				_grid.set_point_weight_scale(cell, weight)
 
 
-## Where to actually sail for a point the captain chose: a port's berth, an
-## isle's landing side, or open water nearest the point.
-static func landfall(p: Vector2) -> Vector2:
-	for port: Dictionary in Chart.ports():
-		var c: Vector2 = Vector2(float(port["x"]), float(port["y"]))
-		if p.distance_to(c) < float(port["r"]) * 1.1:
-			var be: Dictionary = port["berth"]
-			return Vector2(float(be["x"]), float(be["y"]))
+## Where to actually sail for a point the captain chose: the side of a port or
+## an isle nearest where she comes from (she can tie up anywhere along it), or
+## open water nearest the point.
+static func landfall(p: Vector2, from: Vector2) -> Vector2:
+	for land: Dictionary in Chart.ports() + (Rules.data()["isles"] as Array) + CampaignWater.solid:
+		if p.distance_to(Vector2(float(land["x"]), float(land["y"]))) < float(land["r"]) * 1.1:
+			var best: Vector2 = Vector2.INF
+			for ring: PackedVector2Array in Shore.coast(land, Chart.HULL + KEEP_OFF + 25.0)["rings"]:
+				for v: Vector2 in ring:
+					if v.distance_squared_to(from) < best.distance_squared_to(from) and open_at(v):
+						best = v
+			if best != Vector2.INF:
+				return best
 	if open_at(p):
 		return p
 	# Walk out from the point until the water is open.
@@ -219,7 +237,8 @@ static func plan(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var g: AStarGrid2D = grid()
 	_lay_live()
 	var a: Vector2i = _cell(from)
-	var b: Vector2i = _cell(landfall(to))
+	var land: Vector2 = landfall(to, from)
+	var b: Vector2i = _cell(land)
 	if not g.region.has_point(a) or not g.region.has_point(b):
 		return PackedVector2Array()
 	# Either end inside a blocked cell (moored close in, or a berth hard by its
@@ -234,7 +253,7 @@ static func plan(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var raw: PackedVector2Array = PackedVector2Array([from])
 	for c: Vector2i in cells:
 		raw.append(_centre(c))
-	raw.append(landfall(to))
+	raw.append(land)
 	# Pull it taut: from each kept point, jump to the furthest one still in
 	# plain sight.
 	var out: PackedVector2Array = PackedVector2Array([raw[0]])

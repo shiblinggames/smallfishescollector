@@ -5545,3 +5545,13 @@ Quartermaster far less than one alone on Normal; long raids (rounds in the sim: 
 - FIRE AND JET BLACK COME FROM CRATES (Kong, 2026-12-30): sold for gems on the web, so nobody could have
   them here, nor the every-boat badge (full_drydock). Jet Black is rare (gold crates up), Fire epic
   (diamond and ancient). locker_and_almanac_check holds that every boat can be had, one way.
+
+## Shores, docking and northern stops made loose (2026-12-30)
+
+Kong: docking "feels very rigid", and in the north it is "rigid to have to slide into an exact position to start the node".
+
+- **The coast is the painting's.** `Shore.coast(land, clear)` gives an island's painted outline on the sea's plane, let out by `clear` with small nicks filled. `Chart.off_shore`, `SeaRoute` (its grid, `open_at`, `landfall`) and `BattleStage.room_at` all use it. The old circle (`SHORE` x r) is only for land with no picture and a few rough distance checks. Any shape works, a crescent included: repaint the plate and the shore follows.
+- **Tie up anywhere.** `Chart.berth_at` is the nearest port whose shore is within `MOOR` (380). Press, and `Boat.glide_to` drifts her in, then the menu opens; steering lets her go. The water's mooring patch follows her along the shore instead of waiting in one place. A port's `berth` in the rules is only its quay (where a beaten captain is towed to), moved out to water if the painting has land there.
+- **Who is met first:** a find or stop, a person in hail range, then the shore, since a shore is long.
+- **Northern stops:** a ship can be taken on from any side (`SHIP_ROOM` + `ENCOUNTER_REACH`), an island from anywhere on its shore. The rings on the water are gone. If she starts on the enemy's far side, `BattleStage.way_round` sails her round it to her place.
+- Courses end at the near side of a port or isle, not at a fixed berth.

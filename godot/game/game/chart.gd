@@ -11,7 +11,8 @@ const GROUND: float = 0.58
 const HOME: Vector2 = Vector2(260, 560)
 ## Every port's plate, town and berth come from the rules (ports(), exported
 ## from chart.ts).
-## The hull stops at r x SHORE + HULL from an island's centre (SeaMap.tsx).
+## The hull stops HULL short of an island's painted shore (Shore.coast); SHORE x
+## r is an island with no picture, and a rough stand-in for one.
 const SHORE: float = 0.72
 const HULL: float = 55.0
 ## How near a boat must be to hail someone on the water.
@@ -37,13 +38,20 @@ static func port(id: String) -> Dictionary:
 	return {}
 
 
-## The port whose berth this point is in, or {}.
+## How near a shore she can tie up from: anywhere along it (Kong, 2026-12-30).
+const MOOR: float = 380.0
+
+
+## The port she can tie up at from here, the nearest shore first, or {}.
 static func berth_at(at: Vector2) -> Dictionary:
+	var best: Dictionary = {}
+	var bd: float = MOOR
 	for p: Dictionary in ports():
-		var b: Dictionary = p["berth"]
-		if at.distance_to(Vector2(float(b["x"]), float(b["y"]))) < float(b["r"]):
-			return p
-	return {}
+		var d: float = Shore.gap_within(p, at, MOOR)
+		if d < bd:
+			bd = d
+			best = p
+	return best
 
 
 static func in_berth(at: Vector2) -> bool:
@@ -56,13 +64,12 @@ static func dock_label(p: Dictionary) -> String:
 
 ## Push a point out of every island's shore (the hull's collision): the ports
 ## and the fishing isles.
-static func off_shore(at: Vector2) -> Dictionary:
+static func off_shore(at: Vector2, clear: float = HULL) -> Dictionary:
 	for p: Dictionary in ports() + (Rules.data()["isles"] as Array) + CampaignWater.solid:
-		var c: Vector2 = Vector2(float(p["x"]), float(p["y"]))
-		var shore: float = float(p["r"]) * SHORE + HULL
-		var d: Vector2 = at - c
-		if d.length() < shore:
-			return { "at": c + (d.normalized() if d.length() > 0.001 else Vector2.DOWN) * shore, "hit": true }
+		if absf(at.x - float(p["x"])) > float(p["r"]) * 1.6 + clear or absf(at.y - float(p["y"])) > float(p["r"]) * 2.2 + clear:
+			continue
+		if Shore.inside(p, at, clear):
+			return { "at": Shore.nearest(p, at, clear), "hit": true }
 	return North.off_stacks(at)
 
 

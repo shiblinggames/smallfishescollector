@@ -393,10 +393,10 @@ void fragment() {
 		float inside = 1.0 - smoothstep(0.82, 1.0, bd + wob);
 		float edge = (1.0 - smoothstep(0.004, 0.011, abs(bd + wob * 0.9 - 0.96 + bris * 0.03)));
 		float broken = smoothstep(0.50, 0.60, vnoise(world * 0.020 + vec2(TIME * 0.05, float(bi))));
-		col = mix(col, c_lite, edge * broken * 0.50);
+		col = mix(col, c_lite, edge * broken * 0.50 * B.w);
 		vec3 warm = LAMP;
 		col += warm * (inside * 0.03 + edge * broken * 0.16) * B.w;
-		col += warm * inside * 0.04 * u_dark;
+		col += warm * inside * 0.04 * u_dark * B.w;
 	}
 
 	// NIGHT ON THE WATER.

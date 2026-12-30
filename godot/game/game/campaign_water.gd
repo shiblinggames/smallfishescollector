@@ -15,16 +15,19 @@ extends Node
 ## Chapter IV refit for the coda). Nothing is drawn for a shut bay: sail into
 ## its disc and the hull is set back on the rim with the helm saying why.
 ##
-## REACH: a ship from its dock (hull + (-340, 250)) inside 300; a post or a
-## chest from its island's edge inside 240; the nearest wins. The gauntlets'
+## REACH: a ship from any side of it, a post or a chest from anywhere along its
+## island's shore (Kong, 2026-12-30: having to "slide into an exact position to
+## start the node" felt rigid); the nearest wins. The gauntlets'
 ## maelstroms (Davy's in the junction, the Don's in the Last Fathom, port
 ## rules) from their rim.
 
 signal node_pressed(node_id: String)
 
 const SKIN: float = 14.0
-const ENCOUNTER_REACH: float = 300.0
-const ISLE_REACH: float = 240.0
+const ENCOUNTER_REACH: float = 420.0
+const ISLE_REACH: float = 340.0
+## A ship's own room on the water, from its middle.
+const SHIP_ROOM: float = 260.0
 const DOCK_OFF: Vector2 = Vector2(-340, 250)
 const PORTAL_REACH: float = 340.0
 const GOLD: Color = Color(1.0, 0.82, 0.38)
@@ -173,7 +176,7 @@ var _bay_said: String = ""
 var _bay_said_t: float = -INF
 
 
-## The names come up as you near an island; the docks light as you near them;
+## The names come up as you near an island;
 ## sailing into a bay names its chapter across the sky.
 func _process(_delta: float) -> void:
 	var at: Vector2 = sea._boat.position
@@ -201,7 +204,6 @@ func _process(_delta: float) -> void:
 		var n: Isle = _isles[id]
 		n.near = n.visible and at.distance_to(n.position) < float(n.isle["r"]) + 700.0
 	for nid: String in _ships:
-		(_ships[nid] as Ship).boat_at = at
 		(_ships[nid] as Ship).fighting = sea.stage != null
 		(_ships[nid] as Ship).lift = lift
 	for id2: String in _isles:
@@ -278,23 +280,26 @@ static func hold(at: Vector2) -> Dictionary:
 func reach(at: Vector2) -> Variant:
 	var best: float = INF
 	var pick: String = ""
+	var shore: Dictionary = {}
 	for nid: String in _ships:
 		var s: Ship = _ships[nid]
 		if not s.visible:
 			continue
-		var d: float = at.distance_to(s.dock())
+		var d: float = at.distance_to(s.position) - SHIP_ROOM
 		if d < ENCOUNTER_REACH and d < best:
 			best = d
 			pick = nid
+			shore = {}
 	for id: String in _isles:
 		var n: Isle = _isles[id]
 		var nid2: String = str(n.carries.get("node", ""))
 		if nid2 == "" or not n.visible:
 			continue
-		var d2: float = at.distance_to(n.position) - float(n.isle["r"])
+		var d2: float = Shore.gap_within(n.isle, at, ISLE_REACH)
 		if d2 < ISLE_REACH and d2 < best:
 			best = d2
 			pick = nid2
+			shore = n.isle
 	var home: WayHome = null
 	for h: WayHome in _homes:
 		h.gather = h.open and at.distance_to(h.position) < PORTAL_REACH
@@ -317,6 +322,10 @@ func reach(at: Vector2) -> Variant:
 		return ["Take the way home", func() -> void: sea._warp(float(to["x"]), float(to["y"]), HOME_GLOW)]
 	if pick == "":
 		return null
+	# An island: she drifts in to its shore first. A ship: the fight, or the talk,
+	# sets her in her place itself.
+	if not shore.is_empty():
+		return [label_for(pick), func() -> void: sea._tie_up(shore, func() -> void: node_pressed.emit(pick))]
 	return [label_for(pick), func() -> void: node_pressed.emit(pick)]
 
 
@@ -533,7 +542,6 @@ class Isle:
 class Ship:
 	extends Node2D
 	var enc: Dictionary = {}
-	var boat_at: Vector2 = Vector2.INF
 	var rig: HullRig
 	var _face: Sprite2D
 	var _glyph: Glyph
@@ -591,19 +599,14 @@ class Ship:
 		_t += delta
 		_face.position.y = (-_h * 0.97 + sin(_t * TAU / 6.8) * 6.0) / Chart.GROUND
 		_glyph.modulate = lift
-		# The dock rings pulse, so they are drawn again each frame, but only
-		# while she is near enough to see them; a ship that goes locked or to a
-		# fight is drawn once more (empty) wherever she is.
 		var shows: bool = _st != "locked" and not fighting
-		if (shows and boat_at.distance_to(position) < DRAW_NEAR) or shows != _shown:
+		if shows != _shown or seals != _seals_drawn:
+			_seals_drawn = seals
 			queue_redraw()
 		_shown = shows
 
-	## How near the hull must be for the dock rings to be redrawn each frame
-	## (well past a screen at the widest zoom).
-	const DRAW_NEAR: float = 4500.0
 	var _shown: bool = false
-	## The dock: the patch of water you fight from, gold when you are in it.
+	var _seals_drawn: Dictionary = {}
 	var fighting: bool = false
 	## The tiers of this raid beaten (gold seals under the hull).
 	var seals: Dictionary = {}
@@ -617,12 +620,6 @@ class Ship:
 			for q: int in 3:
 				ReadyScreen.seal(self, Vector2(-44.0 + q * 44.0, 0), 15.0, seals.get(["normal", "coop", "coopc"][q], false) == true)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		var inside: bool = boat_at.distance_to(dock()) < ENCOUNTER_REACH
-		var col: Color = GOLD if inside else Color(0.85, 0.92, 1.0)
-		var a: float = 0.32 if inside else 0.14
-		draw_circle(DOCK_OFF, ENCOUNTER_REACH, Color(col, a * 0.18))
-		draw_arc(DOCK_OFF, ENCOUNTER_REACH, 0.0, TAU, 64, Color(col, a + 0.1 * sin(_t * Motion.PULSE_CALL)), 3.0, true)
-		draw_arc(DOCK_OFF, ENCOUNTER_REACH * 0.9, 0.0, TAU, 64, Color(col, a * 0.4), 1.5, true)
 
 
 # ── A way home: a well beside a beaten raid's anchorage ──────────────────────

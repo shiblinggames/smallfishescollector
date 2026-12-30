@@ -43,9 +43,8 @@ static func _home_k(d: float) -> float:
 ## A boat where there is land now is put at the dock.
 static func off_the_land(o: Sea) -> void:
 	var port: Dictionary = Chart.port("home")
-	var c: Vector2 = Vector2(float(port["x"]), float(port["y"]))
-	if o._boat != null and o._boat.position.distance_to(c) < float(port["r"]) * Chart.SHORE + Chart.HULL:
-		o._boat.position = c + (Vector2(float(port["berth"]["x"]), float(port["berth"]["y"])) - c) * 1.2
+	if o._boat != null and Shore.inside(port, o._boat.position, o._boat.clear()):
+		o._boat.position = Shore.nearest(port, Vector2(float(port["berth"]["x"]), float(port["berth"]["y"])), o._boat.clear() + 20.0)
 
 
 static func draw_port(o: Sea, port: Dictionary) -> void:
@@ -100,7 +99,14 @@ static func draw_port(o: Sea, port: Dictionary) -> void:
 			o._home_house = b
 			refresh_site(o)
 			HomeLights.place(o)
+	# Its quay, out in the water off the painted shore (the web's were laid to
+	# the land's circle, and some of them are on the beach).
 	var be: Dictionary = port["berth"]
+	var quay: Vector2 = Vector2(float(be["x"]), float(be["y"]))
+	if Shore.inside(port, quay, Chart.HULL + SeaRoute.KEEP_OFF + 10.0):
+		quay = Shore.nearest(port, quay, Chart.HULL + SeaRoute.KEEP_OFF + 12.0)
+		be["x"] = quay.x
+		be["y"] = quay.y
 	var berth: Berth = Berth.new()
 	berth.r = float(be["r"])
 	berth.position = Vector2(float(be["x"]), float(be["y"]))
@@ -347,6 +353,15 @@ static func open_room(o: Sea, room: Control, on_closed: Callable) -> void:
 
 
 ## Tying up: the bell, then whatever the port opens.
+## TYING UP (Kong, 2026-12-30: "very rigid how you dock"): she drifts in to the
+## nearest stretch of shore by herself, and then it opens. Steer and she is let
+## go. land: a port or an isle.
+static func tie_up(o: Sea, land: Dictionary, then: Callable) -> void:
+	o._boat.glide_to(Shore.nearest(land, o._boat.position, o._boat.clear() + 8.0), func() -> void:
+		if o.stage == null and not o._hud.busy():
+			then.call())
+
+
 static func dock(o: Sea, id: String) -> void:
 	match id:
 		"home":

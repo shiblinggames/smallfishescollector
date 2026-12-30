@@ -612,21 +612,21 @@ func _process(delta: float) -> void:
 			_flush_position()
 
 
-## What is in reach of the boat: the berth first, then a buyer in hail range.
-## The HUD shows it and presses it.
+## What is in reach of the boat: a find or a stop, then whoever is
+## in hail range, then the shore she could tie up at. The HUD shows it and presses it.
 func _reach(at: Vector2) -> void:
 	var docked: Dictionary = Chart.berth_at(at)
-	if docked.is_empty():
-		var found: Variant = _campaign.reach(at) if North.is_north(at) else null
-		if found == null:
-			found = SeaHunts.find_in_reach(self, at)
-		if found != null:
-			_hud.set_reach(found[0], found[1])
-			return
 	for bid: String in _berths:
-		(_berths[bid] as Berth).inside = bid == docked.get("id")
-	if not docked.is_empty():
-		_hud.set_reach(Chart.dock_label(docked), _dock.bind(docked["id"]))
+		var bt: Berth = _berths[bid]
+		bt.inside = bid == docked.get("id")
+		if bt.inside:
+			var want: Vector2 = Shore.nearest(docked, at, _boat.clear() + 8.0)
+			bt.spot = want if bt.lit < 0.02 or bt.spot == Vector2.INF else bt.spot.lerp(want, 0.16)
+	var found: Variant = _campaign.reach(at) if North.is_north(at) else null
+	if found == null:
+		found = SeaHunts.find_in_reach(self, at)
+	if found != null:
+		_hud.set_reach(found[0], found[1])
 		return
 	# The portal's mouth: it offers, once you have been out of it since the
 	# last passage, and never takes you by itself.
@@ -660,7 +660,15 @@ func _reach(at: Vector2) -> void:
 	if story != null:
 		_hud.set_reach(story[0], story[1])
 		return
+	# A shore last: it is long, and whoever lies off it is met first.
+	if not docked.is_empty():
+		_hud.set_reach(Chart.dock_label(docked), _tie_up.bind(docked, _dock.bind(docked["id"])))
+		return
 	_hud.set_reach("", Callable())
+
+
+func _tie_up(land: Dictionary, then: Callable) -> void:
+	SeaPorts.tie_up(self, land, then)
 
 
 ## A panel over the sea on the given layer, holding the HUD while it is up

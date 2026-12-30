@@ -304,6 +304,53 @@ func set_fit(p: Dictionary) -> void:
 	agility = grade * (1.0 - trim)
 
 
+## How much room she needs off a shore: a ship is longer than the fishing boat.
+func clear() -> float:
+	return Chart.HULL if _ship_rig == null else Chart.HULL * 2.4
+
+
+## EASED IN TO A SHORE: a short drift to `at`, slowing to nothing, then `then`.
+## Steering lets her go again.
+var _glide_to: Variant = null
+var _glide_from: Vector2
+var _glide_t: float = 0.0
+var _glide_s: float = 0.0
+var _glide_then: Callable
+
+
+func glide_to(at: Vector2, then: Callable) -> void:
+	if _glide_to != null:
+		return
+	target = null
+	var d: float = position.distance_to(at)
+	if d < 30.0:
+		velocity = Vector2.ZERO
+		then.call()
+		return
+	_glide_from = position
+	_glide_to = at
+	_glide_t = 0.0
+	_glide_s = clampf(d / 420.0, 0.35, 0.95)
+	_glide_then = then
+	if absf(at.x - position.x) > 40.0:
+		face_to(signf(at.x - position.x))
+
+
+func _glide(delta: float) -> void:
+	_glide_t = minf(1.0, _glide_t + delta / _glide_s)
+	var k: float = _glide_t * _glide_t * (3.0 - 2.0 * _glide_t)
+	var was: Vector2 = position
+	position = _glide_from.lerp(_glide_to as Vector2, k)
+	velocity = (position - was) / maxf(delta, 0.0001)
+	skipper.sway(delta, 1.0, 0.0, 0.0)
+	if _glide_t >= 1.0:
+		_glide_to = null
+		velocity = Vector2.ZERO
+		if field != null:
+			field.drop(position, 90.0 if on_ship else 64.0, 1.6, 0.7)
+		_glide_then.call()
+
+
 func steer(input: Vector2, delta: float) -> void:
 	# In a fight (BattleStage) the stage moves her; nothing else does.
 	if hold_still:
@@ -311,6 +358,12 @@ func steer(input: Vector2, delta: float) -> void:
 		if _bow != null:
 			_bow.emitting = false
 		return
+	if _glide_to != null:
+		if input.length() > 0.1 or target != null:
+			_glide_to = null
+		else:
+			_glide(delta)
+			return
 	var top: float = SPEED * hull * boat_speed * weather_speed
 	# THE SHIP'S WEIGHT (Kong, 2026-10-09): a ship picks up slower, carries her
 	# way longer, comes round wider and drifts more the bigger she is; her top
@@ -367,7 +420,7 @@ func steer(input: Vector2, delta: float) -> void:
 			next += wh * delta
 			heading += wh.length() * 0.0009 * delta * signf(wh.cross(Vector2.from_angle(heading)))
 	# Every island's shore stops the hull.
-	var off: Dictionary = Chart.off_shore(next)
+	var off: Dictionary = Chart.off_shore(next, clear())
 	if off["hit"]:
 		_glance(next, off["at"], delta)
 		next = off["at"]

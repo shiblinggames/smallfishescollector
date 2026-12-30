@@ -29,10 +29,11 @@ func _init() -> void:
 			isle = i
 			break
 	var c: Vector2 = Vector2(float(isle["x"]), float(isle["y"]))
-	var shore: float = float(isle["r"]) * Chart.SHORE + Chart.HULL
+	# Her shore straight up from the middle: the painted one (Shore.coast).
+	var shore: float = c.y - Shore.nearest(isle, c - Vector2(0.0, 2000.0), Chart.HULL).y
 
 	# Along it: steering 45 degrees onto the shore, off its middle, she keeps most of her way.
-	b.position = c + Vector2(-shore * 0.29 - 260.0, -shore - 260.0)
+	b.position = c + Vector2(55.0 - 260.0, -shore - 260.0)
 	b.heading = PI / 4.0
 	var touched: int = 0
 	var slowest: float = INF
@@ -41,9 +42,9 @@ func _init() -> void:
 	var jerk: float = 0.0
 	for k: int in 600:
 		b.steer(Vector2(0.7, 0.7), DT)
-		var d: float = b.position.distance_to(c)
-		check(d >= shore - 0.6, "never ashore") if d < shore - 0.6 else null
-		var on: bool = d < shore + 0.6
+		var d: float = Shore.gap(isle, b.position)
+		check(d >= Chart.HULL - 2.0, "never ashore (%.1f)" % d) if d < Chart.HULL - 2.0 else null
+		var on: bool = d < Chart.HULL + 2.0
 		if on:
 			touched += 1
 			slowest = minf(slowest, b.velocity.length())
@@ -52,7 +53,7 @@ func _init() -> void:
 				jerk = maxf(jerk, absf(b.velocity.length() - last))
 			last = b.velocity.length()
 		was = on
-	check(touched > 20, "she runs along the shore (%d frames)" % touched)
+	check(touched > 12, "she runs along the shore (%d frames)" % touched)
 	check(slowest > Boat.SPEED * 0.5, "and is not stuck on it (slowest %.0f)" % slowest)
 	print("  along the shore: %d frames, slowest %.0f, most lost in a frame %.0f" % [touched, slowest, jerk])
 	check(jerk < 40.0, "nor jerked about (%.1f in a frame)" % jerk)
@@ -69,6 +70,35 @@ func _init() -> void:
 	for k: int in 60:
 		b.steer(Vector2.ZERO, DT)
 	check(at.distance_to(b.position) < 6.0, "run at the shore, she rests there (%.1f)" % at.distance_to(b.position))
+
+	# TYING UP (Kong, 2026-12-30): from any side of every port, whoever she sails
+	# in, and she ends clear of the land with its menu opened. The helm lets go.
+	for port: Dictionary in Chart.ports():
+		var mid: Vector2 = Vector2(float(port["x"]), float(port["y"]))
+		var sides: int = 0
+		for k: int in 16:
+			var off: Vector2 = Shore.nearest(port, mid + Vector2.from_angle(k * TAU / 16.0) * 3000.0, 200.0)
+			if Chart.off_shore(off)["hit"]:
+				continue
+			if Chart.berth_at(off).get("id") == port["id"]:
+				sides += 1
+		check(sides >= 13, "%s: tie up from any side (%d of 16)" % [port["name"], sides])
+	var home: Dictionary = Chart.port("mainland")
+	b.target = null
+	b.velocity = Vector2.ZERO
+	b.position = Shore.nearest(home, Vector2(-3000, -300), 330.0)
+	var opened: Array = [0]
+	b.glide_to(Shore.nearest(home, b.position, b.clear() + 8.0), func() -> void: opened[0] += 1)
+	var run: float = 0.0
+	while opened[0] == 0 and run < 3.0:
+		b.steer(Vector2.ZERO, DT)
+		run += DT
+	check(opened[0] == 1 and run < 1.2 and absf(Shore.gap(home, b.position) - Chart.HULL) < 40.0, "she eases in and it opens (%.1f s, %.0f off)" % [run, Shore.gap(home, b.position)])
+	b.position = Shore.nearest(home, Vector2(-3000, -300), 330.0)
+	b.glide_to(Shore.nearest(home, b.position, b.clear() + 8.0), func() -> void: opened[0] += 1)
+	for k: int in 90:
+		b.steer(Vector2(-1, 0) if k > 6 else Vector2.ZERO, DT)
+	check(opened[0] == 1, "and steering away lets her go")
 
 	# A hard turn at speed throws water; a straight course hardly any.
 	b.target = null
