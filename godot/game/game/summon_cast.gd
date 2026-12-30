@@ -13,8 +13,10 @@ extends Control
 ##   DEPART   they swell a little and come apart into motes drifting up as the
 ##            dark lifts.
 ## A CHASE SKIN gets the legendary weight: a wider bloom, a second flash in
-## its colour, more of everything, and its signature (ChaseFx, the summon
-## version) played over the portrait. All particles; no art but the crew's own.
+## its colour, more of everything, its signature (ChaseFx, the summon
+## version) played over the portrait, and its own force behind it (_behind:
+## the storm, the claws, the galaxy, the kraken's arms, the molten sea, the
+## sun), drawn by the same brush as its strike on the water. All particles; no art but the crew's own.
 ## Click or Space hurries it along.
 
 signal done
@@ -35,6 +37,7 @@ var _light: Node2D
 var _parts: Array = []
 var _glow: Texture2D
 var _skip: bool = false
+var _back: BattleFx
 
 
 func _chase() -> bool:
@@ -101,7 +104,39 @@ void fragment() {
 	_light.show_behind_parent = false
 	add_child(_light)
 	move_child(_light, 0)
+	if _chase():
+		# (BattleFx draws for the squashed World: squashed here to match.)
+		_back = BattleFx.new()
+		var bk: float = h / 330.0
+		_back.scale = Vector2(bk, bk * BattleFx.GROUND)
+		_back.position = _centre() + Vector2(0, h * 0.16)
+		add_child(_back)
+		move_child(_back, 1)
 	_run()
+
+
+## What stands behind a chase skin as it arrives.
+func _behind() -> void:
+	var id: String = str(skin.get("id", ""))
+	var lit: Color = BattleShowpiece.light_of(id, col)
+	match id:
+		"mako_tempest":
+			for k: int in 5:
+				if _skip or not is_inside_tree():
+					return
+				_back.lightning(Vector2((-1.0 if k % 2 else 1.0) * randf_range(190, 330), 120), lit, 1.7, 120.0)
+				await _wait(0.2)
+		"doby_huntersbane":
+			_back.mark("claws", Vector2(30, 40), lit, 1.6, 1.7)
+		"catfish_galaxy":
+			_back.mark("galaxy", Vector2(0, 150), lit, 2.2, 1.9)
+		"dole_krakenhunter":
+			_back.mark("tentacles", Vector2(0, 130), lit, 2.0, 1.75, { "n": 8, "dry": true })
+		"coelacanth_fossil":
+			_back.mark("magma", Vector2(0, 60), lit, 2.2, 1.7)
+			_back.mark("ward", Vector2(0, 60), lit, 2.2, 1.5)
+		"moorish_idol_idol":
+			_back.mark("sun", Vector2(0, 40), Color("#ff4d7d"), 2.2, 1.7)
 
 
 func _gui_input(ev: InputEvent) -> void:
@@ -134,6 +169,8 @@ func _run() -> void:
 	Sound.seal(true)
 	Sound.impact(true)
 	Rumble.buzz([0, 50, 20, 70])
+	if _back != null:
+		_behind()
 	_parts.append({ "kind": "flash", "p": c, "t": 0.0, "life": 0.35, "c": Color.WHITE, "r": 260.0 * big })
 	if _chase():
 		_parts.append({ "kind": "flash", "p": c, "t": -0.08, "life": 0.5, "c": col, "r": 420.0 })
@@ -160,6 +197,8 @@ func _run() -> void:
 	out.tween_property(_hold, "scale", Vector2(1.08, 1.08), 0.4).set_ease(Tween.EASE_IN)
 	out.tween_property(_hold, "modulate:a", 0.0, 0.38).set_ease(Tween.EASE_IN)
 	out.tween_property(_name, "modulate:a", 0.0, 0.3)
+	if _back != null:
+		out.tween_property(_back, "modulate:a", 0.0, 0.3)
 	out.tween_property(_eyebrow, "modulate:a", 0.0, 0.3)
 	out.tween_property(self, "_fade", 0.0, 0.42)
 	await out.finished

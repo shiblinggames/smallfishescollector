@@ -677,7 +677,8 @@ static func _ability_card(bs: BattleStage, x: Dictionary) -> void:
 	bs._fx.summon_circle(bs._seat_at(si), col, big)
 	var cast: SummonCast = SummonCast.new()
 	cast.tex = Skipper.tex("card-arts/%s.webp" % str(c.get("filename", "")).get_basename())
-	cast.col = col
+	# (Fossil's card is stone; its light is the fire in it.)
+	cast.col = BattleShowpiece.light_of(chase, col) if chase == "coelacanth_fossil" else col
 	cast.crew_name = str(c.get("name", x.get("name", "")))
 	cast.order = "%s  ·  %s" % [cls.get("name", ""), cls.get("shortLabel", "")]
 	cast.skin = skin
@@ -688,8 +689,20 @@ static func _ability_card(bs: BattleStage, x: Dictionary) -> void:
 	# What it did, on the water: each order its own strike.
 	var tgt: int = int(x.get("target", si))
 	var tat: Vector2 = bs._seat_at(tgt if tgt >= 0 else si)
+	var shade: BattleShowpiece.Shade = null
+	var on_at: Vector2 = tat if cid in ["mender", "vengeance", "abyssal_tide", "anchor", "navigator"] else bs._enemy_at
+	var lit: Color = BattleShowpiece.light_of(chase, col)
 	if chase != "":
-		await bs._fx.chase_strike(chase, bs._seat_at(si), tat if cid in ["mender", "vengeance", "abyssal_tide", "anchor", "navigator"] else bs._enemy_at, col)
+		# (The harpoon crosses the water: both ships stay in the picture.)
+		if not bs.autoplay:
+			shade = BattleShowpiece.begin(bs, on_at if chase != "doby_huntersbane" else bs._seat_at(si).lerp(on_at, 0.66), lit, 1.7 if chase != "doby_huntersbane" else 1.3)
+		await bs._fx.chase_strike(chase, bs._seat_at(si), on_at, lit)
+		if shade != null:
+			BattleShowpiece.panels(bs)
+		if not cid in ["blitz", "leviathan"]:
+			bs._fx.chase_hit(on_at, lit)
+			if on_at == bs._enemy_at:
+				_react(bs, -1 - bs._cur, "crit")
 	match cid:
 		"mender":
 			await bs._fx.heal_rain(tat, col if chase != "" else FxSheet.status_color("regen"))
@@ -714,11 +727,22 @@ static func _ability_card(bs: BattleStage, x: Dictionary) -> void:
 				await bs._wait(0.15)
 		"leviathan":
 			await _breach(bs, face, col)
+			if chase != "":
+				bs._fx.chase_hit(bs._enemy_at, lit, 1.2)
+				_react(bs, -1 - bs._cur, "crit")
 		"blitz":
 			var hits: Array = Js.list(x.get("hits"))
-			for h: Variant in hits:
+			for hi: int in hits.size():
+				var h: Variant = hits[hi]
 				if chase == "mako_tempest":
-					bs._fx.lightning(bs._enemy_at, col)
+					# Each bolt heavier than the last; the last is three at once.
+					var last: bool = hi == hits.size() - 1
+					bs._fx.lightning(bs._enemy_at, col, 1.5 + 0.25 * hi, 220.0)
+					if last:
+						bs._fx.lightning(bs._enemy_at + Vector2(-70, 10), col, 1.6, 320.0)
+						bs._fx.lightning(bs._enemy_at + Vector2(70, 10), col, 1.6, 320.0)
+						bs._fx.chase_hit(bs._enemy_at, col)
+					_react(bs, -1 - bs._cur, "crit" if last else "hit")
 					bs._dmg(bs._enemy_at, int(Js.num(h)), false)
 				else:
 					# Each ball's number comes up as that ball lands.
@@ -730,7 +754,7 @@ static func _ability_card(bs: BattleStage, x: Dictionary) -> void:
 						bs._dmg(foe_at, hurt, false)
 					bs._fx.shot(bs._seat_at(si), foe_at + Vector2(randf_range(-40, 40), 0), "hit", 1, false,
 						func(_k: int) -> void: _react(bs, si, "recoil"), landed, _box(bs, si), _box(bs, -1 - fj3))
-				await bs._wait(0.16)
+				await bs._wait(0.16 if chase == "" else 0.24)
 			if chase != "mako_tempest" and not hits.is_empty():
 				await bs._wait(BattleFx.flight(bs._seat_at(si), bs._enemy_at) - 0.1)
 		"foresight":
@@ -759,6 +783,9 @@ static func _ability_card(bs: BattleStage, x: Dictionary) -> void:
 		bs._shown_hp[bs._ek()] = float(bs.b["enemy"]["hp"])
 	if x.has("reveal"):
 		bs._log_line("Next: %s" % ", ".join(PackedStringArray(x["reveal"])))
+	if shade != null:
+		await bs._wait(0.55)
+		BattleShowpiece.end(bs, shade)
 	await bs._wait(0.4)
 
 

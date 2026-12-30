@@ -1327,6 +1327,20 @@ func _init() -> void:
 						var scls: String = OS.get_environment("SUM_CLS") if OS.get_environment("SUM_CLS") != "" else "blitz"
 						var sev: Dictionary = { "t": "ability", "seat": 0, "crew": sc["id"], "cls": scls, "name": sc.get("name", ""), "target": 0, "heal": 12.0, "hits": [4.0, 5.0, 6.0], "dmg": 15.0, "charges": 2.0, "shield": 8.0 }
 						bst._one(sev)
+						# SUM_FILM: a picture at each of these seconds instead.
+						if OS.get_environment("SUM_FILM") != "":
+							var sf: PackedStringArray = OS.get_environment("SUM_FILM").split(",")
+							var sims: Array = []
+							var s0: int = Time.get_ticks_msec()
+							for sv: String in sf:
+								while Time.get_ticks_msec() - s0 < int(float(sv) * 1000.0):
+									await process_frame
+								await RenderingServer.frame_post_draw
+								sims.append(root.get_texture().get_image())
+							for si2: int in sims.size():
+								(sims[si2] as Image).save_png(out.replace(".png", "_%d.png" % si2))
+							quit()
+							return
 						await create_timer(float(OS.get_environment("FX_S")) if OS.get_environment("FX_S") != "" else 1.0).timeout
 						root.get_texture().get_image().save_png(out)
 						print("  saved ", out)
