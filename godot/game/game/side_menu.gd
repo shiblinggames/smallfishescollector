@@ -172,8 +172,21 @@ func _top_bar() -> void:
 				pl.text = how % Js.thousands(round(x)))
 		_was[key] = now
 	if _note != "":
-		var e: Label = Side.word(bar, _note, 22, _note_col, true, "read", true)
-		bar.move_child(e, 0)
+		# In a space of its own as tall as the bar: two lines hang evenly over
+		# and under it, and nothing beside or below it moves (Kong, 2026-12-30).
+		var hold: Control = Control.new()
+		hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hold.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.add_child(hold)
+		bar.move_child(hold, 0)
+		var e: Label = Side.word(hold, _note, 22, _note_col, true, "read", true)
+		e.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var lay: Callable = func() -> void:
+			e.size = Vector2(hold.size.x, 0.0)
+			e.size.y = maxf(e.get_minimum_size().y, hold.size.y)
+			e.position = Vector2(0.0, (hold.size.y - e.size.y) / 2.0)
+		hold.resized.connect(lay)
+		lay.call_deferred()
 
 
 ## The words' room inside the field.

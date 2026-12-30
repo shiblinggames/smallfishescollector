@@ -51,6 +51,23 @@ func _init() -> void:
 	await _press(hr, "An abyssal firestone")
 	check(not _has(hr, "Buy for") and _says(hr, "Nobody sells this"), "a found piece is not for sale")
 	await _press(hr, "Build")
+	# The picture stands still, whatever is picked and whatever is said over it.
+	var stood: Dictionary = {}
+	for pick: String in ["house", "feat", "home"] + Js.obj(HomeWorks.plan(s.store)["goods"]).keys():
+		for say: String in ["", "12,000 ⟡ in", "The Longhouse is up! Everyone who helped has a new bandana in their Locker. And then some more words after it."]:
+			hr._picks["build"] = pick
+			hr._say(say)
+			hr._paint()
+			await _wait()
+			for c: Node in hr._right.get_children():
+				if c is VBoxContainer:
+					var pic: Control = c.get_child(0)
+					stood["%d, %d tall" % [int(pic.global_position.y), int(pic.size.y)]] = pick
+	check(stood.size() == 1, "the picture never moves (%s)" % str(stood))
+	hr._say("")
+	hr._picks["build"] = "house"
+	hr._paint()
+	await _wait()
 	# Each is raised with goods (tests/home_works_check.gd brings them).
 	for k: int in 4:
 		check(not _has(hr, "Raise it"), "house %d wants its goods first" % (k + 1))

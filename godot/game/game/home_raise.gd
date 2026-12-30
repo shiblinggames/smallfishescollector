@@ -79,6 +79,23 @@ static func art(house: int, share: float) -> Texture2D:
 	return Skipper.tex("goods_timber.png" if st == 0 else "sea/home-raise-%d-%d.png" % [house + 1, st])
 
 
+## THE PICTURE NEVER MOVES (Kong, 2026-12-30): whatever is picked, and however
+## much is said under it, it stands in the same place at the same size, with its
+## name on the same line. The words run down from there.
+const TALL: float = 232.0
+## With a crew there is a row of them under the house, so it is less on every page.
+const TALL_CREW: float = 198.0
+
+
+func _stand(v: VBoxContainer, tex: Texture2D, name: String, shine: String = "") -> void:
+	v.alignment = BoxContainer.ALIGNMENT_BEGIN
+	room._picture(v, tex, (TALL_CREW if HomeWorks.crewed(_db()) else TALL) / room.get_viewport_rect().size.y, shine)
+	room._title(v, name)
+	var l: Label = v.get_child(-1)
+	l.custom_minimum_size.y = 82.0
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+
 # ── Build ─────────────────────────────────────────────────────────────────────
 
 func fill(box: VBoxContainer, v: VBoxContainer) -> void:
@@ -149,8 +166,7 @@ func _stands(v: VBoxContainer) -> void:
 	var db: CaptainStore = _db()
 	var lv: int = HomeWorks.level(db, site)
 	var y: Dictionary = HomeWorks.yard(site)
-	room._picture(v, _pic(), 0.4)
-	room._title(v, str(y["name"]))
+	_stand(v, _pic(), str(y["name"]))
 	if lv > 0:
 		room._words(v, "Level %d. %s" % [lv, y["levels"][lv - 1]["text"]], 28, SideMenu.GOOD)
 	if lv >= (y["levels"] as Array).size():
@@ -314,8 +330,7 @@ func _whole(v: VBoxContainer) -> void:
 	var db: CaptainStore = _db()
 	var share: float = HomeWorks.share(db, site)
 	var crew: bool = HomeWorks.crewed(db)
-	room._picture(v, _pic(), 0.17 if crew else 0.34)
-	room._title(v, _built_name())
+	_stand(v, _pic(), _built_name())
 	var why: String = HomeWorks.missing(db, site)
 	var next: Dictionary = {}
 	for p: Dictionary in _perks().filter(_ours):
@@ -339,7 +354,6 @@ func _whole(v: VBoxContainer) -> void:
 			room._words(v, "Next, %s: %s" % ["when it stands" if float(next["at"]) >= 1.0 else "at %d%%" % int(float(next["at"]) * 100.0), str(next["text"])], 26)
 		_drop_off(v)
 	if crew:
-		room._field.gap(10, v)
 		_crew(v)
 
 
@@ -387,7 +401,7 @@ func _crew(v: VBoxContainer) -> void:
 		one.custom_minimum_size.x = 190
 		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(one)
-		_boat(one, m, 84.0)
+		_boat(one, m, 66.0)
 		Side.fit(Side.word(one, str(m.get("name", "")), 26, Side.ink(true), true), 186.0, 26, 18)
 		# How much of it is theirs, as one number.
 		var part: float = 0.0
@@ -439,8 +453,7 @@ func _good(_box: VBoxContainer, v: VBoxContainer, good: String) -> void:
 			on = o
 	if on.is_empty() and not each.is_empty():
 		on = each[0]
-	room._picture(v, tex(good) if on.is_empty() else on[2], 0.27)
-	room._title(v, str(def["name"]))
+	_stand(v, tex(good) if on.is_empty() else on[2], str(def["name"]))
 	_working(v, good)
 	if left <= 0:
 		if HomeWorks.got(db, good, site) >= HomeWorks.need(db, good, site):
@@ -448,7 +461,7 @@ func _good(_box: VBoxContainer, v: VBoxContainer, good: String) -> void:
 		_foot(v)
 		return
 	var unit: String = " ⟡" if good == "coin" else ""
-	Side.numbers(v, [[Js.thousands(float(left)) + unit, "Still to bring"], [Js.thousands(float(have)) + unit, "You have" if not good.begins_with("hand:") else "Free to help"]], 50)
+	Side.numbers(v, [[Js.thousands(float(left)) + unit, "Still to bring"], [Js.thousands(float(have)) + unit, "You have" if not good.begins_with("hand:") else "Free to help"]], 46)
 	if have <= 0:
 		room._words(v, str(def["from"]), 26)
 		_foot(v)
@@ -456,7 +469,7 @@ func _good(_box: VBoxContainer, v: VBoxContainer, good: String) -> void:
 	if not each.is_empty():
 		var row: HBoxContainer = room._row(v, 10)
 		for o: Array in each.slice(0, int((_wide() + 10.0) / 138.0)):
-			var t: Side.Row = Side.tile(room._field, row, 128.0, 118.0, o[0] == on[0], o[2], "", o[4])
+			var t: Side.Row = Side.tile(room._field, row, 128.0, 104.0, o[0] == on[0], o[2], "", o[4])
 			t.tooltip_text = str(o[1])
 			for l: Node in t.find_children("*", "Label", true, false):
 				(l as Label).add_theme_color_override("font_color", Side.ink(true))
@@ -528,8 +541,7 @@ func _bring(good: String, n: int, which: Variant) -> void:
 
 func _feat(v: VBoxContainer, k: int) -> void:
 	var f: Dictionary = HomeWorks.feat(_db(), site, k)
-	room._picture(v, _feat_tex(k), 0.4)
-	room._title(v, str(f["text"]))
+	_stand(v, _feat_tex(k), str(f["text"]))
 	if f["now"] >= f["of"]:
 		room._words(v, "Done.", 30, SideMenu.GOOD)
 	else:
@@ -539,8 +551,7 @@ func _feat(v: VBoxContainer, k: int) -> void:
 # ── What a house gives ────────────────────────────────────────────────────────
 
 func _perk(v: VBoxContainer, p: Dictionary) -> void:
-	room._picture(v, Skipper.tex(str(p["image"])), 0.4)
-	room._title(v, str(p["name"]))
+	_stand(v, Skipper.tex(str(p["image"])), str(p["name"]))
 	room._words(v, str(p["text"]), 28)
 	_bar_of(v)
 	room._words(v, "Open." if HomeWorks.has(_db(), str(p["id"])) else "Opens %s." % _when(p).to_lower(), 26, SideMenu.GOOD if HomeWorks.has(_db(), str(p["id"])) else Side.ink(true))
@@ -565,8 +576,7 @@ func gives(v: VBoxContainer, house: int) -> void:
 
 
 func _name_it(v: VBoxContainer) -> void:
-	room._picture(v, Skipper.tex(Homestead.built(room._home)["seaArt"]), 0.44)
-	room._title(v, Homestead.name_of(room._home))
+	_stand(v, Skipper.tex(Homestead.built(room._home)["seaArt"]), Homestead.name_of(room._home))
 	var row: HBoxContainer = room._row(v, 12)
 	var field: LineEdit = Side.write(24, "Name your island")
 	field.text = str(Js.nz(room._home.get("name"), ""))
@@ -588,8 +598,7 @@ func garden(box: VBoxContainer, v: VBoxContainer) -> void:
 			var r: Side.Row = room._line(box, 104.0, false, Skipper.tex(str(Rules.bait(b[0]).get("imageUrl", ""))), str(b[1]), "", "×%s" % Js.thousands(float(b[2])), func() -> void: pass)
 			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			r.focus_mode = Control.FOCUS_NONE
-	room._picture(v, Skipper.tex("home_garden.png"), 0.44)
-	room._title(v, "The garden")
+	_stand(v, Skipper.tex("home_garden.png"), "The garden")
 	if n <= 0:
 		room._words(v, "Picked clean. More at sunrise.", 28)
 		return
@@ -630,8 +639,7 @@ func wanted(box: VBoxContainer, v: VBoxContainer) -> void:
 	var g: GridContainer = room._shelf(box, 3)
 	for id: String in ids:
 		room._thing(g, 158.0, id == pick, SideMenu.item_tex(id), SideMenu.item_name(id), "Pinned" if mine.has("item:" + id) else "", SideMenu.item_shine(id), func() -> void: room._choose(id))
-	room._picture(v, SideMenu.item_tex(pick), 0.26, SideMenu.item_shine(pick))
-	room._title(v, SideMenu.item_name(pick))
+	_stand(v, SideMenu.item_tex(pick), SideMenu.item_name(pick), SideMenu.item_shine(pick))
 	room._does(v, pick, 0)
 	var has: bool = mine.has("item:" + pick)
 	room._button(v, "Take it down" if has else "I want this", func() -> void: room._act("wantItem", ["item:" + pick]), not has and mine.size() >= HomeWorks.WANTS, has)
