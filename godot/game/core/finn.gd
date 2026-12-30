@@ -177,12 +177,12 @@ static func gone(row: Dictionary) -> bool:
 const WATER_NAMES: Dictionary = { "shallows": "The Shallows", "open_waters": "Open Waters", "deep": "The Deep", "abyss": "The Abyss", "ancient_deep": "The Ancient Deep" }
 
 
-static func water_lock(zone: String, level: int, done: Array) -> String:
+static func water_lock(zone: String, level: int, done: Array, kept: Variant = null) -> String:
 	var name: String = str(WATER_NAMES.get(zone, zone))
 	var need: int = int(Js.num(Js.obj(Js.obj(Rules.data().get("zones")).get("minLevel")).get(zone)))
 	if level < need:
 		return "%s opens at Fishing %d." % [name, need]
-	if Rules.web_only:
+	if Rules.web_only or Js.list(kept).has(zone):
 		return ""
 	var prev: Dictionary = {}
 	for ch: Dictionary in chapters():
@@ -192,6 +192,35 @@ static func water_lock(zone: String, level: int, done: Array) -> String:
 	if not prev.is_empty() and not chapter_complete(str(prev["id"]), done):
 		return "Finn has more to teach you before %s. Finish %s." % [name, prev["title"]]
 	return ""
+
+
+## A WATER ONCE OPEN STAYS OPEN (Kong, 2026-12-29: a captain past Chapter I was
+## shut out of every water when new jobs were added to it). Worked out as a
+## captain loads (Session), before a job can be asked of them: every water they
+## have a job in, or behind them, and, when the log is their own (a Charter's
+## is the whole crew's), every water they have landed a fish from.
+static func keep_waters(save: Dictionary, own_log: bool) -> void:
+	if Rules.web_only:
+		return
+	var p: Dictionary = save["profile"]
+	var ids: Array = Js.list(p.get("finn_quests_done")).duplicate()
+	if p.get("finn_quest") is Dictionary:
+		ids.append((p["finn_quest"] as Dictionary).get("id"))
+	var kept: Array = Js.list(p.get("waters_kept")).duplicate()
+	var order: Array = chapters().map(func(ch: Dictionary) -> String: return str(ch["band"]))
+	var far: int = 0
+	for id: Variant in ids:
+		far = maxi(far, order.find(str(quest_by_id(id).get("band", ""))))
+	for i: int in range(1, far + 1):
+		if not kept.has(order[i]):
+			kept.append(order[i])
+	if own_log:
+		for f: Dictionary in Js.list(save.get("species")):
+			var z: String = str(f["habitat"])
+			if order.find(z) > 0 and not kept.has(z) and Js.obj(save.get("lifetime")).get(Js.key(f["id"])) != null:
+				kept.append(z)
+	if not kept.is_empty():
+		p["waters_kept"] = kept
 
 
 ## THE STORY RAISES THE GIANTS (Kong, 2026-11-06): a giant rises for a lure

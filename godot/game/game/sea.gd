@@ -476,7 +476,7 @@ func _process(delta: float) -> void:
 	var lv: int = session.level() * 1000 + done.size()
 	if lv != _wall_level:
 		_wall_level = lv
-		_boat.level_wall = Chart.level_wall(session.level(), done)
+		_boat.level_wall = Chart.level_wall(session.level(), done, session.profile().get("waters_kept"))
 	var input: Vector2 = Vector2.ZERO if _hud.busy() else Input.get_vector("sail_left", "sail_right", "sail_up", "sail_down")
 	# The currents, the kelp and the sails rest while the rod is out or a panel
 	# is up (the web's hush).

@@ -43,7 +43,7 @@ func wants(t: Dictionary) -> String:
 		return "Open the way to %s first" % _the(n - 1)
 	if Rules.level_from_xp(Js.num(session.profile().get("fishing_xp"))) < _level(t):
 		return "Needs Fishing %d" % _level(t)
-	var lock: String = Finn.water_lock(str(t["band"]), 999, Js.list(session.profile().get("finn_quests_done")))
+	var lock: String = Finn.water_lock(str(t["band"]), 999, Js.list(session.profile().get("finn_quests_done")), session.profile().get("waters_kept"))
 	if lock != "":
 		return lock.trim_suffix(".")
 	if not _stone_for(n):

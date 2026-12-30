@@ -47,6 +47,19 @@ func _init() -> void:
 	check(Finn.water_lock("open_waters", 40, []).contains("Finish The Hand on the Rod"), "and Finn's first chapter")
 	check(Finn.water_lock("open_waters", 15, ch1) == "", "both, and it is open")
 	check(Finn.water_lock("deep", 90, ch1).contains("Past the Shelf"), "the Deep waits on Chapter II")
+	# A captain past Chapter I before the port added jobs to it (kingkong, 2026-12-29).
+	var old: Dictionary = { "species": [{ "id": 7.0, "habitat": "abyss" }], "lifetime": { "7": { "n": 1.0 } }, "profile": { "finn_quests_done": ["q1", "q2", "q3", "q21", "q22", "q23"], "finn_quest": { "id": "q4" } } }
+	var crewed: Dictionary = old.duplicate(true)
+	Finn.keep_waters(old, true)
+	Finn.keep_waters(crewed, false)
+	var was: Array = old["profile"]["finn_quests_done"]
+	check(Finn.water_lock("open_waters", 40, was) != "" and Finn.water_lock("open_waters", 40, was, old["profile"]["waters_kept"]) == "", "a water his job is in stays open")
+	check(old["profile"]["waters_kept"] == ["open_waters", "abyss"], "and so does one fished before (%s)" % [old["profile"]["waters_kept"]])
+	check(crewed["profile"]["waters_kept"] == ["open_waters"], "but a crew's log opens nothing for one of them")
+	check(Finn.water_lock("open_waters", 10, was, ["open_waters"]).contains("Fishing 15"), "the level still counts")
+	var green: Dictionary = { "species": old["species"], "lifetime": {}, "profile": { "finn_quests_done": ["q1"], "finn_quest": { "id": "q2" } } }
+	Finn.keep_waters(green, true)
+	check(not (green["profile"] as Dictionary).has("waters_kept"), "a new captain still earns each water")
 	# The story raises the giants: only the ones he has asked for.
 	check((Finn.giants_asked(null, ch1) as Array).is_empty(), "no giant before he asks")
 	check(Finn.giants_asked({ "id": "q15" }, ch1) == [144.0], "his open job asks for the Plesiosaurus")

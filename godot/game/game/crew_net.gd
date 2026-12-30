@@ -923,7 +923,7 @@ func _welcome(info: Dictionary, captain: String) -> void:
 	if loaded.has("error"):
 		_drop("Your captain wouldn't open: %s" % loaded["error"])
 		return
-	var s: Session = Session.new(loaded["save"], loaded["carried"])
+	var s: Session = Session.new(loaded["save"], loaded["carried"], false)
 	s.remote = self
 	hailing = ""
 	joined_info = info

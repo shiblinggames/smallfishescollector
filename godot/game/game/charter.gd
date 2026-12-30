@@ -214,7 +214,7 @@ static func unfound(charter_id: String) -> void:
 ## starts the shared book; everyone after brings their starting purse aboard.
 func add_member(key: String, captain_name: String) -> Session:
 	var made: Dictionary = Captains.create(Captains.new_id())
-	var s: Session = Session.new(made["save"], made["carried"])
+	var s: Session = Session.new(made["save"], made["carried"], false)
 	var name_ok: String = captain_name.strip_edges()
 	if name_ok != "":
 		s.profile()["username"] = name_ok
@@ -245,7 +245,7 @@ func session_for(key: String) -> Session:
 	if loaded.has("error"):
 		push_error("a Charter captain wouldn't open: %s" % loaded["error"])
 		return null
-	var s: Session = Session.new(loaded["save"], loaded["carried"])
+	var s: Session = Session.new(loaded["save"], loaded["carried"], false)
 	_adopt_session(key, s)
 	# A Charter from before the crew shared anything starts its book from the
 	# founder's captain.

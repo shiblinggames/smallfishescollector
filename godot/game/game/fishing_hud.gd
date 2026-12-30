@@ -1148,7 +1148,7 @@ func _update_action() -> void:
 			else:
 				var need: float = float((Rules.data()["zones"]["minLevel"] as Dictionary).get(water["id"], 1.0))
 				var p: Dictionary = session.profile()
-				var lock: String = Finn.water_lock(str(water["id"]), session.level(), Js.list(p.get("finn_quests_done")))
+				var lock: String = Finn.water_lock(str(water["id"]), session.level(), Js.list(p.get("finn_quests_done")), p.get("waters_kept"))
 				if lock != "":
 					_action.disabled = true
 					_blocked.add_theme_color_override("font_color", Kit.WARN)

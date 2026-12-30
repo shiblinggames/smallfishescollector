@@ -32,11 +32,13 @@ var closed: bool = false
 signal changed
 
 
-func _init(s: Dictionary, c: Dictionary) -> void:
+## own_log: false for a captain in a Charter, whose log is the whole crew's.
+func _init(s: Dictionary, c: Dictionary, own_log: bool = true) -> void:
 	save = s
 	carried = c
 	store = CaptainStore.new(save)
 	uid = save["uid"]
+	Finn.keep_waters(save, own_log)
 	Dice.install(Dice.Mulberry32.new(Dice.seed_of("%s:%d" % [uid, int(Time.get_unix_time_from_system() * 1000.0)])))
 
 

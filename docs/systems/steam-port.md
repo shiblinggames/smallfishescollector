@@ -5330,3 +5330,7 @@ Kong: "I want it to feel like you're making progress on it ... deposit money and
 - **The way home** (`HomeWorks.beckons`): never been home and carrying timber, iron or 5 Shallows fish, the compass puts home first in gold ("build here") and the News says so once. The first visit shows one page of three pictures; it is marked seen as it opens (`home_seen`).
 - **Next, agreed with Kong:** six buildings around the house with three levels each (smokehouse, boathouse, smithy, bunkhouse, storehouse, watchtower), then one last house past the Estate that lights the island at night.
 - **Tests:** `tests/home_works_check.gd`, `home_menus_check.gd`. Photographs: `homestead` with `HTIER`, `HWORK`, `HSOLO`, `HPICK=item~epic`, `HRICH`, `HGUIDE`.
+
+### A water once open stays open (2026-12-29)
+
+Kong's own captain (Fishing 100, all six giants) was shut out of the Open Waters: `Finn.water_lock` wants the chapter before finished, and the port had since added jobs to Chapter I. `Finn.keep_waters` runs as a captain loads and writes `waters_kept`: every water they have a job in or behind them, and, for a captain sailing alone, every water they have landed a fish from (a Charter's log is the whole crew's, so it does not count). The level still counts. **Any new job may now be slotted into an old chapter safely**; every call to `water_lock` passes `waters_kept`. A captain with added jobs still to do is set them next, before the later ones. Test: `tests/finn_check.gd`.

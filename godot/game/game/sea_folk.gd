@@ -329,7 +329,7 @@ static func open_finn(o: Sea) -> void:
 			var chs: Array = Finn.chapters()
 			if moment[0] < chs.size():
 				var band: String = str((chs[moment[0]] as Dictionary)["band"])
-				if Finn.water_lock(band, o.session.level(), Js.list(o.session.profile().get("finn_quests_done"))) == "":
+				if Finn.water_lock(band, o.session.level(), Js.list(o.session.profile().get("finn_quests_done")), o.session.profile().get("waters_kept")) == "":
 					o._hud.news("sea", "%s is open to you" % Finn.WATER_NAMES.get(band, band), "A new water to fish.")
 		finn_refresh(o)
 		o._hud.after_story.call_deferred())

@@ -103,7 +103,7 @@ func handle(key: String, args: Array) -> Dictionary:
 		return { "error": "That isn't an order for this fish." }
 	var s: Session = charter.session_for(key)
 	var bait: String = str(args[1]) if args.size() > 1 else ""
-	var lock: String = Finn.water_lock(str(def()["zone"]), int(Rules.level_from_xp(Js.num(s.profile().get("fishing_xp")))), Js.list(s.profile().get("finn_quests_done")))
+	var lock: String = Finn.water_lock(str(def()["zone"]), int(Rules.level_from_xp(Js.num(s.profile().get("fishing_xp")))), Js.list(s.profile().get("finn_quests_done")), s.profile().get("waters_kept"))
 	if lock != "":
 		return { "error": lock }
 	if Js.num(s.store.bait_count(s.uid, bait)) < 1.0:

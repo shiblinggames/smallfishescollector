@@ -116,9 +116,9 @@ static func widen(d: float) -> void:
 ## was allowed): the radius where the first water not yet open begins (its
 ## level, or Finn's chapter before it: Finn.water_lock), and its line;
 ## { r: INF } when every water is open.
-static func level_wall(level: int, done: Array = []) -> Dictionary:
+static func level_wall(level: int, done: Array = [], kept: Variant = null) -> Dictionary:
 	for w: Dictionary in WATERS:
-		var lock: String = Finn.water_lock(str(w["id"]), level, done)
+		var lock: String = Finn.water_lock(str(w["id"]), level, done, kept)
 		if lock != "":
 			return { "r": float(w["inner"]), "line": lock }
 	return { "r": INF, "line": "" }
