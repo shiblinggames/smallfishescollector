@@ -596,7 +596,9 @@ func set_side(on_expedition: bool, animate: bool = false) -> void:
 var _side_banner: Control = null
 
 
-func side_banner(title: String, line: String) -> void:
+## why: a plain word on what just happened, once in a captain's life; it stays
+## up long enough to read.
+func side_banner(title: String, line: String, why: String = "") -> void:
 	# One at a time: a newer one takes the sky.
 	if is_instance_valid(_side_banner):
 		Motion.leave(_side_banner, true, false)
@@ -605,7 +607,7 @@ func side_banner(title: String, line: String) -> void:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 2)
-	_place(v, Vector2(0.5, 0.5), Vector2(-400, -260), Vector2(800, 110))
+	_place(v, Vector2(0.5, 0.5), Vector2(-400, -260 if why == "" else -280), Vector2(800, 110))
 	add_child(v)
 	var t: Label = Kit.lift(Kit.text(v, title, "hero", Kit.SEA_INK))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -625,6 +627,10 @@ func side_banner(title: String, line: String) -> void:
 	mid.add_child(rule)
 	var l: Label = Side.word(v, line, 28, Kit.SEA_GOLD, true, "read")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if why != "":
+		v.set_meta("why_until", Time.get_ticks_msec() + 4000)
+		var w: Label = Side.word(v, why, 26, Kit.SEA_INK, true, "read")
+		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.modulate.a = 0.0
 	v.position.y += 14.0
 	var tw: Tween = v.create_tween()
@@ -635,7 +641,7 @@ func side_banner(title: String, line: String) -> void:
 	tw.tween_property(v, "position:y", v.position.y - 14.0, 0.6).set_delay(0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_method(func(g: float) -> void: fv.spacing_glyph = int(round(g)), 16.0, 1.0, 1.1).set_delay(0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(rule, "custom_minimum_size:x", 300.0, 0.8).set_delay(0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.chain().tween_interval(1.6)
+	tw.chain().tween_interval(1.6 if why == "" else 7.5)
 	tw.chain().tween_property(v, "modulate:a", 0.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.chain().tween_callback(v.queue_free)
 

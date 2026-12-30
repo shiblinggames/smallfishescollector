@@ -340,6 +340,11 @@ func _toast_out(l: Label) -> void:
 ## is up (over the dim, above the fight's readouts).
 func _toast_step(delta: float) -> void:
 	_now += delta
+	# A banner with a tip under it stays long: once it could be read, it makes
+	# way for whatever is waiting.
+	if not _toast_wait.is_empty() and is_instance_valid(h._side_banner) and h._side_banner.has_meta("why_until") and Time.get_ticks_msec() > int(h._side_banner.get_meta("why_until")):
+		h._side_banner.remove_meta("why_until")
+		Motion.leave(h._side_banner, true, false)
 	if not _toast_wait.is_empty() and not is_instance_valid(h._side_banner):
 		var held: Array = _toast_wait.duplicate()
 		_toast_wait.clear()

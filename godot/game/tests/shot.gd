@@ -770,11 +770,18 @@ func _init() -> void:
 			for f: int in 20:
 				await process_frame
 			sea._boat.target = Vector2(North.GATE_X, Explore.NORTH_WALL - 900.0)
-			for f: int in 170:
-				await process_frame
-			sea._boat.target = Vector2(North.GATE_X, Explore.NORTH_WALL + 700.0)
-			for f: int in 170:
-				await process_frame
+			# CROSS_STOP=1: held as she is over it, her first time.
+			if OS.get_environment("CROSS_STOP") != "":
+				sea.session.profile()["crossed_seam"] = null
+				while not sea._boat.on_ship:
+					await process_frame
+				await create_timer(2.2).timeout
+			else:
+				for f: int in 170:
+					await process_frame
+				sea._boat.target = Vector2(North.GATE_X, Explore.NORTH_WALL + 700.0)
+				for f: int in 170:
+					await process_frame
 		"film":
 			# One whole cast, for a film (run with --write-movie and --fixed-fps):
 			# a moment still, the cast, a short wait, the bite, a perfect

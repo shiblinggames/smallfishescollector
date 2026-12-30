@@ -44,6 +44,14 @@ func _init() -> void:
 	var hud: FishingHud = sea._hud
 	var save: Dictionary = sea.session.store.save
 	var p: Dictionary = sea.session.profile()
+	# The first crossing says why the boat changed; no later one does.
+	for go: int in 2:
+		for y: float in [600.0, -600.0]:
+			sea._boat.position = Vector2(North.GATE_X, North.seam_y(North.GATE_X) + y)
+			for i: int in 4:
+				await process_frame
+		var told: bool = hud._side_banner.get_children().any(func(c: Node) -> bool: return c is Label and "fighting up here" in (c as Label).text)
+		check(sea._boat.on_ship and told == (go == 0), "crossing %d: %s" % [go + 1, "says why" if go == 0 else "says no more"])
 	# Every water has a buyer to name.
 	for w: Dictionary in Chart.WATERS:
 		check(" buys fish out here" in NextStep.full_hold(str(w["id"])), "%s has a buyer to name" % w["id"])
@@ -87,6 +95,10 @@ func _init() -> void:
 	check(m.any(func(x: Dictionary) -> bool: return x["id"] == "port:crew_hall" and x["sub"] == "hire a crew"), "the compass marks the Crew Hall")
 	sea._gate_note_t = -99.0
 	SeaPorts.held_at_gate(sea)
+	# (The first crossing's tip, above, still has the sky: it makes way.)
+	var by: int = Time.get_ticks_msec() + 6000
+	while not "Crew Hall" in hud._notes._toast.text and Time.get_ticks_msec() < by:
+		await process_frame
 	check(hud._notes._toast != null and "Crew Hall" in hud._notes._toast.text, "held at the gate, she hears it")
 	p["fishing_xp"] = 5.0e7
 	check("Crew Hall" in sea._course._no_way(Vector2(0, North.SEA_GATE.y - 3000.0)), "and from the chart too")
