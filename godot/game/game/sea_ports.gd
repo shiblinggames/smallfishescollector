@@ -241,10 +241,21 @@ static func _yards(o: Sea) -> void:
 			s.free()
 			continue
 		var tall: float = 0.6 if y["id"] == "watchtower" else 1.0
-		var sc: float = d * (float(HomeWorks.cfg()["yardWide"][lv - 1]) * tall if lv > 0 else 0.07) * _home_k(d) / float(s.texture.get_width())
+		var sc: float = d * (float(HomeWorks.cfg()["yardWide"][lv - 1]) * tall if lv > 0 else 0.07) * pow(_home_k(d), 0.6) / float(s.texture.get_width())
 		s.scale = Vector2(sc, sc / Chart.GROUND)
 		s.offset = Vector2(0, -s.texture.get_height() / 2.0)
 		s.position = (Vector2(float(y["at"][0]), float(y["at"][1])) / 100.0 - Vector2(0.5, 0.66)) * d
+		# Its shadow on the grass, as the houses have (the same picture's scale, a
+		# little wider and taller: yard-<id>-<level>-shade.png).
+		var under: Texture2D = Skipper.tex(str(y["levels"][lv - 1]["image"]).replace(".png", "-shade.png")) if lv > 0 else null
+		if under != null:
+			var sh: Sprite2D = Sprite2D.new()
+			sh.texture = under
+			sh.scale = s.scale
+			sh.position = s.position
+			var more: Vector2 = under.get_size() - s.texture.get_size()
+			sh.offset = s.offset + more / 2.0
+			hold.add_child(sh)
 		hold.add_child(s)
 	o._home_yards = hold
 	o._world.add_child(hold)
