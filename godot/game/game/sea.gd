@@ -572,7 +572,9 @@ func _process(delta: float) -> void:
 		var live: bool = Portal.has_stone_for(1, session.save.get("discoveries", [])) or Js.num(session.profile().get("portal_tier")) > 1.0
 		if live != _portal.live or int(Js.num(Js.nz(session.profile().get("portal_tier"), 1.0))) != _portal.tier:
 			_portal_state()
-	_reach(cam_world)
+	# (From her hull: the camera leads ahead of her, and lost whoever she had
+	# just pulled up to.)
+	_reach(_boat.position)
 	_hotspots(delta, now)
 	_finds(delta, now, lift)
 	_lead_over(delta)

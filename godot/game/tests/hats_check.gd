@@ -81,5 +81,5 @@ func _init() -> void:
 	for k: Array in Skipper.hats_by_kind():
 		listed += (k[2] as Array).size()
 	check(listed == (Rules.data()["hats"] as Array).size(), "every hat has a kind")
-	print("hats: %d failed" % bad)
+	print("  hats check: %s" % ("ok" if bad == 0 else "%d FAILED" % bad))
 	quit(1 if bad else 0)
