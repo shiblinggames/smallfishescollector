@@ -181,8 +181,7 @@ func _build() -> void:
 	_field.gap(38)
 	# The way out over the felt, and what the house has to say.
 	var bar: HBoxContainer = Side.top_bar(_right, close)
-	_said = Side.word(bar, "", 23, GOLD, true, "read", true)
-	bar.move_child(_said, 0)
+	_said = Side.bar_word(bar, "", 23, GOLD)
 	# The game, over the rest of the felt.
 	_table = Control.new()
 	_table.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

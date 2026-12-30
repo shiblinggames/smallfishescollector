@@ -158,6 +158,10 @@ func _stand() -> void:
 	sea.stage = { "zoom": 2.3 if _tab == "crates" else 2.9, "shift": Vector2(-(wide + Side.Field.WANDER) / 2.0 - (185.0 if _tab == "crates" else 0.0), 0.0 if _tab == "crates" else 165.0) } if _tab in ON_SEA else null
 
 
+func _rest() -> Array:
+	return { "hold": [320, 296], "crates": [308, 288], "orders": [400, 324] }.get(_tab, [])
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	match _tab:
 		"loadout", "looks":
@@ -197,6 +201,13 @@ func _boat_page(box: VBoxContainer, v: VBoxContainer) -> void:
 		var top: int = (Rules.data()["fishHoldTiers"] as Array).size() - 1 if l[0] == "hold" else Shipyard.max_tier(l[5])
 		_line(box, 80.0, l[0] == fit, Skipper.tex(l[1]), l[2], "%s %s" % [ShipyardRoom._value(l[0], float(at)), l[4]], "Full" if at >= top else "%d of %d" % [at, top], func() -> void: _choose("" if l[0] == fit else l[0]))
 		if l[0] == fit:
+			# As tall a page as the hull's, so the name keeps its line.
+			var page: VBoxContainer = VBoxContainer.new()
+			page.custom_minimum_size.y = 411.0
+			page.add_theme_constant_override("separation", 9)
+			page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v.add_child(page)
+			v = page
 			_title(v, l[2])
 			var each: Array = [[ShipyardRoom._value(l[0], float(at)), l[4] if at >= top else "now"]]
 			if at < top:
@@ -211,7 +222,8 @@ func _boat_page(box: VBoxContainer, v: VBoxContainer) -> void:
 		v.add_child(_does_box)
 		LockerLoadout.try_on(self, [])
 	# Under her, not at the foot of the screen.
-	_field.gap(150 if fit != "" else 250, v)
+	if fit == "":
+		_field.gap(250, v)
 
 
 func _next_fit(l: Array, at: int, top: int) -> String:

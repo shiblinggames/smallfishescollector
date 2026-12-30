@@ -67,6 +67,10 @@ func _purses() -> Array:
 	return [["doubloons", Js.num(session.profile().get("doubloons")), "%s ⟡"]]
 
 
+func _rest() -> Array:
+	return [352, 330]
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	# The next one, when there is nothing left but to open it; else the
 	# furthest water it reaches.

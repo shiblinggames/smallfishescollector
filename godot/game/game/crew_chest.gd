@@ -124,6 +124,10 @@ func _opened() -> void:
 	_at = 0
 
 
+func _rest() -> Array:
+	return { "items": [368, 324], "rods": [368, 324], "scrap": [420, 360], "lately": [420, 360] }.get(_tab, [])
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	_pic = null
 	match _tab:

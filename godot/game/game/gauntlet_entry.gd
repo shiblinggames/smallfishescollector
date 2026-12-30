@@ -125,6 +125,12 @@ func _top_bar() -> void:
 		(bar.get_child(bar.get_child_count() - 1) as Side.Tag).text = "Disband"
 
 
+func _rest() -> Array:
+	if table.solo == null:
+		return []
+	return { "locker": [290, 260], "codex": [290, 260] }.get(_tab, [])
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	if _tab != "dive" and table.solo == null:
 		_strip()

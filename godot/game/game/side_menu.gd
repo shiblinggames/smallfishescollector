@@ -128,9 +128,18 @@ func _paint() -> void:
 	_above()
 	var l: Dictionary = _field.list()
 	_scroll = l["scroll"]
-	_fill(l["box"], Side.show_col(_right))
+	var v: VBoxContainer = Side.show_col(_right)
+	_fill(l["box"], v)
+	Side.settle(v, _rest())
 	_refocus = false
 	_scroll.set_deferred("scroll_vertical", int(_keep.get(_drawn, 0)))
+
+
+## Where what is picked stands on this tab, so that it never moves
+## (Side.settle): [how far down its name is, how tall its picture]. [] leaves
+## the page in the middle, for one with nothing to pick between.
+func _rest() -> Array:
+	return []
 
 
 ## What stays put over the list (what it shows, how it is sorted).
@@ -172,21 +181,7 @@ func _top_bar() -> void:
 				pl.text = how % Js.thousands(round(x)))
 		_was[key] = now
 	if _note != "":
-		# In a space of its own as tall as the bar: two lines hang evenly over
-		# and under it, and nothing beside or below it moves (Kong, 2026-12-30).
-		var hold: Control = Control.new()
-		hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hold.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.add_child(hold)
-		bar.move_child(hold, 0)
-		var e: Label = Side.word(hold, _note, 22, _note_col, true, "read", true)
-		e.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		var lay: Callable = func() -> void:
-			e.size = Vector2(hold.size.x, 0.0)
-			e.size.y = maxf(e.get_minimum_size().y, hold.size.y)
-			e.position = Vector2(0.0, (hold.size.y - e.size.y) / 2.0)
-		hold.resized.connect(lay)
-		lay.call_deferred()
+		Side.bar_word(bar, _note, 22, _note_col)
 
 
 ## The words' room inside the field.
@@ -363,6 +358,14 @@ func _prize_shown(v: VBoxContainer, tall: float, back: String) -> bool:
 	var l: Array = NodeSheet.loot(_prize)
 	_picture(v, l[0], tall, l[1])
 	_title(v, prize_name(_prize))
+	(v.get_child(-1) as Control).custom_minimum_size.y = 84.0
+	# What it does has one height, so nothing moves between one prize and the next.
+	var page: VBoxContainer = v
+	v = VBoxContainer.new()
+	v.custom_minimum_size.y = PRIZE_WORDS
+	v.add_theme_constant_override("separation", page.get_theme_constant("separation"))
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(v)
 	if Armory.item(_prize).is_empty():
 		_words(v, PAINT, 23)
 	else:
@@ -373,12 +376,13 @@ func _prize_shown(v: VBoxContainer, tall: float, back: String) -> bool:
 		_words(v, "You have one already." if Js.includes(Js.list(session.profile().get("raid_items")), _prize) else "Once it is yours, mount it on your ship at the Gunwharf.", 22)
 	if back == "":
 		return true
-	_button(v, "Back to %s" % back, func() -> void:
+	_button(page, "Back to %s" % back, func() -> void:
 		_prize = ""
 		_paint(), false, true)
 	return true
 
 
+const PRIZE_WORDS: float = 150.0
 const PAINT: String = "Paint for your ship. It changes how she looks, not how she fights."
 
 

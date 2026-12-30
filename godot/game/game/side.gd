@@ -284,6 +284,29 @@ static func top_bar(right: Control, on_close: Callable, out_word: String = "Leav
 	return bar
 
 
+## A message along the top bar, left of everything on it. It hangs in a space of
+## its own as tall as the bar: two lines stand evenly over and under it, and
+## nothing beside or below it moves (Kong, 2026-12-30).
+static func bar_word(bar: HBoxContainer, t: String, px: int, col: Color) -> Label:
+	var hold: Control = Control.new()
+	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hold.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(hold)
+	bar.move_child(hold, 0)
+	var e: Label = word(hold, t, px, col, true, "read", true)
+	e.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var lay: Callable = func() -> void:
+		if not is_instance_valid(e) or not is_instance_valid(hold):
+			return
+		e.size = Vector2(hold.size.x, 0.0)
+		e.size.y = maxf(e.get_minimum_size().y, hold.size.y)
+		e.position = Vector2(0.0, (hold.size.y - e.size.y) / 2.0)
+	hold.resized.connect(lay)
+	e.minimum_size_changed.connect(func() -> void: lay.call_deferred())
+	lay.call_deferred()
+	return e
+
+
 ## The column what is picked stands in, in the middle of the open side.
 static func show_col(right: Control) -> VBoxContainer:
 	var v: VBoxContainer = VBoxContainer.new()
@@ -298,6 +321,45 @@ static func show_col(right: Control) -> VBoxContainer:
 	right.add_child(v)
 	v.minimum_size_changed.connect(func() -> void: _give_way.call_deferred(v))
 	return v
+
+
+## NOTHING SHIFTS (Kong, 2026-12-30: "I don't like the UI shifting for no
+## reason"). show_col stands its column in the middle, so every word more or
+## less moved the picture. This holds it: the name keeps one line, the picture
+## stands on that line at one size, and the rest runs down from there.
+## rest: [how far down the name stands, how tall the picture is], in the 900 the
+## game is drawn at. A page with no picture starts its first line there.
+## tests/still_check.gd presses through every menu to hold them to it.
+static func settle(v: VBoxContainer, rest: Array) -> void:
+	if rest.is_empty() or v.get_child_count() == 0 or v.alignment != BoxContainer.ALIGNMENT_CENTER:
+		return
+	v.alignment = BoxContainer.ALIGNMENT_BEGIN
+	var k: float = v.get_viewport_rect().size.y / 900.0
+	var gap: float = float(v.get_theme_constant("separation"))
+	var top: float = float(rest[0]) * k
+	var pic: Control = v.get_child(0) as TextureRect
+	# (A great "?" is a picture too.)
+	if v.get_child(0) is Label and (v.get_child(0) as Label).get_theme_font_size("font_size") > 100:
+		pic = v.get_child(0)
+		(pic as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for c: Node in v.get_children():
+		if c != pic and c is Label and (c as Label).get_theme_font_size("font_size") >= 36:
+			(c as Label).custom_minimum_size.y = 84.0
+			(c as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			break
+		if pic != null and c != pic:
+			top -= (c as Control).get_combined_minimum_size().y + gap
+	if pic != null:
+		var tall: float = float(rest[1]) * k
+		var was: Vector2 = pic.custom_minimum_size
+		pic.custom_minimum_size = Vector2(was.x if was.x > was.y * 1.35 else tall * 1.25, tall)
+		top -= tall + gap
+	if top - gap > 0.5:
+		var over: Control = Control.new()
+		over.custom_minimum_size.y = top - gap
+		over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(over)
+		v.move_child(over, 0)
 
 
 ## More to say than there is height for: the picture gives way, never the

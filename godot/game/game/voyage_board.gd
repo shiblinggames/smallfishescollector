@@ -80,6 +80,7 @@ func _paint() -> void:
 		_out(v, st)
 	else:
 		_route(v, routes.filter(func(r: Dictionary) -> bool: return r["key"] == key)[0], st)
+		Side.settle(v, _rest())
 	_refocus = false
 
 
@@ -128,6 +129,12 @@ static func _mark(key: String) -> Texture2D:
 
 
 # ── The field ─────────────────────────────────────────────────────────────────
+
+func _rest() -> Array:
+	if not _haul.is_empty():
+		return []
+	return { "board": [12, 0] }.get(_tab, [])
+
 
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	_clock = []

@@ -75,6 +75,10 @@ static func _isle(key: String) -> Texture2D:
 
 # ── The field ─────────────────────────────────────────────────────────────────
 
+func _rest() -> Array:
+	return [430, 350]
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	_clock = []
 	_due = INF

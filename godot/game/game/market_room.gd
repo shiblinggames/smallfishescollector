@@ -297,6 +297,7 @@ func _open_side(e: Dictionary) -> void:
 	if _advanced:
 		_history(v, e)
 	_field.gap(14, v)
+	Side.settle.call_deferred(v, [308, 290] if _advanced else [460, 400])
 	if have <= 0:
 		return
 	var n: int = have if _qty <= 0.0 else clampi(int(_qty), 1, have)

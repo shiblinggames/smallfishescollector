@@ -49,6 +49,10 @@ func _place() -> String:
 	return _tab + ("yours" if _earned and _tab == "achievements" else "")
 
 
+func _rest() -> Array:
+	return { "levels": [38, 0], "skills": [262, 0], "achievements": [460, 360] }.get(_tab, [])
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	match _tab:
 		"skills": _skills(box, v)

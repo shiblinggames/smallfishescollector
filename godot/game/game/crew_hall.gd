@@ -1073,6 +1073,7 @@ func _show_pick() -> void:
 			for hb: Node in _list.get_children():
 				if hb is HallBunks:
 					(hb as HallBunks).side(v)
+	Side.settle(v, { "roster": [366, 288], "tier": [408, 380], "skin": [408, 360], "voucher": [408, 360], "book": [470, 400], "board": [], "notice": [] }.get(_pick_kind, [420, 370] if room == "bunks" else []))
 
 
 func _trait_words(v: VBoxContainer, c: Dictionary) -> void:

@@ -36,6 +36,10 @@ func _tabs() -> Array:
 	return [["story", "Story"], ["people", "People"]]
 
 
+func _rest() -> Array:
+	return { "story": [440, 320], "people": [130, 0] }.get(_tab, [])
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	if _tab == "people":
 		_people(box, v)

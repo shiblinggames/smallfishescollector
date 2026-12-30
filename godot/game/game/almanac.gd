@@ -98,6 +98,10 @@ func _top_bar() -> void:
 	bar.move_child(b, bar.get_child_count() - 2)
 
 
+func _rest() -> Array:
+	return { "fish": [300, 280], "goldens": [440, 380], "giants": [490, 396], "sightings": [490, 396], "stories": [430, 300], "pets": [490, 396], "stats": [104, 0] }.get(_tab, [])
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	match _tab:
 		"fish":

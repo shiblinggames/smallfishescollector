@@ -82,6 +82,10 @@ func _step_back() -> bool:
 	return true
 
 
+func _rest() -> Array:
+	return { "story": [540, 440], "journey": [370, 306] }.get(_tab, [])
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	match _tab:
 		"story": _story(box, v)

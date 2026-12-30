@@ -101,6 +101,10 @@ func _purses() -> Array:
 	return [["doubloons", _purse(), "%s ⟡"]]
 
 
+func _rest() -> Array:
+	return { "main": [10, 0], "gallery": [56, 0], "menagerie": [56, 0], "boosts": [176, 158] }.get(_tab, [])
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	match _tab:
 		"gallery":

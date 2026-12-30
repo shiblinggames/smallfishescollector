@@ -182,6 +182,12 @@ func _purse() -> float:
 	return Js.num(session.profile().get("doubloons"))
 
 
+func _rest() -> Array:
+	if _st == "locked" or _st == "cleared" and _n["type"] != "raid":
+		return []
+	return { "raid": [348, 318], "shop": [400, 306], "class_pick": [424, 324], "event": [404, 360], "dice": [318, 243], "spoils": [450, 342] }.get(str(_n["type"]), [])
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	var ch: Dictionary = Campaign.chapter_for(node_id)
 	var num: String = str(ch.get("romanNumeral", ""))

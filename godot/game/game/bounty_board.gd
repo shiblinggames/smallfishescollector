@@ -109,6 +109,10 @@ func _news() -> String:
 
 # ── The field ─────────────────────────────────────────────────────────────────
 
+func _rest() -> Array:
+	return [408, 350]
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	if _st.is_empty():
 		_says(box, "The board couldn't be read.")

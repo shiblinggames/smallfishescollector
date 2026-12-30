@@ -84,6 +84,10 @@ func _purses() -> Array:
 	return [] if at_sea else [["doubloons", Js.num(_p.get("doubloons")), "%s ⟡"]]
 
 
+func _rest() -> Array:
+	return { "hull": [430, 378], "ultimate": [348, 330], "kit": [382, 350], "yard": [400, 360], "look": [600, 540] }.get(_tab, [])
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	match _tab:
 		"hull":

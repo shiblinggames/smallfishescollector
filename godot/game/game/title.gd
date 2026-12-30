@@ -145,6 +145,10 @@ func _choose(key: Variant) -> void:
 	super(key)
 
 
+func _rest() -> Array:
+	return [24 if _tab == "alone" else { "join": 150, "found": 0 }.get(_picks.get(_tab), 40), 0]
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	_first = null
 	if _tab == "alone":
@@ -302,7 +306,7 @@ func _captain(c: Dictionary, v: VBoxContainer) -> void:
 		_title(v, "This save wouldn't open")
 		_words(v, str(c["error"]))
 	else:
-		_fleet(v, [c["look"]], get_viewport_rect().size.y * 0.42)
+		_fleet(v, [c["look"]], get_viewport_rect().size.y * 0.36)
 		_title(v, c["name"])
 		Side.numbers(v, [[c["level"], "Fishing"], [c["nav"], "Navigation"], ["%s ⟡" % Js.thousands(float(c["doubloons"])), "Doubloons"]])
 		_go(v, "Play", func() -> void: play.emit(id))
@@ -528,7 +532,7 @@ func _remembered(m: Dictionary, v: VBoxContainer) -> void:
 
 
 func _found_form(v: VBoxContainer) -> void:
-	_fleet(v, [{ "color": _color }], get_viewport_rect().size.y * 0.24)
+	_fleet(v, [{ "color": _color }], get_viewport_rect().size.y * 0.16)
 	_title(v, "Start a Charter")
 	_field.gap(4, v)
 	var cn: LineEdit = write_in(v, _charter_draft, "The Charter's name", func(t: String) -> void: _charter_draft = t)

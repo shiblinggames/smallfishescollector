@@ -93,6 +93,10 @@ func _purses() -> Array:
 	return [["scrap", _st["scrap"], "%s scrap"], ["fathoms", _st["fathoms"], "%s Fathoms"]]
 
 
+func _rest() -> Array:
+	return { "book": [306, 270], "items": [360, 324] }.get(_tab, [])
+
+
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	if not _st["forge"]:
 		_says(box, "The anvil is cold. The Forge opens in the Davy Jones Gauntlet's Locker.")
@@ -353,9 +357,8 @@ func _outcome_side(v: VBoxContainer) -> void:
 	# (Told once: a repaint does not find it again.)
 	var fresh: bool = _outcome.get("discovered", false)
 	_outcome.erase("discovered")
-	if fresh or _outcome.get("new", false):
+	if fresh:
 		_outcome["new"] = true
-		_words(v, "New recipe found!", 27, GOOD)
 	var pic: TextureRect = _picture(v, item_tex(res), 0.18, item_shine(res))
 	v.add_theme_constant_override("separation", 5)
 	var col: Color = ForgeWeb.ABYSS if int(Js.nz(Forge.recipe(res).get("tier"), 2.0)) == 3 or _outcome.get("kind") != "recipe" else ForgeWeb.EMBER
@@ -363,8 +366,11 @@ func _outcome_side(v: VBoxContainer) -> void:
 	if fresh:
 		_work.bloom(pic)
 	_title(v, item_name(res))
+	if _outcome.get("new", false):
+		_words(v, "New recipe found!", 27, GOOD)
 	_does(v, res, _grade(res))
 	_field.gap(10, v)
+	Side.settle(v, [116, 108])
 	match str(_outcome.get("kind", "")):
 		"transmute_locked":
 			_words(v, "Two of these become this at the Abyssal Accelerator, from the Don's Locker.")

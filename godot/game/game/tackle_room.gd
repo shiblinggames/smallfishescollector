@@ -259,6 +259,7 @@ func _build() -> void:
 		_forge_shelf(box)
 		_forge_side(v)
 		return
+	Side.settle.call_deferred(v, { "rod": [348, 312], "hook": [302, 270], "reel": [302, 270], "line": [440, 370], "bait": [330, 300], "hat": [470, 342], "special": [440, 342] }.get(section, []))
 	match section:
 		"rod": _rods(box, v)
 		"hook", "reel": _rungs(box, v, section)
@@ -279,8 +280,7 @@ func _top_bar() -> void:
 			pl.text = "%s ⟡" % Js.thousands(round(x)))
 	_purse_was = now
 	if _error != "":
-		var e: Label = Side.word(bar, _error, 22, BAD, true, "read", true)
-		bar.move_child(e, 0)
+		Side.bar_word(bar, _error, 22, BAD)
 
 
 ## A shelf: pictures side by side, `cols` to a row.

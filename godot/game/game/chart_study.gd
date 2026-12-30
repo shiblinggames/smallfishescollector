@@ -116,8 +116,7 @@ func _build() -> void:
 	Side.word(v, "New puzzles %s." % SeaClock.next_month(Clock.now_ms()), 21, Side.soft(false), false, "read")
 	_field.gap(34)
 	var bar: HBoxContainer = Side.top_bar(_right, close)
-	_said = Side.word(bar, "", 23, GOLD, true, "read", true)
-	bar.move_child(_said, 0)
+	_said = Side.bar_word(bar, "", 23, GOLD)
 	_body = Control.new()
 	_body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_body.offset_left = 14
