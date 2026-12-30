@@ -5398,3 +5398,11 @@ the small dial, with its price or species count. Rods are compared number by num
 and pet moved to a LOOKS tab. A rod from a trader or the crew chest is offered on quiet water by `FitCall` ("Use it"
 puts it in hand); the Tackle Shop already did that itself. Tests: `locker_and_almanac_check`, `fit_out_check`. Photos:
 `loadout` with LOCK_TAB (loadout, looks), LOCK_SLOT, LOCK_TRY. Left of the plan: saved raid builds.
+
+**Saved raid setups (2026-12-29), the last of the item plan.** `core/raid_setups.gd`: up to four on the profile
+(`raid_setups`: name, crew with their seats, items; `raid_setup_on` is the last saved or used). Ops `keepSetup`,
+`useSetup`, `nameSetup`, `dropSetup`. Using one goes through `Crew.assign` and `Armory.save_equipped`, so nothing rides
+that could not be put on by hand; whoever is away or gone, and any item forged away, is left out and said, and the rest
+goes on. They stand over the two sections of Your ship (`FitOut._lay_setups`), at sea and at the Gunwharf. The Man-o-War's
+ultimate is not part of one (changing it costs time and doubloons). Test: `raid_setups_check`. Photos: `campaign` with
+GW_SETS (1, over, new).

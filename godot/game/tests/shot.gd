@@ -2184,6 +2184,16 @@ func _init() -> void:
 				# item: with it in hand). GW_CALL: the callout on the water.
 				if OS.get_environment("GW_NEW") != "":
 					p["raid_items_seen"] = p["raid_items"].filter(func(x: Variant) -> bool: return not OS.get_environment("GW_NEW").split(",").has(str(x)))
+				# GW_SETS: setups kept (1), one of them on (on), being named (new), or
+				# another pointed at (over).
+				var sets: String = OS.get_environment("GW_SETS")
+				if sets != "":
+					var st_db: CaptainStore = sea.session.store
+					RaidSetups.keep(st_db, sea.session.uid, -1, "Bosses")
+					var was_on: Array = p["equipped_raid_items"].duplicate()
+					Armory.save_equipped(st_db, sea.session.uid, ["chain_shot", "war_drum", "krusts_carapace"])
+					RaidSetups.keep(st_db, sea.session.uid, -1, "Long runs")
+					Armory.save_equipped(st_db, sea.session.uid, was_on if sets != "1" else was_on.slice(0, 1))
 				if OS.get_environment("GW_CALL") != "":
 					hud._set_phase("idle")
 					sea._fit_call._show(Array(OS.get_environment("GW_CALL").split(",")))
@@ -2207,6 +2217,12 @@ func _init() -> void:
 								n.session.store.save["clears"].append("the_throne")
 							n._rewalk = { "thread": "helmsman" }
 						n._paint()
+						if sets == "new":
+							n._fit._set_naming("edit")
+						elif sets == "over":
+							for b: Node in n._fit._side.find_children("", "Button", true, false):
+								if (b as Button).text == "Long runs":
+									(b as Button).mouse_entered.emit()
 						if OS.get_environment("GW_OPEN") != "":
 							n._fit.show_place(OS.get_environment("GW_OPEN").replace("=", ":"))
 							if OS.get_environment("GW_HOT") != "":

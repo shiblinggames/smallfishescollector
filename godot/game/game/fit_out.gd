@@ -13,6 +13,9 @@ extends Control
 ## it opens from the Ship button anywhere at sea; every item says what it does
 ## on its own tile, by kind, the new ones first; held over, it says what is
 ## gained in green and what is lost in red; and one just won comes in hand.
+##
+## SETUPS (core/raid_setups.gd) stand over the two sections: the party and items
+## on her now saved under a name, and put back with one press.
 const KINDS: Array = [["all", "All"], ["damage", "Damage"], ["defense", "Defense"], ["ailments", "Ailments"], ["charge", "Charges"]]
 ## A kind's colour on the night paper (its tab and its words).
 const TINT: Dictionary = { "damage": Color(1.0, 0.77, 0.50), "defense": Color(0.62, 0.82, 1.0), "ailments": Color(0.82, 0.71, 1.0), "charge": Color(0.60, 0.93, 0.83) }
@@ -62,6 +65,8 @@ var _new: Array = []
 var _looked: bool = false
 ## The words under what is mounted (away while the tray is up).
 var _labels: Array = []
+## The setups' words: "" as they stand, "new" naming one, "edit" the one on.
+var _naming: String = ""
 var _tw: Tween
 var _sat: Dictionary = {}
 var _roster: Array = []
@@ -89,6 +94,8 @@ func _ready() -> void:
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	shade.offset_bottom = 210
+	# Over the dark band, not under it: the setups stand that high.
+	move_child(_side, -1)
 	_top = Control.new()
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_top)
@@ -249,6 +256,119 @@ func _lay_places() -> void:
 		_wire(sp, was)
 	if hand != "":
 		_lay_hand()
+	_lay_setups()
+
+
+# ── Setups ────────────────────────────────────────────────────────────────────
+
+func _lay_setups() -> void:
+	var all: Array = RaidSetups.list(sheet._p)
+	var now: Dictionary = RaidSetups.current(sheet.session.store, sheet.session.uid)
+	if all.is_empty() and now["crew"].is_empty() and now["items"].is_empty():
+		return
+	var last: int = RaidSetups.last_used(sheet._p)
+	var on: int = last if last >= 0 and RaidSetups.same(all[last], now) else -1
+	for i: int in all.size():
+		if on < 0 and RaidSetups.same(all[i], now):
+			on = i
+	if _naming == "edit" and on < 0:
+		_naming = ""
+	var row: HFlowContainer = HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 22)
+	row.add_theme_constant_override("v_separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_side.add_child(row)
+	row.position = Vector2(0, -88)
+	row.custom_minimum_size.x = ROOM
+	row.size.x = ROOM
+	row.visible = open == "" and hand == ""
+	_labels.append(row)
+	if _naming != "":
+		_name_setup(row, on)
+		return
+	for i: int in all.size():
+		var b: Side.Say = Side.Say.new(str(all[i]["name"]), 25, Side.ink(true) if i == on else Color(Side.soft(true), 0.95), Side.ink(true))
+		b.under = i == on
+		b.add_theme_constant_override("outline_size", 6)
+		b.add_theme_color_override("font_outline_color", Color(Side.OUTLINE, 0.75))
+		b.pressed.connect(_use_setup.bind(i))
+		for sig: Signal in [b.mouse_entered, b.focus_entered]:
+			sig.connect(func() -> void:
+				_tell(_setup_words(all[i], now) if i != on else "%s is on your ship now." % all[i]["name"])
+				_compare({} if i == on else _trial(func(db: CaptainStore) -> void: RaidSetups.use(db, sheet.session.uid, i))))
+		for sig: Signal in [b.mouse_exited, b.focus_exited]:
+			sig.connect(func() -> void:
+				_tell("")
+				_compare({}))
+		row.add_child(b)
+	if on >= 0:
+		_tag(row, "Rename or remove", _set_naming.bind("edit"))
+		return
+	if now["crew"].is_empty() and now["items"].is_empty():
+		return
+	if last >= 0:
+		_tag(row, "Save changes to %s" % all[last]["name"], func() -> void: _setup_do("keepSetup", [float(last), ""]))
+	if all.size() < RaidSetups.MOST:
+		_tag(row, "Save this setup" if all.is_empty() else "Save as new", _set_naming.bind("new"))
+
+
+func _set_naming(how: String) -> void:
+	_naming = how
+	_lay_places()
+	_tell("")
+
+
+## A name for it, in the setups' place.
+func _name_setup(row: HFlowContainer, on: int) -> void:
+	var edit: bool = _naming == "edit"
+	var field: LineEdit = Side.write(RaidSetups.LONG, "Name this setup")
+	if edit:
+		field.text = str(RaidSetups.list(sheet._p)[on]["name"])
+	row.add_child(field)
+	var save: Callable = func() -> void: _setup_do("nameSetup" if edit else "keepSetup", [float(on) if edit else -1.0, field.text])
+	field.text_submitted.connect(func(_t: String) -> void: save.call())
+	_tag(row, "Rename" if edit else "Save", save)
+	if edit:
+		_tag(row, "Remove", func() -> void: _setup_do("dropSetup", [float(on)]))
+	_tag(row, "Never mind", _set_naming.bind(""))
+	field.grab_focus.call_deferred()
+	field.select_all.call_deferred()
+
+
+func _setup_do(op: String, args: Array) -> void:
+	_naming = ""
+	await _do(op, args, Sound.plip)
+
+
+func _use_setup(i: int) -> void:
+	Rumble.tap(8)
+	var r: Variant = await sheet.session.act("useSetup", [float(i)])
+	sheet.session.persist()
+	if not is_inside_tree():
+		return
+	var bad: bool = sheet._refused(r)
+	if bad:
+		Sound.slack()
+	else:
+		Sound.clunk()
+		_rig.heel = 0.02
+		var left: Array = Js.list(Js.obj(r).get("left"))
+		if not left.is_empty():
+			sheet._say(" ".join(PackedStringArray(left)))
+	sheet._paint()
+
+
+## Who and what a setup would bring aboard.
+func _setup_words(s: Dictionary, now: Dictionary) -> String:
+	var there: Array = Js.list(now["crew"]).map(func(c: Dictionary) -> float: return float(c["id"]))
+	var come: Array = []
+	for c: Dictionary in Js.list(s.get("crew")):
+		if not there.has(float(c["id"])):
+			come.append(str(c["name"]))
+	for id: Variant in Js.list(s.get("items")):
+		if not Js.list(now["items"]).has(id):
+			come.append(SideMenu.item_name(str(id)))
+	return "Brings aboard %s." % GunwharfSheet._and(Array(come, TYPE_STRING, "", null)) if not come.is_empty() else "The same crew and items, with fewer aboard or in other seats."
 
 
 ## Its name and the first thing it does, under a mounted item.
@@ -492,6 +612,8 @@ func _tell(said: Variant) -> void:
 	var l: Label = _told if open == "" or _tray_told == null else _tray_told
 	_told.text = ""
 	l.text = t
+	if l == _told:
+		Side.fit(l, get_viewport_rect().size.x - 120.0, 24, 17)
 	l.add_theme_color_override("font_color", sheet._note_col if sheet._note != "" and t == sheet._note else Side.ink(true))
 
 
@@ -499,8 +621,9 @@ func _tell(said: Variant) -> void:
 
 func show_place(key: String) -> void:
 	sheet._say("")
-	var held: bool = hand != ""
+	var held: bool = hand != "" or _naming != ""
 	hand = ""
+	_naming = ""
 	open = key
 	if held:
 		_lay_places()
@@ -518,6 +641,9 @@ func show_place(key: String) -> void:
 
 ## Esc: the tray away first.
 func step_back() -> bool:
+	if _naming != "":
+		_set_naming("")
+		return true
 	if hand != "":
 		hand = ""
 		_lay_places()
