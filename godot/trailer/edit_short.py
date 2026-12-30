@@ -33,7 +33,7 @@ EDIT = [
     # (joined through the dark, going down and coming home: never one ship over another, Kong)
     ("whirl", 2.42, 3, 0, 1.12),
     ("g_run", 7.08, 5, 0.3, 1.12),
-    ("g_run#2", 25.56, 9, 0, 1.15),
+    # (what a run pays is left to be found: no chest, no words on treasure, Kong)
     ("sunset", 0.45, 10, 0.5, 1.08),
 ]
 FIRST = 13
@@ -55,8 +55,7 @@ CAPTIONS = [
     ("...or with friends.", "xfire", 0.9, 2.3),
     ("Dive into the gauntlet.", "whirl", 0.1, 1.8),
     ("Choose your powers.", "g_run", 0.4, 2.1, "menu"),
-    ("Go as far as you can for the best treasure...", "g_run#2", 0.6, 4.6, "menu"),
-    ("...or just go back to fishing.", "sunset", 0.6, 2.3),
+    ("Or just go back to fishing.", "sunset", 0.6, 2.3),
 ]
 MENUS = []
 TOP = ["story"]
