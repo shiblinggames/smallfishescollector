@@ -111,9 +111,16 @@ static func _derive(win: int, zones: Array) -> Array:
 		var r: float = Js.round((outer - inner) * 0.16)
 		var roll: float = rnd.next()
 		var tier: int = 3 if roll < 0.12 else (2 if roll < 0.12 + 0.28 else 1)
+		var at: Vector2 = Vector2(cos(th), sin(th)) * big_r
+		# Off a big island, so there is water to cast into (port_rules isleShape;
+		# the web has none this size).
+		for i: Dictionary in Js.list(Rules.data().get("isles")):
+			var c: Vector2 = Vector2(float(i["x"]), float(i["y"]))
+			if float(i["r"]) > 300.0 and at.distance_to(c) < float(i["r"]) + r * 0.5:
+				at = c + (at - c).normalized() * (float(i["r"]) + r * 0.5)
 		out.append({
 			"key": "%d:%d" % [win, slot], "kind": KINDS[slot % KINDS.size()], "tier": tier,
-			"x": Js.round(cos(th) * big_r), "y": Js.round(sin(th) * big_r), "r": r,
+			"x": Js.round(at.x), "y": Js.round(at.y), "r": r,
 			"zoneId": z["id"], "endsAt": ends_at,
 		})
 	return out

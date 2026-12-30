@@ -331,7 +331,7 @@ static func weather(o: Sea, delta: float, now: float, at: Vector2, dark: float) 
 	for p: Dictionary in o._shores:
 		var c: Vector2 = Vector2(float(p["x"]), float(p["y"]))
 		var edge: float = c.distance_to(at) - float(p["r"])
-		if float(p["r"]) > 900.0:
+		if float(p["r"]) > 500.0:
 			edge = Shore.gap_within(p, at, 900.0)
 			c = Shore.nearest(p, at, 0.0) if edge < 900.0 else c
 		var l: float = clampf(1.0 - edge / 900.0, 0.0, 1.0)

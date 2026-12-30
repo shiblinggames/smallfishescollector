@@ -187,7 +187,7 @@ static func _stamp(c: Vector2, r: float, weight: float, live: bool = false) -> v
 static func landfall(p: Vector2, from: Vector2) -> Vector2:
 	for land: Dictionary in Chart.lands() + (Rules.data()["isles"] as Array) + CampaignWater.solid:
 		# (On the big island, the shore by what was asked for; its bay is water.)
-		var big: bool = float(land["r"]) > 900.0
+		var big: bool = float(land["r"]) > 500.0
 		if Shore.inside(land, p, Chart.HULL) if big else p.distance_to(Vector2(float(land["x"]), float(land["y"]))) < float(land["r"]) * 1.1:
 			var aim: Vector2 = p if big else from
 			var best: Vector2 = Vector2.INF

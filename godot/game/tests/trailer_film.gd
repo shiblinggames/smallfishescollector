@@ -20,7 +20,7 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 	_base = Clock.now_ms()
 	match clip:
 		"open": await _open()
-		"first": await _angle({ "at": Vector2(-1880, 4080), "zoom": 1.6, "fish": 12.0, "whole": true, "level": 14, "sail": true })
+		"first": await _angle({ "at": Vector2(400, 2750), "zoom": 1.6, "fish": 12.0, "whole": true, "level": 14, "sail": true })
 		"cast1": await _angle({ "at": Vector2(-1900, 2050), "zoom": 2.1, "fish": 12.0, "whole": true, "level": 14 })
 		"q_storm": await _angle({ "at": Vector2.from_angle(0.75) * 6000.0, "zoom": 1.9, "fish": 67.0, "front": "storm", "level": 29 })
 		"q_deep": await _angle({ "at": Vector2.from_angle(1.9) * 9300.0, "zoom": 1.9, "fish": 40.0 })
@@ -626,11 +626,20 @@ func _angle(o: Dictionary) -> void:
 	sea._camera.zoom = Vector2.ONE * float(o["zoom"])
 	_clean(["_dial", "_card", "_xp"])
 	if o.get("sail", false):
-		# Past Gannet Bank under sail, and the line goes out where she
-		# stops: one take. (The screen drawn larger, so the dial and the catch
+		# Across open water under sail, no isle in the picture (Kong), and the
+		# line goes out where she stops: one take. (The screen drawn larger, so the dial and the catch
 		# read in a small frame.)
 		tree.root.content_scale_factor = 1.25
 		b.position = _at_env(o["at"])
+		# Nobody else on it, and no patch of wreckage or shoal.
+		tree.process_frame.connect(func() -> void:
+			for d: Dictionary in [sea._regulars, sea._strangers, sea._spots]:
+				for k: Variant in d:
+					if is_instance_valid(d[k]):
+						(d[k] as CanvasItem).visible = false
+						if d[k] is Wanderer:                # her wake too
+							(d[k] as Node).process_mode = Node.PROCESS_MODE_DISABLED
+							(d[k] as Node2D).position = Vector2(0, 60000))
 		b.heading = 0.05
 		b.target = b.position + Vector2(5000, 60)
 		sea._zoom_to = 0.95

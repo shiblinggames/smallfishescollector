@@ -160,6 +160,12 @@ static func clue_search(o: Sea, tier: String) -> void:
 			var cname: String = str((CrateMoment.TIERS.get(c, [str(c).capitalize()]) as Array)[0])
 			var cn: int = int(res["crates"][c])
 			lines.append([("%s, stowed in your Locker" % cname) if cn == 1 else ("%d of the %s, stowed in your Locker" % [cn, cname]), "body_strong"])
+		# How far she is towards the hat these hunts earn.
+		var hat: Dictionary = Clues.next_hat(o.session.profile(), tier)
+		if not hat.is_empty():
+			var c: Array = Clues.hat_count(o.session.profile(), hat)
+			var of: String = "treasure hunts" if hat["hunts"][0] == "all" else "%ss" % Clues.TIER_NAME[tier]
+			lines.append(["%s: %d of %d %s" % [hat["name"], mini(c[0], c[1]), c[1], of], "note"])
 		Sound.chest(true)
 		o._show_find(SeaFinds.panel(o._room_layer, "sea/dig-box.png", "Hauled up from the bottom", "%s casket" % Clues.TIER_NAME[tier], lines, haul))
 	else:

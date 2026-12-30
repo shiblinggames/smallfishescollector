@@ -201,7 +201,8 @@ static func missing(session: Session, s: String) -> Array:
 				add.call(m[1], "look:" + str(m[1]), "Yours at %d achievement points. You have %d." % [int(m[0]), int(points)])
 		"hat":
 			for h: Dictionary in Skipper.hats_by_kind().reduce(func(all: Array, k: Array) -> Array: return all + k[2], []):
-				add.call(h["id"], h["restImageUrl"], str(h["how"]) if h.has("how") else "You get this one for building up the Homestead." if h.get("earned") == true else ("Open crates and you might find it!" if h["crateOnly"] else "The Tackle Shop sells this one."))
+				var hc: Array = Clues.hat_count(p, h)
+				add.call(h["id"], h["restImageUrl"], (str(h["how"]) + ("" if hc.is_empty() else " You're at %d." % hc[0])) if h.has("how") else "You get this one for building up the Homestead." if h.get("earned") == true else ("Open crates and you might find it!" if h["crateOnly"] else "The Tackle Shop sells this one."))
 		"boat":
 			for b: Dictionary in Rules.data()["boats"]:
 				var how: String = "Open crates and you might find it!"

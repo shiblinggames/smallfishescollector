@@ -41,6 +41,10 @@ static func apply(data: Dictionary) -> void:
 	# and spread apart"): the web laid each water's in an even fan. port_rules
 	# isleAt gives each its place, already on the widened sea.
 	var strewn: Dictionary = Js.obj(data.get("isleAt"))
+	# And its size, with its own picture where it has one (isleShape).
+	var shape: Dictionary = Js.obj(data.get("isleShape"))
+	for si: Dictionary in Js.list(data.get("isles")) + Js.list(Js.obj(data.get("campaignWater")).get("isles")):
+		si.merge(Js.obj(shape.get(si["id"])), true)
 	var was: Dictionary = {}
 	for i: Dictionary in Js.list(data.get("isles")):
 		was[Vector2(float(i["x"]), float(i["y"]))] = i
@@ -97,6 +101,8 @@ static func apply(data: Dictionary) -> void:
 		if was.has(old):
 			s[0] = was[old]["x"]
 			s[1] = was[old]["y"]
+			if shape.has(was[old].get("id")):
+				s[2] = was[old]["r"]
 	if tr.has("northWall"):
 		tr["northWall"] = 400.0
 	if tr.has("doorstep"):

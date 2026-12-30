@@ -240,7 +240,7 @@ func _init() -> void:
 		"dock":
 			pass
 		"isle", "landed":
-			var isle: Dictionary = (Rules.data()["isles"] as Array)[0]
+			var isle: Dictionary = (Rules.data()["isles"] as Array)[int(OS.get_environment("ISLE"))]
 			sea._boat.position = Vector2(float(isle["x"]) - 120.0, float(isle["y"]) + float(isle["r"]) + 140.0)
 			for f: int in 4:
 				await process_frame

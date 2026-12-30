@@ -86,6 +86,15 @@ func _init() -> void:
 				break
 	check(opened == 4, "every tier's hunt ends in a casket (%d)" % opened)
 	check(Js.num(db.me(uid).get("clues_done")) >= 4.0, "hunts are counted")
+	# The hats for finishing hunts: not a hunt early, and there on the last.
+	for h: Dictionary in Rules.data()["portHats"]:
+		if not h.has("hunts"):
+			continue
+		var need: float = float(h["hunts"][1])
+		for n: float in [need - 1.0, need]:
+			db.update_profile(uid, { "clues_done": n } if h["hunts"][0] == "all" else { "clues_by_tier": { "easy": 1.0, "medium": 1.0, "hard": 1.0, "elite": 1.0 }.merged({ h["hunts"][0]: n }, true) })
+			Achievements.sweep(db, uid)
+			check(Js.includes(Js.list(db.me(uid).get("unlocked_hats")), h["id"]) == (n == need), "%s at %d hunts" % [h["name"], int(n)])
 	var have: Array = Js.list(db.me(uid).get("unlocked_badges"))
 	check(have.has("first_spade") and have.has("salted_away"), "the hunt badges are earned")
 	check(Achievements.points(db, uid) > 0.0, "points add up")

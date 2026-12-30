@@ -243,11 +243,13 @@ static func sweep(db: CaptainStore, uid: String) -> Array:
 	# on what is done, so one cleared before the hat was made still counts.
 	var cleared: Array = []
 	for h: Dictionary in Js.list(Rules.data().get("portHats")):
-		if (h.get("node") == null and h.get("badge") == null) or Js.includes(Js.list(db.me(uid).get("unlocked_hats")), h["id"]):
+		if (h.get("node") == null and h.get("badge") == null and h.get("hunts") == null) or Js.includes(Js.list(db.me(uid).get("unlocked_hats")), h["id"]):
 			continue
 		if h.get("node") != null and cleared.is_empty():
 			cleared = Campaign.cleared_set(db, uid, db.me(uid))
-		if cleared.has(h.get("node")) or Js.includes(Js.list(db.me(uid).get("unlocked_badges")), h.get("badge")):
+		var hunted: Array = Clues.hat_count(db.me(uid), h)
+		if cleared.has(h.get("node")) or Js.includes(Js.list(db.me(uid).get("unlocked_badges")), h.get("badge")) \
+				or (not hunted.is_empty() and int(hunted[0]) >= int(hunted[1])):
 			db.add_to_list(uid, "unlocked_hats", h["id"])
 			out.append("hat:%s" % h["id"])
 	return out

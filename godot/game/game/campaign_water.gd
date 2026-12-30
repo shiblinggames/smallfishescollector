@@ -510,13 +510,13 @@ class Isle:
 		var chest: bool = carries.get("kind") == "cache"
 		_prop.texture = Skipper.tex("sea/isle-chest-open.png" if chest and st == "cleared" else ("sea/isle-chest.png" if chest else "sea/isle-note.png"))
 		if _prop.texture != null:
-			var w: float = r * (0.34 if chest else 0.26)
+			var w: float = clampf(r, 150.0, 190.0) * (0.34 if chest else 0.26)
 			var sc: float = w / float(_prop.texture.get_width())
 			_prop.scale = Vector2(sc, sc / Chart.GROUND)
 			_prop.offset = Vector2(0, -_prop.texture.get_height() / 2.0)
 			_prop.position = Vector2(0, r * 0.08)
 			_glyph.position = Vector2(0, r * 0.08 - _prop.texture.get_height() * sc / Chart.GROUND - 40.0 / Chart.GROUND)
-			_label.position = Vector2(0, minf(-r * 1.05, _glyph.position.y - 40.0 / Chart.GROUND))
+			_label.position = Vector2(0, minf(-r * 1.05 if r < 300.0 else 0.0, _glyph.position.y - 40.0 / Chart.GROUND))
 			_halo.scale = Vector2(w * 4.2, w * 2.4) / 128.0
 			_halo.position = _prop.position + Vector2(0, -_prop.texture.get_height() * sc / Chart.GROUND * 0.5)
 		var want: Color = STATE_DONE if st == "cleared" else (STATE_LOCKED if st == "locked" else Color.WHITE)

@@ -71,6 +71,9 @@ for name, k, t, q in [
     ("tricorn_emerald", ["0c2a20", "17503a", "2b7655"], GOLD, ["c9b98d", "f6eed6"]),
     ("tricorn_crimson", ["3a0a10", "741820", "a32c33"], GOLD, ["1b1518", "4a4046"]),
     ("tricorn_ivory", ["a8987c", "dccfb4", "f5edda"], GOLD, ["6d1219", "b8262d"]),
+    # For finishing treasure hunts (portHats "hunts").
+    ("tricorn_hunter", ["3a2112", "7a4a26", "a87040"], GOLD, ["0f5a5c", "35a39a"]),
+    ("tricorn_gold", ["8a5a10", "dba226", "ffdf78"], ["0f4a38", "1f8a63", "5fcf9c"], ["d9cfb8", "fffaf0"]),
 ]:
     put(a, [(felt, ramp(vk, k)), (trim, ramp(vt, t)), (feather, ramp(vq, q))], name)
 
@@ -96,6 +99,7 @@ for name, k, t, q in [
     ("horned_bronze", ["3d1f10", "7d4422", "a9683a"], ["1f4a44", "3a7c70", "62a896"], BONE),
     ("horned_frost", ["2b4b68", "5a8cb0", "93c0d8"], ["76808c", "b9c3cd", "e6ecf0"], ["8fb4c9", "d3e8f0", "f6fbfc"]),
     ("horned_black", ["0f0f14", "23232c", "3c3c48"], ["5a0f12", "9c1f22", "c93a34"], ["17171c", "34343e", "5a5a66"]),
+    ("horned_drowned", ["0c3a3a", "1f7570", "56b3a2"], ["9a6a14", "e2ad2b", "f3cf62"], ["3a2a4a", "6d5488", "a58cc0"]),
 ]:
     put(a, [(steel, ramp(vs, k)), (brass, ramp(vb, t)), (horn, ramp(vh, q))], name)
 

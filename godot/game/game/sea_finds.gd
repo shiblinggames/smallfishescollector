@@ -39,7 +39,8 @@ class IsleNode:
 		add_child(_prop)
 		_label = Node2D.new()
 		_label.scale = Vector2(1.0, 1.0 / Chart.GROUND)
-		_label.position = Vector2(0, -r * 1.05)
+		# (On a big island the name stands over the chest, not off the far shore.)
+		_label.position = Vector2(0, -r * 1.05 if r < 300.0 else -150.0)
 		_label.z_index = 6
 		add_child(_label)
 		var v: VBoxContainer = VBoxContainer.new()
@@ -58,7 +59,8 @@ class IsleNode:
 		var art: String = "sea/isle-note.png" if note else ("sea/isle-chest-open.png" if found else ("sea/isle-chest-deep.png" if isle["band"] in ["deep", "abyss", "ancient_deep"] else "sea/isle-chest.png"))
 		_prop.texture = Skipper.tex(art)
 		if _prop.texture != null:
-			var w: float = r * (0.24 if note else 0.30)
+			# (A chest is a chest, however big the island.)
+			var w: float = clampf(r, 140.0, 190.0) * (0.24 if note else 0.30)
 			var sc: float = w / float(_prop.texture.get_width())
 			_prop.scale = Vector2(sc, sc / Chart.GROUND)
 			_prop.offset = Vector2(0, -_prop.texture.get_height() / 2.0)

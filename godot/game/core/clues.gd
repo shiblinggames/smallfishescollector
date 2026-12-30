@@ -424,6 +424,25 @@ static func advance(db: CaptainStore, uid: String, tier: String) -> Dictionary:
 	return casket
 
 
+## A hat earned by finishing hunts (portHats "hunts": [tier or "all", how many]):
+## [finished, needed], or [] for any other hat.
+static func hat_count(p: Dictionary, h: Dictionary) -> Array:
+	var w: Array = Js.list(h.get("hunts"))
+	if w.is_empty():
+		return []
+	return [int(Js.num(p.get("clues_done") if w[0] == "all" else Js.obj(p.get("clues_by_tier")).get(w[0]))), int(w[1])]
+
+
+## The hat this tier's hunts are working towards (its own first, then the one
+## for all of them), or {} once she has both.
+static func next_hat(p: Dictionary, tier: String) -> Dictionary:
+	for want: String in [tier, "all"]:
+		for h: Dictionary in Js.list(Rules.data().get("portHats")):
+			if Js.list(h.get("hunts")).has(want) and not Js.includes(Js.list(p.get("unlocked_hats")), h["id"]):
+				return h
+	return {}
+
+
 ## The casket: rolled on the rules' dice from port_rules clues.rewards.
 static func open_casket(db: CaptainStore, uid: String, tier: String) -> Dictionary:
 	var r: Dictionary = Js.obj(Js.obj(cfg().get("rewards")).get(tier))
