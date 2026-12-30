@@ -41,6 +41,11 @@ const FLAGS: Array = ["lethal_save", "ambush_each_phase", "pierce_crit", "ward_r
 const DOWNSIDES: Array = ["noncrit_damage_mult"]
 
 
+## What a bench job takes in scrap, less what the Smithy at home saves.
+static func scrap_cost(db: CaptainStore, full: float) -> float:
+	return ceil(full * (1.0 - HomeWorks.gives(db, "smithy")) - 0.001)
+
+
 static func recipes() -> Array:
 	return Js.list(Rules.data().get("forgeRecipes"))
 
@@ -206,9 +211,10 @@ static func transmute(db: CaptainStore, uid: String, epic: String) -> Dictionary
 		return { "error": "Transmuting is locked. Unlock the Abyssal Accelerator in the Don's Locker." }
 	if int(counts(Js.list(p.get("raid_items"))).get(epic, 0)) < 2:
 		return { "error": "Transmuting takes two copies of it." }
-	if Js.num(p.get("forge_scrap")) < TRANSMUTE_SCRAP:
-		return { "error": "Transmuting takes %d scrap." % int(TRANSMUTE_SCRAP) }
-	_scrap(db, uid, -TRANSMUTE_SCRAP)
+	var cost: float = scrap_cost(db, TRANSMUTE_SCRAP)
+	if Js.num(p.get("forge_scrap")) < cost:
+		return { "error": "Transmuting takes %d scrap." % int(cost) }
+	_scrap(db, uid, -cost)
 	_take(db, uid, epic)
 	_take(db, uid, epic)
 	_give(db, uid, legend)
@@ -262,7 +268,7 @@ static func temper(db: CaptainStore, uid: String, id: String) -> Dictionary:
 		return { "error": "It is tempered as far as it goes." }
 	if int(counts(Js.list(p.get("raid_items"))).get(id, 0)) < 2:
 		return { "error": "Tempering takes a spare copy of it." }
-	var cost: float = float(TEMPER_SCRAP[g])
+	var cost: float = scrap_cost(db, float(TEMPER_SCRAP[g]))
 	if Js.num(p.get("forge_scrap")) < cost:
 		return { "error": "Tempering to +%d takes %d scrap." % [g + 1, int(cost)] }
 	_scrap(db, uid, -cost)

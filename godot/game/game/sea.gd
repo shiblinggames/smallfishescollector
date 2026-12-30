@@ -931,6 +931,7 @@ func _bottle(b: Dictionary) -> void:
 ## The house being raised beside the one that stands, and what it was drawn
 ## from (a crewmate's load may bring it on).
 var _home_site: Sprite2D = null
+var _home_yards: Node2D = null
 var _home_was: String = ""
 
 

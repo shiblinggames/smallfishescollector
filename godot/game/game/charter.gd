@@ -55,7 +55,7 @@ const SHARED_PROFILE: Array[String] = [
 ]
 ## Rules that reach every captain's own save (a skin or a crate for each), so
 ## every berth is written and sent.
-const CREW_WIDE: Array[String] = ["claimBountyMilestone", "claimOrder", "sweepOrders", "homesteadBuild"]
+const CREW_WIDE: Array[String] = ["claimBountyMilestone", "claimOrder", "sweepOrders", "homesteadBuild", "homesteadRaise"]
 const LEDGER_KEEP: int = 400
 static var dir_override: String = ""
 
@@ -376,9 +376,11 @@ func _home_news(s: Session, op: String, r: Dictionary) -> void:
 		tell("%s set a boost going at home. %s for everyone, %d minutes." % [s.captain_name(), HomeBoosts.words(str(r["slot"]), float(r["n"])), int(float(r["total"]) / 60000.0)])
 	if op == "homesteadBuild" and r.has("built"):
 		tell("%s is up! %s laid the last of it." % [r["built"], s.captain_name()])
+	if op == "homesteadRaise" and r.has("built"):
+		tell("%s is at level %d. %s laid the last of it." % [r["built"], int(r["level"]), s.captain_name()])
 	# The rare things on the list are news; a load of timber is not.
 	if op == "homesteadBring" and r.has("rare"):
-		tell("%s brought %s for the house." % [s.captain_name(), r["rare"]])
+		tell("%s brought %s for %s." % [s.captain_name(), r["rare"], r["for"]])
 	for id_: Variant in Js.list(r.get("opened")):
 		tell("Home is coming on. Open early: %s." % str(HomeWorks.perk(str(id_)).get("name", id_)).to_lower())
 

@@ -25,7 +25,7 @@ static func aboard(o: Locker, eye: bool) -> Array:
 		var base: float = Js.num(session.store.species_value(id))
 		var mf: Dictionary = Js.obj(mkt.get(Js.key(id)))
 		var m: float = float(mf.get("m", 1.0))
-		rows.append({ "id": id, "name": fd["name"], "qty": float(hold[k]), "each": Market.price_each(base, m) if eye else base, "base": base,
+		rows.append({ "id": id, "name": fd["name"], "qty": float(hold[k]), "each": Market.price_each(base, m * Selling.more(o.session.store)) if eye else base, "base": base,
 			"trend": signf(m - float(mf.get("prev", m))) if eye else 0.0, "rarity": Js.num(fd.get("bite_rarity")) })
 	match o._hold_sort:
 		"value":
@@ -88,7 +88,7 @@ static func whole(o: Locker, v: VBoxContainer, rows: Array, count: int, cap: int
 			var sum: float = 0.0
 			for r: Dictionary in rows:
 				sum += float(r["base"]) * float(r["qty"])
-			each.append(["%s ⟡" % Js.thousands(floor(sum * float(res["rate"]))), "from %s, here" % res["name"]])
+			each.append(["%s ⟡" % Js.thousands(floor(sum * float(res["rate"]) * Selling.more(o.session.store))), "from %s, here" % res["name"]])
 		Side.numbers(v, each)
 		if res.is_empty():
 			o._words(v, "Nobody buys in this water.", 22)
@@ -112,7 +112,7 @@ static func quick(o: Locker, v: VBoxContainer, rows: Array) -> void:
 		var fid: float = float(r["id"])
 		# A crewmate's estimate reads the stored market (Market.read_multiplier), never rolls.
 		var mult: float = Market.read_multiplier(session.save, fid) if session.remote != null else Market.multiplier(session.save, fid)
-		today += Market.price_each(float(r["base"]), mult) * float(r["qty"])
+		today += Market.price_each(float(r["base"]), mult * Selling.more(o.session.store)) * float(r["qty"])
 	o._field.gap(10, v)
 	o._button(v, "Quick sell it all for %s ⟡" % Js.thousands(floor(today * qs)), func() -> void: sell(o), o.line_out())
 	o._words(v, "Bring the line in first." if o.line_out() else "Right here, at %d%% of the Market." % int(round(qs * 100.0)), 21)
@@ -148,4 +148,4 @@ static func fish(o: Locker, v: VBoxContainer, r: Dictionary, res: Dictionary) ->
 		market.append_array([("up %s" if up else "down %s") % ("today" if Market.daily() else "this hour"), SideMenu.GOOD if up else SideMenu.BAD])
 	Side.numbers(v, [["×%d" % int(r["qty"]), "aboard"], market, ["%s ⟡" % Js.thousands(each * float(r["qty"])), "for all of them"]])
 	o._field.gap(6, v)
-	o._words(v, "Nobody buys in this water." if res.is_empty() else "%s pays about %s ⟡ each here." % [res["name"], Js.thousands(floor(float(r["base"]) * float(res["rate"])))])
+	o._words(v, "Nobody buys in this water." if res.is_empty() else "%s pays about %s ⟡ each here." % [res["name"], Js.thousands(floor(float(r["base"]) * float(res["rate"]) * Selling.more(o.session.store)))])

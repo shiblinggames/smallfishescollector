@@ -397,3 +397,7 @@ with `PAUSE_NORTH`, `PAUSE_ASK`, `SETTINGS_TAB`, `SETTINGS_KEY`.
 - What a house needs is pictures with a bar at the foot, never a list of words; each captain sits in
   their own boat with what they brought under them.
 - `boost_*.png`: the eight boosts from home, one plain thing each, readable at 40 pixels in the timer row.
+
+## The six buildings round the Homestead (Godot, 2026-12-29)
+
+- `sea/yard-<id>-<1|2|3>.png`, drawn on two sheets with the great hall as the reference so they are its family: the same raised three-quarter view, slate blue roofs, cream walls, grey stone. Only the bunkhouse has a red roof, to be told apart. Small and plain at level 1, stone and timber at 3.

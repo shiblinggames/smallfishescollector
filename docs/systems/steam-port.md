@@ -5334,3 +5334,14 @@ Kong: "I want it to feel like you're making progress on it ... deposit money and
 ### A water once open stays open (2026-12-29)
 
 Kong's own captain (Fishing 100, all six giants) was shut out of the Open Waters: `Finn.water_lock` wants the chapter before finished, and the port had since added jobs to Chapter I. `Finn.keep_waters` runs as a captain loads and writes `waters_kept`: every water they have a job in or behind them, and, for a captain sailing alone, every water they have landed a fish from (a Charter's log is the whole crew's, so it does not count). The level still counts. **Any new job may now be slotted into an old chapter safely**; every call to `water_lock` passes `waters_kept`. A captain with added jobs still to do is set them next, before the later ones. Test: `tests/finn_check.gd`.
+
+### The Homestead as the big project, part two: six buildings round the house (2026-12-29)
+
+- **Six, three levels each, in any order** (port rules `homeWorks.yards`). Level 1 wants the cottage up, level 2 the longhouse, level 3 the great hall. Raised as a house is: goods, hunting lists and doubloons on one bar, nothing paid at the end, `crewScale` for the size of the crew. No sinkings asked for.
+- **One benefit each, growing with its level:** Smokehouse, fish sell for 4/8/12% more on every lane (`Selling.more`); Boathouse, voyages and trawls 6/12/18% sooner (`Voyages.sail_ms`, `Trawls.sail_ms`; the catch is the same); Smithy, 10/20/30% less scrap to temper and transmute (`Forge.scrap_cost`); Bunkhouse, 10/20/30% more XP in the bunks (`Bunks.rate_at`); Storehouse, 15/30/50 more in the hold; Watchtower, the nearest hotspot on the compass, then the next ones on the chart (`Hotspots.coming`), then one more storm in the forecast (and the forecast itself without the Storm Glass). No damage, nothing on the dial. A price or a time shown must go through the same function that pays it.
+- **Saved** in `homestead.yards { id: { level, works } }`, shared by a Charter. In `core/home_works.gd` every function takes `b`, a building's id, or "" for the house. Ops: `homesteadBring [good, n, which, b]`, `homesteadRaise [b]`.
+- **The page:** the six stand under the house on Build, faint until built, with level and percent. Pick one and the needs and the bar are its own.
+- **The island:** each stands at its own spot (`at`) and grows by `yardWide`; a begun one is a pile of timber. Keep them right of 42% (the next house goes up on the left lawn), off the path (cream walls vanish on it) and off the dock.
+- **Costs are judged from what a raid, voyage and trawl pay, not from play.**
+- **Also:** `Battle.fight_at` no longer errors in a dive, which has no raid (it was harmless).
+- **Tests:** `tests/home_yards_check.gd`, `home_menus_check.gd`. Photographs: `homestead` with `HYARD=3` or `HYARD=2,1,3,0,2,1`, `HSITE=smithy`, `HISLE=1`.

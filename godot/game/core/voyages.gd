@@ -69,7 +69,8 @@ static func duration_ms(key: String, nav_level: int, total_nav: float, p: Dictio
 ## The voyage as this captain sails it: home sooner with the longhouse.
 static func sail_ms(db: CaptainStore, key: String, nav_level: int, total_nav: float, p: Dictionary) -> float:
 	var ms: float = duration_ms(key, nav_level, total_nav, p)
-	return float(Js.round(ms * (1.0 - HomeWorks.amount(db, "voyages")))) if HomeWorks.has(db, "voyages") else ms
+	var cut: float = HomeWorks.amount(db, "voyages") + HomeWorks.gives(db, "boathouse")
+	return float(Js.round(ms * (1.0 - cut))) if cut > 0.0 else ms
 
 
 static func crew_cap(p: Dictionary) -> int:

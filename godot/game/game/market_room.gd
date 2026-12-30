@@ -122,8 +122,8 @@ static func _hab(e: Dictionary) -> Array:
 	return HABITAT.get(e["habitat"], [String(e["habitat"]).capitalize(), "#9fb4c2"])
 
 
-static func each(e: Dictionary) -> float:
-	return Market.price_each(float(e["value"]), float(e["m"]))
+func each(e: Dictionary) -> float:
+	return Market.price_each(float(e["value"]), float(e["m"]) * Selling.more(session.store))
 
 
 ## The signal a row shows: up or down, and by how much, against the normal
@@ -254,7 +254,7 @@ func _everything(held: Array, total: float, count: float) -> void:
 	if _advanced:
 		var base: float = 0.0
 		for e: Dictionary in held:
-			base += Market.price_each(float(e["value"]), 1.0 if _mode == "normal" else float(e["prev"])) * float(e["qty"])
+			base += Market.price_each(float(e["value"]), (1.0 if _mode == "normal" else float(e["prev"])) * Selling.more(session.store)) * float(e["qty"])
 		var d: float = total - base
 		Side.word(sum, "%s%s ⟡ against %s" % ["+" if d >= 0.0 else "-", Js.thousands(absf(d)), _against()], 18, Paper.GREEN if d >= 0.0 else Paper.RED, false, "read").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 

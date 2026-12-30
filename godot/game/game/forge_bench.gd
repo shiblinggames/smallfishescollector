@@ -249,7 +249,7 @@ func _outcome_side(v: VBoxContainer) -> void:
 		"transmute_locked":
 			_words(v, "Two of these become this at the Abyssal Accelerator, from the Don's Locker.")
 		"transmute":
-			_button(v, "Transmute it for %d scrap" % int(Forge.TRANSMUTE_SCRAP), func() -> void: _forge("forgeTransmute", a, res), _held(a) < 2 or float(_st["scrap"]) < Forge.TRANSMUTE_SCRAP)
+			_button(v, "Transmute it for %d scrap" % int(Forge.scrap_cost(session.store, Forge.TRANSMUTE_SCRAP)), func() -> void: _forge("forgeTransmute", a, res), _held(a) < 2 or float(_st["scrap"]) < Forge.scrap_cost(session.store, Forge.TRANSMUTE_SCRAP))
 			_words(v, "It takes both copies." if _held(a) >= 2 else "It takes two copies. You hold one.", 21)
 		_:
 			var need: Dictionary = Forge.counts([a, b])
@@ -455,7 +455,7 @@ func _item_side(v: VBoxContainer, id: String) -> void:
 	_does(v, id, g, g + 1 if up else -1)
 	_field.gap(12, v)
 	if up:
-		var cost: float = float(Forge.TEMPER_SCRAP[g])
+		var cost: float = Forge.scrap_cost(session.store, float(Forge.TEMPER_SCRAP[g]))
 		_button(v, "Temper to +%d for %d scrap" % [g + 1, int(cost)], func() -> void: _do("forgeTemper", [id], "%s is +%d now." % [item_name(id), g + 1]), n < 2 or float(_st["scrap"]) < cost)
 		_words(v, "It takes a spare copy. You hold %d." % n if n >= 2 else "It takes a spare copy. This is your only one.", 21)
 	elif g >= Forge.MAX_GRADE:

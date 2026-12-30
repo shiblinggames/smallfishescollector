@@ -2579,6 +2579,22 @@ func _init() -> void:
 					hs.save["homestead"]["works"]["size"] = 1.0
 					for hg: String in hs.save["homestead"]["works"]["got"]:
 						hs.save["homestead"]["works"]["got"][hg] = floor(HomeWorks.need(hs, hg) * float(OS.get_environment("HWORK")))
+			# HYARD: the six buildings' levels ("3" for all, or "2,1,3,0,2,1");
+			# HSITE: the one picked on the page.
+			if OS.get_environment("HYARD") != "":
+				var lvs: PackedStringArray = OS.get_environment("HYARD").split(",")
+				var ys: Dictionary = {}
+				for yi: int in HomeWorks.yards().size():
+					var yd: Dictionary = HomeWorks.yards()[yi]
+					ys[yd["id"]] = { "level": float(lvs[yi % lvs.size()]) }
+				sea.session.store.save["homestead"]["yards"] = ys
+				var yb: String = OS.get_environment("HSITE")
+				if yb != "":
+					var yg: Dictionary = {}
+					for g2: String in Js.obj(HomeWorks.plan(sea.session.store, yb).get("goods")):
+						if not g2.begins_with("hand:"):
+							yg[g2] = floor(HomeWorks.need(sea.session.store, g2, yb) * 0.6)
+					ys[yb]["works"] = { "size": 1.0, "got": yg, "by": { "a": yg } }
 			hud._set_phase("idle")
 			hud._dial.visible = false
 			if OS.get_environment("HISLE") != "":
@@ -2587,12 +2603,19 @@ func _init() -> void:
 				sea.refresh_home()
 				for f: int in 60:
 					await process_frame
+				# Held back, the whole island in the picture.
+				sea.set_process(false)
+				sea._camera.position_smoothing_enabled = false
+				sea._camera.global_position = Vector2(float(hp["x"]), float(hp["y"]))
+				sea._camera.zoom = Vector2.ONE * (900.0 / (float(hp["r"]) * 2.0))
+				hud.visible = false
 			else:
 				sea._dock("home")
 			for f: int in 10:
 				await process_frame
 			for n: Node in sea._room_layer.get_children():
 				if n is HomesteadRoom:
+					n._raise.site = OS.get_environment("HSITE")
 					if OS.get_environment("HROOM") != "":
 						n._tab = OS.get_environment("HROOM")
 					if OS.get_environment("HPICK") != "":

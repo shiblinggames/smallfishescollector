@@ -90,6 +90,9 @@ static func raid_def(raid_id: String) -> Dictionary:
 
 ## The fight at round r of a raid: its enemy id, whether it is the boss.
 static func fight_at(raid: Dictionary, r: int) -> Dictionary:
+	# (A dive has no raid behind it.)
+	if raid.is_empty():
+		return { "enemyId": "", "boss": false, "of": 0 }
 	var seq: Array = Js.list(raid.get("sequence"))
 	var n: int = seq.size()
 	var boss: bool = r % (n + 1) == n

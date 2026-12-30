@@ -38,7 +38,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	# The house going up is what home is about: it opens there.
-	if not HomeWorks.plan(session.store).is_empty():
+	if HomeWorks.on():
 		_tab = "build"
 		if session.profile().get("home_seen") != true:
 			_raise.guide = true

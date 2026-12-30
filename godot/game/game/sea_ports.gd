@@ -125,7 +125,11 @@ static func refresh_hall(o: Sea) -> void:
 static func home_now(o: Sea) -> String:
 	var db: CaptainStore = o.session.store
 	var share: float = HomeWorks.share(db)
-	return "%d:%d" % [Homestead.tier(Homestead.of(db)), HomeRaise.stage(share) if share > 0.0 else -1]
+	var out: String = "%d:%d" % [Homestead.tier(Homestead.of(db)), HomeRaise.stage(share) if share > 0.0 else -1]
+	for y: Dictionary in HomeWorks.yards() if HomeWorks.on() else []:
+		var lv: int = HomeWorks.level(db, y["id"])
+		out += ":%d%s" % [lv, "+" if lv == 0 and HomeWorks.share(db, y["id"]) > 0.0 else ""]
+	return out
 
 
 ## THE BUILDING SITE: the crew's next house going up on the free side of the
@@ -136,6 +140,7 @@ static func refresh_site(o: Sea) -> void:
 		o._home_site.queue_free()
 	o._home_site = null
 	o._home_was = home_now(o)
+	_yards(o)
 	var st: int = int(o._home_was.get_slice(":", 1))
 	if st < 0:
 		return
@@ -154,6 +159,42 @@ static func refresh_site(o: Sea) -> void:
 	s.position = Vector2(float(port["x"]), float(port["y"])) + (Vector2(float(at[0]), float(at[1])) / 100.0 - Vector2(0.5, 0.5)) * d
 	o._home_site = s
 	o._world.add_child(s)
+
+
+## THE BUILDINGS ROUND THE HOUSE (HomeWorks.yards), each at its spot (port_rules
+## homeWorks.yards, "at": where its foot stands, in parts of the island) and as
+## wide as its level; a pile of timber where a first one has been begun. Furthest
+## back first, so a nearer one stands before it.
+static func _yards(o: Sea) -> void:
+	if o._home_yards != null and is_instance_valid(o._home_yards):
+		o._home_yards.queue_free()
+	o._home_yards = null
+	if not HomeWorks.on():
+		return
+	var db: CaptainStore = o.session.store
+	var port: Dictionary = Chart.port("home")
+	var d: float = float(port["r"]) * 2.0
+	var hold: Node2D = Node2D.new()
+	hold.position = Vector2(float(port["x"]), float(port["y"])) + Vector2(0, 0.16) * d
+	var rows: Array = HomeWorks.yards().duplicate()
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"][1] < b["at"][1])
+	for y: Dictionary in rows:
+		var lv: int = HomeWorks.level(db, y["id"])
+		if lv <= 0 and HomeWorks.share(db, y["id"]) <= 0.0:
+			continue
+		var s: Sprite2D = Sprite2D.new()
+		s.texture = Lit.tex("/" + str(y["levels"][lv - 1]["image"])) if lv > 0 else Skipper.tex("goods_timber.png")
+		if s.texture == null:
+			s.free()
+			continue
+		var tall: float = 0.6 if y["id"] == "watchtower" else 1.0
+		var sc: float = d * (float(HomeWorks.cfg()["yardWide"][lv - 1]) * tall if lv > 0 else 0.07) / float(s.texture.get_width())
+		s.scale = Vector2(sc, sc / Chart.GROUND)
+		s.offset = Vector2(0, -s.texture.get_height() / 2.0)
+		s.position = (Vector2(float(y["at"][0]), float(y["at"][1])) / 100.0 - Vector2(0.5, 0.66)) * d
+		hold.add_child(s)
+	o._home_yards = hold
+	o._world.add_child(hold)
 
 
 ## The house redrawn after a build.

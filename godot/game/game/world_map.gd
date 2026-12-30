@@ -307,7 +307,7 @@ func _weather(v: Control) -> void:
 	var now: float = Clock.now_ms()
 	var at: Vector2 = sea._boat.position
 	var f: Dictionary = Weather.current(now)
-	var glass: bool = Rules.skill("storm_glass").is_empty() or Rules.has_skill(_xp(), "storm_glass")
+	var glass: bool = Rules.skill("storm_glass").is_empty() or Rules.has_skill(_xp(), "storm_glass") or HomeWorks.level(sea.session.store, "watchtower") >= 3
 	if not glass:
 		_pair(v, str(f["name"]) if Weather.depth(f, at, now) > 0.0 else "Fair weather", "Now")
 		_wants(v, "storm_glass", "shows what is coming.")
@@ -319,7 +319,7 @@ func _weather(v: Control) -> void:
 		_pair(v, "Fair weather", "Now")
 		if now < when.x:
 			_pair(v, str(f["name"]), "in %s" % Weather.mins(when.x - now), _stirs(f))
-	for nf: Dictionary in Weather.ahead(now, 2 if Rules.has_skill(_xp(), "sky_reader") else 1):
+	for nf: Dictionary in Weather.ahead(now, (2 if Rules.has_skill(_xp(), "sky_reader") else 1) + (1 if HomeWorks.level(sea.session.store, "watchtower") >= 3 else 0)):
 		_pair(v, str(nf["name"]), "in %s" % Weather.mins(Weather.passage(nf, at).x - now), _stirs(nf))
 
 
@@ -438,7 +438,8 @@ func _about(m: Dictionary) -> void:
 	if m["kind"] in ["buyer", "salter"]:
 		figs.append(["%d%%" % int(round(float(d.get("rate", 0.8)) * 100.0)), "of market value"])
 	if m["kind"] == "hotspot":
-		figs.append(["%dm" % int(ceil(maxf(0.0, float(d["endsAt"]) - Clock.now_ms()) / 60000.0)), "until it is gone"])
+		var begins: float = float(d["endsAt"]) - Hotspots.WINDOW_MS - Clock.now_ms()
+		figs.append(["%dm" % int(ceil(maxf(0.0, begins if begins > 0.0 else float(d["endsAt"]) - Clock.now_ms()) / 60000.0)), "until it starts" if begins > 0.0 else "until it is gone"])
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 34)
 	v.add_child(row)
@@ -588,7 +589,7 @@ const FRONT_INK: Dictionary = { "squall": Color(0.3, 0.34, 0.42), "gale": Color(
 ## inked; with Sky Reader, the next two drawn as the road each will take.
 func _draw_weather(now: float, small: Font) -> void:
 	var xp: float = _xp()
-	if not Rules.has_skill(xp, "storm_glass") and Rules.skill("storm_glass").size() > 0:
+	if not Rules.has_skill(xp, "storm_glass") and HomeWorks.level(sea.session.store, "watchtower") < 3 and Rules.skill("storm_glass").size() > 0:
 		return
 	var f: Dictionary = Weather.current(now)
 	if not f.is_empty():
@@ -995,6 +996,10 @@ func _all_marks() -> Array:
 	if _layers["hotspots"]:
 		for h: Dictionary in Hotspots.at_time(now):
 			out.append({ "kind": "hotspot", "at": Vector2(float(h["x"]), float(h["y"])), "name": _hotspot_name(h), "color": _hotspot_color(h), "data": h })
+		# The Watchtower at home sees the next ones coming.
+		if HomeWorks.level(sea.session.store, "watchtower") >= 2:
+			for h2: Dictionary in Hotspots.coming(now):
+				out.append({ "kind": "hotspot", "at": Vector2(float(h2["x"]), float(h2["y"])), "name": "%s, in %s" % [_hotspot_name(h2), Weather.mins(float(h2["endsAt"]) - Hotspots.WINDOW_MS - now)], "color": _hotspot_color(h2).lerp(Color(0.6, 0.6, 0.6), 0.55), "data": h2 })
 	# Buried sites are a treasure hunt's to find, not the chart's (port rules).
 	if _layers["finds"] and not Clues.on():
 		var digs: Dictionary = Explore.get_dig_state(sea.session.store, sea.session.uid)

@@ -72,6 +72,9 @@ func _init() -> void:
 		await _wait()
 		await _press(hr, "Raise it")
 	check(Homestead.tier(_home(s)) == 4, "every house built in turn (%d)" % Homestead.tier(_home(s)))
+	# With every house up, the page goes on to the buildings round it.
+	check(_says(hr, "Around the house") and _says(hr, "What the Smokehouse needs"), "and then the buildings")
+	await _press(hr, Homestead.name_of(_home(s)))
 	var field: LineEdit = hr.find_children("", "LineEdit", true, false)[0]
 	field.text = "Salt Hollow"
 	await _press(hr, "Name it")
@@ -97,6 +100,28 @@ func _init() -> void:
 	hr.close()
 	await create_timer(1.0).timeout
 	check(not is_instance_valid(hr), "the Homestead closes")
+
+	# ── The Watchtower's three sights ──
+	var spots: Callable = func() -> int: return sea._chart._all_marks().filter(func(m: Dictionary) -> bool: return m["kind"] == "hotspot").size()
+	sea._open_chart()
+	await _wait()
+	var ridge: Callable = func() -> bool: return sea._compass._gather().any(func(m: Dictionary) -> bool: return m.get("id") == "hotspot")
+	var tower: Callable = func(lv: int) -> void:
+		var hh: Dictionary = Homestead.of(s.store).duplicate(true)
+		hh["yards"] = { "watchtower": { "level": float(lv) } }
+		Homestead._write(s.store, hh)
+	tower.call(0)
+	var now_n: int = spots.call()
+	check(not ridge.call(), "no hotspot on the compass without the tower")
+	p["fishing_xp"] = float((Rules.data()["xpTable"] as Array)[99])
+	p["waters_kept"] = Hotspots.at_time(Clock.now_ms()).map(func(h: Dictionary) -> String: return str(h["zoneId"]))
+	tower.call(1)
+	check(ridge.call() == (Hotspots.at_time(Clock.now_ms()).size() > 0) and spots.call() == now_n, "level 1 marks the nearest on the compass only")
+	tower.call(2)
+	check(spots.call() == now_n + Hotspots.coming(Clock.now_ms()).size() and Hotspots.coming(Clock.now_ms()).size() > 0, "level 2 charts the next ones")
+	tower.call(3)
+	sea._chart.queue_free()
+	await _wait()
 
 	# ── The Tavern ──
 	var f0: Dictionary = Folk.roster()[2]

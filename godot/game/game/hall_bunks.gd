@@ -304,7 +304,7 @@ func _train_side(v: VBoxContainer) -> void:
 	hall._picture(v, str(m.get("filename", "")), 0.42, hall._worn(m), null, hall._shine_of(m))
 	hall._title(v, str(m.get("name", "")))
 	hall._words(v, "%s, level %d" % [hall._kind_words(m), Crew.level(Js.num(m.get("xp")))], 26)
-	Side.numbers(v, [["+%s" % Js.thousands(floor(Bunks.rate_per_hour(st().get("drillLevel")) * hours)), "XP"], [hours, "Hour" if hours == 1 else "Hours"]])
+	Side.numbers(v, [["+%s" % Js.thousands(floor(Bunks.rate_at(hall.session.store, st().get("drillLevel")) * hours)), "XP"], [hours, "Hour" if hours == 1 else "Hours"]])
 	if slot == 5:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER

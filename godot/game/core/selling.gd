@@ -10,6 +10,11 @@ extends RefCounted
 ## for not sailing home. The wandering traders' deals come with the regulars.
 
 
+## What the Smokehouse at home adds to every sale (core/home_works.gd).
+static func more(db: CaptainStore) -> float:
+	return 1.0 + HomeWorks.gives(db, "smokehouse")
+
+
 ## Sell the whole hold at the market's prices.
 static func sell_entire_hold(db: CaptainStore, uid: String) -> Dictionary:
 	var stacks: Array = []
@@ -27,7 +32,7 @@ static func sell_entire_hold(db: CaptainStore, uid: String) -> Dictionary:
 			continue
 		var f: Variant = (market["fish"] as Dictionary).get(Js.key(item["fish_id"]))
 		var mult: float = float((f as Dictionary)["m"]) if f != null else 1.0
-		earned += Market.price_each(float(item["sell_value"]), mult) * float(item["quantity"])
+		earned += Market.price_each(float(item["sell_value"]), mult * more(db)) * float(item["quantity"])
 		sold += float(item["quantity"])
 	if earned <= 0:
 		return { "error": "The hold is empty" }
@@ -48,7 +53,7 @@ static func market_sell_fish(db: CaptainStore, uid: String, fish_id: float, quan
 		return { "error": "Data not found" }
 	if float(held) < quantity:
 		return { "error": "Not enough fish" }
-	var earned: float = Market.price_each(float(value), float(Js.nz(mult, 1.0))) * quantity
+	var earned: float = Market.price_each(float(value), float(Js.nz(mult, 1.0)) * more(db)) * quantity
 	if not db.take_stack(uid, fish_id, float(held) - quantity, float(held)):
 		return { "error": "Not enough fish" }
 	var now: float = db.grant(uid, "doubloons", earned)
@@ -67,7 +72,7 @@ static func resident(zone_id: String) -> Dictionary:
 static func _hold_at_rate(db: CaptainStore, rows: Array, rate: float) -> float:
 	var total: float = 0.0
 	for r: Dictionary in rows:
-		total += Js.num(db.species_value(float(r["fish_id"]))) * float(r["quantity"]) * rate
+		total += Js.num(db.species_value(float(r["fish_id"]))) * float(r["quantity"]) * rate * more(db)
 	return floor(total)
 
 
@@ -109,7 +114,7 @@ static func quick_sell_hold(db: CaptainStore, uid: String) -> Dictionary:
 	var earned: float = 0.0
 	var sold: float = 0.0
 	for r: Dictionary in taken:
-		var each: float = Market.price_each(Js.num(db.species_value(float(r["fish_id"]))), Market.multiplier(db.save, float(r["fish_id"])))
+		var each: float = Market.price_each(Js.num(db.species_value(float(r["fish_id"]))), Market.multiplier(db.save, float(r["fish_id"])) * more(db))
 		earned += each * float(r["quantity"])
 		sold += float(r["quantity"])
 	earned = floor(earned * rate)

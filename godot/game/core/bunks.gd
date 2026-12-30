@@ -27,6 +27,11 @@ static func rate_per_hour(drill: Variant) -> float:
 	return float(b()["ratePerHour"][clampi(int(floor(Js.num(Js.nz(drill, 1.0)))), 1, 6) - 1])
 
 
+## The yard's rate with the Bunkhouse at home on top.
+static func rate_at(db: CaptainStore, drill: Variant) -> float:
+	return floor(rate_per_hour(drill) * (1.0 + HomeWorks.gives(db, "bunkhouse")) + 0.001)
+
+
 static func cap_hours(stores: Variant) -> float:
 	return float(b()["capHours"][clampi(int(floor(Js.num(Js.nz(stores, 1.0)))), 1, 6) - 1])
 
@@ -100,7 +105,7 @@ static func slots_of(db: CaptainStore, prof: Dictionary) -> Array:
 
 ## The state's bunk fields (getCrewState).
 static func state_fields(db: CaptainStore, prof: Dictionary) -> Dictionary:
-	var live_rate: float = rate_per_hour(prof.get("crew_drill_level"))
+	var live_rate: float = rate_at(db, prof.get("crew_drill_level"))
 	var live_cap: float = cap_hours(prof.get("crew_stores_level"))
 	var bunked: Array = []
 	var locked: Array = []
@@ -169,7 +174,7 @@ static func bunk(db: CaptainStore, uid: String, crew_id: float, slot: float, hou
 		stint = maxf(1.0, minf(cap, floor(Js.num(hours))))
 	if not db.save.has("bunks"):
 		db.save["bunks"] = []
-	(db.save["bunks"] as Array).append({ "id": db.next_id(), "since": Js.iso(Clock.now_ms()), "crew_id": crew_id, "slot": float(want), "rate_per_hour": rate_per_hour(prof.get("crew_drill_level")), "cap_hours": stint })
+	(db.save["bunks"] as Array).append({ "id": db.next_id(), "since": Js.iso(Clock.now_ms()), "crew_id": crew_id, "slot": float(want), "rate_per_hour": rate_at(db, prof.get("crew_drill_level")), "cap_hours": stint })
 	return Crew._after(db, uid)
 
 
@@ -182,7 +187,7 @@ static func collect(db: CaptainStore, uid: String, crew_id: float) -> Dictionary
 	var row: Dictionary = bunk_of(db, crew_id)
 	if not row.is_empty():
 		var prof: Dictionary = db.me(uid)
-		var t: Dictionary = terms(row, rate_per_hour(prof.get("crew_drill_level")), cap_hours(prof.get("crew_stores_level")))
+		var t: Dictionary = terms(row, rate_at(db, prof.get("crew_drill_level")), cap_hours(prof.get("crew_stores_level")))
 		if stint_done(row["since"], Clock.now_ms(), t["cap"]):
 			(db.save["bunks"] as Array).erase(row)
 			var c: Dictionary = {}

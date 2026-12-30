@@ -216,6 +216,16 @@ func _gather() -> Array:
 					roles.append(bm)
 		if sea._finn != null and sea._finn.mark != "":
 			roles.append(_mark("finn", "Finn", sea._finn, AMBER, "a job done" if sea._finn.mark == "!" else "has work"))
+		# The Watchtower at home: the nearest hotspot in a water that is open.
+		if HomeWorks.level(sea.session.store, "watchtower") >= 1:
+			var spot: Dictionary = {}
+			for h: Dictionary in Hotspots.at_time(Clock.now_ms()):
+				var hp2: Vector2 = Vector2(float(h["x"]), float(h["y"]))
+				if Finn.water_lock(str(h["zoneId"]), sea.session.level(), Js.list(sea.session.profile().get("finn_quests_done")), sea.session.profile().get("waters_kept")) == "" \
+						and (spot.is_empty() or at.distance_to(hp2) < at.distance_to(Vector2(float(spot["x"]), float(spot["y"])))):
+					spot = h
+			if not spot.is_empty():
+				roles.append(_mark("hotspot", str(Hotspots.DEFS[spot["kind"]]["tiers"][int(spot["tier"]) - 1][0]), Vector2(float(spot["x"]), float(spot["y"])), Color(0.55, 0.9, 0.72), Weather.mins(float(spot["endsAt"]) - Clock.now_ms()) + " left"))
 		if sea._great != null:
 			roles.append(_mark("great", str(sea._great.d["name"]), GreatFish.spot(sea._great.d), AMBER, "Finn's job"))
 		if sea._landlord != null and (sea.net.hunt.phase() == "muster" or at.distance_to(CrewHunt.spot()) < 2600.0):

@@ -128,6 +128,11 @@ static func run_ms(key: String) -> float:
 	return float(zone(key).get("seaDays", 1)) * SeaClock.CYCLE_MS
 
 
+## A run as this captain's boats make it: home sooner with the Boathouse.
+static func sail_ms(db: CaptainStore, key: String) -> float:
+	return float(Js.round(run_ms(key) * (1.0 - HomeWorks.gives(db, "boathouse"))))
+
+
 static func expected(key: String, savvy: float, fortune: float) -> Dictionary:
 	var z: Dictionary = zone(key)
 	# The web's haul per cycle, scaled to the run in sea days.
@@ -198,7 +203,7 @@ static func state(db: CaptainStore, uid: String) -> Dictionary:
 		if HomeWorks.has(db, "trawls") or HomeWorks.has(db, "trawls2"):
 			for k: String in ["xp", "doubloons"]:
 				e[k] = float(Js.round(float(e[k]) * (1.0 + HomeWorks.amount(db, "trawls") + HomeWorks.amount(db, "trawls2"))))
-		by_zone[t["zone"]] = { "zone": t["zone"], "crew": v, "endsMs": float(t["ends_ms"]), "runMs": run_ms(t["zone"]), "ready": float(t["ends_ms"]) <= now, "expectedXp": e["xp"], "expectedDoubloons": e["doubloons"] }
+		by_zone[t["zone"]] = { "zone": t["zone"], "crew": v, "endsMs": float(t["ends_ms"]), "runMs": sail_ms(db, t["zone"]), "ready": float(t["ends_ms"]) <= now, "expectedXp": e["xp"], "expectedDoubloons": e["doubloons"] }
 	var free: Array = []
 	for c: Dictionary in Crew.live(db):
 		if at_sea.has(float(c["id"])) or Crew._reassign_error(db, uid, c) != "":
@@ -244,7 +249,7 @@ static func deploy(db: CaptainStore, uid: String, key: String, crew_id: float) -
 	var why: String = Crew._reassign_error(db, uid, c)
 	if why != "":
 		return { "error": why }
-	active.append({ "id": db.next_id(), "zone": key, "crew_id": crew_id, "ends_ms": Clock.now_ms() + run_ms(key) })
+	active.append({ "id": db.next_id(), "zone": key, "crew_id": crew_id, "ends_ms": Clock.now_ms() + sail_ms(db, key) })
 	# Out of their seat: the trawl holds them now.
 	c["voyage_slot"] = null
 	c["raid_slot"] = null

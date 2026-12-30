@@ -37,7 +37,7 @@ func _init() -> void:
 	check(ShipyardRoom.LADDERS.all(func(l: Array) -> bool: return _says(yd, l[2]) and _says(yd, ShipyardRoom._value(l[0], 0))), "all five stand there with what they give")
 	_fit(yd, "lantern").pressed.emit()
 	await _wait()
-	check(_has(yd, "Pay ") and Js.num(p.get("lantern_tier")) == 0.0 and _says(yd, "cannot be undone"), "the first press only asks")
+	check(_has(yd, "Pay ") and Js.num(p.get("lantern_tier")) == 0.0 and _says(yd, "can't be undone"), "the first press only asks")
 	await _press(yd, "Not yet")
 	check(_fit(yd, "lantern") != null and not _has(yd, "Pay "), "Not yet goes back")
 	for t: int in 4:

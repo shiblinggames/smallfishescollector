@@ -75,6 +75,19 @@ static func at_time(now: float) -> Array:
 	return _memo
 
 
+## The patches that come next (the Watchtower at home shows them).
+static var _next_win: int = -1
+static var _next: Array = []
+
+
+static func coming(now: float) -> Array:
+	var win: int = int(floor(now / WINDOW_MS)) + 1
+	if win != _next_win:
+		_next = _derive(win, Chart.WATERS)
+		_next_win = win
+	return _next
+
+
 static func _derive(win: int, zones: Array) -> Array:
 	var ends_at: float = float(win + 1) * WINDOW_MS
 	var pick: Stream = Stream.new(_hash(win, 0x5eed))
