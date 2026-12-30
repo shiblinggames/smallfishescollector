@@ -69,7 +69,7 @@ func _process(_delta: float) -> void:
 	var at: Vector2 = sea._boat.position
 	var changed: bool = false
 	var now_lifted: Array = []
-	if Explore.in_exp_water(at.y):
+	if North.is_north(at):
 		for ci: Variant in Explore.xfog_near(at):
 			var i: int = int(ci)
 			var want: float = Explore.xfog_cover(i, at)
@@ -90,7 +90,7 @@ func _process(_delta: float) -> void:
 	# nothing is charted by it.
 	if sea.stage is Dictionary and (sea.stage as Dictionary).has("foe"):
 		var foe: Vector2 = sea.stage["foe"]
-		if foe.is_finite() and Explore.in_exp_water(foe.y):
+		if foe.is_finite() and North.is_north(foe):
 			for ci: Variant in Explore.xfog_near(foe):
 				var j: int = int(ci)
 				var thin: float = Explore.xfog_cover(j, foe)

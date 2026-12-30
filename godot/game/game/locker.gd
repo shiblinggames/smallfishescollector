@@ -6,7 +6,8 @@ extends SideMenu
 ## what is pointed at is tried on the real boat, and a crate is opened on the
 ## real water. YOUR RIG (tab "loadout"): everything you fish with, each
 ## piece saying what it does, and what you own for the one pressed. LOOKS:
-## colours, hats and pets, which never touch the catch. BOAT: her hull and what she is fitted with. HOLD:
+## colours, hats and pets, which never touch the catch. After what is hers
+## comes what is still to find, as shapes (LockerLoadout.missing). BOAT: her hull and what she is fitted with. HOLD:
 ## every fish aboard and what it fetches. CRATES: what each can hold and how
 ## much of it is yours. ORDERS: the day's three and the Master's. LOG opens the
 ## Almanac over it. Equip only; nothing is bought here.
@@ -187,11 +188,8 @@ func _open_log() -> void:
 ## Shipyard): each one's figure now, the next, and how it comes.
 func _boat_page(box: VBoxContainer, v: VBoxContainer) -> void:
 	v.alignment = BoxContainer.ALIGNMENT_END
-	var opts: Array = LockerLoadout.options(session, "boat")
-	if opts.is_empty():
-		_says(box, "Just the hull she came with. Others come only from fishing crates.")
-	else:
-		LockerLoadout.shelf(self, box, opts)
+	_head(box, LockerLoadout.counted(self, "Boats", "boat"))
+	LockerLoadout.shelf(self, box, LockerLoadout.options(session, "boat") + LockerLoadout.missing(session, "boat"))
 	_head(box, "What she is fitted with")
 	var fit: String = str(_picks.get("boat", ""))
 	for l: Array in ShipyardRoom.LADDERS:
@@ -207,7 +205,10 @@ func _boat_page(box: VBoxContainer, v: VBoxContainer) -> void:
 			_words(v, _next_fit(l, at, top))
 	if fit == "":
 		LockerLoadout.name_plate(self, v)
-		_words(v, "This is only how she looks. Refits are what make her faster.")
+		_does_box = VBoxContainer.new()
+		_does_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_does_box.custom_minimum_size = Vector2(0, 70)
+		v.add_child(_does_box)
 		LockerLoadout.try_on(self, [])
 	# Under her, not at the foot of the screen.
 	_field.gap(150 if fit != "" else 250, v)

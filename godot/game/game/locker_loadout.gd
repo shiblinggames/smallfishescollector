@@ -14,6 +14,7 @@ extends RefCounted
 ## Locker as their first parameter; its state stays on the Locker.
 ## Split out of game/locker.gd on 2026-10-10 for size.
 
+const LockerCrates = preload("res://game/locker_crates.gd")
 const RIG: Array = [["rod", "Rod"], ["hook", "Hook"], ["reel", "Reel"], ["line", "Line"], ["bait", "Bait"], ["special", "Special"]]
 const LOOKS: Array = [["skin", "Color"], ["hat", "Hat"], ["pet", "Pet"]]
 ## Bettered rung by rung, never swapped.
@@ -137,10 +138,11 @@ static func options(session: Session, s: String) -> Array:
 				if not h.is_empty():
 					out.append([id, h["name"], h["restImageUrl"], Color(0.7, 0.48, 0.3), ""])
 		"boat":
-			for id: Variant in Js.list(p.get("unlocked_boats")):
-				var b: Dictionary = Skipper._find("boats", id)
-				if not b.is_empty():
-					out.append([id, b["name"], b["restImageUrl"], sea_blue, ""])
+			var hulls: Array = Js.list(p.get("unlocked_boats"))
+			for b: Dictionary in Rules.data()["boats"]:
+				# (One earned by level or points is hers from the first wearing.)
+				if Js.includes(hulls, b["id"]) or gate_met(session, b):
+					out.append([b["id"], b["name"], b["restImageUrl"], sea_blue, ""])
 		"special":
 			out.append([null, "No special", "", Paper.INK_FAINT, ""])
 			# The Sunken Hand's slot, beside the first: the Primeval Eye alone.
@@ -161,6 +163,69 @@ static func options(session: Session, s: String) -> Array:
 				if not pt.is_empty():
 					out.append([id, pt["name"], pt["restImageUrl"], Color(0.4, 0.58, 0.4), ""])
 	return out
+
+
+## A hull earned by level or points, and earned already (Loadout.equip_boat
+## takes the same gate).
+static func gate_met(session: Session, d: Dictionary) -> bool:
+	if d.get("gate") == null:
+		return false
+	var p: Dictionary = session.profile()
+	return Loadout._gate_met(d["gate"], session.level(), Loadout.nav_level_from_xp(Js.num(p.get("expedition_xp"))), session.store.achievement_points(session.uid))
+
+
+## WHAT IS STILL TO FIND for a slot (Kong: show how much there is to collect,
+## but hidden): rows as options() gives them, named "???", with how each one
+## comes last. Only what this game can give: the two hulls the web sold for gems
+## are not here, nor is the Eye, which would give the story away. Bait is used
+## up, not collected, so it has none.
+static func missing(session: Session, s: String) -> Array:
+	var p: Dictionary = session.profile()
+	var have: Array = options(session, s).map(func(o: Array) -> String: return str(o[0]))
+	var out: Array = []
+	var add: Callable = func(id: Variant, art: String, how: String) -> void:
+		if not have.has(str(id)):
+			out.append([id, "???", art, Paper.INK_FAINT, "", how])
+	match s:
+		"rod":
+			for r: Dictionary in Rules.data()["rods"]:
+				var how: String = "The Tackle Shop sells this one."
+				if r.get("earnedOnly") == true:
+					how = "Never sold. This one is earned."
+				elif r.get("traderOnly") == true:
+					how = "No shop has this one. Someone out at sea might!"
+				add.call(float(r["tier"]), "%s_thumb.png" % r.get("slug", ""), how)
+		"skin":
+			var points: float = session.store.achievement_points(session.uid)
+			for m: Array in Achievements.colors():
+				add.call(m[1], "look:" + str(m[1]), "Yours at %d achievement points. You have %d." % [int(m[0]), int(points)])
+		"hat":
+			for h: Dictionary in Rules.data()["hats"]:
+				add.call(h["id"], h["restImageUrl"], "You get this one for building up the Homestead." if h.get("earned") == true else ("Open crates and you might find it!" if h["crateOnly"] else "The Tackle Shop sells this one."))
+		"boat":
+			for b: Dictionary in Rules.data()["boats"]:
+				if b.get("gemPrice") != null:
+					continue
+				var how: String = "Open crates and you might find it!"
+				if b.get("gate") != null:
+					var g: Dictionary = b["gate"]
+					how = "Yours at %d achievement points." % int(Js.round(float(Rules.data()["apPool"]) * float(g["share"]))) if g["kind"] == "ap" else "Yours at %s %d." % ["Fishing" if g["kind"] == "fishing" else "Navigation", int(g["level"])]
+				add.call(b["id"], b["restImageUrl"], how)
+		"pet":
+			for pt: Dictionary in Rules.data()["pets"]:
+				add.call(pt["id"], pt["restImageUrl"], "Never from a crate. This one is earned." if pt["earnedOnly"] else "Open crates and you might find it!")
+		"special":
+			for d: Dictionary in Rules.data()["specialItems"]:
+				if d["finaleSlotOnly"] or d["id"] == "auto_catcher":
+					continue
+				add.call(d["id"], str(special_def(str(d["id"]), p).get("image", "")), "The Tackle Shop sells this one." if Js.truthy(d.get("shopCost")) else "Voyages sometimes bring one home.")
+	return out
+
+
+## [yours, all there are], "none" not counted.
+static func tally(session: Session, s: String) -> Array:
+	var have: int = options(session, s).filter(func(o: Array) -> bool: return o[0] != null and str(o[0]) != "anglers_patience").size()
+	return [have, have + missing(session, s).size()]
 
 
 ## A special as shown (content/port_rules.json specialInfo over the rules):
@@ -260,7 +325,8 @@ static func build(o: Locker, box: VBoxContainer, v: VBoxContainer) -> void:
 		o._field.tabs(o._field.pad(0, box), LOOKS, o.slot, func(k: Variant) -> void: o.pick_slot(String(k)), 25)
 	else:
 		rig(o, box)
-		var hl: Label = o._head(box, { "rod": "Your rods", "bait": "Your bait", "special": "Your specials" }.get(o.slot, "The next one"))
+		var said: String = { "rod": "Your rods", "bait": "Your bait", "special": "Your specials" }.get(o.slot, "The next one")
+		var hl: Label = o._head(box, said if o.slot in RUNGS or o.slot == "bait" else counted(o, said, o.slot))
 		if not o.slot in RUNGS:
 			Side.more(hl, HOW_TO_GET[o.slot])
 	o._field.gap(12, box)
@@ -269,7 +335,9 @@ static func build(o: Locker, box: VBoxContainer, v: VBoxContainer) -> void:
 	if o.slot in RUNGS:
 		next_rung(o, box)
 	else:
-		shelf(o, box, options(o.session, o.slot))
+		if o.tab == "looks":
+			o._head(box, counted(o, { "skin": "Colors", "hat": "Hats", "pet": "Pets" }[o.slot], o.slot))
+		shelf(o, box, options(o.session, o.slot) + missing(o.session, o.slot))
 		if o.tab == "looks":
 			o._how_to(box, HOW_TO_GET[o.slot])
 	name_plate(o, v)
@@ -280,6 +348,11 @@ static func build(o: Locker, box: VBoxContainer, v: VBoxContainer) -> void:
 	o._does_box.custom_minimum_size = Vector2(0, 330 if o.tab == "loadout" else 290)
 	v.add_child(o._does_box)
 	try_on(o, [])
+
+
+static func counted(o: Locker, what: String, s: String) -> String:
+	var n: Array = tally(o.session, s)
+	return "%s  %d of %d" % [what, n[0], n[1]]
 
 
 ## THE RIG: the six pieces, each with what it is, its name and what it does.
@@ -340,42 +413,69 @@ static func corner(r: Side.Row, t: String) -> void:
 static func next_rung(o: Locker, box: VBoxContainer) -> void:
 	var s: String = o.slot
 	var at: int = rung_at(o.session, s)
-	if at >= (Rules.data()[s + "s"] as Array).size() - 1:
+	var all: int = (Rules.data()[s + "s"] as Array).size()
+	if at >= all - 1:
 		o._says(box, "This is the best %s there is." % s)
-		return
-	var it: Dictionary = rung(s, at + 1)
-	var right: String = "%d species" % int(it["unlockAt"]) if s == "line" else "%s ⟡" % Js.thousands(float(it["cost"]))
-	var op: Array = [at + 1, it["name"], rung_art(s, at + 1), Paper.INK_FAINT, ""]
-	var r: Side.Row = o._line(box, 104.0, false, art_of(o.session, op), it["name"], " ".join(PackedStringArray(rung_does(s, at + 1))), right, func() -> void: try_on(o, op))
-	if s == "line":
-		dark(r)
+	else:
+		var it: Dictionary = rung(s, at + 1)
+		var right: String = "%d species" % int(it["unlockAt"]) if s == "line" else "%s ⟡" % Js.thousands(float(it["cost"]))
+		var op: Array = [at + 1, it["name"], rung_art(s, at + 1), Paper.INK_FAINT, ""]
+		var r: Side.Row = o._line(box, 104.0, false, art_of(o.session, op), it["name"], " ".join(PackedStringArray(rung_does(s, at + 1))), right, func() -> void: try_on(o, op))
+		if s == "line":
+			dark(r)
+		pointed(o, r, op)
+		o._field.gap(12, box)
+		if s == "line":
+			o._says(box, "Lines are never sold. Find %d species and it's yours." % int(it["unlockAt"]))
+		else:
+			var need: int = int(it["levelReq"])
+			o._says(box, "The Tackle Shop sells it%s. It goes on by itself." % ("" if need <= o.session.level() else " from Fishing %d" % need))
+	# The whole ladder: what she has had, and how much there is still to come.
+	o._head(box, "%ss  %d of %d" % [s.capitalize(), at + 1, all])
+	var g: GridContainer = o._shelf(box, 4)
+	for i: int in all:
+		var known: bool = i <= at + 1
+		var op: Array = [i, rung(s, i)["name"], rung_art(s, i), Paper.INK_FAINT, ""] if known else [i, "???", rung_art(s, i), Paper.INK_FAINT, "", "Better than the ones before it. They come in order."]
+		var r: Side.Row = o._thing(g, 118.0, i == at, art_of(o.session, op), str(op[1]).trim_suffix(" Hook").trim_suffix(" Reel"), "", "", func() -> void: try_on(o, op))
+		if i > at:
+			Side.shape(r.get_meta("pic"), false)
+		elif s == "line":
+			dark(r)
+		pointed(o, r, op)
+
+
+## Pointed at, it is tried; left, she is as she was.
+static func pointed(o: Locker, r: Side.Row, op: Array) -> void:
 	r.mouse_entered.connect(func() -> void: try_on(o, op))
 	r.focus_entered.connect(func() -> void: try_on(o, op))
 	r.mouse_exited.connect(func() -> void: try_on(o, []))
-	o._field.gap(12, box)
-	if s == "line":
-		o._says(box, "Lines are never sold. Find %d species and it's yours." % int(it["unlockAt"]))
-	else:
-		var need: int = int(it["levelReq"])
-		o._says(box, "The Tackle Shop sells it%s. It goes on by itself." % ("" if need <= o.session.level() else " from Fishing %d" % need))
 
 
-## What you own for the slot, three to a row: point to try it on, press to wear.
+## What you own for the slot, three to a row: point to try it on, press to
+## wear. After it what is still to find, smaller and as shapes: pointed at, it
+## says how it comes.
 static func shelf(o: Locker, box: VBoxContainer, opts: Array) -> void:
 	var g: GridContainer = o._shelf(box, 3)
+	var far: GridContainer = null
 	var on_now: Variant = worn(o.session, o.slot, o.hud._bait)
 	for op: Array in opts:
+		if op.size() > 5:
+			if far == null:
+				o._field.gap(Locker.GAP, box)
+				far = o._shelf(box, 5)
+			var h: Side.Row = o._thing(far, 104.0, false, LockerCrates.trimmed(art_of(o.session, op)), op[1], "", "", func() -> void: try_on(o, op))
+			Side.shape(h.get_meta("pic"), false)
+			pointed(o, h, op)
+			continue
 		var on: bool = (op[0] == null and on_now == null) or (op[0] != null and on_now != null and str(op[0]) == str(on_now))
 		var fishes: bool = o.tab == "loadout"
-		var r: Side.Row = o._thing(g, 168.0 if fishes else 142.0, on, null if op[0] == null and o.slot == "special" else art_of(o.session, op), op[1], "" if fishes else op[4], "", func() -> void: choose(o, op[0]))
+		var r: Side.Row = o._thing(g, 168.0 if fishes else 142.0, on, null if op[0] == null and o.slot == "special" else (LockerCrates.trimmed(art_of(o.session, op)) if o.slot == "pet" and op[0] != null else art_of(o.session, op)), op[1], "" if fishes else op[4], "", func() -> void: choose(o, op[0]))
 		if fishes:
 			var does: Array = brief(o.session, o.slot, op[0])
 			tells(r, does, 2 if o.slot == "rod" else 1)
 			if op[4] != "":
 				corner(r, op[4])
-		r.mouse_entered.connect(func() -> void: try_on(o, op))
-		r.focus_entered.connect(func() -> void: try_on(o, op))
-		r.mouse_exited.connect(func() -> void: try_on(o, []))
+		pointed(o, r, op)
 
 
 ## The name under her, of what she wears or is trying.
@@ -392,8 +492,9 @@ static func try_on(o: Locker, op: Array) -> void:
 		return
 	o._trying = op
 	if o.slot != "bait":
-		o._wear(look_with(o.session, o.slot, op))
-		if not op.is_empty() and o.sea._boat.field != null:
+		# (What is not hers yet she does not wear.)
+		o._wear(look_with(o.session, o.slot, [] if op.size() > 5 else op))
+		if not op.is_empty() and op.size() <= 5 and o.sea._boat.field != null:
 			o.sea._boat.field.ring(o.sea._boat.position, 90.0, 0.9, 0.35)
 	var shown: String = str(op[1]) if not op.is_empty() else name_for(o.session, o.slot, o.hud._bait)
 	if op.is_empty() and worn(o.session, o.slot, o.hud._bait) == null:
@@ -418,6 +519,8 @@ static func blurb(o: Locker, s: String, op: Array) -> String:
 			return "No special in the slot."
 		var e: Dictionary = special_def(str(sid), o.session.profile())
 		return "%s. %s" % [e.get("effect", ""), Kit.clean_copy(str(e.get("description", "")))]
+	if s == "boat":
+		return "This is only how she looks. Refits are what make her faster."
 	return "A look and nothing more. It never touches the catch."
 
 
@@ -452,6 +555,9 @@ static func says(o: Locker, op: Array) -> void:
 	for c: Node in v.get_children():
 		v.remove_child(c)
 		c.queue_free()
+	if op.size() > 5:
+		o._words(v, op[5], 26)
+		return
 	o._words(v, blurb(o, o.slot, op), 22)
 	if o.tab != "loadout" or o.slot == "special":
 		return

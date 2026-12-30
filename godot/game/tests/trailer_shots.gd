@@ -1003,6 +1003,11 @@ func _lock_true(bs: BattleStage) -> void:
 		# One clean pass: from the left end as the bar opens, into the crit.
 		bar._pos = 0.02
 		bar._dir = 1.0
+		# The target goes right, turns and comes back to meet it, so it is
+		# seen moving too.
+		bar._zone = 0.35
+		bar._zdir = 1.0
+		print("AIM speed ", bar.enemy_speed, " at ", Engine.get_frames_drawn())
 	else:
 		for f: int in 25:
 			await tree.process_frame

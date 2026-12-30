@@ -5511,3 +5511,28 @@ Quartermaster far less than one alone on Normal; long raids (rounds in the sim: 
 - CO-OP FITS PER RAID (2026-12-30): Battle.tier_cfg reads an optional tiers.<tier>.raids.<raid> =
   [[hp, dmg] for 2, 3, 4 captains]. NONE ARE SET YET: Kong has seen the before and after table and
   not said to save it. tests/raid_coop_tuner.gd measures them with story-accurate captains.
+- THE LOCKER SHOWS ALL THERE IS TO COLLECT (Kong, 2026-12-30, replacing "owned gear only"): rods,
+  colors, hats, pets, boats and specials carry a count ("Your rods 3 of 21"), and after what is yours
+  come the rest as shapes named "???"; pointed at, each says how it comes (LockerLoadout.missing,
+  tally). Hooks, reels and lines keep "The next one" and show their whole ladder under it. Left out:
+  the Primeval Eye (it would spoil the finale), bait (used up, not collected), and the Fire and Jet
+  Black boats, which were sold for gems on the web and have no way of coming here. Also fixed: the
+  Ice, Celestial and Abyssal boats (by level or points) were never offered, so nobody could wear them.
+  Tests: locker_and_almanac_check. Photos: `loadout` with LOCK_TAB and LOCK_SLOT.
+- THE TRAILER'S AIM BAR (Kong, 2026-12-30: "it seems frozen"): the films set the enemy's speed to -20 so
+  every shot landed, and that speed is what moves the target. It is now set only once the shot is
+  locked (_line, _g_run), and the target slides, turns and is met (_lock_true under QUICK_AIM).
+- THE SEA LAID OUT BY NATURE (Kong, 2026-12-30: "a perfect line of rocks", the anchorage "too
+  manufactured", the zoom-out "doesn't look like a natural, real world"): the reef bends
+  (North.reef_y, reef_half) and the anchorage's wall is no longer a circle (North.edge_r, wall_half),
+  with rocks in uneven clumps and loose stacks standing off (North.stacks, solid to a hull). The hull,
+  the course plotter, the water's colour and the chart all read the same functions;
+  fx/reef_line.gdshaderinc is the shaders' copy, so change both or neither. NORTH_WALL stays the arch's
+  line and the fog grids' seam: beside home the reef only goes north of it, far out only south, so no
+  fog falls on the wrong side. Use North.is_north / in_anchorage, never NORTH_WALL or EXP_EDGE, to ask
+  which side a point is. The 27 isles (port_rules isleAt) and the anchorage's islands (portAt) are
+  placed by hand of a script, still in their own waters and true to their riddles. Traders now go round
+  the isles where they really are. A course to a berth or isle close in used to find no way: fixed
+  (SeaRoute._open_near). tests/campaign_check.gd sails at every bit of rock from both sides.
+- THE HOOK'S RIPPLE (Kong, 2026-12-30: "an old effect"): a line landing, a nibble, a fish on the line and
+  a catch use DropRipple (SeaField.drop), painted like the ripples round a resting hull.

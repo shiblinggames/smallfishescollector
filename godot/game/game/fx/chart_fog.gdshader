@@ -21,6 +21,7 @@ uniform int u_side = 0;
 // HOME (x, y, radius): only a thin veil lies on what is unsailed of it, so the
 // whole of its circle always reads.
 uniform vec3 u_home = vec3(0.0, -1500.0, 5100.0);
+#include "res://game/fx/reef_line.gdshaderinc"
 const float CELL = 1500.0;
 // About how wide a puff stands on the screen when the chart is drawn far out.
 const float PUFF_PX = 95.0;
@@ -93,7 +94,7 @@ void fragment() {
 	vec2 px = (UV - 0.5) * u_res;
 	vec2 w = u_center + px / u_scale;
 	float aa = 0.8 / u_scale;
-	bool mine = u_side == 1 ? w.y <= u_wall : w.y > u_wall;
+	bool mine = u_side == 1 ? w.y <= u_wall : w.y > max(u_wall, reef_y(w.x, u_wall) + reef_half(w.x) + 60.0);
 	COLOR = vec4(0.0);
 	float rim = inside(w);
 	if (mine && rim > 0.0) {
@@ -113,7 +114,7 @@ void fragment() {
 		o = vec4(mix(LOW, o.rgb, o.a), max(o.a, under));
 		o.a *= 1.0 - smoothstep(0.62, 0.66, s);
 		o.a *= smoothstep(1.5 / u_scale, 2.7 / u_scale, rim);
-		o.a *= mix(0.3, 1.0, smoothstep(-0.7 / u_scale, 0.7 / u_scale, length(w - u_home.xy) - u_home.z));
+		o.a *= mix(0.3, 1.0, smoothstep(-0.7 / u_scale, 0.7 / u_scale, length(w - u_home.xy) - (w.y < u_wall ? edge_r(w - u_home.xy, u_home.z) : u_home.z)));
 		o.rgb = mix(o.rgb, o.rgb * vec3(0.56, 0.58, 0.64), u_dark * 0.55);
 		COLOR = o;
 	}

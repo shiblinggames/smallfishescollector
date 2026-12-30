@@ -109,6 +109,8 @@ func share_wake(w: Wake) -> void:
 	mi.material = _gain(5.0)
 	mi.set_meta("ambient", true)
 	_world.add_child(mi)
+	_drops = DropRipple.new()
+	w.add_child(_drops)
 
 
 static func _gain(g: float) -> ShaderMaterial:
@@ -163,6 +165,15 @@ func ring(at: Vector2, grow: float = 160.0, life: float = 1.6, strength: float =
 	r[0] = at.x; r[1] = at.y; r[2] = 0.0; r[3] = life; r[4] = grow; r[5] = strength
 
 
+var _drops: DropRipple
+
+## Something small breaking the surface: painted rings from that one point
+## (DropRipple). ring() above only bends the water's light, for big things.
+func drop(at: Vector2, grow: float, life: float = 1.8, strength: float = 1.0) -> void:
+	if _drops != null:
+		_drops.add(at, grow, life, strength)
+
+
 ## Follow the chart's camera, push the water under every hull, and run the
 ## rings. contacts are the wake's (x, y at the bow; cx, cy under the keel).
 func step(delta: float, cam_pos: Vector2, zoom: float, screen: Vector2, contacts: Array, speeds: Dictionary) -> void:
@@ -197,6 +208,8 @@ func step(delta: float, cam_pos: Vector2, zoom: float, screen: Vector2, contacts
 			n += 1
 	for i: int in range(n, BLOB_CAP):
 		_hide(bm, i)
+	if _drops != null:
+		_drops.step(delta)
 	var rm: MultiMesh = _rings.multimesh
 	for i: int in RING_CAP:
 		var r: Array = _r[i]

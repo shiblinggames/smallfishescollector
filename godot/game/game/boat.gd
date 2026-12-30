@@ -92,7 +92,6 @@ var field: SeaField
 ## The line went in here (the shoals scatter from it).
 signal cast_landed(at: Vector2)
 var _line_t: float = 0.0
-var _bob_t: float = 0.0
 ## Seconds until a thrown hook lands (0: it is in, or was never thrown).
 var _land_in: float = 0.0
 
@@ -662,8 +661,8 @@ func set_pose(pose: String) -> void:
 func _line_landed() -> void:
 	if field == null:
 		return
-	field.ring(hook_at(), 100.0, 1.6, 0.8)
-	_bob_t = 0.0
+	field.drop(hook_at(), 52.0, 2.4)
+	_line_t = 1.7
 	cast_landed.emit(hook_at())
 
 
@@ -673,7 +672,7 @@ func _line_landed() -> void:
 func nibble() -> void:
 	skipper.line_dip_t = skipper.line_clock
 	if field != null:
-		field.ring(hook_at(), 20.0, 0.8, 0.35)
+		field.drop(hook_at(), 26.0, 1.3, 0.8)
 	Sound.plip()
 
 
@@ -695,13 +694,8 @@ func _process(delta: float) -> void:
 	if field != null and skipper.frame == "wait":
 		_line_t -= delta
 		if _line_t <= 0.0:
-			_line_t = 1.9
-			field.ring(hook_at(), 14.0, 1.3, 0.12)
-	if field != null and skipper.frame == "wait":
-		_bob_t -= delta
-		if _bob_t <= 0.0:
-			_bob_t = randf_range(2.6, 4.6)
-			field.ring(hook_at(), 30.0, 1.2, 0.35)
+			_line_t = randf_range(2.4, 4.2)
+			field.drop(hook_at(), randf_range(18.0, 30.0), 2.6, 0.6)
 
 
 func set_look(look: Dictionary) -> void:
@@ -741,34 +735,11 @@ func splash(perfect: bool, world_at: Variant = null) -> void:
 	add_child(p)
 	p.emitting = true
 	if field != null:
-		field.ring(position + at, 160.0 if perfect else 115.0, 1.7, 0.9)
-	var ring: Ripple = Ripple.new()
-	ring.position = at
-	ring.grow = 105.0 if perfect else 80.0
-	ring.life = 0.7 if perfect else 0.52
-	add_child(ring)
+		field.ring(position + at, 160.0 if perfect else 115.0, 1.7, 0.45)
+		field.drop(position + at, 120.0 if perfect else 88.0, 1.7)
 	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
 	# Every splash is heard where it lands (the catch, the perfect's leap).
 	Sound.splash()
-
-
-## A ring spreading on the water (drawn on the squashed plane, so an ellipse).
-class Ripple:
-	extends Node2D
-	var grow: float = 110.0
-	var life: float = 0.52
-	var t: float = 0.0
-
-	func _process(delta: float) -> void:
-		t += delta
-		if t >= life:
-			queue_free()
-			return
-		queue_redraw()
-
-	func _draw() -> void:
-		var age: float = t / life
-		draw_arc(Vector2.ZERO, 26.0 + age * grow, 0.0, TAU, 64, Color(1, 1, 1, (1.0 - age) * 0.5), 3.0, true)
 
 
 ## Turned to face one way and held there (a fight: the line faces the enemy).

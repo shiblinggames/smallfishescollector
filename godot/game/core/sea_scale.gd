@@ -37,8 +37,29 @@ static func apply(data: Dictionary) -> void:
 	d = Js.num(data.get("seaExpand"))
 	if d <= 0.0:
 		return
+	# THE ISLES, STREWN (Kong, 2026-12-30: "too rigid ... more naturally placed
+	# and spread apart"): the web laid each water's in an even fan. port_rules
+	# isleAt gives each its place, already on the widened sea.
+	var strewn: Dictionary = Js.obj(data.get("isleAt"))
+	var was: Dictionary = {}
 	for i: Dictionary in Js.list(data.get("isles")):
-		_xy(i)
+		was[Vector2(float(i["x"]), float(i["y"]))] = i
+		if strewn.has(i["id"]):
+			i["x"] = float(strewn[i["id"]][0])
+			i["y"] = float(strewn[i["id"]][1])
+		else:
+			_xy(i)
+	# The anchorage's own islands, out of their mirrored rows (portAt; a berth
+	# goes with its island).
+	var ports: Dictionary = Js.obj(data.get("portAt"))
+	for pt: Dictionary in Js.list(data.get("ports")):
+		if ports.has(pt["id"]):
+			was[Vector2(float(pt["x"]), float(pt["y"]))] = pt
+			var by: Vector2 = Vector2(float(ports[pt["id"]][0]) - float(pt["x"]), float(ports[pt["id"]][1]) - float(pt["y"]))
+			pt["x"] = float(pt["x"]) + by.x
+			pt["y"] = float(pt["y"]) + by.y
+			pt["berth"]["x"] = float(pt["berth"]["x"]) + by.x
+			pt["berth"]["y"] = float(pt["berth"]["y"]) + by.y
 	for s: Dictionary in Js.list(data.get("digSites")):
 		_xy(s)
 	for r: Dictionary in Js.list(data.get("residents")):
@@ -56,6 +77,15 @@ static func apply(data: Dictionary) -> void:
 	var tr: Dictionary = Js.obj(data.get("traders"))
 	if tr.has("outerEdge"):
 		tr["outerEdge"] = float(tr["outerEdge"]) + d
+	# The traders sail round the isles where they are now, and keep off the
+	# reef, which wanders south of its old line (North.reef_y).
+	for s: Array in Js.list(tr.get("solids")):
+		var old: Vector2 = Vector2(float(s[0]), float(s[1]))
+		if was.has(old):
+			s[0] = was[old]["x"]
+			s[1] = was[old]["y"]
+	if tr.has("northWall"):
+		tr["northWall"] = 400.0
 	if tr.has("doorstep"):
 		tr["doorstep"] = float(tr["doorstep"]) + d
 	Chart.widen(d)

@@ -25,15 +25,45 @@ func _init() -> void:
 	North.gate_open = true
 	h = North.hold(inside, out)
 	check(not h["hit"], "a crewed ship goes out through the gate")
-	# The wall, from inside, away from the gate.
-	var side: Vector2 = North.EXP_ORIGIN + Vector2(-North.EXP_EDGE + 200, -400)
-	h = North.hold(side, side + Vector2(-400, 0))
-	check(h["hit"] and h["why"] == "wall", "the wall holds from inside")
-	# And from outside, coming back in away from the gate.
-	var far: Vector2 = North.EXP_ORIGIN + Vector2(-North.EXP_EDGE - 400, -900)
-	h = North.hold(far, far + Vector2(600, 0))
-	check(h["hit"] and h["why"] == "wall", "the wall holds from outside")
-	check((h["at"] as Vector2).distance_to(North.EXP_ORIGIN) >= North.EXP_EDGE, "held outside the rim")
+	# The wall, bent as it is, sailed at all the way round from either side.
+	var through: int = 0
+	for deg: int in range(-88, 89):
+		if absi(deg) < 9:
+			continue
+		var way: Vector2 = Vector2.from_angle(-PI / 2.0 + deg_to_rad(float(deg)))
+		var rim: float = North.edge_r(North.EXP_ORIGIN + way)
+		for side: float in [-1.0, 1.0]:
+			var at: Vector2 = North.EXP_ORIGIN + way * (rim + side * 700.0)
+			if not North.is_north(at) or absf(at.y - North.reef_y(at.x)) < North.reef_half(at.x):
+				continue
+			for k: int in 200:
+				at = North.hold(at, at - way * side * 9.0)["at"]
+			if North.in_anchorage(at) != (side < 0.0):
+				through += 1
+	check(through == 0, "the wall holds all round (%d ways through)" % through)
+	# And the reef, all along it, but for the arch.
+	through = 0
+	for x: int in range(-22800, 22801, 150):
+		if absf(x - North.GATE_X) < North.GATE_HALF:
+			continue
+		for side: float in [-1.0, 1.0]:
+			var at: Vector2 = Vector2(x, North.reef_y(x) + side * 700.0)
+			for k: int in 200:
+				at = North.hold(at, at + Vector2(3.0, -side * 9.0))["at"]
+				if absf(at.x - North.GATE_X) < North.GATE_HALF:
+					break
+			if absf(at.x - North.GATE_X) >= North.GATE_HALF and North.is_north(at) != (side < 0.0):
+				through += 1
+	check(through == 0, "the reef holds all along (%d ways through)" % through)
+	# Nothing anybody sails to is under the rock.
+	for p: Dictionary in Chart.ports() + (Rules.data()["isles"] as Array):
+		var pc: Vector2 = Vector2(float(p["x"]), float(p["y"]))
+		check(absf(pc.y - North.reef_y(pc.x)) > North.reef_half(pc.x) + float(p["r"]), "%s stands clear of the reef" % p["id"])
+	for port: Dictionary in Chart.ports():
+		var be: Vector2 = Vector2(float(port["berth"]["x"]), float(port["berth"]["y"]))
+		check(not SeaRoute.plan(Vector2(400, 1200), be).is_empty(), "a course to %s" % port["id"])
+	for isle: Dictionary in Rules.data()["isles"]:
+		check(not SeaRoute.plan(Vector2(400, 1200), Vector2(float(isle["x"]), float(isle["y"]))).is_empty(), "a course to %s" % isle["id"])
 	# Back in through the mouth.
 	h = North.hold(out, inside)
 	check(not h["hit"], "home through the gate")

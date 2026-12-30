@@ -56,6 +56,17 @@ func _init() -> void:
 	var drift: Array = Locker.LockerLoadout.options(s, "rod").filter(func(o: Array) -> bool: return o[0] == 1.0)[0]
 	Locker.LockerLoadout.try_on(lk, drift)
 	check(_says(lk, "now none"), "and what it changes against yours")
+	# What is still to find is there, counted, unnamed, and never worn.
+	check(_says(lk, "Your rods  2 of %d" % (Rules.data()["rods"] as Array).size()) and _says(lk, "???"), "the rods still to find are counted and hidden")
+	check(not _says(lk, "Galaxy Rod"), "and not named")
+	for sl: String in ["rod", "skin", "hat", "boat", "pet", "special"]:
+		var gone: Array = Locker.LockerLoadout.missing(s, sl)
+		check(not gone.is_empty(), "there are more to find for %s" % sl)
+		for o: Array in gone:
+			check(o[1] == "???" and str(o[5]) != "" and Locker.LockerLoadout.art_of(s, o) != null, "%s %s is hidden, drawn and says how it comes" % [sl, o[0]])
+	check(not Locker.LockerLoadout.missing(s, "special").any(func(o: Array) -> bool: return o[0] == "anglers_patience"), "the Eye is not given away")
+	await _press(lk, "???")
+	check(Js.num(p.get("rod_tier")) == 0.0 and _says(lk, "Tackle Shop sells this one"), "pressed, it only says how it comes")
 	await _press(lk, "Driftwood Staff")
 	check(Js.num(p.get("rod_tier")) == 1.0, "a rod goes in hand")
 	Locker.LockerLoadout.try_on(lk, Locker.LockerLoadout.options(s, "rod")[0])
@@ -83,6 +94,8 @@ func _init() -> void:
 	await _press(lk, "Boat")
 	await _press(lk, str(Skipper._find("boats", "oak")["name"]))
 	check(p.get("equipped_boat") == "oak", "a hull is worn")
+	check(_says(lk, "Boats  "), "the boats are counted")
+	check(await _wears_ice(s, p), "a hull earned by level can be worn once it is earned")
 	await _press(lk, "Lantern")
 	check(_says(lk, "The Shipyard fits the next"), "a fitting says how the next one comes")
 	await _press(lk, "Hold")
@@ -167,6 +180,13 @@ func _init() -> void:
 	main.queue_free()
 	await _wait(3)
 	quit(1 if bad > 0 else 0)
+
+
+## The Ice hull comes at Fishing 75, and nothing else ever hands it over.
+func _wears_ice(s: Session, p: Dictionary) -> bool:
+	var there: bool = Locker.LockerLoadout.options(s, "boat").any(func(o: Array) -> bool: return o[0] == "ice")
+	var r: Dictionary = await Locker.LockerLoadout.equip(s, "boat", "ice")
+	return there and not r.has("error") and p.get("equipped_boat") == "ice"
 
 
 ## Until this is so, or ten seconds have gone.

@@ -63,7 +63,7 @@ static func off_shore(at: Vector2) -> Dictionary:
 		var d: Vector2 = at - c
 		if d.length() < shore:
 			return { "at": c + (d.normalized() if d.length() > 0.001 else Vector2.DOWN) * shore, "hit": true }
-	return { "at": at, "hit": false }
+	return North.off_stacks(at)
 
 
 ## The buyer out in each water (chart.ts RESIDENTS): where they moor, their
@@ -145,7 +145,7 @@ static func sea_at(p: Vector2, darkness: float) -> Array[Color]:
 	var r: float = minf(p.length(), LAST_OUTER)
 	# The fishing sea's colours run right up to the reef; through the arch's
 	# passage they give way to the anchorage's own slate (the crossing).
-	var past: float = clampf((Explore.NORTH_WALL + 320.0 - p.y) / 640.0, 0.0, 1.0)
+	var past: float = clampf((North.reef_y(p.x) + 320.0 - p.y) / 640.0, 0.0, 1.0)
 	past = past * past * (3.0 - 2.0 * past)
 	var south: float = 1.0 - past
 	for w: Dictionary in WATERS:

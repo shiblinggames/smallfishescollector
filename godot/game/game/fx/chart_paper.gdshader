@@ -21,6 +21,7 @@ uniform vec2 u_gate = vec2(-900.0, 430.0);
 // HOME, one circle on the reef (x, y, radius): the anchorage its top half, the
 // Mainland's home water its bottom half.
 uniform vec3 u_anchor = vec3(0.0, -1500.0, 5100.0);
+#include "res://game/fx/reef_line.gdshaderinc"
 const vec3 PAPER = vec3(0.91, 0.855, 0.73);
 const vec3 INK = vec3(0.16, 0.21, 0.24);
 const vec3 ROCK = vec3(0.60, 0.56, 0.50);
@@ -81,7 +82,9 @@ void fragment() {
 
 	// ONE CIRCLE (Kong, 2026-10-02), cut through by the reef: the fishing sea
 	// south of it, the anchorage and the campaign's water north.
-	bool south = w.y > u_wall;
+	float line_y = reef_y(w.x, u_wall);
+	bool south = w.y > line_y;
+	float wall_r = edge_r(w - u_anchor.xy, u_anchor.z);
 	float cut_r = sqrt(max(u_outer * u_outer - u_wall * u_wall, 0.0));
 	float north_r = length(w - vec2(0.0, u_wall));
 	float rim = (south ? r - u_outer : north_r - cut_r) + wob * 0.5;
@@ -98,7 +101,7 @@ void fragment() {
 		} else {
 			// Colder and greyer beyond the reef, the anchorage lighter.
 			sea = mix(vec3(0.24, 0.38, 0.43), vec3(0.19, 0.31, 0.37), smoothstep(-0.7 * aa, 0.7 * aa, north_r + wob * 1.6 + fray - cut_r * 0.62));
-			sea = mix(sea, tone(0), 1.0 - smoothstep(-0.7 * aa, 0.7 * aa, north - u_anchor.z));
+			sea = mix(sea, tone(0), 1.0 - smoothstep(-0.7 * aa, 0.7 * aa, north - wall_r));
 		}
 		// A broad wash, one shade either way, and the waves.
 		sea *= 0.975 + 0.05 * smoothstep(0.47, 0.53, wash3(w * vec2(0.00016, 0.0006) + 9.0));
@@ -125,12 +128,14 @@ void fragment() {
 	// the arch. The anchorage's own wall the same, broken at the Sea Gate.
 	float thick = clamp(70.0 * u_scale, 2.2, 9.0);
 	float jag = (vnoise(w * 0.0045) - 0.5) * thick * 1.3;
-	float reef = (w.y - u_wall) * u_scale + jag * 0.5;
+	// (As broad as the rock is there, and no hair line.)
+	float reef_thick = clamp((reef_half(w.x) + 40.0) * 1.3 * u_scale, 1.6, 40.0);
+	float reef = (w.y - line_y) * u_scale + jag * 0.5;
 	float open_arch = 1.0 - smoothstep(u_gate.y - 0.5 * aa, u_gate.y + 0.5 * aa, abs(w.x - u_gate.x));
 	float span = 1.0 - smoothstep(cut_r - aa, cut_r + aa, abs(w.x));
-	float ring = (north - u_anchor.z) * u_scale + jag * 0.5;
+	float ring = (north - wall_r) * u_scale + jag * 0.5;
 	float open_gate = 1.0 - smoothstep(620.0, 660.0, length(w - (u_anchor.xy - vec2(0.0, u_anchor.z))));
-	float a_reef = (1.0 - smoothstep(thick * 0.5, thick * 0.5 + 1.0, abs(reef))) * (1.0 - open_arch) * span * sea_in;
+	float a_reef = (1.0 - smoothstep(reef_thick * 0.5, reef_thick * 0.5 + 1.0, abs(reef))) * (1.0 - open_arch) * span * sea_in;
 	float a_ring = (1.0 - smoothstep(thick * 0.4, thick * 0.4 + 1.0, abs(ring))) * (1.0 - open_gate) * (south ? 0.0 : 1.0);
 	float a_rock = max(a_reef, a_ring);
 	float shade = a_reef >= a_ring ? step(0.0, reef) : step(0.0, -ring);

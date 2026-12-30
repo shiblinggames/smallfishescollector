@@ -174,7 +174,7 @@ func _gather() -> Array:
 		if North.is_north(m.position) == north and m.mate_name != "":
 			always.append(_mark("mate:" + k, m.mate_name, m, TEAL, m.status))
 	if north:
-		var anch: bool = at.distance_to(North.EXP_ORIGIN) <= North.EXP_EDGE
+		var anch: bool = North.in_anchorage(at)
 		if not anch:
 			var nid: String = sea._campaign.next_id if sea._campaign != null else ""
 			var np: Variant = sea._campaign.node_at(nid) if nid != "" else null

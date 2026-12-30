@@ -104,13 +104,13 @@ func _ready() -> void:
 			Sound.snap()
 			sk.line_snap_t = sk.line_clock
 			if boat.field != null:
-				boat.field.ring(_at, 90.0, 0.8, 0.8)
+				boat.field.drop(_at, 60.0, 1.2)
 		"miss":
 			Sound.slack()
 		_:
 			Sound.reel_clicks(length_s * 0.85)
 	if boat.field != null:
-		boat.field.ring(_at, 70.0, 1.1, 0.6)
+		boat.field.drop(_at, 46.0, 1.5)
 
 
 func _global(world: Vector2) -> Vector2:
@@ -271,9 +271,9 @@ func _process(delta: float) -> void:
 			_show_dress(here, k)
 			_boil_t -= delta
 			if _boil_t <= 0.0 and boat.field != null and _leaper == null:
-				_boil_t = 0.08
+				_boil_t = 0.2
 				var big: float = { "skitter": 0.55, "heavy": 2.0, "run": 1.3, "glide": 1.3 }.get(_style, 1.0)
-				boat.field.ring(here, (18.0 + 12.0 * e) * big, 0.6, (0.4 + 0.2 * e) * minf(big, 1.4))
+				boat.field.drop(here, (20.0 + 12.0 * e) * big, 0.9, 0.55 + 0.25 * e)
 			var haul: float = { "heavy": 2.2, "run": 1.5, "skitter": 0.5 }.get(_style, 1.0)
 			_nod((sin(_t * 6.5) * 0.02 - 0.04) * (1.0 - e) * haul)
 			if result == "perfect" and k > 0.55 and _leaper == null:

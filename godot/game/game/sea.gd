@@ -617,7 +617,7 @@ func _process(delta: float) -> void:
 func _reach(at: Vector2) -> void:
 	var docked: Dictionary = Chart.berth_at(at)
 	if docked.is_empty():
-		var found: Variant = _campaign.reach(at) if at.y < Explore.NORTH_WALL else null
+		var found: Variant = _campaign.reach(at) if North.is_north(at) else null
 		if found == null:
 			found = SeaHunts.find_in_reach(self, at)
 		if found != null:

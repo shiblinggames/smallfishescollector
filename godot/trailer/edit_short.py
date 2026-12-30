@@ -26,12 +26,12 @@ EDIT = [
     # A crew and a ship to answer him, one take, and on into the night
     ("muster", 0.15, 20, 0.45, 1.12),
     # The raid
-    ("line", 1.15, 5, 0.35, 1.3),        # aimed, on the bar: it lands, and hits
+    ("line", 1.07, 5, 0.35, 1.3),        # aimed, on the bar: it lands, and hits
     ("chase_mako", 0.1, 2, 0, 1.2),   # Mako alone: not the strike close up (Kong)
     ("xfire", 0.8, 5, 0, 1.3),
     # The gauntlet, one run
     ("whirl", 1.6, 3, 0.4, 1.12),
-    ("g_run", 5.45, 10, 0.4, 1.12),
+    ("g_run", 6.42, 10, 0.4, 1.12),
     ("haul", 2.7, 4, 0.4, 1.15),
     ("sunset", 0.45, 10, 0.7, 1.08),
 ]

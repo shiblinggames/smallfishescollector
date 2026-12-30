@@ -322,7 +322,14 @@ static func current(prof: Dictionary, tier: String) -> Dictionary:
 	var h: Dictionary = Js.obj(Js.obj(prof.get("clue_hunts")).get(tier))
 	if h.is_empty():
 		return {}
-	return (h["steps"] as Array)[int(h["step"])]
+	var s: Dictionary = (h["steps"] as Array)[int(h["step"])]
+	# A riddle taken before its isle was moved still finds the isle.
+	if s.get("kind") == "riddle":
+		for i: Dictionary in Rules.data()["isles"]:
+			if i["id"] == s.get("isle"):
+				s["x"] = float(i["x"])
+				s["y"] = float(i["y"])
+	return s
 
 
 ## The hunts in hand: [[tier, hunt], ...] in tier order.

@@ -296,7 +296,7 @@ static func xfog_free(i: int) -> bool:
 		_xfree.resize(xfog_cells())
 		for k: int in xfog_cells():
 			var c: Vector2 = xfog_centre(k)
-			_xfree[k] = 1 if c.distance_to(HOME_ORIGIN) <= HOME_EDGE + XFOG_CELL * 0.5 or c.y > NORTH_WALL or c.distance_to(RAID_ORIGIN) > RAID_EDGE else 0
+			_xfree[k] = 1 if c.distance_to(HOME_ORIGIN) <= North.edge_r(c) + XFOG_CELL * 0.5 or c.y > NORTH_WALL or c.distance_to(RAID_ORIGIN) > RAID_EDGE else 0
 	return i >= 0 and _xfree[i] == 1
 
 

@@ -1425,8 +1425,8 @@ func _line(kind: String) -> void:
 		Battle.start_fight(kb, int(OS.get_environment("FIGHT")))
 	for fo0: Dictionary in Battle.foes(kb):
 		fo0.erase("role")
-		# Shots land in a film: no armour, no sidestepping.
-		fo0["speed"] = -20.0
+		# Shots land in a film: no armour, and no sidestepping once the round is
+		# resolved (below: their speed is what moves the target on the aim bar).
 		fo0["dr"] = 0.0
 		fo0["acc"] = -40.0
 		if kind == "round":
@@ -1487,6 +1487,8 @@ func _line(kind: String) -> void:
 	await _lock_true(bs)
 	print("LOCKED ", Engine.get_frames_drawn())
 	await _wait_s(0.55)
+	for fo: Dictionary in Battle.foes(kb):
+		fo["speed"] = -20.0
 	push.call("playing", Battle.resolve(kb, plans))
 	var ga: int = 0
 	while kind == "xfire" and bs._xfire_t <= 0.0 and ga < 600:
@@ -1590,6 +1592,8 @@ func _dive2() -> void:
 ## ONE FIGHT OF A DIVE, WON: the shot aimed and landed, the ship sunk, and the
 ## power it earns chosen.
 func _g_run() -> void:
+	# (Whatever mouse is over the window lights nothing up.)
+	tree.root.gui_disable_input = true
 	var gt: GauntletTable = await _down("davy")
 	var bs: BattleStage = _stage()
 	while bs._busy:
@@ -1597,7 +1601,6 @@ func _g_run() -> void:
 	bs.b["seats"][0]["charges"] = 3.0
 	for fo: Dictionary in Battle.foes(bs.b):
 		fo["hp"] = 1.0
-		fo["speed"] = -20.0
 	gt._r["b"] = bs.b
 	bs._paint_actions()
 	await _wait_s(0.3)
@@ -1606,6 +1609,8 @@ func _g_run() -> void:
 	bs._choose("fire")
 	OS.set_environment("QUICK_AIM", "1")
 	await _lock_true(bs)
+	for fo: Dictionary in Battle.foes(bs.b):
+		fo["speed"] = -20.0
 	var guard: int = 0
 	while str(gt._r.get("phase", "")) != "draft" and guard < 1200:
 		guard += 1

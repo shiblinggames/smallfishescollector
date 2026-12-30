@@ -49,7 +49,7 @@ static func status_text(o: Sea) -> String:
 	if not port.is_empty():
 		return "in port at %s" % port["name"]
 	if North.is_north(at):
-		if at.distance_to(North.EXP_ORIGIN) <= North.EXP_EDGE:
+		if North.in_anchorage(at):
 			return "in the anchorage"
 		var ch: Dictionary = ChapterLook.at(at)
 		if not ch.is_empty() and float(ch["k"]) > 0.5:

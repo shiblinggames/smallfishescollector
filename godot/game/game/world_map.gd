@@ -1026,7 +1026,7 @@ func _hotspot_name(h: Dictionary) -> String:
 
 
 func _seen(w: Vector2) -> bool:
-	if w.y < Explore.NORTH_WALL:
+	if w.y < Explore.NORTH_WALL or North.is_north(w):
 		return true
 	return Explore.fog_has(sea._fog, Explore.fog_index(w.x, w.y))
 
