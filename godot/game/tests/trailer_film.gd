@@ -1184,6 +1184,7 @@ func _hearth(brief: bool = false) -> void:
 	_clean()
 	sea._portal.visible = false
 	var db: CaptainStore = sea.session.store
+	sea._fit_call.process_mode = Node.PROCESS_MODE_DISABLED     # (no "Use it?" over the last of it)
 	db.save.erase("charter")
 	_house(0, 0.0, [])
 	p["home_seen"] = true
