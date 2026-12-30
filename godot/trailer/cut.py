@@ -18,24 +18,23 @@ marks = json.loads((CLIPS / "marks.json").read_text())
 # (shot, seconds in from its MARK, beats it runs, dissolve INTO it, brighter)
 # A shot used twice is named "clip#2" the second time.
 EDIT = [
-    # Out fishing: what comes up, what it pays, and what a level opens
-    ("open", 0.6, None, 0, 1.18),       # runs from nought to the fifth beat
-    ("cast1", 0.9, 11, 0, 1.08),        # its catch makes level 15
+    # Past an island and the line goes out, one take: what comes up, what
+    # it pays, and what a level opens
+    ("first", 0.3, None, 0, 1.25),
     ("ladder", 0.3, 4, 0, 1.0),
-    ("q_storm", 0.5, 7, 0, 1.12),       # and this one 30
-    ("q_abyss", 0.15, 5, 0, 1.35),
+    ("q_storm", 0.5, 7, 0, 1.12),
+    ("q_abyss", 0.1, 11, 0, 1.2),       # off the hook and onto its page, one take
+    ("badges", 0.6, 3, 0, 1.0),
     # The south's story: Finn and his jobs
     ("finn", 0.55, 4, 0, 1.0),
     ("finn#2", 6.6, 3, 0, 1.0),
     ("finn_done", 0.15, 3, 0, 1.0),
-    ("log", 0.9, 3, 0, 1.0),
-    ("badges", 0.6, 3, 0, 1.0),
     # All of it, and who you sail it with (the group fish stays a surprise, Kong)
     ("world", 0.9, 8, 0, 1.1),
     ("mates", 0.8, 4, 0, 1.08),
-    ("treasure", 0.950, 3, 0, 1.12),
-    # Home, and what is yours
-    ("home", 0.0, 6, 0, 1.06),          # its houses land on its own beats
+    # Home: raised in its own menu, then on the water
+    ("raise", 0.35, 5, 0, 1.0),
+    ("home", 0.3, 6, 0, 1.06),
     ("wardrobe", 0.4, 2, 0, 1.0),
     ("wardrobe#2", 5.05, 3, 0, 1.0),
     # The North's story
@@ -54,31 +53,35 @@ EDIT = [
     ("chase_mako", 0.2, 7, 0, 1.2),
     ("xfire", 0.15, 5, 0, 1.3),
     # The gauntlet
-    ("dive2", 1.2, 5, 0, 1.12),
-    ("fuse", 0.5, 5, 0, 1.12),
+    ("whirl", 1.6, 3, 0, 1.12),
+    ("g_run", 2.1, 4, 0, 1.12),         # the shot lands, she sinks
+    ("g_run#2", 7.25, 3, 0, 1.12),       # and a power for it
+    ("dive2", 0.1, 8, 0, 1.12),         # bank it or dive: down she goes
     ("haul", 3.05, 4, 0, 1.15),
     ("sunset", 0.45, 11, 0.9, 1.08),
 ]
-FIRST = 5
+FIRST = 13
 # Shots brought closer, held at the top middle (the level bar stays in).
-CLOSER = {"cast1": 1.3, "q_storm": 1.3, "q_abyss": 1.3}
+CLOSER = {"q_storm": 1.3}
 # (words, the shot they come up on, seconds into it, seconds they stay)
 CAPTIONS = [
-    ("Fish the open sea.", "cast1", 0.2, 3.2),
+    ("Fish the open sea.", "first", 1.4, 3.2),
     ("Level up. Unlock new gear and new waters.", "ladder", 0.1, 2.6),
-    ("Follow Finn's story in the south.", "finn", 0.1, 4.6),
-    ("Fill the log.", "log", 0.1, 1.9),
+    ("Follow a story in the south.", "finn", 0.1, 4.6),
+    ("Fill the log.", "q_abyss", 3.55, 3.2),
     ("Earn every badge.", "badges", 0.1, 1.9),
     ("Explore a massive world.", "world", 1.4, 4.2),
     ("Sail it with friends.", "mates", 0.2, 2.4),
-    ("Hunt buried treasure.", "treasure", 0.1, 1.9),
-    ("Build a home worth sailing back to.", "home", 0.3, 3.6),
+    ("Build a home worth sailing back to.", "raise", 0.2, 6.6),
     ("Collect boats, rods, hats and pets.", "wardrobe", 0.2, 4.4),
     ("Fight through another story up north.", "north2", 0.3, 2.5),
     ("Post a notice and see who answers.", "recruits", 0.1, 3.6),
     ("Arm your ship.", "forge2", 0.3, 3.2),
     ("Take on raids solo or with friends.", "dusk", 0.2, 1.9),
-    ("Go as far as you can for the best treasure...", "dive2", 0.2, 3.2),
+    ("Dive into the gauntlet.", "whirl", 0.1, 1.8),
+    ("Win a fight.", "g_run", 0.3, 2.3),
+    ("Take a power.", "g_run#2", 0.0, 2.0),
+    ("Go as far as you can for the best treasure...", "dive2", 1.9, 3.4),
     ("...or just go back to fishing.", "sunset", 0.8, 2.9),
 ]
 TITLE = ("SEAS THE BOOTY", "WISHLIST ON STEAM")
@@ -95,7 +98,7 @@ AT = {s[0]: cuts[i] for i, s in enumerate(EDIT)}
 
 # ── The words ────────────────────────────────────────────────────────────────
 # Over a menu the foot goes nearly solid: the words never sit on its buttons.
-MENUS = ["ladder", "finn", "log", "badges", "treasure", "wardrobe", "forge2"]
+MENUS = ["ladder", "finn", "q_abyss", "badges", "raise", "wardrobe", "forge2", "g_run#2"]
 # Said above the picture, where the foot has words of its own.
 TOP = ["recruits"]
 CREAM = (248, 236, 210)
@@ -138,8 +141,9 @@ laid = []
 for i, (text, shot, at, stay) in enumerate(CAPTIONS):
     words([(text, font("Sansita-ExtraBold.ttf", 62), 0)], 130 if shot in TOP else 918, CLIPS / f"cap{i}.png", "bare" if shot in TOP else "menu" if shot in MENUS else "foot")
     if shot in MENUS:            # on from cut to cut, or the buttons blink through
-        last = max(j for j, s in enumerate(EDIT) if s[0].split("#")[0] == shot)
-        at, stay = 0.0, cuts[last + 1] - AT[shot]
+        last = max(j for j, s in enumerate(EDIT) if shot in (s[0], s[0].split("#")[0]))
+        at = at if at > 1.0 else 0.0            # or on with the page that opens
+        stay = cuts[last + 1] - AT[shot] - at
     laid.append((CLIPS / f"cap{i}.png", AT[shot] + at, stay, shot in MENUS))
 words([(TITLE[0], font("cinzel-latin-700-normal.woff2", 124), 12), (TITLE[1], font("AlegreyaSans-ExtraBold.ttf", 34), 8)], 96, CLIPS / "cap_title.png", "all")
 laid.append((CLIPS / "cap_title.png", AT["sunset"] + TITLE_AT, TOTAL - AT["sunset"] - TITLE_AT + 1.0, False))

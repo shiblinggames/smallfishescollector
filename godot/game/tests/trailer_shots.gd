@@ -898,7 +898,7 @@ func _into_raid(raid: String, near: bool = false) -> BattleStage:
 	var bdb: CaptainStore = sea.session.store
 	var bu: String = sea.session.uid
 	p["expedition_xp"] = 2000.0
-	p["ship_tier"] = 6.0
+	p["ship_tier"] = float(OS.get_environment("FILM_TIER")) if OS.get_environment("FILM_TIER") != "" else 6.0
 	for d: int in 2:
 		var st1: Dictionary = RulesApi.run(bdb, bu, "getCrewState", [])
 		for c: Dictionary in st1["board"]:

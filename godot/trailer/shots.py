@@ -23,18 +23,20 @@ def dive(name, secs, **env):
 SHOTS = [
     # The sea, and a catch
     T("open", 6.5, "0.95", RIG="boat"),
+    T("first", 6, "0.9", RIG="boat"),
     T("cast1", 6, "0.9"),
     named("lv30", T("lvup", 3, "0.9", LV="30")),
     T("ladder", 4, "0.9"),
     T("q_storm", 4.5, FILM_CLEAR=""),
     T("q_deep", 4.5, "0.28"),
-    T("q_abyss", 4.5, "0.5"),
+    T("q_abyss", 7, "0.5"),
     # Friends ("landlord" and "landed", the group fish, are kept out of the cut:
     # a surprise, Kong)
     T("mates", 5.5, "0.92"),
     T("landlord", 14, "0.9"),
     T("landed", 6, "0.9"),
     # Home, and the forge
+    T("raise", 3, "0.78"),
     T("home", 5, "0.78"),
     T("forge2", 6.5),
     # Yours to collect
@@ -53,7 +55,7 @@ SHOTS = [
     named("voyage", ("voyage", "voyages", {"VOY": "deep", "MOVIE_S": "4"})),
     named("tavern", ("tavern", "tavern", {"MOVIE_S": "4"})),
     # The North
-    T("north2", 6, "0.9", SHIP_SKIN="golden_gauntlet_hull"),
+    T("north2", 6, "0.9", FILM_TIER="3"),
     T("camp", 6, "0.9", CAMP_AT="pete", SHIP_SKIN="golden_gauntlet_hull"),
     # The two campaigns, and the whole world
     T("finn", 6.5, "0.9"),
@@ -62,15 +64,17 @@ SHOTS = [
     T("marlin", 4, "0.9"),
     T("world", 7, "0.92", RIG="boat"),
     T("story", 6, "0.9"),
-    T("krust", 7, "0.28", SHIP_SKIN="golden_gauntlet_hull"),
+    T("krust", 7, "0.28", FILM_TIER="5"),
     # Night, and the raid
     T("sunset", 12, "0.262"),
     T("dusk", 5, "0.27"),
-    T("line", 6, "0.27", RAID="cartographer", FIGHT="4", SHIP_SKIN="golden_gauntlet_hull"),
+    T("line", 6, "0.27", RAID="cartographer", FIGHT="4", FILM_TIER="5"),
     named("chase_doby", T("chase", 1, "0.27", SKIN="Doby_huntersbane.png", SLUG="doby_mick", SHIP_SKIN="golden_gauntlet_hull")),
-    named("chase_mako", T("chase", 1, "0.27", SKIN="Mako_tempest.png", SLUG="mako", SHIP_SKIN="golden_gauntlet_hull")),
-    T("xfire", 5, "0.27", RAID="captain_krust", FIGHT="6", SHIP_SKIN="golden_gauntlet_hull"),
+    named("chase_mako", T("chase", 1, "0.27", SKIN="Mako_tempest.png", SLUG="mako", FILM_TIER="5")),
+    T("xfire", 5, "0.27", RAID="captain_krust", FIGHT="6", FILM_TIER="5"),
     # The gauntlet
+    T("whirl", 4, "0.27", SHIP_SKIN="golden_gauntlet_hull"),
+    T("g_run", 1, SHIP_SKIN="golden_gauntlet_hull"),
     T("dive2", 8, SHIP_SKIN="golden_gauntlet_hull"),
     dive("g_krust", 3, ENTRY="krust", DIVE_DEPTH="15", SHIP_SKIN="golden_gauntlet_hull"),
     dive("g_spet", 3, ENTRY="spet", DIVE_DEPTH="35", SHIP_SKIN="golden_gauntlet_hull"),

@@ -1748,7 +1748,7 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     caption over them in the same plain style (the order's name, what it does at their level,
     "Press [n]"; spent: why), in place of the engine's default tooltip.
   - THE SECOND TRAILER (Kong, 2026-12-29: "a much much better trailer now that we have so many
-    new things"). A ROUGH CUT, 109s, on its fourth pass (2026-12-30); the October trailer.mp4 is
+    new things"). A ROUGH CUT, 116s, on its fifth pass (2026-12-30); the October trailer.mp4 is
     untouched. Staged in tests/trailer_film.gd and trailer_shots.gd, cut on the beat of the theme by
     cut.py (EDIT and CAPTIONS at its top; words are laid on in the cut, not filmed).
     KONG'S NOTES: no dolphins; the group fish (the Landlord) is kept out as a surprise; the Homestead
@@ -1764,6 +1764,12 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     the real sea (the North's cloud hidden for the film). The opening shows what fishing is for: the
     fish that comes up and its name, the XP into the bar, levels 15 and 30 from real catches with
     what they open, and the Fishing Guide's list of levels.
+    FIFTH PASS (Kong): the opening is one take (sail past Gannet Bank, stop, cast, catch, level 15);
+    the anglerfish goes off its note straight onto its page in the Almanac; the cottage is paid for
+    and raised in the Homestead's own menu; the gauntlet is one run in order (the whirlpool, a fight,
+    a power, bank or dive, the chest), no confluence; no treasure, no puzzle room, no Finn's name in
+    the words. Ships are mixed (FILM_TIER sets yours, CREW_SHIPS the others'). In the story shot
+    Krust is turned to face you from the start, for the film only: in the game she turns on her cue.
     "Build a home worth sailing back to." is a placeholder line, not Kong's. The notes just below
     are the FIRST trailer's.
   - THE GAMEPLAY TRAILER (godot/trailer/, Kong 2026-10-05: "a really professional, polished

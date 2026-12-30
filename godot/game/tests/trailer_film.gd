@@ -20,10 +20,11 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 	_base = Clock.now_ms()
 	match clip:
 		"open": await _open()
+		"first": await _angle({ "at": Vector2(-1880, 4080), "zoom": 1.6, "fish": 12.0, "whole": true, "level": 14, "sail": true })
 		"cast1": await _angle({ "at": Vector2(-1900, 2050), "zoom": 2.1, "fish": 12.0, "whole": true, "level": 14 })
 		"q_storm": await _angle({ "at": Vector2.from_angle(0.75) * 6000.0, "zoom": 1.9, "fish": 67.0, "front": "storm", "level": 29 })
 		"q_deep": await _angle({ "at": Vector2.from_angle(1.9) * 9300.0, "zoom": 1.9, "fish": 40.0 })
-		"q_abyss": await _angle({ "at": Vector2.from_angle(1.15) * 14500.0, "zoom": 1.9, "fish": 41.0, "level": 52, "far": 0.5 })
+		"q_abyss": await _angle({ "at": Vector2.from_angle(1.15) * 14500.0, "zoom": 1.9, "fish": 41.0, "level": 52, "far": 0.5, "log": true })
 		"lvup": await _lvup()
 		"ladder": await _ladder()
 		"mates": await _arrive()
@@ -48,6 +49,9 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 		"chase": await _chase()
 		"fuse": await _fuse()
 		"dive2": await _dive2()
+		"g_run": await _g_run()
+		"whirl": await _whirl()
+		"raise": await _raise()
 		_: await super.run(t, s, h, prof, clip)
 
 
@@ -90,6 +94,11 @@ func _friends(names: Array) -> void:
 		_mates.append(m)
 
 
+## FILM_TIER: which ship is yours in this shot (2 Sloop to 6 Man-o-War).
+func _tier() -> float:
+	return float(OS.get_environment("FILM_TIER")) if OS.get_environment("FILM_TIER") != "" else 6.0
+
+
 func _wait_s(s: float) -> void:
 	for f: int in int(round(s * 60.0)):
 		await tree.process_frame
@@ -124,7 +133,7 @@ func _at_env(or_at: Vector2) -> Vector2:
 
 ## INTO THE NORTH: the little boat goes in under the arch and a ship comes out.
 func _north2() -> void:
-	p["ship_tier"] = 6.0
+	p["ship_tier"] = _tier()
 	p["expedition_xp"] = 3000000.0
 	_roll()
 	_clean()
@@ -289,6 +298,7 @@ func _story() -> void:
 ## CAPTAIN KRUST, ON THE LIVE SEA: his ship out of the mist, and she comes about.
 func _krust() -> void:
 	_campaign_open()
+	p["ship_tier"] = _tier()
 	_roll()
 	_clean()
 	sea._boat.position = North.SEA_GATE + Vector2(-600, -1500)
@@ -306,7 +316,9 @@ func _krust() -> void:
 	sc.line_shown.connect(func(i: int, l: Dictionary) -> void:
 		st.under = sc.under
 		st.over = sc.over
-		st.cue_line(i, l))
+		st.cue_line(i, l)
+		if st._rig != null:
+			st._rig.turn(-1.0, true))
 	_mark()
 	sea._hud_layer.add_child(sc)
 	await _wait_s(3.1)
@@ -373,6 +385,10 @@ func _angle(o: Dictionary) -> void:
 		hud._level_seen = sea.session.level()
 		hud.refresh()
 		print("LEVEL ", sea.session.level())
+	if o.get("log", false):
+		_fill_log()
+		tree.root.content_scale_factor = 1.3    # near, till the book opens
+		p["almanac_viewed_at"] = Js.iso(Clock.now_ms())
 	# Not landed before: the note says so.
 	for k0: String in ["collection", "lifetime"]:
 		(sea.session.save[k0] as Dictionary).erase(str(int(o["fish"])))
@@ -393,11 +409,33 @@ func _angle(o: Dictionary) -> void:
 	sea._zoom_to = o["zoom"]
 	sea._camera.zoom = Vector2.ONE * float(o["zoom"])
 	_clean(["_dial", "_card", "_xp"])
-	await _wait_s(5.0 if o.has("front") else 1.0)
-	if o.get("whole", false):
+	if o.get("sail", false):
+		# Past Gannet Bank under sail, and the line goes out where she
+		# stops: one take. (The screen drawn larger, so the dial and the catch
+		# read in a small frame.)
+		tree.root.content_scale_factor = 1.25
+		b.position = _at_env(o["at"])
+		b.heading = 0.05
+		b.target = b.position + Vector2(5000, 60)
+		sea._zoom_to = 0.95
+		sea._camera.zoom = Vector2.ONE * 0.95
+		await _wait_s(1.6)
+		_mark()
+		await _wait_s(0.9)
+		b.target = b.position + Vector2(330, 10)
+		sea.create_tween().tween_property(sea, "_zoom_to", o["zoom"], 1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		await _wait_s(1.15)
+		while Chart.water_at(b.position).is_empty():    # on, till a line may go in
+			b.target = b.position + Vector2(330, 10)
+			await tree.process_frame
+		print("CAST ", Engine.get_frames_drawn(), " ", b.position)
+	else:
+		await _wait_s(5.0 if o.has("front") else 1.0)
+	if o.get("whole", false) and not o.get("sail", false):
 		_mark()
 		await _wait_s(0.3)
 	await hud.cast()
+	print("PHASE ", hud.phase, " ", b.position.length())
 	hud._shot["fishId"] = o["fish"]
 	hud._shot["catchDifficulty"] = 3.0
 	hud._shot["biteRarity"] = 4.0
@@ -422,7 +460,67 @@ func _angle(o: Dictionary) -> void:
 		if n is Clean:
 			n.queue_free()
 	_hide_now([hud._dial, hud._xp])
+	if o.get("log", false):
+		_into_log.call_deferred(float(o["fish"]))
 	await _hold()
+
+
+## STRAIGHT FROM THE CATCH TO ITS PAGE (Kong): the fish in the note over her goes
+## across to its place in the Almanac, opened on it, its tile painting in.
+func _into_log(id: float) -> void:
+	var fish: Dictionary = sea.session.store.species(id)
+	var small: Texture2D = Skipper.fish_thumb(str(fish["name"]))
+	var pic: TextureRect = null
+	var guard: int = 0
+	while pic == null and guard < 600:
+		guard += 1
+		await tree.process_frame
+		for t: Node in hud.find_children("", "TextureRect", true, false):
+			if (t as TextureRect).texture == small and (t as TextureRect).is_visible_in_tree() and t.get_parent() is HBoxContainer:
+				pic = t
+	await _wait_s(1.5)
+	var from: Rect2 = pic.get_global_rect()
+	from = Rect2(from.position * tree.root.content_scale_factor, from.size * tree.root.content_scale_factor)
+	tree.root.content_scale_factor = 1.0
+	print("LOG ", Engine.get_frames_drawn())
+	hud._set_phase("idle")
+	hud._open_log()
+	var bk: Almanac = null
+	for t2: Node in tree.root.find_children("*", "Almanac", true, false):
+		bk = t2
+	bk._picks["fish"] = "f:%d" % int(id)
+	bk._paint()
+	await tree.process_frame
+	await tree.process_frame
+	var big: TextureRect = null
+	for t3: Node in bk.find_children("", "TextureRect", true, false):
+		var tr: TextureRect = t3
+		if tr.texture != null and tr.texture.resource_path.get_file().get_basename() == small.resource_path.get_file().get_basename():
+			if big == null or tr.size.x * tr.size.y > big.size.x * big.size.y:
+				big = tr
+	# Its tile in view, a little down the page.
+	for r: Node in bk.find_children("", "TextureRect", true, false):
+		if r != big and (r as TextureRect).texture == small:
+			bk._scroll.scroll_vertical = maxi(0, int((r as Control).global_position.y - bk._scroll.global_position.y) + bk._scroll.scroll_vertical - 330)
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 60
+	tree.root.add_child(layer)
+	var fly: TextureRect = TextureRect.new()
+	fly.texture = big.texture
+	fly.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fly.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	layer.add_child(fly)
+	fly.position = from.position
+	fly.size = from.size
+	big.self_modulate.a = 0.0
+	var to: Rect2 = big.get_global_rect()
+	var tw: Tween = fly.create_tween().set_parallel()
+	tw.tween_property(fly, "position", to.position, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(fly, "size", to.size, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	if is_instance_valid(big):
+		big.self_modulate.a = 1.0
+	layer.queue_free()
 
 
 ## What stands on the HUD now stays hidden, but for keep; what comes later shows.
@@ -779,6 +877,47 @@ func _home() -> void:
 	print("END ", Engine.get_frames_drawn())
 
 
+## THE COTTAGE RAISED IN ITS OWN MENU (Kong): what it needs, each load going in
+## and the house coming up with it, then "Raise it". The rules do all of it.
+func _raise() -> void:
+	_clean()
+	var db: CaptainStore = sea.session.store
+	db.save.erase("charter")
+	_house(0, 0.0, [])
+	p["home_seen"] = true
+	p["doubloons"] = 48200.0
+	p["timber"] = 30.0
+	p["iron"] = 10.0
+	db.save["discoveries"] = ["a", "b", "c"]
+	db.save["hold"] = {}
+	var small: Array = (db.save["species"] as Array).filter(func(f: Dictionary) -> bool: return str(f["habitat"]) == "shallows")
+	for k: int in 4:
+		db.save["hold"][Js.key(float(small[k]["id"]))] = 10.0
+	sea._dock("home")
+	await _wait_s(0.2)
+	var m: HomesteadRoom = null
+	for n: Node in sea._room_layer.get_children():
+		if n is HomesteadRoom:
+			m = n
+	m._raise.site = ""
+	m._picks["build"] = "house"
+	m._paint()
+	await _wait_s(0.8)
+	_mark()
+	await _wait_s(0.7)
+	for k: int in 2:
+		await m._raise._bring("fish:shallows", mini(10, HomeWorks.left(db, "fish:shallows")), float(small[k]["id"]))
+		await _wait_s(0.3)
+	for g: String in ["timber", "iron", "coin"]:
+		await _wait_s(0.25)
+		await m._raise._bring(g, HomeWorks.left(db, g), null)
+		await _wait_s(0.3)
+	await _wait_s(0.75)
+	print("RAISED ", HomeWorks.missing(db), " ", Engine.get_frames_drawn())
+	await m._raise._raise_it()
+	await _hold()
+
+
 # ── The Forge ─────────────────────────────────────────────────────────────────
 
 func _forge2() -> void:
@@ -810,7 +949,8 @@ func _forge2() -> void:
 
 # ── Raids ─────────────────────────────────────────────────────────────────────
 
-const HULLS: Array = ["golden_gauntlet_hull", "bad_blood_hull", "galaxy_hull", "dons_ghost_hull"]
+## A mix of ships in the line (skins are the Man-o-War's alone).
+const CREW_SHIPS: Array = [{}, { "shipTier": 3.0, "shipSkin": null }, { "shipTier": 6.0, "shipSkin": "galaxy_hull" }, { "shipTier": 4.0, "shipSkin": null }]
 
 
 ## FOUR SHIPS IN A LINE: "round" (both sides trading fire) or "xfire" (every
@@ -819,7 +959,7 @@ func _line(kind: String) -> void:
 	var db: CaptainStore = sea.session.store
 	var u: String = sea.session.uid
 	p["expedition_xp"] = 2000.0
-	p["ship_tier"] = 6.0
+	p["ship_tier"] = _tier()
 	for d: int in 2:
 		for c: Dictionary in RulesApi.run(db, u, "getCrewState", [])["board"]:
 			RulesApi.run(db, u, "recruitCrew", [c["id"]])
@@ -857,7 +997,7 @@ func _line(kind: String) -> void:
 	for i: int in range(1, 4):
 		var m: Shipmate = sea._mate(str(seats[i]["key"]))
 		m.set_mate_name(str(seats[i]["name"]) if seats[i].has("name") else str(seats[i]["key"]).capitalize())
-		m.set_look(Skipper.look_of(p).merged(LOOKS[i - 1], true).merged({ "shipTier": 6.0, "shipSkin": HULLS[i] }, true))
+		m.set_look(Skipper.look_of(p).merged(LOOKS[i - 1], true).merged(CREW_SHIPS[i], true))
 		var mp: Vector2 = gate + BattleStage._offset(i)
 		m.state({ "x": mp.x, "y": mp.y, "facing": 1.0 })
 	sea._boat.position = gate + Vector2(-400, 200)
@@ -982,14 +1122,60 @@ func _fuse() -> void:
 	await _hold()
 
 
-## THE DIVE: the breather's vote, the water taking her down, the next thing in.
+## THE DIVE: the breather's question, dive chosen, the water taking her down.
 func _dive2() -> void:
 	var gt: GauntletTable = await _down("davy")
-	Js.obj(gt._r["run"].get("roll"))["cleared"] = 14.0
-	gt._r["run"]["pot"] = 5200.0
+	Js.obj(gt._r["run"].get("roll"))["cleared"] = 18.0
+	gt._r["run"]["pot"] = 7400.0
+	gt._r["caps"]["me"]["boons"] = { "powder_and_shot": 2.0, "wildfire": 1.0, "broadside_mastery": 1.0 }
 	gt._breather()
-	await _wait_s(2.2)
+	await _wait_s(2.9)
 	_mark()
-	await _wait_s(0.35)
+	await _wait_s(1.6)
 	gt.handle("me", sea.session, ["vote", "dive"])
+	await _hold()
+
+
+## ONE FIGHT OF A DIVE, WON: the shot aimed and landed, the ship sunk, and the
+## power it earns chosen.
+func _g_run() -> void:
+	var gt: GauntletTable = await _down("davy")
+	var bs: BattleStage = _stage()
+	while bs._busy:
+		await tree.process_frame
+	bs.b["seats"][0]["charges"] = 3.0
+	for fo: Dictionary in Battle.foes(bs.b):
+		fo["hp"] = 1.0
+		fo["speed"] = -20.0
+	gt._r["b"] = bs.b
+	bs._paint_actions()
+	await _wait_s(0.3)
+	_mark()
+	await _wait_s(0.3)
+	bs._choose("fire")
+	OS.set_environment("QUICK_AIM", "1")
+	await _lock_true(bs)
+	var guard: int = 0
+	while str(gt._r.get("phase", "")) != "draft" and guard < 1200:
+		guard += 1
+		await tree.process_frame
+	print("DRAFT ", gt._r.get("phase"), " ", Engine.get_frames_drawn(), " ", Js.list(Js.obj(gt._r.get("draft")).get("cards")).map(func(c: Dictionary) -> String: return str(c.get("id"))))
+	await _wait_s(2.3)
+	gt.handle("me", sea.session, ["pick", { "card": 0.0 }])
+	await _hold()
+
+
+## THE MAELSTROM: her ship standing in to it, alone.
+func _whirl() -> void:
+	_clean()
+	_campaign_open()
+	var at: Vector2 = GauntletTable.maelstrom_of("davy")
+	sea._xfog.visible = false
+	tree.process_frame.connect(func() -> void: sea._xfog.visible = false)
+	sea._boat.position = at + Vector2(-1500, 760)
+	sea._zoom_to = 0.8
+	sea._camera.zoom = Vector2.ONE * 0.8
+	sea._boat.target = at + Vector2(-60, 60)
+	await _wait_s(0.7)
+	_mark()
 	await _hold()
