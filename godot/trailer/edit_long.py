@@ -68,3 +68,4 @@ CAPTIONS = [
 MENUS = ["ladder", "badges", "forge2", "g_run#2"]
 TOP = ["recruits"]
 TITLE_AT = 4.1          # seconds into the last shot
+NIGHT = ("dusk", 0)     # where the music goes low

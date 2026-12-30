@@ -40,7 +40,7 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 		"chapter": await _chapter_card()
 		"marlin": await _marlin()
 		"world": await _world()
-		"story": await _story()
+		"story": await _bay("thread-wax", true)
 		"krust": await _krust()
 		"fit": await _fit()
 		"landlord": await _landlord()
@@ -50,6 +50,7 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 		"hearth90": await _hearth(true)
 		"forge2": await _forge2()
 		"dusk": await _dusk()
+		"muster": await _muster()
 		"line": await _line("round")
 		"xfire": await _line("xfire")
 		"chase": await _chase()
@@ -180,7 +181,7 @@ func _camp() -> void:
 ## party over her, past one island of the bay. Every one of these is framed and
 ## sailed the same, so where one dissolves into the next only the sea changes. No
 ## enemy ships, no names, and never Finn's water.
-func _bay(isle_id: String) -> void:
+func _bay(isle_id: String, told: bool = false) -> void:
 	_campaign_open()
 	p["ship_tier"] = _tier()
 	var at: Vector2 = Vector2.ZERO
@@ -220,6 +221,9 @@ func _bay(isle_id: String) -> void:
 	sea._xfog.bits = seen
 	sea._xfog.visible = false
 	sea._chart_fx.visible = false
+	if told:
+		await _story()
+		return
 	await _wait_s(2.6)                # (under way, and the bay's own air come in)
 	_mark()
 	print("AT ", sea._boat.position - at, " leads ", CaptainFace.of(sea.session))
@@ -247,6 +251,9 @@ func _finn_job(done: bool) -> void:
 				var had: float = Js.num((sv["lifetime"].get(k2, {}) as Dictionary).get("n"))
 				sv["lifetime"][k2] = { "n": had + 8.0, "last": "2026-10-01T00:00:00.000Z" }
 				break
+	if done:
+		sea._zoom_to = 1.6
+		sea._camera.zoom = Vector2.ONE * 1.6
 	await _wait_s(1.0)
 	if not done:
 		# Up alongside him first, and the talk opens on screen.
@@ -271,6 +278,9 @@ func _finn_job(done: bool) -> void:
 		_mark()
 		await _wait_s(0.5)
 		sc._turn_in()
+		await _wait_s(3.25)
+		sc.close()                       # back to the water, for the next shot
+		_clean()
 		await _hold()
 		return
 	sc._line.finish()
@@ -340,7 +350,13 @@ func _world() -> void:
 
 ## THE NORTH'S STORY, a scene of it: two of its own lines, Doby's and Pete's.
 func _story() -> void:
-	_campaign_open()
+	# The first of the north's waters lies under the scene, and she sails out of it
+	# as the scene goes: held till then, so she is where "bay_green" has her.
+	var from: Vector2 = sea._boat.position
+	var held: Array = [true]
+	tree.process_frame.connect(func() -> void:
+		if held[0]:
+			sea._boat.position = from)
 	await _wait_s(0.5)
 	var n: Dictionary = Campaign.node("intro").duplicate(true)
 	var all: Array = n["scene"]
@@ -355,7 +371,10 @@ func _story() -> void:
 	await _frames(3)
 	_mark()
 	await _wait_s(2.6)
+	held[0] = false
 	sc._press()
+	await _wait_s(1.95)
+	sc._end(false)
 	await _hold()
 
 
@@ -387,6 +406,8 @@ func _krust() -> void:
 	sea._hud_layer.add_child(sc)
 	await _wait_s(3.1)
 	sc._press()
+	await _wait_s(2.2)
+	sc._end(false)
 	await _hold()
 
 
@@ -397,9 +418,23 @@ func _fit() -> void:
 	p["equipped_raid_items"] = []
 	(p["raid_items"] as Array).append("emberfrost_cannonball")
 	p["raid_items_seen"] = p["raid_items"]
+	var n: int = Crew.party_slots(p)
+	var last: float = _crew_up(n)
+	preload("res://game/sea_ports.gd").open_fit(sea)
+	await _wait_s(1.0)
+	var gw: GunwharfSheet = null
+	for c2: Node in tree.root.find_children("*", "", true, false):
+		if c2 is GunwharfSheet:
+			gw = c2
+	_mark()
+	await _fit_out(gw, last, n, 0.698)
+	await _hold()
+
+
+## A strong crew at every place aboard but the last; returns the last one's id.
+func _crew_up(n: int) -> float:
 	var db: CaptainStore = sea.session.store
 	var u: String = sea.session.uid
-	var n: int = Crew.party_slots(p)
 	var k: int = 0
 	var last: float = -1.0
 	var used: Array = []
@@ -414,27 +449,119 @@ func _fit() -> void:
 				else:
 					last = id
 				k += 1
-	preload("res://game/sea_ports.gd").open_fit(sea)
-	await _wait_s(1.0)
-	var gw: GunwharfSheet = null
-	for c2: Node in tree.root.find_children("*", "", true, false):
-		if c2 is GunwharfSheet:
-			gw = c2
-	_mark()
-	await _wait_s(0.35)
+	return last
+
+
+## The items go in one after another, then the last of the crew.
+func _fit_out(gw: GunwharfSheet, last: float, n: int, gap: float) -> void:
+	await _wait_s(gap * 0.5)
 	gw._fit.show_place("item:0")
 	for it: String in ["emberfrost_cannonball", "corsair_prime_cannon", "gunners_sight", "captains_carapace"]:
 		if not gw._fit.open.begins_with("item:"):
 			break
-		await _wait_s(0.698)
+		await _wait_s(gap)
 		gw._fit._do("saveEquippedRaidItems", [gw._fit._with(it)[0]], Sound.clunk)
-	await _wait_s(0.698)
+	await _wait_s(gap)
 	gw._fit.show_place("crew:%d" % (n - 1))
-	await _wait_s(0.698)
+	await _wait_s(gap)
 	gw._fit._do("assignToRaid", [last, float(n - 1)], Sound.clunk)
-	await _wait_s(0.35)
+	await _wait_s(gap * 0.5)
 	gw._fit.show_place("")
-	await _hold()
+
+
+## READY FOR A FIGHT, ONE TAKE (Kong: the joins between menus were rough): the crew
+## sail along, the Crew Hall comes up over them and goes, the Forge, the ship fitted
+## out, and there they are still, sailing on into the night.
+func _muster() -> void:
+	var rooms: Script = preload("res://game/sea_ports.gd")
+	var db: CaptainStore = sea.session.store
+	var u: String = sea.session.uid
+	_items_owned()
+	p["equipped_raid_items"] = []
+	p["raid_items_seen"] = p["raid_items"]
+	p["crew_notices"] = { "harbor_bill": 3.0 }
+	p["crew_hall_tier"] = 6.0
+	p["gauntlet_upgrades"] = ["forge"]
+	p["dons_gauntlet_upgrades"] = ["dg_abyssal_forge", "dg_abyssal_accel"]
+	p["gauntlet_fathoms"] = 340.0
+	p["forge_scrap"] = 60.0
+	p["forge_recipes_learned"] = ["heavy_gunners_sight", "dreadnought_cannon", "marauders_cannon", "last_bastion", "emberfrost_cannonball"]
+	db.save["crew"] = []
+	var n: int = Crew.party_slots(p)
+	var last: float = _crew_up(n)
+	# The water, and friends alongside.
+	_clean()
+	var b: Boat = sea._boat
+	b.position = Vector2(-3600, 4500)
+	b.heading = 0.05
+	b.target = b.position + Vector2(20000, 600)
+	sea._zoom_to = 1.4
+	sea._camera.zoom = Vector2.ONE * 1.4
+	_friends(["Ben", "Cal", "Dot"])
+	_offsets = [Vector2(-300, -190), Vector2(-330, 200), Vector2(280, 210)]
+	var t0: float = _base
+	var now: Array = [t0]
+	var moored: Array = [false]       # (she waits while the menus are up: open water left)
+	Clock.install(func() -> float: return now[0])
+	tree.process_frame.connect(func() -> void:
+		b.target = b.position + (Vector2.ZERO if moored[0] else Vector2(5000, 150))
+		_keep())
+	# The hall is open already, out of sight, its notice's first cards turning.
+	var ch: CrewHall = CrewHall.new()
+	ch.session = sea.session
+	ch.room = "recruit"
+	ch.modulate.a = 0.0
+	sea._room_layer.add_child(ch)
+	tree.process_frame.connect(func() -> void:
+		if is_instance_valid(ch) and is_instance_valid(ch._stage):
+			ch._stage._title_l.visible = false)
+	await _wait_s(1.0)
+	ch._pull("harbor_bill", func() -> void:
+		var recs: Array = Js.list(sea.session.save.get("recruits"))
+		for c: Dictionary in Crew.cards():
+			if str(c.get("slug", "")).to_lower() == "catfish" and not recs.is_empty():
+				recs[1]["card_id"] = c["id"]
+				recs[1]["rarity"] = 4.0)
+	await _wait_s(1.9)
+	_mark()
+	await _wait_s(0.6)
+	var tw: Tween = sea.create_tween()
+	tw.tween_property(ch, "modulate:a", 1.0, 0.25)
+	await _wait_s(0.3)
+	moored[0] = true
+	await _wait_s(2.85)
+	ch.close()
+	print("FORGE ", Engine.get_frames_drawn())
+	await _wait_s(0.4)
+	var fb: ForgeBench = ForgeBench.new()
+	fb._tab = "anvil"
+	fb._slots = ["incendiary_cannonball", ""]
+	rooms.open_room(sea, fb, func() -> void: pass)
+	await _wait_s(0.75)
+	fb._press("frozen_cannonball")
+	await _wait_s(0.95)
+	fb._forge("forgeRaidItem", "emberfrost_cannonball", "emberfrost_cannonball")
+	await _wait_s(1.6)
+	fb.close()
+	print("FIT ", Engine.get_frames_drawn())
+	await _wait_s(0.4)
+	p["raid_items_seen"] = p["raid_items"]
+	rooms.open_fit(sea)
+	var gw: GunwharfSheet = null
+	for c2: Node in tree.root.find_children("*", "", true, false):
+		if c2 is GunwharfSheet:
+			gw = c2
+	await _wait_s(0.6)
+	moored[0] = false
+	await _fit_out(gw, last, n, 0.42)
+	await _wait_s(0.7)
+	gw.close()
+	print("NIGHT ", Engine.get_frames_drawn(), " ", b.position)
+	var f_n: int = int(_secs() * 60.0)
+	for f: int in f_n:
+		now[0] = t0 + SeaClock.CYCLE_MS * 0.2 * smoothstep(0.0, 1.0, f / float(f_n))
+		await tree.process_frame
+	print("END ", Engine.get_frames_drawn())
 
 
 ## A CATCH: the cast (whole), or only the dial, the perfect and the fish.
@@ -526,7 +653,22 @@ func _angle(o: Dictionary) -> void:
 	_hide_now([hud._dial, hud._xp])
 	if o.get("log", false):
 		_into_log.call_deferred(float(o["fish"]))
+	if o.get("sail", false):
+		_shut_level()
 	await _hold()
+
+
+## The level's card goes, and she is on the water again, before the film moves on
+## (a page of words never fades into another).
+func _shut_level() -> void:
+	while tree != null:
+		await tree.process_frame
+		if hud._modal is LevelUp:
+			break
+	await _wait_s(2.55)
+	print("SHUT ", Engine.get_frames_drawn())
+	(hud._modal as LevelUp)._close()
+	_clean()
 
 
 ## STRAIGHT FROM THE CATCH TO ITS PAGE (Kong): the fish in the note over her goes
@@ -1191,6 +1333,10 @@ func _hearth(brief: bool = false) -> void:
 		sea._boat.set_look(Skipper.look_of(p))
 		Sound.plip()
 		await _wait_s(0.42)
+	if brief:
+		await _wait_s(0.5)
+		sea._locker.close()
+		_clean()
 	await _hold()
 
 
@@ -1466,7 +1612,16 @@ func _g_run() -> void:
 		await tree.process_frame
 	print("DRAFT ", gt._r.get("phase"), " ", Engine.get_frames_drawn(), " ", Js.list(Js.obj(gt._r.get("draft")).get("cards")).map(func(c: Dictionary) -> String: return str(c.get("id"))))
 	await _wait_s(2.3)
+	# Straight on down, and a long way on: no second page between the power
+	# picked and the dive.
+	Js.obj(gt._r["run"].get("roll"))["cleared"] = 18.0
 	gt.handle("me", sea.session, ["pick", { "card": 0.0 }])
+	guard = 0
+	while str(gt._r.get("phase", "")) != "breather" and guard < 600:
+		guard += 1
+		await tree.process_frame
+	print("DEEPER ", Engine.get_frames_drawn())
+	gt.handle("me", sea.session, ["vote", "dive"])
 	await _hold()
 
 

@@ -21,9 +21,9 @@ marks = json.loads((CLIPS / "marks.json").read_text())
 # second trailer, and edit_long.py, the two minute one ("long" on the line).
 LONG = "long" in sys.argv[1:]
 if LONG:
-    from edit_long import CAPTIONS, CLOSER, EDIT, FIRST, MENUS, TITLE_AT, TOP
+    from edit_long import CAPTIONS, CLOSER, EDIT, FIRST, MENUS, NIGHT, TITLE_AT, TOP
 else:
-    from edit_short import CAPTIONS, CLOSER, EDIT, FIRST, MENUS, TITLE_AT, TOP
+    from edit_short import CAPTIONS, CLOSER, EDIT, FIRST, MENUS, NIGHT, TITLE_AT, TOP
 
 TITLE = ("SEAS THE BOOTY", "WISHLIST ON STEAM")
 SFX_DB = -5.0
@@ -79,7 +79,8 @@ def words(lines, y, path, shade):
 
 laid = []
 for i, (text, shot, at, stay, *own) in enumerate(CAPTIONS):
-    words([(text, font("Sansita-ExtraBold.ttf", 62), 0)], 130 if shot in TOP else 918, CLIPS / f"cap{i}.png", "bare" if shot in TOP else "menu" if own or shot in MENUS else "foot")
+    top = shot in TOP or "top" in own
+    words([(text, font("Sansita-ExtraBold.ttf", 62), 0)], 130 if top else 918, CLIPS / f"cap{i}.png", "bare" if top else "menu" if own or shot in MENUS else "foot")
     if shot in MENUS:            # on from cut to cut, or the buttons blink through
         last = max(j for j, s in enumerate(EDIT) if shot in (s[0], s[0].split("#")[0]))
         at = at if at > 1.0 else 0.0            # or on with the page that opens
@@ -132,7 +133,7 @@ fc += f"[{cur}]vignette=angle=PI/8,fade=t=in:d=0.5,fade=t=out:st={TOTAL - 0.9:.3
 # on the first broadside. Under the sunset, the theme's own last bars.
 q = NIN + len(laid)
 inputs += ["-i", str(ART / "fishingsoundtrack.ogg"), "-i", str(ART / "fishingperfect.mp3")]
-night, raid, sun = AT["dusk"], AT["line"], AT["sunset"]
+night, raid, sun = AT[NIGHT[0]] + NIGHT[1], AT["line"], AT["sunset"]
 last = min(BEATS, key=lambda b: abs(b - (BEATS[-1] - (TOTAL - sun))))
 fc += (f"[{q}:a]aresample=48000,asplit=2[m1][m2];"
        f"[m1]atrim=end={sun + 0.5:.3f},volume='if(between(t,{night:.3f},{raid:.3f}),max(0.25,1-(t-{night:.3f})*1.6),1)':eval=frame,afade=t=out:st={sun - 0.5:.3f}:d=1[th1];"

@@ -1792,6 +1792,13 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     ("bay_green", "bay_jade", "bay_gold", "bay_dark": framed and sailed alike, each picking up where
     the last leaves off, so one ship sails on and only the sea changes; the crew's captain over her,
     no enemies, no names, never Finn's water). Mako appears but the strike's close up is out.
+    THE JOINS (Kong: "still some rough transitions"): the rule is that no page of words is on screen
+    when a dissolve starts. The level card, Finn, the Locker, Doby's scene, Krust's and the chest all
+    shut onto the water first, so every dissolve is water to water. "muster" is one take: friends
+    sailing, the Crew Hall, the Forge, the ship fitted out, and the same friends sailing on into the
+    night (it took the place of "recruits", "forge2", "fit" and "dusk"). Doby's scene lifts off the
+    green bay itself ("story" is staged by _bay). "g_run" goes from the power straight into the dive,
+    no second page. joins.py lays every join out to look at.
     The two minute film is no longer kept up (Kong: a gameplay trailer may come later).
     "Build a home worth sailing back to." is a placeholder line, not Kong's. The notes just below
     are the FIRST trailer's.

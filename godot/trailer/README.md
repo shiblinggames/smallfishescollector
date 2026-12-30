@@ -1,6 +1,6 @@
 # The gameplay trailer
 
-A 90 second Steam trailer (and a two minute one), recorded from the real game and cut by script, so it can
+A Steam trailer of about 100 seconds (and a two minute one), recorded from the real game and cut by script, so it can
 be shot again whenever the game changes.
 
 - `shots.py`: the shot list. Each shot is a `tests/shot.gd` mode, its settings and how
@@ -10,6 +10,7 @@ be shot again whenever the game changes.
   and 60fps, silent on the speakers. Clips land in `clips/`; where each starts, and the
   moments worth cutting on, go in `clips/marks.json`.
 - `sheet.py`: a contact sheet of a clip, for checking a shot.
+- `joins.py`: every join in the cut film, frame by frame, for finding rough ones.
 - `edit_short.py`, `edit_long.py`: the two films: the order, how many beats each shot
   runs, and the words on screen.
 - `cut.py`: puts one together. Every cut is on a beat of the theme.

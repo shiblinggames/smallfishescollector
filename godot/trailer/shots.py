@@ -23,7 +23,7 @@ def dive(name, secs, **env):
 SHOTS = [
     # The sea, and a catch
     T("open", 6.5, "0.95", RIG="boat"),
-    T("first", 6, "0.9", RIG="boat"),
+    T("first", 7, "0.9", RIG="boat"),
     T("cast1", 6, "0.9"),
     named("lv30", T("lvup", 3, "0.9", LV="30")),
     T("ladder", 4, "0.9"),
@@ -39,7 +39,7 @@ SHOTS = [
     T("raise", 3, "0.78"),
     T("home", 5, "0.78"),
     T("hearth", 1, "0.78"),
-    T("hearth90", 1, "0.78"),
+    T("hearth90", 1.6, "0.78"),
     T("forge2", 6.5),
     # Yours to collect
     T("wardrobe", 9),
@@ -65,28 +65,29 @@ SHOTS = [
     T("camp", 6, "0.9", CAMP_AT="pete", SHIP_SKIN="golden_gauntlet_hull"),
     # The two campaigns, and the whole world
     T("finn", 1, "0.9"),
-    T("finn_done", 5, "0.9"),
+    T("finn_done", 1.8, "0.9"),
     T("chapter", 4, "0.9"),
     T("marlin", 4, "0.9"),
     T("world", 7, "0.92", RIG="boat"),
-    T("story", 6, "0.9"),
-    T("krust", 7, "0.28", FILM_TIER="5"),
+    T("story", 2.6, "0.9", FILM_TIER="4"),
+    T("krust", 1.8, "0.28", FILM_TIER="5"),
     # Night, and the raid
     T("sunset", 12, "0.262"),
     T("dusk", 5, "0.27"),
+    T("muster", 4.5, "0.27"),
     T("line", 6, "0.27", RAID="cartographer", FIGHT="4", FILM_TIER="5"),
     named("chase_doby", T("chase", 1, "0.27", SKIN="Doby_huntersbane.png", SLUG="doby_mick", SHIP_SKIN="golden_gauntlet_hull")),
     named("chase_mako", T("chase", 1, "0.27", SKIN="Mako_tempest.png", SLUG="mako", FILM_TIER="5")),
     T("xfire", 5, "0.27", RAID="captain_krust", FIGHT="6", FILM_TIER="5"),
     # The gauntlet
     T("whirl", 4, "0.27", SHIP_SKIN="golden_gauntlet_hull"),
-    T("g_run", 1, SHIP_SKIN="golden_gauntlet_hull"),
+    T("g_run", 6, SHIP_SKIN="golden_gauntlet_hull"),
     T("dive2", 8, SHIP_SKIN="golden_gauntlet_hull"),
     dive("g_krust", 3, ENTRY="krust", DIVE_DEPTH="15", SHIP_SKIN="golden_gauntlet_hull"),
     dive("g_spet", 3, ENTRY="spet", DIVE_DEPTH="35", SHIP_SKIN="golden_gauntlet_hull"),
     dive("g_admiral", 3, DIVE_V="don", ENTRY="admiral", DIVE_DEPTH="25", SHIP_SKIN="golden_gauntlet_hull"),
     T("fuse", 5, CV="perfect_storm", SHIP_SKIN="golden_gauntlet_hull"),
-    ("haul", "dive", {"DIVE_STEP": "haul", "DIVE_WAIT": "480", "SHOT_F": "1", "CLEAR_FOES": "1", "HAUL_LOOT": "1", "MOVIE_S": "6.5", "SHIP_SKIN": "golden_gauntlet_hull"}),
+    ("haul", "dive", {"DIVE_STEP": "haul", "DIVE_WAIT": "480", "SHOT_F": "1", "CLEAR_FOES": "1", "HAUL_LOOT": "1", "HAUL_SHUT": "5.1", "MOVIE_S": "7", "SHIP_SKIN": "golden_gauntlet_hull"}),
     # Back to the water, and the name
     T("calm", 9, "0.27", REUSE="together"),
     T("night", 8, "0.5"),

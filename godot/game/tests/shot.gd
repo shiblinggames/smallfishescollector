@@ -3138,7 +3138,14 @@ func _init() -> void:
 		print("MARK ", Engine.get_frames_drawn())
 		TrailerShots.caption(self)
 		_film_beats(sea)
-		await create_timer(float(OS.get_environment("MOVIE_S"))).timeout
+		# HAUL_SHUT: the haul's page goes this many seconds in (a film's way out).
+		var shut: float = float(OS.get_environment("HAUL_SHUT")) if OS.get_environment("HAUL_SHUT") != "" else 0.0
+		if shut > 0.0:
+			await create_timer(shut).timeout
+			for hv: Node in root.find_children("*", "", true, false):
+				if hv is GauntletOverlay:
+					(hv as GauntletOverlay)._hide()
+		await create_timer(float(OS.get_environment("MOVIE_S")) - shut).timeout
 		print("END ", Engine.get_frames_drawn())
 		quit()
 		return
