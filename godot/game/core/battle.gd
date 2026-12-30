@@ -141,8 +141,19 @@ static func begin(raid_id: String, seats: Array, tier: String = "normal") -> Dic
 
 
 ## The raid's tier rules (port rules battle.tiers), empty for Normal.
+## A co-op tier is fitted to each raid by how many ships are in the line
+## (tiers.<tier>.raids.<raid>: [enemy HP, enemy damage] for two, three, four),
+## so bringing friends is never worse than going alone (2026-12-29).
 static func tier_cfg(b: Dictionary) -> Dictionary:
-	return Js.obj(Js.obj(cfg().get("tiers")).get(str(b.get("tier", "normal"))))
+	var tc: Dictionary = Js.obj(Js.obj(cfg().get("tiers")).get(str(b.get("tier", "normal"))))
+	var fit: Array = Js.list(Js.obj(tc.get("raids")).get(str(b.get("raidId", ""))))
+	if fit.is_empty():
+		return tc
+	var by: Array = fit[clampi(alive(b).size(), 2, fit.size() + 1) - 2]
+	tc = tc.duplicate()
+	tc["hpMult"] = float(tc["hpMult"]) * float(by[0])
+	tc["dmgMult"] = float(tc["dmgMult"]) * float(by[1])
+	return tc
 
 
 ## The enemy ships of this fight (one, unless a co-op tier fields more).
@@ -835,6 +846,7 @@ static func _resolve_round(b: Dictionary, plans: Array) -> Array:
 	BattleCoop._bond_plans(b, plans)
 	# Crossfire: the criticals landed on the bars this round, on ONE enemy.
 	var by_foe: Dictionary = {}
+	var together: Array = []
 	for i: int in plans.size():
 		var sc: Dictionary = b["seats"][i]
 		var pc: Dictionary = Js.obj(plans[i])
@@ -860,6 +872,7 @@ static func _resolve_round(b: Dictionary, plans: Array) -> Array:
 		if weight >= 2.0:
 			fs[int(tj3)]["xfire"] = weight
 			fs[int(tj3)]["xfSeats"] = joined
+			together.append(joined)
 			ev.append({ "t": "crossfire", "seats": joined, "mult": BattleCoop.crossfire_mult(weight), "foe": int(tj3) })
 	# Counter-Battery: a ship shooting into a foe that is shooting back may
 	# smash its shot out of the air (rolled now, spent on the foe's turn).
@@ -904,6 +917,19 @@ static func _resolve_round(b: Dictionary, plans: Array) -> Array:
 		if (x["who"] < 0) != (y["who"] < 0):
 			return x["who"] >= 0
 		return absi(x["who"]) < absi(y["who"]))
+	# A crossfire goes off as one (Kong, 2026-12-30): its ships all act when the
+	# fastest of them does, one after another with nobody in between.
+	for xs: Array in together:
+		var at_x: int = -1
+		var crew_x: Array = []
+		for ko: int in order.size():
+			if xs.has(int(order[ko]["who"])):
+				at_x = ko if at_x < 0 else at_x
+				crew_x.append(order[ko])
+		if crew_x.size() > 1:
+			order = order.filter(func(ox: Dictionary) -> bool: return not xs.has(int(ox["who"])))
+			for kx: int in crew_x.size():
+				order.insert(at_x + kx, crew_x[kx])
 	ev.append({ "t": "order", "order": order.map(func(o: Dictionary) -> int: return o["who"]) })
 	var acted: Dictionary = {}
 	for o: Dictionary in order:

@@ -1750,6 +1750,36 @@ func _init() -> void:
 			for f: int in 30:
 				await process_frame
 			var cs: String = OS.get_environment("COOP_STEP")
+			if cs == "xfilm":
+				# A crossfire, played whole: a picture at each of XF_FILM's
+				# seconds (out, with _0, _1 ... added).
+				while kst2._pumping or kst2._foe_nodes.is_empty() or kst2._t < 6.0:
+					await process_frame
+				var xpl: Array = []
+				for sx3: Dictionary in kb["seats"]:
+					sx3["charges"] = 3.0
+					xpl.append({ "action": "volley" if xpl.size() == 1 else "fire", "aim": "critical", "target": 0 })
+				for fx3: Dictionary in Battle.foes(kb):
+					fx3.erase("role")
+					fx3["action"] = "reload"
+					if OS.get_environment("XF_KILL") == "":
+						fx3["hp"] = 400.0
+						fx3["max"] = 400.0
+						kst2._shown_hp["e%d" % Battle.foes(kb).find(fx3)] = 400.0
+				push.call("playing", Battle.resolve(kb, xpl), {})
+				var xt0: int = -1
+				var xims: Array = []
+				for xs3: String in OS.get_environment("XF_FILM").split(","):
+					while xt0 < 0 or Time.get_ticks_msec() - xt0 < int(float(xs3) * 1000.0):
+						await process_frame
+						if xt0 < 0 and kst2._xfire_t > 0.0:
+							xt0 = Time.get_ticks_msec()
+					await RenderingServer.frame_post_draw
+					xims.append(root.get_texture().get_image())
+				for xi3: int in xims.size():
+					(xims[xi3] as Image).save_png(out.replace(".png", "_%d.png" % xi3))
+				quit()
+				return
 			if cs in ["reacthint", "react"]:
 				# The opening first, to its end.
 				while kst2._pumping or kst2._foe_nodes.is_empty() or kst2._t < 6.0:

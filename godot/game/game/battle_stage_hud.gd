@@ -145,7 +145,13 @@ static func _draw(bs: BattleStage) -> void:
 		var crit: bool = n.get("crit", false) == true
 		var rise: float = 1.0 - pow(1.0 - clampf(u, 0.0, 1.0), 3.0)
 		var p: Vector2 = bs._screen(n["p"]) + Vector2(float(n.get("dx", 0.0)) * rise, -26.0 - (58.0 if dmg else 34.0) * rise + BattleStage.NUM_ROW * float(n.get("k", 0)) * (-1.0 if frames else 1.0))
-		var fs: int = (56 if crit else (42 if dmg else (34 if n["big"] else 25)))
+		# A crossfire's one figure: bigger with every captain in it (the
+		# banner says what it is).
+		var xf: int = int(n.get("xf", 0))
+		var over: String = "" if xf > 0 else "Critical"
+		# Well over the hull, so the blow itself is seen under it.
+		p.y -= 80.0 if xf > 0 else 0.0
+		var fs: int = (56 + 8 * xf if crit else (42 if dmg else (34 if n["big"] else 25)))
 		var w: float = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var a: float = 1.0 - smoothstep(0.62, 1.0, u)
 		var e0: float = clampf(u / 0.16, 0.0, 1.0)
@@ -170,9 +176,9 @@ static func _draw(bs: BattleStage) -> void:
 		if crit:
 			var gr: float = fs * 1.15
 			bs.draw_texture_rect(bs._num_glow, Rect2(Vector2(-gr, -fs * 0.3 - gr), Vector2(gr, gr) * 2.0), false, Color(BattleLook.CRIT, 0.5 * a))
-			var cw2: float = Kit.font("karla", 800).get_string_size("Critical", HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
-			bs.draw_string_outline(Kit.font("karla", 800), Vector2(-cw2 / 2.0, -fs * 0.95), "Critical", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, 5, Color(0, 0, 0, 0.7 * a))
-			bs.draw_string(Kit.font("karla", 800), Vector2(-cw2 / 2.0, -fs * 0.95), "Critical", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color(Kit.GOLD_HI, a))
+			var cw2: float = Kit.font("karla", 800).get_string_size(over, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
+			bs.draw_string_outline(Kit.font("karla", 800), Vector2(-cw2 / 2.0, -fs * 0.95), over, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, 5, Color(0, 0, 0, 0.7 * a))
+			bs.draw_string(Kit.font("karla", 800), Vector2(-cw2 / 2.0, -fs * 0.95), over, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color(Kit.GOLD_HI, a))
 		# Where it came from, a small word over the figure.
 		var wd: String = str(n.get("word", ""))
 		if wd != "":

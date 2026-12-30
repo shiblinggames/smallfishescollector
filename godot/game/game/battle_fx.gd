@@ -1228,6 +1228,29 @@ func chase_hit(at: Vector2, col: Color, big: float = 1.0) -> void:
 	Rumble.buzz([0, 80, 30, 110])
 
 
+## A CROSSFIRE'S BLOW: two or more captains' shots landing as one. A gold flash
+## and a fireball off the hull, rings running out over the water, sparks thrown
+## wide; each captain past the second adds a ring and more of everything.
+func crossfire(at: Vector2, n: int) -> void:
+	var more: float = float(clampi(n, 2, 4) - 2)
+	var big: float = 1.0 + 0.25 * more
+	var gold: Color = Color(1.0, 0.8, 0.36)
+	var u: Vector2 = up(at) + Vector2(0, -50)
+	burst(at, true, true)
+	paint("flash", u, Vector2.ZERO, 0.3, 140.0 * big, 420.0 * big, Color(1.0, 0.95, 0.8), { "fade": 0.1 })
+	paint("flash", u, Vector2.ZERO, 0.55, 240.0 * big, 560.0 * big, Color(gold, 0.55), { "fade": 0.1 })
+	paint("fireball", u, Vector2(0, -30), 0.8, 90.0 * big, 210.0 * big, Color(1.0, 0.88, 0.68), { "fade": 0.35, "spin": 0.4 })
+	for k: int in 2 + int(more):
+		_waves.append({ "p": at, "t": -0.1 * k, "life": 1.0 + 0.1 * k, "r": (260.0 + 90.0 * k) * big })
+		if field != null:
+			field.ring(at, (180.0 + 110.0 * k) * big, 1.6, 1.0)
+	for k: int in int(30 * big):
+		_sparks.append({ "kind": "streak", "a": u, "v": Vector2.from_angle(randf() * TAU) * randf_range(420, 980), "t": 0.0, "life": 0.3 + randf() * 0.25, "c": gold.lightened(0.35) })
+	glyph_burst(at, "ember", gold.lightened(0.2), int(20 * big), 360.0, 20.0, 160.0)
+	Sound.impact(true)
+	Sound.boom()
+
+
 ## Healing falling on a ship: plus signs drifting down out of the sky onto it,
 ## then rising off it.
 func heal_rain(at: Vector2, col: Color, n: int = 14) -> void:

@@ -164,11 +164,25 @@ func _init() -> void:
 		var flagged: Array = evx.filter(func(x: Dictionary) -> bool: return x["t"] == "shot" and x.has("crossfire"))
 		if both:
 			check(xev.size() == 1 and flagged.size() == 2 and is_equal_approx(float(flagged[0]["crossfire"]), 1.25), "two crits make a crossfire, both shots +25%% (%s)" % str(flagged))
+			# They fire as one: nobody acts between the two.
+			var ox: Array = evx.filter(func(x: Dictionary) -> bool: return x["t"] == "order" and x["order"] is Array)[0]["order"]
+			check(absi(ox.find(0) - ox.find(1)) == 1, "a crossfire's ships act side by side (%s)" % str(ox))
 			xf_seen[0] += 1
 		else:
 			check(xev.is_empty() and flagged.is_empty(), "a crit and a hit make no crossfire")
 			xf_seen[1] += 1
 	check(is_equal_approx(Battle.crossfire_mult(4), 1.75), "four crits: +75%")
+	# A hold let go too early (a long frame) still ends.
+	await process_frame
+	var pb: GDScript = load("res://game/battle_stage_playback.gd")
+	pb.set("_held_until", Time.get_ticks_msec() + 120)
+	Engine.time_scale = 0.02
+	pb.call("_unhold")
+	var th: int = Time.get_ticks_msec()
+	while Engine.time_scale < 1.0 and Time.get_ticks_msec() - th < 3000:
+		await process_frame
+	check(Engine.time_scale == 1.0, "a hold ended early comes back and lets go")
+	Engine.time_scale = 1.0
 	# THE CO-OP TIERS: a field of enemies, each its own move and initiative.
 	Dice.install(Dice.Mulberry32.new(77))
 	var bf: Dictionary = Battle.begin("corsairs_reckoning", [_seat("A", 3, 14.0, 6.0, []), _seat("B", 3, 14.0, 6.0, []), _seat("C", 3, 14.0, 6.0, [])], "coop")

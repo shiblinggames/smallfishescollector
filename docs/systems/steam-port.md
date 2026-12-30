@@ -5443,3 +5443,14 @@ or nothing. tests/raid_reaction_check.gd. Also fixed: a captain whose screen was
 never saw the enemy ships. STILL OPEN from the co-op review (sunk captains stay out: Kong, 2026-12-29, "dead players
 shouldn't be able to alter actual fights", so never give them a hand in one): four on Co-op win the
 Quartermaster far less than one alone on Normal; long raids (rounds in the sim: 50 to 200).
+- THE CROSSFIRE GOES OFF AS ONE (Kong, 2026-12-30): the ships in a crossfire all act when the fastest
+  of them does (core/battle.gd, after the initiative sort), so nobody acts between them. Playback
+  gathers their shots (BattleStagePlayback._xf_group) and fires them timed to land on one beat, as one
+  blow with one gold figure (the total), a step bigger for each captain (_crossfire, _xf_blow,
+  BattleFx.crossfire). Damage is unchanged (+25% a captain past the first). If the first ball sinks
+  her and the rest find other marks it plays as an ordinary killing shot; if she was the last, they
+  fire for show. The hold on contact re-arms when its timer ends early (a long frame used to leave
+  the fight held until the next hit). COOP_STEP=xfilm in tests/shot.gd films it.
+- CO-OP FITS PER RAID (2026-12-30): Battle.tier_cfg reads an optional tiers.<tier>.raids.<raid> =
+  [[hp, dmg] for 2, 3, 4 captains]. NONE ARE SET YET: Kong has seen the before and after table and
+  not said to save it. tests/raid_coop_tuner.gd measures them with story-accurate captains.

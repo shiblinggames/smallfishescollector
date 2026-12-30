@@ -32,8 +32,27 @@ static func _play(bs: BattleStage, ev: Array) -> void:
 
 static func _play_events(bs: BattleStage, ev: Array) -> void:
 	var i: int = 0
+	var gone: Array = []
 	while i < ev.size():
 		var x: Dictionary = ev[i]
+		if gone.has(i):
+			# A crossfire's later shot: it went off with the first.
+			bs._ctx(int(x.get("foe", 0)))
+			bs._shown_hp[bs._ek()] = float(x["enemyHp"])
+			await ConvergenceFx.after(bs, x)
+			i += 1
+			continue
+		if x["t"] == "shot" and x.has("crossfire"):
+			var fires: Array = _xf_group(ev, i)
+			var late: Array = _xf_late(bs, ev, i)
+			# The first ball sank her and the rest found other marks: a
+			# killing shot like any other.
+			if fires.size() + late.size() > 1:
+				ev = ev.duplicate()
+				gone.append_array(fires.slice(1))
+				await _crossfire(bs, ev, fires, late)
+				i += 1
+				continue
 		if x["t"] == "eBroadside":
 			# Every ship's shot of a broadside together, not one by one.
 			var group: Array = []
@@ -61,6 +80,172 @@ static func _play_events(bs: BattleStage, ev: Array) -> void:
 			continue
 		await _one(bs, x)
 		i += 1
+
+
+## The crossfire's shots from i on: the same enemy's, up to the first thing
+## that breaks the volley (an enemy's own turn, a boss rising again, a sinking).
+static func _xf_group(ev: Array, i: int) -> Array:
+	var out: Array = [i]
+	for k: int in range(i + 1, ev.size()):
+		var t: String = str(ev[k]["t"])
+		if t in ["eShot", "eReload", "eDodge", "eSpecial", "eBroadside", "phase", "sunkEnemy"]:
+			break
+		if t == "shot":
+			if not ev[k].has("crossfire") or int(ev[k].get("foe", 0)) != int(ev[i].get("foe", 0)):
+				break
+			out.append(k)
+	return out
+
+
+## Captains in the crossfire whose shot was never needed: she sank to the ones
+## before them and nothing else was left to shoot. They fire with the rest all
+## the same (for show: no ball spent, no damage).
+static func _xf_late(bs: BattleStage, ev: Array, i: int) -> Array:
+	var acts: Array = ["shot", "frozen", "reload", "brace", "fumble"]
+	return bs._xfire_seats.filter(func(si: Variant) -> bool:
+		return not ev.any(func(x: Dictionary) -> bool: return acts.has(str(x["t"])) and int(x.get("seat", -1)) == int(si))).map(func(si: Variant) -> Dictionary:
+			return { "t": "shot", "seat": int(si), "action": "fire", "aim": "critical", "dmg": 0.0, "foe": ev[i].get("foe", 0) })
+
+
+## A CROSSFIRE (Kong, 2026-12-30): every captain in it fires at once, timed so
+## the last ball of each lands on the same beat, and it lands as ONE blow with
+## one figure, bigger with every captain in it. Rare and earned, so it is
+## allowed to be loud; never a screen shake.
+static func _crossfire(bs: BattleStage, ev: Array, fires: Array, late: Array) -> void:
+	var x0: Dictionary = ev[fires[0]]
+	bs._ctx(int(x0.get("foe", 0)))
+	var fj: int = bs._cur
+	var at: Vector2 = bs._enemy_at
+	var last_hp: float = float(ev[fires[-1]]["enemyHp"])
+	# What the first shot set off plays after the blow: her bar never climbs
+	# back up for it.
+	for k: int in range(int(fires[0]), int(fires[-1])):
+		if not fires.has(k) and ev[k].has("enemyHp") and int(ev[k].get("foe", -1)) == fj:
+			ev[k] = (ev[k] as Dictionary).duplicate()
+			ev[k]["enemyHp"] = minf(float(ev[k]["enemyHp"]), last_hp)
+	var shots: Array = fires.map(func(k: int) -> Dictionary: return ev[k])
+	if bs._clog != null:
+		for x: Dictionary in shots:
+			bs._clog.add(x)
+	shots.append_array(late)
+	bs._killing = _kills(bs, ev, fires[-1])
+	# The call: gold lines from each ship to the enemy.
+	bs._xfire_seats = shots.map(func(x: Dictionary) -> int: return int(x["seat"]))
+	bs._xfire_foe = fj
+	bs._xfire_t = 2.4
+	bs._strip_lit = int(x0["seat"])
+	bs._say("Crossfire!")
+	Sound.charge()
+	for si: int in bs._xfire_seats:
+		_react(bs, si, "brace")
+		bs._fx.rise(bs._seat_at(si), BattleLook.GOLD, 8)
+	Rumble.buzz([0, 30, 30, 50])
+	await bs._wait(0.55)
+	if not is_instance_valid(bs) or not bs.is_inside_tree():
+		return
+	# Away together: the slowest first, so they all come home on one beat.
+	var beat: float = 0.0
+	for x: Dictionary in shots:
+		beat = maxf(beat, _to_land(bs, x, at))
+	for x: Dictionary in shots:
+		_xf_fire(bs, x, fj, at, beat - _to_land(bs, x, at))
+	await bs._wait(beat + 0.03)
+	if not is_instance_valid(bs) or not bs.is_inside_tree():
+		return
+	var total: float = 0.0
+	var soaked: float = 0.0
+	var struck: int = 0
+	for x: Dictionary in shots:
+		total += float(x["dmg"])
+		soaked += Js.num(x.get("shielded"))
+		if x.get("dodged", false):
+			bs._num(at, "Dodged!", BattleLook.MUTED)
+		elif x.get("eParried", false):
+			_turned(bs, at)
+		else:
+			struck += 1
+	if struck > 0:
+		_xf_blow(bs, fj, struck)
+		if total > 0.0:
+			bs._dmg(at, int(total), false, true)
+			bs._numbers[-1]["xf"] = struck
+		if soaked > 0.0:
+			bs._num(at + Vector2(-40, -30), "-%d shield" % int(soaked), BattleLook.SHIELD)
+	bs._shown_hp[bs._ek()] = last_hp
+	bs._xfire_t = minf(bs._xfire_t, 0.4)
+	await bs._wait(0.5)
+	await ConvergenceFx.after(bs, x0)
+	if bs._clog != null:
+		bs._clog.covering = false
+
+
+## From the order to fire to a shot's last ball landing, in seconds.
+static func _to_land(bs: BattleStage, x: Dictionary, at: Vector2) -> float:
+	var fly: float = BattleFx.flight(bs._seat_at(int(x["seat"])), at)
+	if x["action"] == "volley":
+		return fly + BattleFx.GUN_GAP * 2.0
+	if x["action"] == "mega":
+		return float({ "railgun": 0.53, "barrage": fly + 0.48 }.get(str(x.get("mega", "")), 1.05))
+	return fly
+
+
+static func _xf_fire(bs: BattleStage, x: Dictionary, fj: int, at: Vector2, late: float) -> void:
+	if late > 0.01:
+		await bs._wait(late)
+	if not is_instance_valid(bs) or not bs.is_inside_tree():
+		return
+	var ss: int = int(x["seat"])
+	var from: Vector2 = bs._seat_at(ss)
+	# Each ball lands plain: the gold is kept for the blow they make together.
+	var land: String = "dodge" if x.get("dodged", false) else "hit"
+	var fire_cb: Callable = func(_k: int) -> void: _react(bs, ss, "recoil")
+	var land_cb: Callable = func(k: int) -> void:
+		if land == "dodge":
+			_landed(bs, -1 - fj, land, k)
+		else:
+			_react(bs, -1 - fj, "hit")
+	var mine: float = _box(bs, ss)
+	var hers: float = _box(bs, -1 - fj)
+	if x["action"] == "mega":
+		match str(x.get("mega", "")):
+			"railgun":
+				await bs._fx.beam(from, at, Color(str(Armory.augment("railgun").get("color", "#ffffff"))), x.get("grazed", false), mine)
+			"barrage":
+				await bs._fx.barrage(from, at, land, fire_cb, land_cb, mine, hers)
+			_:
+				await bs._fx.nuke(from, at, land == "hit", fire_cb, mine, hers)
+		return
+	await bs._fx.shot(from, at, land, 3 if x["action"] == "volley" else 1, x["action"] == "volley", fire_cb, land_cb, mine, hers)
+
+
+## The blow itself: n captains' shots landing as one. The fight holds, the
+## camera leans in, and she is thrown over, all a step more for each captain.
+const HOLD_XF: float = 0.13
+const SLOW_XF: float = 0.16
+const PUNCH_XF: float = 0.03
+
+
+static func _xf_blow(bs: BattleStage, fj: int, n: int) -> void:
+	var more: float = float(clampi(n, 1, 4) - 1)
+	bs._fx.crossfire(bs._foe_at(fj), n)
+	if bs._killing:
+		_landed_last(bs, -1 - fj)
+		return
+	var h: Object = _hull_of(bs, -1 - fj)
+	if h != null and h.has_method("react"):
+		h.call("react", 0.2 + 0.05 * more, Vector2(40.0 + 14.0 * more, -4.0), 1.0)
+	if h != null and h.has_method("flash_white"):
+		h.call("flash_white")
+	var slow: float = 0.0 if GameSettings.calm() else SLOW_XF * more
+	_slow_until = maxi(_slow_until, Time.get_ticks_msec() + int((HOLD_XF + slow) * 1000.0))
+	_hold(bs, HOLD_XF)
+	Rumble.buzz([0, 80, 30, 120])
+	if bs.sea != null and slow > 0.0:
+		bs.sea.punch_at = bs._foe_at(fj)
+		var tw: Tween = bs.sea.create_tween().set_ignore_time_scale(true)
+		tw.tween_property(bs.sea, "punch", PUNCH_XF + 0.007 * more, 0.08).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(slow + 0.1)
+		tw.tween_property(bs.sea, "punch", 0.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 static func _loads_under(bs: BattleStage) -> void:
@@ -183,8 +368,6 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 			else:
 				bs._num(bs._enemy_at, "Miss", BattleLook.MUTED)
 			bs._shown_hp[bs._ek()] = float(x["enemyHp"])
-			if x.has("crossfire") and not x.get("dodged", false):
-				bs._num(bs._enemy_at, "Crossfire  x%s" % str(snappedf(float(x["crossfire"]), 0.01)), BattleLook.GOLD)
 			await bs._wait(0.15)
 		"intent":
 			pass
@@ -460,18 +643,12 @@ static func _one_play(bs: BattleStage, x: Dictionary) -> void:
 			bs._num(bs._enemy_at + Vector2(0, -70), "Intercepted!", BattleLook.SHIELD, true)
 			await bs._wait(0.35)
 		"crossfire":
+			# Told here; the moment itself is played as they fire (_crossfire).
 			bs._xfire_seats = Js.list(x["seats"])
-			bs._xfire_foe = int(x.get("foe", 0))
-			bs._xfire_t = 2.4
-			bs._say("Crossfire!")
 			var who: Array = []
 			for si3: Variant in bs._xfire_seats:
 				who.append("you" if int(si3) == bs.me else str(bs.b["seats"][int(si3)]["name"]))
-				bs._num(bs._seat_at(int(si3)) + Vector2(0, -60), "Critical", BattleLook.GOLD, true)
 			bs._log_line("Criticals from %s: each of those shots hits %d%% harder." % [" and ".join(PackedStringArray(who)), int(round((float(x["mult"]) - 1.0) * 100.0))])
-			Sound.perfect()
-			Rumble.buzz([0, 30, 30, 50])
-			await bs._wait(0.9)
 		"flee":
 			var fs: int = int(x["seat"])
 			if fs == bs.me:
@@ -1102,6 +1279,10 @@ static func _hold(bs: BattleStage, s: float) -> void:
 static func _unhold() -> void:
 	var now: int = Time.get_ticks_msec()
 	if now < _held_until - 4:
+		# Too soon: a timer counts the whole of the frame it was made in, so a
+		# long frame ends it early. Come back for the rest, or the fight would
+		# stay held until the next hit.
+		(Engine.get_main_loop() as SceneTree).create_timer((_held_until - now) / 1000.0, true, false, true).timeout.connect(_unhold)
 		return
 	if now < _slow_until - 4:
 		Engine.time_scale = SLOW_SCALE
