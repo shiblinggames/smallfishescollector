@@ -328,15 +328,15 @@ func _marlin() -> void:
 func _world() -> void:
 	_campaign_open()
 	p["ship_tier"] = 0.0
-	# Nothing under cloud, and no names over the boats from up there.
+	# Nothing under cloud, no names over the boats, and no dolphins (Kong).
+	sea._beasts.visible = false
 	tree.process_frame.connect(func() -> void:
 		sea._xfog.visible = false
-		if sea._camera.zoom.x < 0.5:
-			for l: Node in sea._world.find_children("", "Label", true, false):
-				(l as Label).visible = false)
+		for l: Node in sea._world.find_children("", "Label", true, false):
+			(l as Label).visible = false)
 	_roll()
 	_clean()
-	sea._boat.position = _at_env(Vector2(-1300, 1100))
+	sea._boat.position = _at_env(Vector2(-3000, 1550))
 	sea._boat.heading = 0.05
 	sea._boat.target = sea._boat.position + Vector2(9000, 200)
 	sea._zoom_to = 1.8
@@ -1183,6 +1183,7 @@ func _hearth(brief: bool = false) -> void:
 	const BEAT: float = 60.0 / 86.0
 	_clean()
 	sea._portal.visible = false
+	sea._beasts.visible = false
 	var db: CaptainStore = sea.session.store
 	sea._fit_call.process_mode = Node.PROCESS_MODE_DISABLED     # (no "Use it?" over the last of it)
 	db.save.erase("charter")
@@ -1219,7 +1220,7 @@ func _hearth(brief: bool = false) -> void:
 	# THE FRIENDS FIRST, AND THE MENU OPENS OVER THEM (Kong: straight from sailing
 	# with friends into the upgrade screen, no shack in between). One take, on the
 	# water off the island; the view goes across to it under the menu.
-	var off: Vector2 = isle + Vector2(1600.0, 1000.0)
+	var off: Vector2 = isle + Vector2(1450.0, 2100.0)
 	sea._boat.position = off
 	cam.at = off
 	cam.zoom = 1.4
@@ -1287,6 +1288,11 @@ func _hearth(brief: bool = false) -> void:
 	var pan_z: float = 2.9           # the Locker's own framing of her
 	for f: int in int((off_b * BEAT + pan_s) * 60.0):
 		var s: float = f / 60.0
+		# She drifts off as the island grows, clear of its shore; and no buyer in the corner.
+		sea._boat.position = isle + Vector2(700.0, 400.0).lerp(Vector2(850.0, 500.0), smoothstep(1.4 * BEAT, 3.4 * BEAT, s))
+		for w: Node in sea._world.get_children():
+			if w is Buyer:
+				(w as Buyer).visible = false
 		# The day: morning at the shack, dusk at the Castle, night over it, and dawn
 		# on the way to the boat.
 		var day: float = 0.5 * smoothstep(0.0, 3.2 * BEAT, s) + 0.16 * smoothstep(3.0 * BEAT, off_b * BEAT, s) + 0.44 * smoothstep(off_b * BEAT, off_b * BEAT + pan_s, s)

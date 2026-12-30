@@ -135,6 +135,10 @@ func _init() -> void:
 	var homes: Array = Rules.data()["homeHouses"]
 	for hi: int in homes.size():
 		var pic: Image = (load("res://art" + str(homes[hi]["art"])) as Texture2D).get_image()
+		# The island grows where it stands (its own list once stayed behind when it moved).
+		var row0: Array = Rules.data()["homeLand"][hi]
+		var at0: Array = Rules.data()["portAt"]["home"]
+		check(Vector2(float(row0[0]), float(row0[1])).distance_to(Vector2(float(at0[0]), float(at0[1]))) <= float(row0[2]) - 330.0, "house %d: the island is still where home is" % hi)
 		var wide: float = float(Rules.data()["homeLand"][hi][2]) * 2.0
 		var big: Vector2 = Vector2(pic.get_size()) * wide * float(homes[hi]["scale"]) / float(pic.get_width())
 		check(big.x > was.x and (hi < 3 or big.y > was.y * 1.2) and wide >= was_land, "house %d is bigger than the one before (%s after %s)" % [hi, big, was])
