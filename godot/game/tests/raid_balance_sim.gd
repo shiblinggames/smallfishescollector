@@ -18,6 +18,12 @@ const FLAGS: Dictionary = {
 const SUPPORT: Array = ["mender", "abyssal_tide", "anchor", "vengeance"]
 
 var strength: float = 0.5
+## --elements: fire, ice and chain-shot dealt round the line; --plain turns the
+## reactions off for the same line.
+var elements: bool = false
+## --crit=0.3: how often a captain lands the critical (0.10, an average one).
+var crit_at: float = 0.10
+var reacted: Dictionary = {}
 
 
 func _seat(name: String, tier: int, power: float, nav: float, crew: Array) -> Dictionary:
@@ -79,7 +85,7 @@ func _plan(b: Dictionary, si: int, answered: Array, healed: Array) -> Dictionary
 	if fs.size() > 1:
 		b["enemy"] = fs[t]
 	var r: float = Dice.next()
-	var aim: String = "critical" if r < 0.10 else ("hit" if r < 0.60 else ("graze" if r < 0.85 else "miss"))
+	var aim: String = "critical" if r < crit_at else ("hit" if r < 0.60 else ("graze" if r < 0.85 else "miss"))
 	var nxt: String = Battle.predict(b, 1)[0]
 	b["enemy"] = keep
 	var act: String = "reload"
@@ -121,6 +127,9 @@ func run(rid: String, n: int, tier: String, seed: int) -> Dictionary:
 	var seats: Array = []
 	for i: int in n:
 		seats.append(_build(rid, i))
+		if elements:
+			seats[i]["items"] = Js.list(seats[i].get("items")) + [["incendiary_cannonball", "frozen_cannonball", "chain_shot"][i % 3]]
+			seats[i]["fx"] = Battle.item_fx(seats[i]["items"])
 	var b: Dictionary = Battle.begin(rid, seats, tier)
 	var rounds: int = 0
 	while b["state"] != "lost" and b["state"] != "done" and rounds < 900:
@@ -129,7 +138,9 @@ func run(rid: String, n: int, tier: String, seed: int) -> Dictionary:
 		var healed: Array = []
 		for i: int in n:
 			plans.append(_plan(b, i, answered, healed))
-		Battle.resolve(b, plans)
+		for x: Dictionary in Battle.resolve(b, plans):
+			if x["t"] == "reaction":
+				reacted[x["id"]] = int(reacted.get(x["id"], 0)) + 1
 		if b.has("flares"):
 			var res: Array = []
 			for i: int in n:
@@ -179,7 +190,13 @@ func _init() -> void:
 	var runs: int = 100
 	var only: PackedStringArray = []
 	for a: String in OS.get_cmdline_user_args():
-		if a.begins_with("--runs="):
+		if a.begins_with("--crit="):
+			crit_at = float(a.trim_prefix("--crit="))
+		elif a == "--elements":
+			elements = true
+		elif a == "--plain":
+			Battle.cfg()["raidReactions"] = false
+		elif a.begins_with("--runs="):
 			runs = int(a.trim_prefix("--runs="))
 		elif a.begins_with("--coop=") or a.begins_with("--coopc="):
 			# Try a tier's numbers without touching the rules: --coop=dmgMult:1.6,leadHp:1
@@ -212,6 +229,7 @@ func _init() -> void:
 		for cfg: Array in [[1, "normal"], [2, "normal"], [4, "normal"], [2, "coop"], [4, "coop"], [2, "coopc"], [4, "coopc"]]:
 			if not only.is_empty() and not only.has(str(cfg[1])) and not (cfg[1] == "normal" and cfg[0] == 1):
 				continue
+			reacted = {}
 			var r: Dictionary = rate(rid, cfg[0], cfg[1], runs)
-			print("  %d x %-6s  won %3d%%  rounds %5.1f  sunk/run %.2f" % [cfg[0], cfg[1], int(100.0 * float(r["w"])), float(r["rounds"]), float(r["sunk"])])
+			print("  %d x %-6s  won %3d%%  rounds %5.1f  sunk/run %.2f" % [cfg[0], cfg[1], int(100.0 * float(r["w"])), float(r["rounds"]), float(r["sunk"])] + ("  reactions/run %.1f %s" % [reacted.values().reduce(func(t: int, n: int) -> int: return t + n, 0) / float(runs), reacted] if elements else ""))
 	quit()

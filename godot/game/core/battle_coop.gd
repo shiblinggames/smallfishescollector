@@ -458,14 +458,65 @@ static func _bond_round_end(b: Dictionary, ev: Array) -> void:
 					break
 
 
-# ══ Reactions (co-op gauntlets: two captains' elements on one ship; port rules
+# ══ Reactions (co-op dives and raids: two captains' elements on one ship; port rules
 #    battle.gauntlet.reactions) ═══════════════════════════════════════════════════
 #
-# Nothing here runs outside a co-op gauntlet, so solo dives and raids are as
-# they were (no die is rolled, nothing is written).
+# Nothing here runs for a captain alone, so solo dives and raids are as they
+# were (no die is rolled, nothing is written).
 
-static func _coop_dive(b: Dictionary) -> bool:
-	return str(b.get("gauntlet", "")) != "" and (b["seats"] as Array).size() >= 2
+static func _together(b: Dictionary) -> bool:
+	return (b["seats"] as Array).size() >= 2 and (str(b.get("gauntlet", "")) != "" or Battle.cfg().get("raidReactions", true) == true)
+
+
+## THE CATCH (co-op raids, 2026-12-29): raid gear takes hold about 15% of the
+## time, so two captains' elements would hardly ever meet. With a crewmate's
+## already on the ship, a critical always lands the other half: ice or corrosion
+## to their fire (and fire is always certain, below). Never ice for its own
+## sake (that would hold a boss still), and never in a dive, whose powers lay
+## elements often enough.
+static func catches(b: Dictionary, si: int, e: Dictionary, el: String) -> bool:
+	if not _together(b) or str(b.get("gauntlet", "")) != "":
+		return false
+	var on: Dictionary = _elements(e)
+	return el in ["ice", "corrode"] and on.has("fire") and int(on["fire"]) != si and int(on["fire"]) >= 0
+
+
+## In a co-op raid a critical with fire aboard always sets the ship burning: the
+## first half has to be something a line can aim for. (Fire's ticks are small;
+## ice never opens for certain, or a boss would sit frozen.)
+static func lights(b: Dictionary) -> bool:
+	return _together(b) and str(b.get("gauntlet", "")) == ""
+
+
+## What seat `si` could set off on this ship now: [the crewmate's element,
+## their seat, what does it ("volley", "fire", "ice", "corrode"), the
+## reaction's id], or empty.
+static func could_react(b: Dictionary, si: int, e: Dictionary) -> Array:
+	if not _together(b) or not Battle.foe_up(e):
+		return []
+	var on: Dictionary = _elements(e)
+	var s: Dictionary = b["seats"][si]
+	var fx: Dictionary = Js.obj(s.get("fx"))
+	var theirs: Callable = func(k: String) -> bool:
+		return on.has(k) and int(on[k]) != si and int(on[k]) >= 0
+	if Battle.legal(b, s).get("volley", false) == true:
+		if theirs.call("fire"):
+			return ["fire", int(on["fire"]), "volley", "powder_keg"]
+		if theirs.call("ice"):
+			return ["ice", int(on["ice"]), "volley", "brittle_hull"]
+	if str(b.get("gauntlet", "")) != "":
+		return []
+	if theirs.call("fire"):
+		if float(fx.get("freeze", 0.0)) > 0.0:
+			return ["fire", int(on["fire"]), "ice", "fog_bank"]
+		if float(fx.get("corrode", 0.0)) > 0.0:
+			return ["fire", int(on["fire"]), "corrode", "greek_fire"]
+	if float(fx.get("burn", 0.0)) > 0.0:
+		if theirs.call("ice"):
+			return ["ice", int(on["ice"]), "fire", "fog_bank"]
+		if theirs.call("corrode"):
+			return ["corrode", int(on["corrode"]), "fire", "greek_fire"]
+	return []
 
 
 static func reaction_def(id: String) -> Dictionary:
@@ -477,7 +528,7 @@ static func reaction_def(id: String) -> Dictionary:
 
 ## An element laid on a ship, and by whom.
 static func _el(b: Dictionary, e: Dictionary, el: String, si: int) -> void:
-	if not _coop_dive(b):
+	if not _together(b):
 		return
 	if not e.has("elBy"):
 		e["elBy"] = {}
@@ -510,7 +561,7 @@ static func _elements(e: Dictionary) -> Dictionary:
 ## A hit by `si` landed: does it set off a reaction? (At most one a ship a
 ## round; damage scales off the hit.)
 static func _reactions(b: Dictionary, si: int, e: Dictionary, act: String, dmg: float, ev: Array) -> void:
-	if not _coop_dive(b) or not Battle.foe_up(e) or str(e.get("reactRound", "")) == "%d:%d" % [int(b["fight"]), int(b["turn"])]:
+	if not _together(b) or not Battle.foe_up(e) or str(e.get("reactRound", "")) == "%d:%d" % [int(b["fight"]), int(b["turn"])]:
 		return
 	var el: Dictionary = _elements(e)
 	var two: Callable = func(x: String, y: String) -> bool:
@@ -557,9 +608,15 @@ static func _reactions(b: Dictionary, si: int, e: Dictionary, act: String, dmg: 
 				if not is_same(f, e) and Battle.foe_up(f) and Js.obj(f.get("burn")).is_empty():
 					f["burn"] = Js.obj(e["burn"]).duplicate()
 					(x["others"] as Array).append({ "foe": Battle._idx(fs, f), "burn": true })
+			# Nobody for it to leap to: it burns on where it is.
+			if (x["others"] as Array).is_empty():
+				e["burn"]["turns"] = float(e["burn"]["turns"]) + 2.0
 			(e["statuses"] as Dictionary).erase("corrode")
 		"powder_keg":
 			_splash_others(b, e, float(Js.round(dmg * pct)), x)
+			# A ship alone takes the blast itself.
+			if (x["others"] as Array).is_empty():
+				_react_hit(b, si, e, float(Js.round(dmg * pct)), false, x, ev)
 			e["burn"] = {}
 		"brittle_hull":
 			_react_hit(b, si, e, float(Js.round(dmg * pct)), false, x, ev)

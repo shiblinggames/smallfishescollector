@@ -275,6 +275,14 @@ func _init() -> void:
 					var seat3: Dictionary = t._r["b"]["seats"][si3]
 					if not Battle.alive(t._r["b"]).has(seat3) or t.state["phase"] != "plan":
 						continue
+					# Anna's shots burn and Ben's freeze: together, a reaction.
+					if not (seat3.get("fx") is Dictionary):
+						seat3["fx"] = {}
+					seat3["fx"]["burn" if si3 == 0 else "freeze"] = 0.15
+					for f3: Dictionary in Battle.foes(t._r["b"]):
+						f3["max"] = maxf(float(f3["max"]), 3000.0) if int(Js.num(t._r["b"]["fight"])) <= 1 and Js.list(a.profile().get("gauntlet_reactions_seen")).is_empty() else float(f3["max"])
+						if float(f3["hp"]) > 0.0 and float(f3["max"]) == 3000.0:
+							f3["hp"] = maxf(float(f3["hp"]), 1500.0) if Js.list(a.profile().get("gauntlet_reactions_seen")).is_empty() else minf(float(f3["hp"]), 50.0)
 					var lg3: Dictionary = Battle.legal(t._r["b"], seat3)
 					await c.run(s3, "raidTable", ["plan", { "action": "volley" if lg3["volley"] else ("fire" if lg3["fire"] else "reload"), "aim": "critical", "target": Battle.first_foe(t._r["b"]) }])
 			"flares":
@@ -286,6 +294,8 @@ func _init() -> void:
 				await c.run(b, "raidTable", ["tide", ch3[0]["id"]])
 	print("  co-op Pete: %s, up to %d enemies at once" % [t.state.get("result", ""), fields])
 	check(fields >= 2, "a co-op fight fields more than one enemy")
+	for who: Session in [a, b]:
+		check(not Js.list(who.profile().get("gauntlet_reactions_seen")).is_empty(), "fire and ice from two captains reacted, and %s has it in the Codex" % who.captain_name())
 	check(Js.num(a.profile().get("expedition_xp")) > a_xp, "co-op kills pay")
 	if t.state.get("result") == "won":
 		check(a.store.clear_count(a.uid, "corsairs_reckoning@coop") == 1, "the Co-op clear is recorded")

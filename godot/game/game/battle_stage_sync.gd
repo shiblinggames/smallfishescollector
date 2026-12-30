@@ -5,6 +5,7 @@ extends RefCounted
 ## Split out of game/battle_stage.gd on 2026-10-10 for size. Static helpers
 ## taking the stage (bs) first; every piece of the fight's state stays on it.
 
+const BattleCoop = preload("res://core/battle_coop.gd")
 const BattleStageDeck = preload("res://game/battle_stage_deck.gd")
 const BattleStagePlayback = preload("res://game/battle_stage_playback.gd")
 const BattleStageDive = preload("res://game/battle_stage_dive.gd")
@@ -207,6 +208,7 @@ static func _pump(bs: BattleStage, st: Dictionary) -> void:
 			if not bs._busy:
 				BattleStageDeck._paint_actions(bs)
 			_xfire_hint(bs)
+			_react_hint(bs)
 
 
 static func _alive_me(bs: BattleStage) -> bool:
@@ -276,6 +278,7 @@ static func _phase(bs: BattleStage, cur: Dictionary) -> void:
 			if _alive_me(bs) and not Js.obj(cur.get("plans")).has(bs.my_key):
 				BattleStageDeck._await_plan(bs)
 				_xfire_hint(bs)
+				_react_hint(bs)
 			else:
 				_waiting(bs)
 		"flares":
@@ -328,6 +331,22 @@ static func _waiting(bs: BattleStage) -> void:
 	if plans.is_empty() and str(bs._latest.get("phase", "")) != "plan":
 		lb.text = "The crew are seeing to it."
 	BattleStageDeck._deck_dim(bs, false)
+
+
+## While choosing: a crewmate's fire, ice or corrosion on a ship you could set
+## something off with. The reaction is named only once you have found it.
+static func _react_hint(bs: BattleStage) -> void:
+	if bs.table == null or not _alive_me(bs) or Js.obj(bs._latest.get("plans")).has(bs.my_key):
+		return
+	var found: Array = Js.list(bs.sea.session.profile().get("gauntlet_reactions_seen"))
+	for e: Dictionary in Battle.foes(bs.b):
+		var c: Array = BattleCoop.could_react(bs.b, bs.me, e)
+		if c.is_empty():
+			continue
+		var how: String = "Hit it with a Volley" if c[2] == "volley" else "Land a crit with your %s" % { "fire": "fire", "ice": "ice", "corrode": "corrosion" }[c[2]]
+		var did: String = { "fire": "%s set %s on fire!", "ice": "%s froze %s!", "corrode": "%s corroded %s!" }[c[0]] % [bs.b["seats"][int(c[1])]["name"], e["name"]]
+		bs._log_line("%s %s %s" % [did, how, ("to set off %s!" % Battle.reaction_def(str(c[3])).get("name", "")) if found.has(c[3]) else "and see what happens..."])
+		return
 
 
 ## While choosing: a crewmate's critical already in is half a crossfire.

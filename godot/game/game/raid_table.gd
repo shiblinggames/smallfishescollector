@@ -35,6 +35,8 @@ extends "res://game/crew_table.gd"
 ## The plumbing it shares with GauntletTable (the wire, the invites, the AFK
 ## clock, welcome and drop) is in game/crew_table.gd, which it extends.
 
+const GauntletDraft = preload("res://game/gauntlet_draft.gd")
+
 ## No clock on a plan (battle_stage reads PLAN only as a fallback).
 const PLAN: float = 30.0
 const FLARES: float = 25.0
@@ -406,6 +408,7 @@ func _resolve() -> void:
 		for x: Dictionary in rev:
 			if str(x.get("t", "")) == "crossfire":
 				_crew_moment("crossfire", 1.0)
+		GauntletDraft.reactions_found(self, rev)
 		ev += rev
 	match str(b["state"]):
 		"won":

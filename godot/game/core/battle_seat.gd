@@ -316,7 +316,7 @@ static func _on_hit(b: Dictionary, si: int, dmg: float, crit: bool, ev: Array, h
 	if ta["reignite"] and not old_burn.is_empty():
 		old_burn["turns"] = 2.0 + float(ta["burnTurns"])
 	var bc: float = minf(0.20, float(fx.get("burn", 0.0)) + float(ta["burnChance"]))
-	if bc > 0.0 and _proc(bc, hits):
+	if bc > 0.0 and ((crit and BattleCoop.lights(b)) or _proc(bc, hits)):
 		var turns: float = 2.0 + float(ta["burnTurns"])
 		var tick: float = maxf(1.0, float(Js.round(dmg * minf(0.20, 0.10 * float(ta["burnTick"])))))
 		e["burn"] = { "turns": turns, "dmg": maxf(tick, float(old_burn.get("dmg", 0.0)) if ta["reignite"] else 0.0), "by": float(si), "backdraft": ta["backdraft"], "feed": ta["burnTickHeal"] }
@@ -324,7 +324,7 @@ static func _on_hit(b: Dictionary, si: int, dmg: float, crit: bool, ev: Array, h
 		ev.append({ "t": "eAblaze", "seat": si, "dmg": e["burn"]["dmg"], "turns": turns })
 	# Ice: the next turn (two, in deep ice) frozen.
 	var fc: float = minf(0.20, float(fx.get("freeze", 0.0)) + float(ta["freezeChance"]))
-	if fc > 0.0 and _proc(fc, hits):
+	if fc > 0.0 and ((crit and BattleCoop.catches(b, si, e, "ice")) or _proc(fc, hits)):
 		e["freeze"] = 2.0 if ta["deepFreeze"] else 1.0
 		BattleCoop._el(b, e, "ice", si)
 		ev.append({ "t": "eIced", "seat": si, "deep": ta["deepFreeze"] })
@@ -362,7 +362,7 @@ static func _on_hit(b: Dictionary, si: int, dmg: float, crit: bool, ev: Array, h
 		ev.append({ "t": "thermal", "seat": si, "dmg": burst - ab, "enemyHp": e["hp"] })
 		finish_check(b, si, false, ev)
 	var rack: float = maxf(float(fx.get("weaken", 0.0)), maxf(float(fx.get("corrode", 0.0)), float(fx.get("feeble", 0.0))))
-	var fired: bool = rack > 0.0 and _proc(rack, hits)
+	var fired: bool = rack > 0.0 and ((crit and float(fx.get("corrode", 0.0)) > 0.0 and BattleCoop.catches(b, si, e, "corrode")) or _proc(rack, hits))
 	if not fired and rack > 0.0 and crit and float(fx.get("critSpread", 0.0)) > 0.0 and Dice.next() < float(fx["critSpread"]):
 		fired = true
 	if fired:

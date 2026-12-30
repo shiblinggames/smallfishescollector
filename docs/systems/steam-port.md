@@ -5429,3 +5429,16 @@ under "How it works" (`ChartStudy.how`). Prices, warnings that cost something, a
 player, short, common words, "..." to tease ("Higher power = better loot!"). Copy that voice for any new one, and leave
 edge rules out. Hover text waits 0.8 seconds (`timers/tooltip_delay_sec` in project.godot), so crossing the screen with
 the mouse shows nothing; Kong found the earlier 0.2 too eager.
+
+**Reactions in co-op raids (2026-12-29).** Kong agreed: raids together had none of what makes co-op dives fun. The ten
+reactions (`BattleCoop._reactions`) now run wherever two captains share a line (`_together`; `battle.raidReactions` false
+turns raids off). Raid gear takes hold about 15% of the time, so in raids only: a critical with fire aboard always lights
+the ship (`lights`), and with a crewmate's fire on it a critical with ice or a corroding rack always lands (`catches`).
+Ice never opens for certain (a boss would sit frozen). Powder Keg on a ship alone blows on that ship, Greek Fire burns two
+turns longer (both used to be wasted; dives too). While choosing, the log says what you could set off
+(`BattleStageSync._react_hint`), naming the reaction only once it is in your Codex; finds in raids go in the same Codex.
+Measured with `raid_balance_sim.gd -- <raid> --elements [--plain] [--crit=0.3]`: 1 to 2 a raid for a pair, 3 to 5 for
+four, win rates unchanged within noise. Early raids drop none of this gear, so there it is Volleys on a crewmate's fire
+or nothing. tests/raid_reaction_check.gd. Also fixed: a captain whose screen was still opening when the crew went on
+never saw the enemy ships. STILL OPEN from the co-op review: sunk captains have nothing to do; four on Co-op win the
+Quartermaster far less than one alone on Normal; long raids (rounds in the sim: 50 to 200).

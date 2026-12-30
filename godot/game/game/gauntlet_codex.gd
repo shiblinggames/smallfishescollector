@@ -90,7 +90,7 @@ static func _sections(variant: String, profile: Dictionary, run_cap: Dictionary)
 	if not crew.is_empty():
 		out.append(["Crew synergies", "Co-op dives only. A bond power and a power: one captain may hold both, or two captains one each.", crew.map(make)])
 	var found: Array = Js.list(profile.get("gauntlet_reactions_seen"))
-	out.append(["Reactions", "Co-op dives only. Two captains' elements meeting on one ship. Nobody writes these down for you: set one off to learn it.",
+	out.append(["Reactions", "Mix your effects with a crewmate's and see what happens! They work in co-op dives and raids.",
 		Js.list(Js.obj(Battle.cfg().get("gauntlet")).get("reactions")).map(func(r: Dictionary) -> Dictionary:
 			var parts: Array = [str(r["a"]), str(r["b"])] + ([str(r["c"])] if r.has("c") else [])
 			return { "id": "reaction:" + str(r["id"]), "name": str(r["name"]), "tex": null, "seen": found.has(r["id"]), "level": 0, "note": "", "kind": "reaction",
@@ -165,7 +165,7 @@ static func _show(m: SideMenu, v: VBoxContainer, e: Dictionary) -> void:
 	if not e["seen"]:
 		Side.word(v, "?", 230, Color(Side.ink(true), 0.8), true)
 		m._title(v, "Not found yet")
-		m._words(v, "Two captains, two elements, one ship." if e["kind"] == "reaction" else "Take this %s in a dive to learn it." % e["kind"])
+		m._words(v, "Try mixing something new with a crewmate..." if e["kind"] == "reaction" else "Take this %s in a dive to learn it." % e["kind"])
 		return
 	if e["tex"] != null:
 		m._picture(v, e["tex"], 0.3)

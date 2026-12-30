@@ -315,6 +315,10 @@ func _ready() -> void:
 			await _enemy_enters()
 			_say("Back in the line")
 			_log_line("Back in the line. The crew waited for you.")
+		elif gauntlet == "" and str(Js.obj(table.get("state")).get("phase", "")) == "plan":
+			# The crew went on while she was still sailing up: the enemy's
+			# entrance has been and gone, and the ships were never drawn.
+			await _enemy_enters()
 		BattleStageSync._pump(self, Js.obj(table.get("state")))
 		return
 	await _pre_fight_words()

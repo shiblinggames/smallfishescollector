@@ -55,6 +55,15 @@ func reset() -> void:
 	_phase_seen = ""
 
 
+## A dive swaps its own run in around a write (GauntletTable); a raid does not.
+func _lend(_s: Session) -> void:
+	pass
+
+
+func _take(_s: Session) -> void:
+	pass
+
+
 func _session(key: String) -> Session:
 	return charter.session_for(key) if charter != null else null
 

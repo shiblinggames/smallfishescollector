@@ -344,7 +344,7 @@ static func banish(t: GauntletTable, key: String, i: int) -> Dictionary:
 ## Reactions set off this round: each captain in the fight who had never
 ## seen one has it written into their Codex (gauntlet_reactions_seen), and
 ## the event names them so their screen can say it was discovered.
-static func reactions_found(t: GauntletTable, ev: Array) -> void:
+static func reactions_found(t: Node, ev: Array) -> void:
 	for x: Variant in ev:
 		if not (x is Dictionary) or str(x.get("t", "")) != "reaction":
 			continue

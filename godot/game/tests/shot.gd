@@ -1750,6 +1750,24 @@ func _init() -> void:
 			for f: int in 30:
 				await process_frame
 			var cs: String = OS.get_environment("COOP_STEP")
+			if cs in ["reacthint", "react"]:
+				# The opening first, to its end.
+				while kst2._pumping or kst2._foe_nodes.is_empty() or kst2._t < 6.0:
+					await process_frame
+				# Ben's fire on the first enemy, a full rack aboard; then it goes off.
+				var fr: Dictionary = Battle.foes(kb)[0]
+				fr["burn"] = { "turns": 2.0, "dmg": 3.0, "by": 1.0 }
+				kb["seats"][0]["charges"] = 3.0
+				if cs == "react":
+					push.call("playing", [{ "t": "reaction", "id": "powder_keg", "name": "Powder Keg", "seat": 0, "foe": 0, "others": [], "enemyHp": float(fr["hp"]) - 9.0, "dmg": 9.0, "new": ["anna"] }], {})
+				else:
+					push.call("plan", [], {})
+				for f: int in int(OS.get_environment("SHOT_F")) if OS.get_environment("SHOT_F") != "" else 60:
+					await process_frame
+				root.get_texture().get_image().save_png(out)
+				print("  saved ", out)
+				quit()
+				return
 			if cs == "role":
 				# A role's move on a field: ROLE shieldwright, sawbones, hexer, rallier, breakwater.
 				var rr: String = OS.get_environment("ROLE")
