@@ -283,7 +283,7 @@ if (sheets.length) {
 // side. Built from the painting: its blurred brightness as fine relief, and its
 // blurred alpha as a rounded rim, through a Sobel. Remembered by hash.
 const LANDS = [
-  'sea/harbor-ground.webp', ...['den', 'parlor', 'tavern', 'tackle', 'market', 'charting'].map(n => `sea/${n}.png`), 'sea/port-home.webp', ...[1, 2, 3, 4, 5, 6].map(n => `sea/home-house-${n}.webp`), 'sea/port-tally-house.webp', 'sea/tally-house-v2.webp',
+  'sea/harbor-ground.webp', 'sea/stronghold-land.webp', ...['den', 'parlor', 'tavern', 'tackle', 'market', 'charting'].map(n => `sea/${n}.png`), 'sea/port-home.webp', ...[1, 2, 3, 4, 5, 6].map(n => `sea/home-house-${n}.webp`), 'sea/port-tally-house.webp', 'sea/tally-house-v2.webp',
   'sea/port-crew-hall.webp', ...[1, 2, 3, 4, 5, 6].flatMap(n => [`crew/hall_${n}.png`, `crew/hall-drill-${n}.png`, `crew/hall-stores-${n}.png`]),
   'sea/port-posting-house.webp',
   'sea/posting-house-v3.webp', 'sea/port-forge.webp', 'sea/forge-1.png', 'sea/forge-2.png', 'sea/forge-3.png', 'sea/port-gunwharf.webp', 'sea/gunwharf-v3.webp',

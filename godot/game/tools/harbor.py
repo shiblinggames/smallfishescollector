@@ -65,6 +65,8 @@ for a, u, v, w in ALL:
     i = i.resize((round(w * W), round(i.height * w * W / i.width)), Image.LANCZOS)
     town.alpha_composite(i, (round(u * W - i.width / 2), round(v * H - i.height)))
 town.save(ROOT + '/port_art/sea/harbor-town.webp', quality=90)
+# (Where its name goes on the chart: under its own end, clear of the Homestead.)
+out['shipyard']['sign'] = 'under'
 f = ROOT + '/content/port_rules.json'
 s = open(f, encoding='utf8', newline='').read()
 row = '  "harbor": ' + json.dumps(out) + ',\n'

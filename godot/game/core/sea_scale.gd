@@ -53,9 +53,11 @@ static func apply(data: Dictionary) -> void:
 		if strewn.has(ci["id"]):
 			ci["x"] = float(strewn[ci["id"]][0])
 			ci["y"] = float(strewn[ci["id"]][1])
-	# The home harbor: one island with every home building on it (port_rules
-	# harbor, tools/harbor.py).
-	var harbor: Dictionary = Js.obj(data.get("harbor"))
+	# The home harbor and the northern stronghold: one island each, with their
+	# buildings on it (port_rules harbor and stronghold; tools/harbor.py,
+	# tools/stronghold.py).
+	var harbor: Dictionary = Js.obj(data.get("harbor")).duplicate()
+	harbor.merge(Js.obj(data.get("stronghold")))
 	for hp: Dictionary in Js.list(data.get("ports")):
 		if harbor.has(hp["id"]):
 			was[Vector2(float(hp["x"]), float(hp["y"]))] = hp

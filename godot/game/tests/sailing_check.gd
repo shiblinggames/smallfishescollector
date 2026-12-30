@@ -89,6 +89,14 @@ func _init() -> void:
 		var quay: Vector2 = Vector2(float(port["berth"]["x"]), float(port["berth"]["y"]))
 		check(Chart.berth_at(quay).get("id") == port["id"] and not Chart.off_shore(quay)["hit"] or port["id"] == "home" or North.is_north(quay), "%s answers at its quay" % port["name"])
 	check(Chart.door_at(Chart.port("mainland"), Vector2(1250, 200)).get("door") == "chart_room", "the Chart Room answers off the lighthouse")
+	# The stronghold's inlet: open to a ship from its mouth to the quay at its head.
+	var keep: Dictionary = Chart.port("gunwharf")
+	var inlet: Array = [Vector2(-900, -3300), Vector2(-880, -3700), Vector2(-850, -4000), Vector2(-820, -4180)]
+	for k: int in inlet.size() - 1:
+		for t: int in 11:
+			var q: Vector2 = (inlet[k] as Vector2).lerp(inlet[k + 1], t / 10.0)
+			check(not Shore.inside(keep, q, Chart.HULL * 2.4), "a ship fits up the inlet at %s (room %d)" % [q, Shore.gap(keep, q)])
+	check(Chart.berth_at(inlet[3]).get("id") == "crew_hall", "the inlet's head is the Crew Hall's")
 	var home: Dictionary = Chart.port("mainland")
 	b.target = null
 	b.velocity = Vector2.ZERO

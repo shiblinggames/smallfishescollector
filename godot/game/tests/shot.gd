@@ -542,8 +542,17 @@ func _init() -> void:
 					# CHART_MARK: which kind of mark is picked (a regular).
 					var mk: String = OS.get_environment("CHART_MARK") if OS.get_environment("CHART_MARK") != "" else "regular"
 					var marks: Array = sea._chart._all_marks().filter(func(m: Dictionary) -> bool: return m["kind"] == mk)
+					# CHART_NAME: that one by name. CHART_AT="x,y,scale": the look.
+					var nm: String = OS.get_environment("CHART_NAME")
+					if nm != "":
+						marks = marks.filter(func(m: Dictionary) -> bool: return m["name"] == nm)
 					if not marks.is_empty():
 						sea._chart._show(marks[0])
+					var ca: PackedStringArray = OS.get_environment("CHART_AT").split(",", false)
+					if ca.size() == 3:
+						sea._chart._center_to = Vector2(float(ca[0]), float(ca[1]))
+						sea._chart._scale_to = float(ca[2])
+						await create_timer(1.2).timeout
 			else:
 				for f: int in 60:
 					await process_frame
@@ -1178,6 +1187,11 @@ func _init() -> void:
 			sea._boat.position = Vector2(North.GATE_X, Explore.NORTH_WALL + (float(OS.get_environment("SHOT_DY")) if OS.get_environment("SHOT_DY") != "" else 700.0)) if what == "arch" else Vector2(-500.0, -3700.0)
 			sea._boat.heading = -PI / 2.0
 			# ANCH_AT "x,y", ANCH_ZOOM, ANCH_SHUT=1 (no crew: the fog lies).
+			# HALL="1": the hall, yard and stores at that size.
+			if OS.get_environment("HALL") != "":
+				for hk: String in ["crew_hall_tier", "crew_drill_level", "crew_stores_level"]:
+					sea.session.profile()[hk] = float(OS.get_environment("HALL"))
+				(load("res://game/sea_ports.gd") as GDScript).call("refresh_hall", sea)
 			if OS.get_environment("ANCH_AT") != "":
 				var aa: PackedStringArray = OS.get_environment("ANCH_AT").split(",")
 				sea._boat.position = Vector2(float(aa[0]), float(aa[1]))

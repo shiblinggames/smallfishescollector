@@ -60,6 +60,8 @@ var _dragged: bool = false
 var _hover: Dictionary = {}
 var _t: float = 0.0
 var _plates: Array = []
+## What stands on the land: [its picture, its foot (as marks lie), how wide].
+var _stood: Array = []
 var _fog_t: float = 99.0
 var _pins: Array = []
 
@@ -112,6 +114,7 @@ func _ready() -> void:
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_land.add_child(tr)
 		_plates.append([tr, p, float((pl as Dictionary).get("width", 1.0))])
+	_stand_all()
 	# The campaign's islands, drawn while they are on the water and sailed.
 	for i: Dictionary in Campaign.water()["isles"]:
 		var pl2: Dictionary = Js.obj(i.get("plate"))
@@ -489,7 +492,15 @@ func _mark_picture(v: Control, m: Dictionary) -> void:
 	var tex: Texture2D = null
 	match m["kind"]:
 		"port", "isle":
-			tex = Skipper.tex(str(Js.obj(m["data"].get("plate")).get("art", "")))
+			var pd: Dictionary = m["data"]
+			tex = Skipper.tex(str(Js.obj(pd.get("plate")).get("art", "")))
+			# (On a shared island: the place's own building.)
+			if pd["id"] == "home":
+				tex = Skipper.tex(str(Homestead.sea_building(sea.session.store)["art"]))
+			elif pd["id"] == "crew_hall":
+				tex = Skipper.tex("crew/hall_%d.png" % Crew.clamp_hall(sea.session.profile().get("crew_hall_tier")))
+			elif (pd.has("on") or pd.has("mark")) and not Js.list(pd.get("buildings")).is_empty():
+				tex = Skipper.tex(str(pd["buildings"][0]["art"]))
 		"camp":
 			tex = NodeSheet.face_of(Campaign.node(str(m["data"]["id"])))
 		"regular", "buyer", "stranger", "salter", "mate":
@@ -701,12 +712,76 @@ func _process(delta: float) -> void:
 		var w2: float = r * 2.0 * float(e[2]) * _scale
 		var h2: float = w2 * tr.texture.get_height() / tr.texture.get_width()
 		var c: Vector2 = to_screen(Vector2(float(p["x"]), float(p["y"])))
-		tr.position = c - Vector2(w2 / 2.0, h2 * 0.55)
+		tr.position = c - Vector2(w2 / 2.0, h2 * float(Js.obj(p.get("plate")).get("water", 0.42)))
 		tr.size = Vector2(w2, h2)
 		tr.visible = w2 > 3.0 and (e.size() < 4 or _camp_isle_seen(p))
 		tr.modulate = Color(1, 1, 1, 0.92).lerp(Color(0.55, 0.5, 0.5, 0.92), dark * 0.5)
+	for e: Array in _stood:
+		var st: TextureRect = e[0]
+		var sw: float = float(e[2]) * _scale
+		st.size = Vector2(sw, sw * st.texture.get_height() / st.texture.get_width())
+		st.position = to_screen(e[1]) - Vector2(sw / 2.0, st.size.y)
+		st.visible = sw > 5.0
+		st.modulate = Color(1, 1, 1, 0.95).lerp(Color(0.55, 0.5, 0.5, 0.95), dark * 0.5)
 	_marks.queue_redraw()
 	_bays.queue_redraw()
+
+
+## The buildings on the ports' land, as the captain has them. (The home harbor's
+## are in its own picture already: plate.map.)
+func _stand_all() -> void:
+	var rows: Array = []
+	for p: Dictionary in Chart.ports():
+		var land: Dictionary = Chart.port(str(p["on"])) if p.has("on") else p
+		if Js.obj(land.get("plate")).has("map"):
+			continue
+		var bds: Array = p.get("buildings", [])
+		match p["id"]:
+			"home":
+				bds = [Homestead.sea_building(sea.session.store)]
+			"forge_isle":
+				var fp: Dictionary = sea.session.profile()
+				bds = [Rules.data()["seaForge"][2 if Forge.has_transmute(fp) else (1 if Forge.has_abyssal(fp) else 0)]]
+			"crew_hall":
+				var tier: int = Crew.clamp_hall(sea.session.profile().get("crew_hall_tier"))
+				var h: Array = Rules.data()["seaHall"]["tiers"][tier - 1]["hall"]
+				bds = [{ "art": "/crew/hall_%d.png" % tier, "scale": h[0], "x": h[1], "y": h[2] }]
+		var d: float = float(p["r"]) * 2.0
+		for b: Dictionary in bds:
+			var off: Vector2 = (Vector2(float(b["x"]), float(b["y"])) / 100.0 - Vector2(0.5, 0.5)) * d
+			rows.append([str(b["art"]), _drawn_at(p) + off * Vector2(1.0, Chart.GROUND), d * float(b["scale"])])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[1].y < b[1].y)
+	for r: Array in rows:
+		var t: TextureRect = TextureRect.new()
+		t.texture = Lit.diffuse(Skipper.tex(r[0]))
+		if t.texture == null:
+			t.free()
+			continue
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_land.add_child(t)
+		_stood.append([t, r[1], r[2]])
+
+
+## Where a port lies in the chart's pictures: a place on another's land is drawn
+## as it looks at sea, not as deep as the plane.
+static func _drawn_at(p: Dictionary) -> Vector2:
+	var at: Vector2 = Vector2(float(p["x"]), float(p["y"]))
+	if p.has("on"):
+		var mid: float = float(Chart.port(str(p["on"]))["y"])
+		at.y = mid + (at.y - mid) * Chart.GROUND
+	return at
+
+
+## Which side of its land a place's name goes on, when several share it: -1 left,
+## 1 right, 0 over it; the land's own name (null) goes under.
+static func _sign(p: Dictionary) -> Variant:
+	if not p.has("on") and not p.has("mark"):
+		return null
+	var land: Dictionary = Chart.port(str(p["on"])) if p.has("on") else p
+	var x: float = float((p["mark"] as Array)[0]) if p.has("mark") else float(p["x"])
+	var off: float = (x - float(land["x"])) / float(land["r"])
+	return 0 if absf(off) < 0.2 else signi(int(off * 100.0))
 
 
 ## A campaign island is on the chart while it is on the water and sailed.
@@ -956,12 +1031,12 @@ func _all_marks() -> Array:
 		for p: Dictionary in Chart.ports():
 			var pat: Vector2 = Vector2(float(p["x"]), float(p["y"]))
 			var row: Dictionary = { "kind": "port", "at": pat, "name": p["name"], "color": Color(0.72, 0.5, 0.18), "data": p }
-			# On the home harbor's land: over its own building in the picture
-			# (drawn as it looks at sea, not as deep as the plane), and a
+			# On a shared island: over its own building in the picture, and a
 			# course goes to its quay.
 			if p.has("on"):
-				var mid: float = float(Chart.port(str(p["on"]))["y"])
-				row["at"] = Vector2(pat.x, mid + (pat.y - mid) * Chart.GROUND)
+				row["at"] = _drawn_at(p)
+			elif p.has("mark"):
+				row["at"] = Vector2(float(p["mark"][0]), pat.y + (float(p["mark"][1]) - pat.y) * Chart.GROUND)
 			row["go"] = Vector2(float(p["berth"]["x"]), float(p["berth"]["y"]))
 			out.append(row)
 		for i: Dictionary in Rules.data()["isles"]:
@@ -1130,8 +1205,30 @@ func _draw_marks() -> void:
 		var hot: bool = (not _hover.is_empty() and _hover["at"] == m["at"]) or _is_shown(m)
 		match m["kind"]:
 			"port":
-				# Under the land; no room there, over it.
-				if not _name(font, at + Vector2(0, 32), str(m["name"]), 20 if _scale > 0.05 else 17, ink, true, hot) and _scale > 0.05:
+				# On a shared island: out beside it, clear of the picture.
+				var side: Variant = _sign(m["data"])
+				if side != null:
+					if _scale > 0.05 or hot:
+						var land: Dictionary = Chart.port(str(m["data"].get("on", m["data"]["id"])))
+						var lc: Vector2 = to_screen(Vector2(float(land["x"]), float(land["y"])))
+						var lr: float = float(land["r"]) * _scale
+						var ns: String = str(m["name"])
+						# (sign: "under" the land, where its side has no room.)
+						var want: Variant = m["data"].get("sign")
+						if want == "under":
+							_name(font, Vector2(at.x, lc.y + lr * float(land["plate"]["aspect"]) + 22.0), ns, 20, ink, true, hot)
+						elif side == 0:
+							_name(font, Vector2(at.x, lc.y - lr * float(land["plate"]["aspect"]) - 8.0), ns, 20, ink, true, hot)
+						else:
+							var nw: float = font.get_string_size(ns, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+							_name(font, Vector2(lc.x + lr + 8.0 if side > 0 else lc.x - lr - 8.0 - nw, at.y + 4.0), ns, 20, ink, false, hot)
+					continue
+				# Under the land; no room there, over it. (The Mainland's own over
+				# it: its places' names have the rest.)
+				var under: float = 32.0
+				if Js.obj(m["data"].get("plate")).has("map"):
+					under = -float(m["data"]["r"]) * _scale * float(m["data"]["plate"]["aspect"]) - 8.0
+				if not _name(font, at + Vector2(0, under), str(m["name"]), 20 if _scale > 0.05 else 17, ink, true, hot) and _scale > 0.05:
 					_name(font, at - Vector2(0, float(m["data"]["r"]) * _scale * 0.45 + 8.0), str(m["name"]), 20, ink, true)
 			"isle":
 				var been: bool = Js.includes(sea.session.save.get("discoveries", []), m["data"]["id"])

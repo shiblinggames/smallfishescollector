@@ -5564,3 +5564,12 @@ Kong: the home area "was all done in the past without much artistic thought", an
 - **A port can stand on another's land** (`"on": "mainland"`): `Chart.lands()` is the islands, `Chart.ports()` every place. On a shared shore the nearest quay answers, and `doors` gives a stretch its own door ("Go up to the Chart Room").
 - **The buildings are the game's own, and the LAND was repainted to suit them** (Kong, the same day: "drifting away from the rest of the games art style a bit again"). A first island in the concept picture's fine style made the bold buildings look pasted on; nine new buildings in that style then left the rest of the game behind. What fits is big flat shapes in the land too: slabs of rock in two or three planes, trees as one or two rounded lumps, one flat green, plain paths. The town's buildings get their shadow from `tools/harbor.py`; the Trawl Harbor, Tally House and Shipyard have theirs painted in.
 - A captain saved where land now lies is put back in the water (`SeaPorts.off_the_land`).
+
+## The northern stronghold (2026-12-30)
+
+Kong, after the home harbor: "Are you going to reorganize the northern side buildings". Five small islands in even rows became one rugged slate island with the Crew Hall, Gunwharf and Posting House round an inlet, the Forge on its lava rock just off it, and the Charterhouse on its green island further out.
+
+- **`tools/stronghold.py`** places the buildings and quays and writes the `stronghold` row of port_rules (laid over the ports with `harbor`, in `sea_scale.gd`). The Gunwharf holds the land; the other two stand on it (`on`). The hall, yard and stores still go by `seaHall`, round the hall's own middle.
+- **The inlet's mouth is straight ahead of the arch**, and a ship fits up it to the quay. `plate.nick` keeps it open: `Shore.coast` otherwise fills bights that narrow. `sailing_check` sails it.
+- Land painted from the old Crew Hall and Gunwharf islands, not from a concept.
+- **The chart** (`world_map.gd`): the captain's own buildings stand on every port's land (`_stand_all`), places on a shared island are named beside it (`_sign`; `sign: under` where there is no room), and a place's card shows its own building.

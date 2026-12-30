@@ -102,10 +102,12 @@ static func coast(land: Dictionary, clear: float) -> Dictionary:
 	if clear > 0.0:
 		# Let out further than asked and drawn back in, so a nick in the coast too
 		# small for a hull is filled, and she slides by instead of catching in it.
+		# (plate.nick: less filled, where there is an inlet to sail up.)
+		var nick: float = float(pl.get("nick", NICK))
 		var wide: Array = []
 		for ring: PackedVector2Array in out:
-			for q: PackedVector2Array in _grown(ring, clear + NICK):
-				wide.append_array(_grown(q, -NICK))
+			for q: PackedVector2Array in _grown(ring, clear + nick):
+				wide.append_array(_grown(q, -nick))
 		out = wide
 	var box: Rect2 = _box(out[0])
 	for ring: PackedVector2Array in out:
