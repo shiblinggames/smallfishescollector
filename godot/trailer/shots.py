@@ -23,7 +23,9 @@ def dive(name, secs, **env):
 SHOTS = [
     # The sea, and a catch
     T("open", 6.5, "0.95", RIG="boat"),
-    T("cast1", 9, "0.9"),
+    T("cast1", 6, "0.9"),
+    named("lv30", T("lvup", 3, "0.9", LV="30")),
+    T("ladder", 4, "0.9"),
     T("q_storm", 4.5, FILM_CLEAR=""),
     T("q_deep", 4.5, "0.28"),
     T("q_abyss", 4.5, "0.5"),

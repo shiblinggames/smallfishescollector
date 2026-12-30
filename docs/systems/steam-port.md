@@ -1748,7 +1748,7 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     caption over them in the same plain style (the order's name, what it does at their level,
     "Press [n]"; spent: why), in place of the engine's default tooltip.
   - THE SECOND TRAILER (Kong, 2026-12-29: "a much much better trailer now that we have so many
-    new things"). A ROUGH CUT, 118s, on its third pass (2026-12-30); the October trailer.mp4 is
+    new things"). A ROUGH CUT, 109s, on its fourth pass (2026-12-30); the October trailer.mp4 is
     untouched. Staged in tests/trailer_film.gd and trailer_shots.gd, cut on the beat of the theme by
     cut.py (EDIT and CAPTIONS at its top; words are laid on in the cut, not filmed).
     KONG'S NOTES: no dolphins; the group fish (the Landlord) is kept out as a surprise; the Homestead
@@ -1757,11 +1757,13 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     AN ABILITY IS FILMED BY THE RULES: the first cut gave Catfish Doby's attack (staged by hand),
     and Kong caught it. _chase now asks the crewmate's own class and BattleCrew.use_ability.
     THIRD PASS (Kong): both stories show (Finn's jobs in the south; Pete and Krust up north, through
-    the real StoryScene and StoryStage); the view pulls back from one boat to the whole world chart
-    (the later bays' names are blanked, they would tell the story); no flame look on the captain;
+    the real StoryScene and StoryStage); no flame look on the captain;
     the notice's name is hidden on the crew's cards, "Post a notice and see who answers." says it.
-    TRANSITIONS are trans.py's, each out of the game's world (wave, the dial's ring, mist, page,
-    smoke, lightning, burn), named per cut in EDIT, painted once and kept until something changes.
+    FOURTH PASS (Kong): the painted transitions read as AI slop and were distracting, so trans.py
+    is gone; plain cuts, and three plain dissolves. The world map is out: _world only zooms out on
+    the real sea (the North's cloud hidden for the film). The opening shows what fishing is for: the
+    fish that comes up and its name, the XP into the bar, levels 15 and 30 from real catches with
+    what they open, and the Fishing Guide's list of levels.
     "Build a home worth sailing back to." is a placeholder line, not Kong's. The notes just below
     are the FIRST trailer's.
   - THE GAMEPLAY TRAILER (godot/trailer/, Kong 2026-10-05: "a really professional, polished

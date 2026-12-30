@@ -2,10 +2,11 @@
 #   python cut.py              -> roughcut.mp4 (quick, to look at)
 #   python cut.py trailer.mp4  -> the finished file, slow and clean, and its poster
 # Every cut falls ON A BEAT of the theme (86 bpm, clips/beats.json): a shot's
-# length is counted in beats. How one shot becomes the next is trans.py's (a wave,
-# the dial's ring, mist, a page ...); 0 is a plain cut. The words are laid on here (CAPTIONS), so a line can
+# length is counted in beats. Plain cuts, and a short
+# dissolve only where the place or the day turns: painted transitions were tried
+# and thrown out (Kong, 2026-12-30: distracting). The words are laid on here (CAPTIONS), so a line can
 # change without filming again. The game's own sounds play under the music.
-import concurrent.futures, json, pathlib, subprocess, sys
+import json, pathlib, subprocess, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -14,71 +15,70 @@ OUT = HERE / (sys.argv[1] if len(sys.argv) > 1 else "roughcut.mp4")
 FINAL = OUT.name == "trailer.mp4"
 marks = json.loads((CLIPS / "marks.json").read_text())
 
-# (shot, seconds in from its MARK, beats it runs, the transition INTO it and its
-# seconds, brighter)
+# (shot, seconds in from its MARK, beats it runs, dissolve INTO it, brighter)
 # A shot used twice is named "clip#2" the second time.
 EDIT = [
-    ("open", 0.6, None, 0, 1.18),       # runs from nought to the sixth beat
-    ("cast1", 0.15, 6, ("wave r", 0.5), 1.08),
-    ("q_storm", 0.80, 3, ("iris 0.5,0.46", 0.5), 1.12),
-    ("q_abyss", 0.10, 3, ("iris 0.5,0.46", 0.4), 1.35),
+    # Out fishing: what comes up, what it pays, and what a level opens
+    ("open", 0.6, None, 0, 1.18),       # runs from nought to the fifth beat
+    ("cast1", 0.9, 11, 0, 1.08),        # its catch makes level 15
+    ("ladder", 0.3, 4, 0, 1.0),
+    ("q_storm", 0.5, 7, 0, 1.12),       # and this one 30
+    ("q_abyss", 0.15, 5, 0, 1.35),
     # The south's story: Finn and his jobs
-    ("finn", 0.55, 4, ("wash", 0.5), 1.0),
-    ("finn#2", 6.60, 4, 0, 1.0),
-    ("finn_done", 0.15, 3, ("page l", 0.35), 1.0),
-    ("marlin", 0.65, 3, ("wave u", 0.45), 1.25),
-    ("log", 0.9, 3, ("page r", 0.4), 1.0),
-    ("badges", 0.6, 3, ("page r", 0.35), 1.0),
+    ("finn", 0.55, 4, 0, 1.0),
+    ("finn#2", 6.6, 3, 0, 1.0),
+    ("finn_done", 0.15, 3, 0, 1.0),
+    ("log", 0.9, 3, 0, 1.0),
+    ("badges", 0.6, 3, 0, 1.0),
     # All of it, and who you sail it with (the group fish stays a surprise, Kong)
-    ("world", 0.15, 8, ("iris 0.5,0.46", 0.5), 1.1),
-    ("mates", 0.80, 5, ("dive 0.5,0.52", 0.55), 1.08),
-    ("treasure", 0.70, 3, ("wave u", 0.45), 1.12),
-    ("tavern", 0.3, 2, ("page r", 0.35), 1.12),
-    ("rigging", 0.1, 2, ("page r", 0.35), 1.12),
-    ("voyage", 0.3, 2, ("page r", 0.35), 1.08),
+    ("world", 0.9, 8, 0, 1.1),
+    ("mates", 0.8, 4, 0, 1.08),
+    ("treasure", 0.950, 3, 0, 1.12),
     # Home, and what is yours
-    ("home", 0.0, 6, ("wave r", 0.5), 1.06),   # its houses land on its own beats
-    ("wardrobe", 0.40, 3, ("page r", 0.4), 1.0),
+    ("home", 0.0, 6, 0, 1.06),          # its houses land on its own beats
+    ("wardrobe", 0.4, 2, 0, 1.0),
     ("wardrobe#2", 5.05, 3, 0, 1.0),
     # The North's story
-    ("north2", 1.00, 5, ("mist", 0.8), 1.22),
-    ("camp", 0.60, 3, ("fade", 0.4), 1.3),
-    ("story", 0.35, 7, ("mist", 0.7), 1.15),
-    ("krust", 1.0, 7, ("mist", 0.7), 1.2),
+    ("north2", 1.2, 4, 0.4, 1.22),
+    ("story", 0.8, 6, 0, 1.15),
+    ("krust", 1.4, 6, 0, 1.2),
     # A crew and a ship to answer him
-    ("recruits", 8.05, 2, ("wash", 0.45), 1.12),
-    ("recruits#2", 11.65, 5, 0, 1.12),
-    ("skinreel", 2.95, 4, ("page r", 0.35), 1.1),
-    ("forge2", 0.30, 6, ("ember", 0.55), 1.1),
-    ("fit", 0.55, 7, ("iris 0.29,0.24", 0.45), 1.12),
+    ("recruits", 8.05, 2, 0, 1.12),
+    ("recruits#2", 11.85, 4, 0, 1.12),
+    ("skinreel", 2.95, 3, 0, 1.1),
+    ("forge2", 0.30, 6, 0, 1.1),
+    ("fit", 0.75, 6, 0, 1.12),
     # Night, and the raid
-    ("dusk", 0.0, 4, ("wave r", 0.6), 1.2),
-    ("line", 2.30, 5, ("smoke", 0.6), 1.3),
-    ("chase_mako", 0.20, 8, ("bolt", 0.45), 1.2),
-    ("xfire", 0.15, 6, ("smoke", 0.55), 1.3),
+    ("dusk", 0.3, 3, 0.5, 1.2),
+    ("line", 2.30, 4, 0, 1.3),
+    ("chase_mako", 0.2, 7, 0, 1.2),
+    ("xfire", 0.15, 5, 0, 1.3),
     # The gauntlet
-    ("dive2", 1.00, 6, ("wave u", 0.6), 1.12),
-    ("fuse", 0.35, 6, ("dive 0.5,0.5", 0.45), 1.12),
-    ("haul", 3.05, 4, ("fade", 0.4), 1.15),
-    ("sunset", 0.45, 12, ("wave r", 0.9), 1.08),
+    ("dive2", 1.2, 5, 0, 1.12),
+    ("fuse", 0.5, 5, 0, 1.12),
+    ("haul", 3.05, 4, 0, 1.15),
+    ("sunset", 0.45, 11, 0.9, 1.08),
 ]
-FIRST = 6
+FIRST = 5
+# Shots brought closer, held at the top middle (the level bar stays in).
+CLOSER = {"cast1": 1.3, "q_storm": 1.3, "q_abyss": 1.3}
 # (words, the shot they come up on, seconds into it, seconds they stay)
 CAPTIONS = [
-    ("Fish the open sea.", "cast1", 0.25, 3.5),
+    ("Fish the open sea.", "cast1", 0.2, 3.2),
+    ("Level up. Unlock new gear and new waters.", "ladder", 0.1, 2.6),
     ("Follow Finn's story in the south.", "finn", 0.1, 4.6),
     ("Fill the log.", "log", 0.1, 1.9),
     ("Earn every badge.", "badges", 0.1, 1.9),
-    ("Explore a massive world.", "world", 0.9, 4.2),
-    ("Sail it with friends.", "mates", 0.4, 2.7),
+    ("Explore a massive world.", "world", 1.4, 4.2),
+    ("Sail it with friends.", "mates", 0.2, 2.4),
     ("Hunt buried treasure.", "treasure", 0.1, 1.9),
     ("Build a home worth sailing back to.", "home", 0.3, 3.6),
     ("Collect boats, rods, hats and pets.", "wardrobe", 0.2, 4.4),
-    ("Fight through another story up north.", "north2", 0.5, 4.4),
-    ("Post a notice and see who answers.", "recruits", 0.25, 3.6),
+    ("Fight through another story up north.", "north2", 0.3, 2.5),
+    ("Post a notice and see who answers.", "recruits", 0.1, 3.6),
     ("Arm your ship.", "forge2", 0.3, 3.2),
-    ("Take on raids solo or with friends.", "dusk", 0.3, 2.3),
-    ("Go as far as you can for the best treasure...", "dive2", 0.4, 3.5),
+    ("Take on raids solo or with friends.", "dusk", 0.2, 1.9),
+    ("Go as far as you can for the best treasure...", "dive2", 0.2, 3.2),
     ("...or just go back to fishing.", "sunset", 0.8, 2.9),
 ]
 TITLE = ("SEAS THE BOOTY", "WISHLIST ON STEAM")
@@ -93,14 +93,9 @@ for s in EDIT:
 TOTAL = cuts[-1]
 AT = {s[0]: cuts[i] for i, s in enumerate(EDIT)}
 
-def half(i):
-    """Frames of the transition INTO shot i on each side of its cut."""
-    return round(EDIT[i][3][1] * 30) if i < len(EDIT) and EDIT[i][3] else 0
-
-
 # ── The words ────────────────────────────────────────────────────────────────
 # Over a menu the foot goes nearly solid: the words never sit on its buttons.
-MENUS = ["finn", "log", "badges", "treasure", "wardrobe", "forge2"]
+MENUS = ["ladder", "finn", "log", "badges", "treasure", "wardrobe", "forge2"]
 # Said above the picture, where the foot has words of its own.
 TOP = ["recruits"]
 CREAM = (248, 236, 210)
@@ -144,57 +139,41 @@ for i, (text, shot, at, stay) in enumerate(CAPTIONS):
     words([(text, font("Sansita-ExtraBold.ttf", 62), 0)], 130 if shot in TOP else 918, CLIPS / f"cap{i}.png", "bare" if shot in TOP else "menu" if shot in MENUS else "foot")
     if shot in MENUS:            # on from cut to cut, or the buttons blink through
         last = max(j for j, s in enumerate(EDIT) if s[0].split("#")[0] == shot)
-        at, stay = 0.0, cuts[last + 1] - AT[shot] - half(last + 1) / 120
+        at, stay = 0.0, cuts[last + 1] - AT[shot]
     laid.append((CLIPS / f"cap{i}.png", AT[shot] + at, stay, shot in MENUS))
 words([(TITLE[0], font("cinzel-latin-700-normal.woff2", 124), 12), (TITLE[1], font("AlegreyaSans-ExtraBold.ttf", 34), 8)], 96, CLIPS / "cap_title.png", "all")
 laid.append((CLIPS / "cap_title.png", AT["sunset"] + TITLE_AT, TOTAL - AT["sunset"] - TITLE_AT + 1.0, False))
 
 # ── The picture and the game's sounds ────────────────────────────────────────
-# Each shot's own frames in the cut (`body`), and between two shots a short clip
-# of its own painted by trans.py, half each side of the beat.
-def grade(g):
-    return f"fps=60,scale=1920:1080,eq=gamma={g}:contrast=1.05:saturation=1.1,format=yuv420p"
-
-
-def job(i):
-    """All a transition is made of, for trans.paint (made again only when one of these changes)."""
-    h, length = half(i), round(cuts[i] * 60) - round(cuts[i - 1] * 60)
-    side = lambda j, first: (str(CLIPS / f"{EDIT[j][0].split('#')[0]}.avi"), marks[EDIT[j][0].split("#")[0]]["start"] + EDIT[j][1] + first / 60, grade(EDIT[j][4]))
-    return EDIT[i][3][0], side(i - 1, length - h), side(i, -h), 2 * h, str(CLIPS / f"trans{i}.mkv")
-
-
-with concurrent.futures.ThreadPoolExecutor(8) as ex:
-    list(ex.map(lambda j: subprocess.run([sys.executable, str(HERE / "trans.py"), json.dumps(j)], check=True), [job(i) for i in range(1, len(EDIT)) if half(i)]))
-inputs, fc, parts = [], "", []
-for i, (name, off, _b, tr, g) in enumerate(EDIT):
+inputs, fc = [], ""
+for i, (name, off, _b, dis, g) in enumerate(EDIT):
     name = name.split("#")[0]
     m = marks[name]
-    h, nxt = half(i), half(i + 1)
-    start, end = round(cuts[i] * 60), round(cuts[i + 1] * 60)
-    n = end - start - h - nxt                       # the shot's own frames
-    lead = min(h / 60, m["start"] + off)            # its sound starts under the transition
+    nxt = EDIT[i + 1][3] if i + 1 < len(EDIT) else 0
+    # A dissolve sits across its cut: half of it borrowed on each side.
+    lead = min(dis / 2, m["start"] + off)
     a = m["start"] + off - lead
-    long = (end - start + nxt) / 60 + lead
+    n = round((cuts[i + 1] + nxt / 2) * 60) - round((cuts[i] - dis / 2) * 60)
     room = m["start"] + m["dur"] - a
-    if long > room + 0.02:
-        print(f"  {name}: wants {long:.2f}s, holds {room:.2f}s")
-    inputs += ["-ss", f"{a:.4f}", "-t", f"{long + 0.1:.4f}", "-i", str(CLIPS / f"{name}.avi")]
-    skip = round(lead * 60) + h
-    fc += (f"[{i}:v]{grade(g)},tpad=stop_mode=clone:stop_duration=1,trim=start_frame={skip}:end_frame={skip + n},setpts=PTS-STARTPTS,settb=1/60[v{i}];"
-           f"[{i}:a]aresample=48000,atrim=end={long:.4f},asetpts=PTS-STARTPTS,apad=whole_dur={long:.4f},"
-           f"afade=t=in:d={max(0.04, lead * 2):.3f},afade=t=out:st={long - max(0.06, nxt / 30):.4f}:d={max(0.06, nxt / 30):.3f},"
-           f"adelay={round((start / 60 - lead) * 1000)}:all=1[a{i}];")
-for i in range(len(EDIT)):
-    if half(i):
-        k = sum(1 for x in inputs if x == "-i")
-        inputs += ["-i", str(CLIPS / f"trans{i}.mkv")]
-        fc += f"[{k}:v]fps=60,trim=end_frame={2 * half(i)},setpts=PTS-STARTPTS,format=yuv420p,setsar=1,settb=1/60[t{i}];"
-        parts.append(f"[t{i}]")
-    parts.append(f"[v{i}]")
-fc = fc.replace("format=yuv420p,tpad", "format=yuv420p,setsar=1,tpad")
-fc += "".join(parts) + f"concat=n={len(parts)}:v=1:a=0,settb=1/60[film];"
-cur, NIN = "film", sum(1 for x in inputs if x == "-i")
-n = len(EDIT)
+    if n / 60 > room + 0.02:
+        print(f"  {name}: wants {n / 60:.2f}s, holds {room:.2f}s")
+    k = CLOSER.get(name, 1)
+    near = f"crop=iw/{k}:ih/{k}:(iw-ow)/2:0," if k != 1 else ""
+    inputs += ["-ss", f"{a:.4f}", "-t", f"{n / 60 + 0.1:.4f}", "-i", str(CLIPS / f"{name}.avi")]
+    fc += (f"[{i}:v]fps=60,trim=end_frame={n},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=1,trim=end_frame={n},"
+           f"{near}scale=1920:1080:flags=lanczos,setsar=1,eq=gamma={g}:contrast=1.05:saturation=1.1,format=yuv420p,settb=1/60[v{i}];"
+           f"[{i}:a]aresample=48000,atrim=end={n / 60:.4f},asetpts=PTS-STARTPTS,apad=whole_dur={n / 60:.4f},"
+           f"afade=t=in:d=0.04,afade=t=out:st={n / 60 - 0.06:.4f}:d=0.06,"
+           f"adelay={round((cuts[i] - dis / 2) * 1000) if i else 0}:all=1[a{i}];")
+cur, length = "v0", round((cuts[1] + EDIT[1][3] / 2) * 60)
+for i in range(1, len(EDIT)):
+    dis, nxt = EDIT[i][3], (EDIT[i + 1][3] if i + 1 < len(EDIT) else 0)
+    if dis:
+        fc += f"[{cur}][v{i}]xfade=transition=fade:duration={dis}:offset={length / 60 - dis:.4f},settb=1/60[x{i}];"
+    else:
+        fc += f"[{cur}][v{i}]concat=n=2:v=1:a=0,settb=1/60[x{i}];"
+    cur, length = f"x{i}", round((cuts[i + 1] + nxt / 2) * 60)
+n = NIN = len(EDIT)
 for j, (path, at, stay, hard) in enumerate(laid):
     inputs += ["-loop", "1", "-framerate", "60", "-t", f"{stay:.3f}", "-i", str(path)]
     gone = 0.15 if hard else 0.45

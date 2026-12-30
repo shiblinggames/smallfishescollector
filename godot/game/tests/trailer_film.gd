@@ -20,10 +20,12 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 	_base = Clock.now_ms()
 	match clip:
 		"open": await _open()
-		"cast1": await _angle({ "at": Vector2(-1900, 2050), "zoom": 2.1, "fish": 12.0, "whole": true })
-		"q_storm": await _angle({ "at": Vector2.from_angle(1.15) * 6000.0, "zoom": 1.9, "fish": 67.0, "front": "storm" })
+		"cast1": await _angle({ "at": Vector2(-1900, 2050), "zoom": 2.1, "fish": 12.0, "whole": true, "level": 14 })
+		"q_storm": await _angle({ "at": Vector2.from_angle(0.75) * 6000.0, "zoom": 1.9, "fish": 67.0, "front": "storm", "level": 29 })
 		"q_deep": await _angle({ "at": Vector2.from_angle(1.9) * 9300.0, "zoom": 1.9, "fish": 40.0 })
-		"q_abyss": await _angle({ "at": Vector2.from_angle(1.15) * 14500.0, "zoom": 1.9, "fish": 41.0 })
+		"q_abyss": await _angle({ "at": Vector2.from_angle(1.15) * 14500.0, "zoom": 1.9, "fish": 41.0, "level": 52, "far": 0.5 })
+		"lvup": await _lvup()
+		"ladder": await _ladder()
 		"mates": await _arrive()
 		"sunset": await _sunset()
 		"north2": await _north2()
@@ -238,55 +240,28 @@ func _marlin() -> void:
 	await _hold()
 
 
-## THE WHOLE WORLD: the view goes up and up from one small boat, and the world
-## chart takes over, still drawing back until all of it is on the screen.
+## THE WHOLE WORLD: the view goes up and up from one small boat, over the real
+## sea, islands and all (no chart: Kong). WZ: how far up it ends.
 func _world() -> void:
 	_campaign_open()
-	var keep: Array = Js.list(Js.obj(p["raid_node_progress"])["cleared"])
-	p["raid_node_progress"] = { "cleared": keep.slice(0, 4), "choices": {} }
-	sea._campaign.refresh()
-	# (The later bays' names would tell where the story goes.)
-	for bay: Dictionary in (Campaign.water()["bays"] as Array).slice(1):
-		bay["name"] = ""
-		bay["shutLine"] = ""
-	var fb: PackedByteArray = sea._fog
-	fb.fill(255)
-	sea._fog = fb
-	var xb: PackedByteArray = sea._xfog.bits
-	xb.fill(255)
-	sea._xfog.bits = xb
 	p["ship_tier"] = 0.0
+	# Nothing under cloud, and no names over the boats from up there.
+	tree.process_frame.connect(func() -> void:
+		sea._xfog.visible = false
+		if sea._camera.zoom.x < 0.5:
+			for l: Node in sea._world.find_children("", "Label", true, false):
+				(l as Label).visible = false)
 	_roll()
 	_clean()
 	sea._boat.position = _at_env(Vector2(-1300, 1100))
 	sea._boat.heading = 0.05
 	sea._boat.target = sea._boat.position + Vector2(9000, 200)
-	sea._zoom_to = 1.5
-	sea._camera.zoom = Vector2.ONE * 1.5
+	sea._zoom_to = 1.8
+	sea._camera.zoom = Vector2.ONE * 1.8
 	await _wait_s(1.5)
 	_mark()
-	var zt: Tween = sea.create_tween()
-	zt.tween_method(func(v: float) -> void: sea._zoom_to = exp(v), log(1.5), log(0.16), 2.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	await _wait_s(2.5)
-	hud._modal = null
-	sea._open_chart()
-	await _frames(1)
-	var c: WorldMap = sea._chart
-	# The sheet alone, in the middle of the screen.
-	c._side.visible = false
-	c.offset_left = -WorldMap.WIDE
-	for b: Node in c.find_children("", "BaseButton", true, false):
-		(b as Control).visible = false
-	await _frames(1)
-	c._scale = c._fit_scale() * 3.2
-	c._scale_to = c._scale
-	var from: Vector2 = c._center
-	var fit: float = c._fit_scale()
-	var ct: Tween = c.create_tween()
-	ct.tween_method(func(k: float) -> void:
-		c._scale = exp(lerpf(log(fit * 3.2), log(fit * 1.02), k))
-		c._scale_to = c._scale
-		c._center = from.lerp(WorldMap.WORLD_CENTRE, k), 0.0, 1.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var to: float = float(OS.get_environment("WZ")) if OS.get_environment("WZ") != "" else 0.07
+	sea.create_tween().tween_method(func(v: float) -> void: sea._zoom_to = exp(v), log(1.8), log(to), _secs() * 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await _hold()
 
 
@@ -389,6 +364,18 @@ func _fit() -> void:
 ## A CATCH: the cast (whole), or only the dial, the perfect and the fish.
 func _angle(o: Dictionary) -> void:
 	_seasoned()
+	if o.has("level"):                    # a breath short of the next level
+		var tab: Array = Rules.data()["xpTable"]
+		p["fishing_xp"] = float(tab[int(o["level"])]) - 9.0
+		if o.has("far"):                  # or part of the way through it
+			p["fishing_xp"] = lerpf(float(tab[int(o["level"]) - 1]), float(tab[int(o["level"])]), float(o["far"]))
+		p["claimed_fishing_levels"] = float(o["level"])
+		hud._level_seen = sea.session.level()
+		hud.refresh()
+		print("LEVEL ", sea.session.level())
+	# Not landed before: the note says so.
+	for k0: String in ["collection", "lifetime"]:
+		(sea.session.save[k0] as Dictionary).erase(str(int(o["fish"])))
 	var b: Boat = sea._boat
 	b.position = o["at"]
 	if o.has("front"):
@@ -405,7 +392,7 @@ func _angle(o: Dictionary) -> void:
 	_roll()
 	sea._zoom_to = o["zoom"]
 	sea._camera.zoom = Vector2.ONE * float(o["zoom"])
-	_clean(["_dial", "_card", "_status"])
+	_clean(["_dial", "_card", "_xp"])
 	await _wait_s(5.0 if o.has("front") else 1.0)
 	if o.get("whole", false):
 		_mark()
@@ -429,6 +416,53 @@ func _angle(o: Dictionary) -> void:
 	await _wait_s(0.5)
 	await _strike_true()
 	print("STRUCK ", Engine.get_frames_drawn())
+	# From here what the catch brings is shown (the fish and its name, the XP
+	# into the bar, a level): only what stood on the screen before stays hidden.
+	for n: Node in tree.root.get_children():
+		if n is Clean:
+			n.queue_free()
+	_hide_now([hud._dial, hud._xp])
+	await _hold()
+
+
+## What stands on the HUD now stays hidden, but for keep; what comes later shows.
+func _hide_now(keep: Array) -> void:
+	var gone: Array = []
+	for c: Node in hud.get_children():
+		if c is CanvasItem and not keep.any(func(k: Variant) -> bool: return k != null and is_instance_valid(k) and (k == c or c.is_ancestor_of(k))):
+			gone.append(weakref(c))
+	tree.process_frame.connect(func() -> void:
+		for w: WeakRef in gone:
+			if w.get_ref() != null:
+				(w.get_ref() as CanvasItem).visible = false)
+
+
+## A LEVEL AND WHAT IT OPENS (LV), as the game says it.
+func _lvup() -> void:
+	var n: int = int(OS.get_environment("LV"))
+	sea._boat.position = Vector2(-2600, 2900)
+	_hide_now([])
+	await _wait_s(1.0)
+	var lu: LevelUp = LevelUp.new()
+	lu.claim = { "from": float(n - 1), "to": float(n), "granted": [{ "level": float(n), "reward": (Rules.data()["levelRewards"] as Dictionary).get(str(n), {}) }] }
+	_mark()
+	hud.add_child(lu)
+	await _hold()
+
+
+## EVERY LEVEL AND WHAT IT BRINGS: the Fishing guide, read down.
+func _ladder() -> void:
+	p["fishing_xp"] = float((Rules.data()["xpTable"] as Array)[15]) + 40.0
+	var ls: LevelsSheet = hud.open_guide("levels")
+	await _wait_s(0.6)
+	_mark()
+	var sc: ScrollContainer = null
+	for c: Node in ls.find_children("", "ScrollContainer", true, false):
+		if sc == null or (c as ScrollContainer).get_v_scroll_bar().max_value > sc.get_v_scroll_bar().max_value:
+			sc = c
+	if sc != null:
+		var from: int = sc.scroll_vertical
+		sc.create_tween().tween_property(sc, "scroll_vertical", from + 1500, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await _hold()
 
 

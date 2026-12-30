@@ -23,4 +23,4 @@ To run, from this folder:
 
 `clips/` and the films are not committed (they are large).
 
-`trans.py` paints how one shot becomes the next (a wave, the dial's ring, mist, a page...); `cut.py` names one per cut and needs numpy and Pillow.
+Shots change by plain cuts; the fourth number in `EDIT` is the length of a dissolve, kept for a change of place or time of day.
