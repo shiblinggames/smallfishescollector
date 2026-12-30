@@ -42,6 +42,7 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 		"landlord": await _landlord()
 		"landed": await _landed()
 		"home": await _home()
+		"hearth": await _hearth()
 		"forge2": await _forge2()
 		"dusk": await _dusk()
 		"line": await _line("round")
@@ -207,20 +208,15 @@ func _finn_job(done: bool) -> void:
 	sc._line.finish()
 	await _frames(2)
 	_mark()
-	sc._next_line()                       # "Name's Finn ..."
-	await _wait_s(2.1)
-	while sc._queue.size() > 1:           # his long line about the Shallows
-		sc._queue.pop_front()
-	sc._next_line()                       # "A job you say? ..."
-	await _wait_s(1.5)
-	for c2: Node in sc.get_children():    # the chapter's card has a shot of its own
-		if c2 is ChapterCard:
-			(c2 as ChapterCard).finished.emit()
-			c2.queue_free()
-	await _wait_s(1.1)
-	for b: Node in sc._choices.find_children("", "BaseButton", true, false):
-		(b as BaseButton).pressed.emit()
-		break
+	# He talks (Kong: more of what he says), each line typed out and left a breath.
+	# The chapter's card is kept out: his last line has none waiting on it.
+	sc._then = Callable()
+	while not sc._queue.is_empty():
+		sc._next_line()
+		while sc._line.typing:
+			await tree.process_frame
+		print("SAID ", Engine.get_frames_drawn(), " ", sc._line.text)
+		await _wait_s(0.55)
 	await _hold()
 
 
@@ -550,7 +546,7 @@ func _lvup() -> void:
 
 ## EVERY LEVEL AND WHAT IT BRINGS: the Fishing guide, read down.
 func _ladder() -> void:
-	p["fishing_xp"] = float((Rules.data()["xpTable"] as Array)[15]) + 40.0
+	p["fishing_xp"] = float((Rules.data()["xpTable"] as Array)[14]) + 40.0
 	var ls: LevelsSheet = hud.open_guide("levels")
 	await _wait_s(0.6)
 	_mark()
@@ -756,11 +752,21 @@ class Cam:
 	var sea: Sea
 	var at: Vector2
 	var zoom: float = 1.0
+	## On the boat, by the Locker's framing, once it is open.
+	var boat: bool = false
 
 	func _init() -> void:
 		process_priority = 1000
 
 	func _process(_d: float) -> void:
+		for k: String in sea._strangers.keys():      # no trader rowing through
+			(sea._strangers[k] as Node).queue_free()
+			sea._strangers.erase(k)
+		if boat and sea.stage != null:
+			var z: float = float(sea.stage["zoom"])
+			var sh: Vector2 = sea.stage["shift"]
+			zoom = lerpf(zoom, z, 0.14)
+			at = at.lerp(sea._boat.position + Vector2(sh.x / z, sh.y / z / Chart.GROUND), 0.14)
 		sea._camera.zoom = Vector2.ONE * zoom
 		sea._camera.position = Vector2(at.x, at.y * Chart.GROUND)
 
@@ -916,6 +922,155 @@ func _raise() -> void:
 	print("RAISED ", HomeWorks.missing(db), " ", Engine.get_frames_drawn())
 	await m._raise._raise_it()
 	await _hold()
+
+
+## HOME, IN ONE TAKE (Kong: the cuts between these felt rough): the cottage paid
+## for in its menu, the menu lifts off the island and it goes up there, house after
+## house to the Castle by night; then along to your boat at the pier by morning,
+## and the Locker opens round her.
+func _hearth() -> void:
+	const BEAT: float = 60.0 / 86.0
+	_clean()
+	sea._portal.visible = false
+	var db: CaptainStore = sea.session.store
+	db.save.erase("charter")
+	_house(0, 0.0, [])
+	p["home_seen"] = true
+	p["doubloons"] = 48200.0
+	p["timber"] = 30.0
+	p["iron"] = 10.0
+	db.save["discoveries"] = ["a", "b", "c"]
+	db.save["hold"] = {}
+	var small: Array = (db.save["species"] as Array).filter(func(f: Dictionary) -> bool: return str(f["habitat"]) == "shallows")
+	for k: int in 4:
+		db.save["hold"][Js.key(float(small[k]["id"]))] = 10.0
+	# What the Locker will hold.
+	p["unlocked_boats"] = ["oak", "fire", "golden", "celestial", "ice", "abyssal", "mahogany", "periwinkle"]
+	p["unlocked_hats"] = ["golden", "cheetah", "midnight", "sky", "spotted"]
+	p["unlocked_pets"] = ["parrot_red", "parrot_gold", "monkey_golden", "seal_gray", "lizard_indigo", "crab_gold"]
+	p["rod_tier"] = 5.0
+	var rods: Dictionary = {}
+	for r0: Dictionary in Rules.data()["rods"]:
+		rods[str(r0.get("slug", r0.get("id", ""))).trim_prefix("rod_")] = 1.0
+	var port: Dictionary = Chart.port("home")
+	var isle: Vector2 = Vector2(float(port["x"]), float(port["y"]))
+	sea._boat.position = isle + Vector2(700.0, 400.0)
+	sea._boat.heading = 0.0
+	var t0: float = _base
+	var now: Array = [t0]
+	Clock.install(func() -> float: return now[0])
+	var cam: Cam = Cam.new()
+	cam.sea = sea
+	cam.at = isle + Vector2(0, 30.0)
+	cam.zoom = 0.98
+	tree.root.add_child(cam)
+	await _wait_s(0.8)
+	sea._dock("home")
+	await _wait_s(0.2)
+	var m: HomesteadRoom = null
+	for n: Node in sea._room_layer.get_children():
+		if n is HomesteadRoom:
+			m = n
+	m._raise.site = ""
+	m._picks["build"] = "house"
+	m._paint()
+	await _wait_s(0.8)
+	_mark()
+	await _wait_s(0.5)
+	for k: int in 2:
+		await m._raise._bring("fish:shallows", mini(10, HomeWorks.left(db, "fish:shallows")), float(small[k]["id"]))
+		await _wait_s(0.2)
+	for g: String in ["timber", "iron", "coin"]:
+		await _wait_s(0.2)
+		await m._raise._bring(g, HomeWorks.left(db, g), null)
+		await _wait_s(0.25)
+	await _wait_s(0.6)
+	print("RAISED ", HomeWorks.missing(db))
+	Sound.anvil(false)
+	m.close()
+	_clean()
+	await _wait_s(0.45)
+	print("POP ", Engine.get_frames_drawn())
+	var steps: Array = [
+		[0.0, 1, [1, 1]], [1.0, 2, [1, 1, 1]], [1.5, 3, [2, 2, 1, 1, 1]],
+		[2.0, 4, [3, 2, 2, 2, 2, 2]], [3.0, 5, [3, 3, 3, 3, 3, 3]],
+	]
+	var land: Array = Js.list(Rules.data().get("homeLand"))
+	var want_at: Vector2 = cam.at
+	var want_z: float = cam.zoom
+	var from_at: Vector2 = Vector2.ZERO
+	var from_z: float = 1.0
+	var i: int = 0
+	const OFF: float = 5.0          # beats: the Castle has had its moment
+	const PAN: float = 1.7          # seconds along to the boat
+	var pan_z: float = 2.9           # the Locker's own framing of her
+	for f: int in int((OFF * BEAT + PAN) * 60.0):
+		var s: float = f / 60.0
+		# The day: morning at the shack, dusk at the Castle, night over it, and dawn
+		# on the way to the boat.
+		var day: float = 0.5 * smoothstep(0.0, 3.2 * BEAT, s) + 0.16 * smoothstep(3.0 * BEAT, OFF * BEAT, s) + 0.44 * smoothstep(OFF * BEAT, OFF * BEAT + PAN, s)
+		now[0] = t0 + SeaClock.CYCLE_MS * day
+		if i < steps.size() and s >= float(steps[i][0]) * BEAT:
+			_go_up(steps[i])
+			var row: Array = land[mini(int(steps[i][1]), land.size() - 1)]
+			want_at = Vector2(float(row[0]), float(row[1]) - 10.0)
+			want_z = 0.98 * pow(460.0 / float(row[2]), 0.82)
+			if int(steps[i][1]) == 5:
+				want_z *= 0.86
+				want_at.y -= 90.0
+			i += 1
+		if s < OFF * BEAT:
+			cam.at = cam.at.lerp(want_at, 1.0 - exp(-1.0 / 60.0 * 8.0))
+			cam.zoom = lerpf(cam.zoom, want_z, 1.0 - exp(-1.0 / 60.0 * 8.0))
+			from_at = cam.at
+			from_z = cam.zoom
+		else:
+			var u: float = smoothstep(0.0, 1.0, (s - OFF * BEAT) / PAN)
+			cam.zoom = from_z * pow(pan_z / from_z, u)
+			cam.at = from_at.lerp(sea._boat.position + Vector2(-430.0 / pan_z, 165.0 / pan_z / Chart.GROUND), u)
+		await tree.process_frame
+	print("LOCKER ", Engine.get_frames_drawn())
+	db.save["rodItems"] = rods       # (now, or he is offered one on the way)
+	cam.boat = true
+	hud._open_loadout()
+	sea._locker.slot = "boat"
+	sea._locker._show_tab("boat")
+	var picks: Array = [
+		["boat", "equipped_boat", "celestial"], ["boat", "equipped_boat", "golden"],
+		["rod", "rod_tier", 7.0], ["rod", "rod_tier", 10.0],
+		["skin", "character_color", "galaxy"], ["skin", "character_color", "sky"], ["hat", "equipped_hat", "golden"],
+		["pet", "equipped_pet", "monkey_golden"], ["pet", "equipped_pet", "parrot_gold"],
+	]
+	await _wait_s(0.5)
+	for st: Array in picks:
+		p[st[1]] = st[2]
+		if st[0] == "boat":
+			sea._locker._show_tab("boat")
+		else:
+			sea._locker.pick_slot(st[0])
+		sea._boat.set_look(Skipper.look_of(p))
+		Sound.plip()
+		await _wait_s(0.42)
+	await _hold()
+
+
+## One house goes up on the island: a squash as it lands, dust off its foot.
+func _go_up(st: Array) -> void:
+	_house(int(st[1]), 0.0, st[2])
+	var hs: Sprite2D = sea._home_house
+	if hs != null and is_instance_valid(hs):
+		var full: Vector2 = hs.scale
+		hs.create_tween().tween_property(hs, "scale", full, 0.26).from(full * Vector2(0.97, 0.72)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var du: Dust = Dust.new()
+		du.wide = hs.texture.get_width() * full.x * 0.8
+		var box: Rect2 = hs.get_rect()
+		du.position = hs.position + Vector2(box.get_center().x * full.x, (box.end.y - box.size.y * 0.1) * full.y)
+		hs.get_parent().add_child(du)
+	if int(st[1]) == 5:
+		Sound.boom()
+		Sound.bell()
+	else:
+		Sound.anvil(true)
 
 
 # ── The Forge ─────────────────────────────────────────────────────────────────

@@ -38,6 +38,7 @@ SHOTS = [
     # Home, and the forge
     T("raise", 3, "0.78"),
     T("home", 5, "0.78"),
+    T("hearth", 1, "0.78"),
     T("forge2", 6.5),
     # Yours to collect
     T("wardrobe", 9),
@@ -58,7 +59,7 @@ SHOTS = [
     T("north2", 6, "0.9", FILM_TIER="3"),
     T("camp", 6, "0.9", CAMP_AT="pete", SHIP_SKIN="golden_gauntlet_hull"),
     # The two campaigns, and the whole world
-    T("finn", 6.5, "0.9"),
+    T("finn", 1, "0.9"),
     T("finn_done", 5, "0.9"),
     T("chapter", 4, "0.9"),
     T("marlin", 4, "0.9"),

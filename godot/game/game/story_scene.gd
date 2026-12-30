@@ -294,6 +294,9 @@ func _layout() -> void:
 		_fit(k)
 
 
+## Whose ship lies ahead, to the right, in a scene on the live sea (StoryStage).
+const AHEAD: Array = ["Captainkrust", "Mira"]
+
 ## WHICH WAY EACH PORTRAIT LOOKS as painted (Kong, 2026-10-09: the cast
 ## "should always be looking at each other (towards the center)"): -1 to the
 ## left, 1 to the right; one not listed looks out front and is never turned.
@@ -627,7 +630,11 @@ func _stage(l: Dictionary) -> void:
 		if _slots[k].get("key") == key:
 			slot = k
 	if slot < 0:
-		if _slots[0].is_empty():
+		if str(node.get("cinema", "")).begins_with("stage_"):
+			# Two ships on the water: whoever hails you from the far one stands on
+			# her side, your own crew on yours.
+			slot = 1 if AHEAD.has(face.get_file().get_basename()) else 0
+		elif _slots[0].is_empty():
 			slot = 0
 		elif _slots[1].is_empty():
 			slot = 1
