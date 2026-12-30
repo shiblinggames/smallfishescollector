@@ -25,7 +25,7 @@ const HOW_TO_GET: Dictionary = {
 	"rod": "You can find new rods at the Tackle Shop...but the strongest ones need to be discovered!",
 	"bait": "Buy it at the Tackle Shop or from traders at sea. You'll find some in crates too!",
 	"skin": "Earn achievements to unlock more!",
-	"hat": "Buy them with doubloons...but the rarest ones only come from crates!",
+	"hat": "Buy them with doubloons or find them in crates...but the best ones have to be earned!",
 	"boat": "Open fishing crates to find new ones!",
 	"pet": "Open crates and you might find a new friend!",
 	"special": "You can only bring one, so pick your favorite!",
@@ -133,10 +133,10 @@ static func options(session: Session, s: String) -> Array:
 					out.append([c["id"], c["name"], "look:" + str(c["id"]), sea_blue, ""])
 		"hat":
 			out.append([null, "No hat", "", Paper.INK_FAINT, ""])
-			for id: Variant in Js.list(p.get("unlocked_hats")):
-				var h: Dictionary = Skipper._find("hats", id)
-				if not h.is_empty():
-					out.append([id, h["name"], h["restImageUrl"], Color(0.7, 0.48, 0.3), ""])
+			for k: Array in Skipper.hats_by_kind():
+				for h: Dictionary in k[2]:
+					if Js.includes(Js.list(p.get("unlocked_hats")), h["id"]):
+						out.append([h["id"], h["name"], h["restImageUrl"], Color(0.7, 0.48, 0.3), ""])
 		"boat":
 			var hulls: Array = Js.list(p.get("unlocked_boats"))
 			for b: Dictionary in Rules.data()["boats"]:
@@ -200,7 +200,7 @@ static func missing(session: Session, s: String) -> Array:
 			for m: Array in Achievements.colors():
 				add.call(m[1], "look:" + str(m[1]), "Yours at %d achievement points. You have %d." % [int(m[0]), int(points)])
 		"hat":
-			for h: Dictionary in Rules.data()["hats"]:
+			for h: Dictionary in Skipper.hats_by_kind().reduce(func(all: Array, k: Array) -> Array: return all + k[2], []):
 				add.call(h["id"], h["restImageUrl"], str(h["how"]) if h.has("how") else "You get this one for building up the Homestead." if h.get("earned") == true else ("Open crates and you might find it!" if h["crateOnly"] else "The Tackle Shop sells this one."))
 		"boat":
 			for b: Dictionary in Rules.data()["boats"]:
@@ -314,7 +314,7 @@ static func art_of(session: Session, op: Array) -> Texture2D:
 	var art: String = str(op[2])
 	if art.begins_with("look:"):
 		return Skipper.look_art(art.trim_prefix("look:"))
-	return Skipper.tex(art.trim_prefix("/")) if art != "" else Skipper.look_art(session.profile().get("character_color"))
+	return Skipper.shelf_tex(art) if art != "" else Skipper.look_art(session.profile().get("character_color"))
 
 
 static func build(o: Locker, box: VBoxContainer, v: VBoxContainer) -> void:
@@ -333,9 +333,12 @@ static func build(o: Locker, box: VBoxContainer, v: VBoxContainer) -> void:
 	if o.slot in RUNGS:
 		next_rung(o, box)
 	else:
-		if o.tab == "looks":
+		if o.slot == "hat":
+			hats(o, box)
+		elif o.tab == "looks":
 			o._head(box, counted(o, { "skin": "Colors", "hat": "Hats", "pet": "Pets" }[o.slot], o.slot))
-		shelf(o, box, options(o.session, o.slot) + missing(o.session, o.slot))
+		if o.slot != "hat":
+			shelf(o, box, options(o.session, o.slot) + missing(o.session, o.slot))
 		if o.tab == "looks":
 			o._how_to(box, HOW_TO_GET[o.slot])
 	name_plate(o, v)
@@ -447,6 +450,19 @@ static func pointed(o: Locker, r: Side.Row, op: Array) -> void:
 	r.mouse_entered.connect(func() -> void: try_on(o, op))
 	r.focus_entered.connect(func() -> void: try_on(o, op))
 	r.mouse_exited.connect(func() -> void: try_on(o, []))
+
+
+## Hats by kind, each with its count, what you have and what is still to find.
+static func hats(o: Locker, box: VBoxContainer) -> void:
+	var all: Array = options(o.session, "hat") + missing(o.session, "hat")
+	var bare: Array = all.filter(func(op: Array) -> bool: return op[0] == null)
+	for k: Array in Skipper.hats_by_kind():
+		var ids: Array = (k[2] as Array).map(func(h: Dictionary) -> String: return h["id"])
+		var mine: Array = all.filter(func(op: Array) -> bool: return op[0] != null and ids.has(str(op[0])))
+		var got: int = mine.filter(func(op: Array) -> bool: return op.size() <= 5).size()
+		o._head(box, "%s  %d of %d" % [k[1], got, mine.size()])
+		shelf(o, box, bare + mine)
+		bare = []
 
 
 ## What you own for the slot, three to a row: point to try it on, press to

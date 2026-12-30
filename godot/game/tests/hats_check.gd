@@ -38,17 +38,23 @@ func _init() -> void:
 			var t: Texture2D = Skipper.body_tex(c["id"], pose, "santa")
 			check(t != plain and t.get_size() == plain.get_size(), "%s %s has a bare head" % [c["id"], pose])
 	check(Skipper.body_tex("ruby", "rest", "golden") == Skipper.body_tex("ruby", "rest", null), "a bandana keeps the sheet")
-	# The crates: a legendary turns up at its own small chance, owned or not the rest.
-	check(CrateLoot.legendaries().size() == 2, "two legendaries")
-	var all: Array = (Rules.data()["hats"] as Array).map(func(h: Dictionary) -> String: return h["id"])
-	for rest: bool in [false, true]:
-		var n: int = 0
-		var own: Array = all.filter(func(i: String) -> bool: return not i in ["santa_aurora", "tricorn_ghost"]) if rest else []
-		for i: int in 20000:
-			var e: Dictionary = Js.obj(CrateLoot.roll("ancient", { "skins": [], "boats": [], "hats": own })["outcome"].get("entry"))
-			if e.get("id") in ["santa_aurora", "tricorn_ghost"]:
-				n += 1
-		print("  legendaries in 20,000 ancient crates: %d" % n)
-		check(n > 50 and n < 160, "one in 200 or so (%d)" % n)
+	# The rest of the earned: a real achievement each, and it hands the hat over.
+	var won: int = 0
+	for h: Dictionary in Rules.data()["portHats"]:
+		if h.get("badge") == null:
+			continue
+		won += 1
+		check(Achievements.CHECKED.has(h["badge"]) or Achievements.EXPEDITION.has(h["badge"]), "%s can be earned (%s)" % [h["id"], h["badge"]])
+		check(Loadout.buy_hat(db, s.uid, h["id"]).has("error"), "%s is not for sale" % h["id"])
+		check(not Js.includes(Js.list(db.me(s.uid)["unlocked_hats"]), h["id"]), "%s not yet" % h["id"])
+		db.grant_badge(s.uid, h["badge"])
+		check(Achievements.sweep(db, s.uid).has("hat:%s" % h["id"]), "%s with its feat" % h["id"])
+	check(won == 6, "six by feats")
+	for e: Dictionary in (Rules.data()["crate"] as Dictionary)["cosmeticPool"]:
+		check(e["kind"] != "hat" or Skipper._find("hats", e["id"]).get("earned") != true, "%s is not in a crate" % e["id"])
+	var listed: int = 0
+	for k: Array in Skipper.hats_by_kind():
+		listed += (k[2] as Array).size()
+	check(listed == (Rules.data()["hats"] as Array).size(), "every hat has a kind")
 	print("hats: %d failed" % bad)
 	quit(1 if bad else 0)

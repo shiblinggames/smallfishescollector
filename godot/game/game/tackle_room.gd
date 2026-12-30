@@ -298,7 +298,7 @@ func _shelf(box: VBoxContainer, cols: int) -> GridContainer:
 func _thing(g: GridContainer, h: float, key: Variant, art: String, name: String, sub: String, shut: bool = false) -> Side.Row:
 	var on: bool = _picks.get(section) == key and not _forging
 	var w: float = floorf((INNER - GAP * (g.columns - 1)) / g.columns)
-	var r: Side.Row = Side.tile(_field, g, w, h, on, Skipper.tex(art), name, sub)
+	var r: Side.Row = Side.tile(_field, g, w, h, on, Skipper.shelf_tex(art), name, sub)
 	if shut and not on:
 		(r.get_meta("pic") as Control).modulate.a = 0.5
 	r.pressed.connect(func() -> void:
@@ -326,7 +326,7 @@ func _picked(keys: Array, first: Variant) -> Variant:
 ## own: its own colour of light; grand: a Legendary's (Side.Splendor).
 func _picture(v: VBoxContainer, art: String, tall: float, own: Color = LAMP, grand: bool = false) -> void:
 	var h: float = get_viewport_rect().size.y * tall
-	var p: TextureRect = Side.picture(v, Skipper.tex(art), h, h * 1.25)
+	var p: TextureRect = Side.picture(v, Skipper.shelf_tex(art), h, h * 1.25)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	Side.shine(p, "chase" if grand else "rare", false, grand, own)
 	_field.gap(10, v)
@@ -770,34 +770,38 @@ func _bait_lock(b: Dictionary) -> String:
 
 func _hats(box: VBoxContainer, v: VBoxContainer) -> void:
 	var owned: Array = Js.list(_p().get("unlocked_hats"))
-	var hats: Array = (Rules.data()["hats"] as Array).filter(func(h: Dictionary) -> bool: return h.get("earned") != true)
-	hats.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if a["crateOnly"] != b["crateOnly"]:
-			return not a["crateOnly"]
-		if (a.get("bare") == true) != (b.get("bare") == true):
-			return b.get("bare") == true
-		if float(a["cost"]) != float(b["cost"]):
-			return float(a["cost"]) < float(b["cost"])
-		return str(a["id"]) < str(b["id"]))
+	# What is sold here, by kind. The rest are found or earned, and the Locker
+	# shows those.
+	var kinds: Array = []
+	var hats: Array = []
+	for k: Array in Skipper.hats_by_kind():
+		var sold: Array = (k[2] as Array).filter(func(h: Dictionary) -> bool: return not h["crateOnly"] and h.get("earned") != true)
+		if not sold.is_empty():
+			kinds.append([k[1], sold])
+			hats += sold
 	var first: String = hats[0]["id"]
 	for h: Dictionary in hats:
-		if not h["crateOnly"] and not Js.includes(owned, h["id"]):
+		if not Js.includes(owned, h["id"]):
 			first = h["id"]
 			break
 	var pick: String = _picked(hats.map(func(h: Dictionary) -> String: return h["id"]), first)
-	var g: GridContainer = _shelf(box, 3)
 	var hat: Dictionary = {}
-	for h: Dictionary in hats:
-		var mine: bool = Js.includes(owned, h["id"])
-		_thing(g, 172.0, h["id"], h["restImageUrl"], h["name"], "Yours" if mine else ("From crates" if h["crateOnly"] else "%s ⟡" % Js.thousands(float(h["cost"]))), not mine and h["crateOnly"])
-		if h["id"] == pick:
-			hat = h
+	for k: Array in kinds:
+		if k != kinds[0]:
+			_field.gap(18, box)
+		Side.word(_field.pad(0, box), k[0], 30, Side.ink(false))
+		_field.gap(6, box)
+		var g: GridContainer = _shelf(box, 3)
+		for h: Dictionary in k[1]:
+			_thing(g, 172.0, h["id"], h["restImageUrl"], h["name"], "Yours" if Js.includes(owned, h["id"]) else "%s ⟡" % Js.thousands(float(h["cost"])))
+			if h["id"] == pick:
+				hat = h
+	_field.gap(14, box)
+	Side.word(_field.pad(0, box), "There are more out there. Your Locker shows what's missing!", 24, Side.soft(false), false, "read", true)
 	_picture(v, hat["restImageUrl"], 0.38)
 	_title(v, str(hat["name"]) if hat.get("bare") == true else "%s bandana" % hat["name"])
 	if Js.includes(owned, pick):
 		_words(v, "Yours. Wear it from the Locker.", 26)
-	elif hat["crateOnly"]:
-		_words(v, "Never sold. It turns up in fishing crates.", 26)
 	else:
 		_words(v, "Buy it and it goes straight on your head.", 26)
 		_buy(v, "hat", float(hat["cost"]), 0, func() -> void: _do("hat", "buyHat", [pick]))

@@ -239,15 +239,15 @@ static func sweep(db: CaptainStore, uid: String) -> Array:
 		if not Js.includes(owned, c):
 			db.add_to_list(uid, "unlocked_character_colors", c)
 			out.append("color:%s" % c)
-	# A hat for a stop on the campaign (portHats node), on what is done, so one
-	# cleared before the hat was made still counts.
+	# A hat for a stop on the campaign or an achievement (portHats node, badge),
+	# on what is done, so one cleared before the hat was made still counts.
 	var cleared: Array = []
 	for h: Dictionary in Js.list(Rules.data().get("portHats")):
-		if h.get("node") == null or Js.includes(Js.list(db.me(uid).get("unlocked_hats")), h["id"]):
+		if (h.get("node") == null and h.get("badge") == null) or Js.includes(Js.list(db.me(uid).get("unlocked_hats")), h["id"]):
 			continue
-		if cleared.is_empty():
+		if h.get("node") != null and cleared.is_empty():
 			cleared = Campaign.cleared_set(db, uid, db.me(uid))
-		if cleared.has(h["node"]):
+		if cleared.has(h.get("node")) or Js.includes(Js.list(db.me(uid).get("unlocked_badges")), h.get("badge")):
 			db.add_to_list(uid, "unlocked_hats", h["id"])
 			out.append("hat:%s" % h["id"])
 	return out

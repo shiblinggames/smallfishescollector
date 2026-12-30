@@ -33,10 +33,8 @@ static func loot_view(l: Dictionary) -> Dictionary:
 		"skin":
 			return { "title": l["skinName"], "sub": "Character colorway", "art": "fishing_%s_rest.png" % l["skinId"], "tint": "#4ade80", "rare": true, "why": "New character color unlocked." }
 		"hat":
-			var hat: Dictionary = Skipper._find("hats", l["hatId"])
-			var gold: bool = CrateLoot.legendaries().any(func(e: Dictionary) -> bool: return e["id"] == l["hatId"])
-			var kind: String = "hat" if hat.get("bare") == true else "bandana"
-			return { "title": l["hatName"], "sub": "Legendary hat" if gold else kind.capitalize(), "art": l["hatImageUrl"], "tint": "#fbbf24" if gold else "#4ade80", "rare": true, "why": "New %s unlocked." % kind }
+			var kind: String = "hat" if Skipper._find("hats", l["hatId"]).get("bare") == true else "bandana"
+			return { "title": l["hatName"], "sub": kind.capitalize(), "art": l["hatImageUrl"], "tint": "#4ade80", "rare": true, "why": "New %s unlocked." % kind }
 		"boat":
 			return { "title": l["boatName"], "sub": "Boat", "art": l["boatImageUrl"], "tint": "#4ade80", "rare": true, "why": "New boat unlocked." }
 		"pet":

@@ -125,6 +125,52 @@ static func body_tex(color: Variant, pose: String, hat: Variant) -> Texture2D:
 	return t
 
 
+## THE HATS BY KIND (hatKinds, a hat's "kind"; none is a bandana): each
+## [key, its heading, its hats], for sale first by price, then by how rare the
+## crates hold them, then the earned. One order wherever hats are listed; a new
+## kind is a line in hatKinds.
+static func hats_by_kind() -> Array:
+	var out: Array = []
+	var rarity: Dictionary = Js.obj((Rules.data()["crate"] as Dictionary).get("cosmeticRarity"))
+	for k: Array in Rules.data()["hatKinds"]:
+		var rows: Array = []
+		var n: int = 0
+		for h: Dictionary in Rules.data()["hats"]:
+			n += 1
+			if str(h.get("kind", "bandana")) != str(k[0]):
+				continue
+			var at: float = float(h["cost"])
+			if h.get("earned") == true:
+				at = 2.0e9
+			elif h["crateOnly"]:
+				at = 1.0e9 + 1.0e6 * ["common", "uncommon", "rare", "epic"].find(str(rarity.get("hat:%s" % h["id"], "common")))
+			rows.append([at + n, h])
+		rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		out.append([k[0], k[1], rows.map(func(r: Array) -> Dictionary: return r[1])])
+	return out
+
+
+## A thing's picture for a menu's shelf. The hats that are not bandanas are
+## wide and painted edge to edge, so they stood twice a bandana's size there
+## (Kong, 2026-12-30): they get room round them. Everything else is tex().
+const SHELF_BOX: Vector2 = Vector2(490, 390)
+static var _shelved: Dictionary = {}
+
+
+static func shelf_tex(url: Variant) -> Texture2D:
+	var t: Texture2D = tex(url)
+	if t == null or not (Rules.data()["portHats"] as Array).any(func(h: Dictionary) -> bool: return h["restImageUrl"] == url):
+		return t
+	if not _shelved.has(url):
+		var at: AtlasTexture = AtlasTexture.new()
+		at.atlas = t
+		at.region = Rect2(Vector2.ZERO, t.get_size())
+		var room: Vector2 = SHELF_BOX - t.get_size()
+		at.margin = Rect2(room / 2.0, room)
+		_shelved[url] = at
+	return _shelved[url]
+
+
 static func tex(url: Variant) -> Texture2D:
 	if url == null or String(url) == "":
 		return null

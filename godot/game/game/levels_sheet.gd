@@ -316,6 +316,10 @@ static func badge_side(m: SideMenu, v: VBoxContainer, d: Dictionary, got: bool, 
 		p.self_modulate = Color(0.55, 0.6, 0.62, 0.8)
 	m._title(v, str(d.get("name", d.get("label", ""))))
 	m._words(v, str(d.get("description", d.get("desc", ""))), 27)
+	# (Some come with a hat: content/port_rules.json, portHats badge.)
+	for h: Dictionary in Rules.data()["portHats"]:
+		if h.get("badge") == d["id"]:
+			m._words(v, "You get the %s too!" % h["name"], 27, GOOD)
 	m._field.gap(10, v)
 	if got:
 		m._words(v, "Earned.", 27, GOOD)
