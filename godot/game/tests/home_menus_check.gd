@@ -122,12 +122,24 @@ func _init() -> void:
 		grown["house"] = hv
 		Homestead._write(s.store, grown)
 		sea.refresh_home()
-		check(float(land["r"]) == (640.0 if hv == 5.0 else 460.0), "the island for house %d (%s)" % [hv, land["r"]])
+		check(float(land["r"]) == (760.0 if hv == 5.0 else 460.0), "the island for house %d (%s)" % [hv, land["r"]])
 		var quay: Vector2 = Vector2(float(land["berth"]["x"]), float(land["berth"]["y"]))
 		check((sea._berths["home"] as Node2D).position == quay and SeaRoute.open_at(quay), "its berth is by its dock, in open water")
 		check(sea._boat.position.distance_to(Vector2(float(land["x"]), float(land["y"]))) >= float(land["r"]) * Chart.SHORE + Chart.HULL, "no boat left on the land")
 		check(hv != 5.0 or Chart.berth_at(sea._boat.position).get("id") == "home", "and she can still tie up")
 		check((sea._home_lights != null) == (hv == 5.0), "lit only for the Castle")
+
+	# ── Every house is bigger on the sea than the one before it ──
+	var was: Vector2 = Vector2.ZERO
+	var was_land: float = 0.0
+	var homes: Array = Rules.data()["homeHouses"]
+	for hi: int in homes.size():
+		var pic: Image = (load("res://art" + str(homes[hi]["art"])) as Texture2D).get_image()
+		var wide: float = float(Rules.data()["homeLand"][hi][2]) * 2.0
+		var big: Vector2 = Vector2(pic.get_size()) * wide * float(homes[hi]["scale"]) / float(pic.get_width())
+		check(big.x > was.x and (hi < 3 or big.y > was.y * 1.2) and wide >= was_land, "house %d is bigger than the one before (%s after %s)" % [hi, big, was])
+		was = big
+		was_land = wide
 
 	# ── The Watchtower's three sights ──
 	var spots: Callable = func() -> int: return sea._chart._all_marks().filter(func(m: Dictionary) -> bool: return m["kind"] == "hotspot").size()
@@ -175,7 +187,8 @@ func _init() -> void:
 	await hear.call(["crew", "you"])
 	check(_says(tv, "Just you"), "alone, it says so")
 	tv.close()
-	await _wait(20)
+	# (By the clock: it closes over a moment, however fast the frames go.)
+	await create_timer(1.0).timeout
 	check(not is_instance_valid(tv), "the Tavern closes")
 	print("home menus ok" if bad == 0 else "home menus: %d FAILED" % bad)
 	main.queue_free()

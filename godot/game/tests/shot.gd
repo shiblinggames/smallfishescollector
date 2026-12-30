@@ -2603,11 +2603,12 @@ func _init() -> void:
 				sea.refresh_home()
 				for f: int in 60:
 					await process_frame
-				# Held back, the whole island in the picture.
+				# Held back, the whole island in the picture (HISLE=760: from the
+				# same distance whatever its size, to compare one house with another).
 				sea.set_process(false)
 				sea._camera.position_smoothing_enabled = false
 				sea._camera.global_position = Vector2(float(hp["x"]), float(hp["y"])) * Vector2(1, Chart.GROUND)
-				sea._camera.zoom = Vector2.ONE * (900.0 / (float(hp["r"]) * 2.0))
+				sea._camera.zoom = Vector2.ONE * (900.0 / ((float(OS.get_environment("HISLE")) if float(OS.get_environment("HISLE")) > 1.0 else float(hp["r"])) * 2.0))
 				hud.visible = false
 			else:
 				sea._dock("home")
