@@ -362,6 +362,7 @@ func _ready() -> void:
 				_xfog.fresh.append(i)
 	_world.add_child(_xfog)
 	_boat.position = Vector2(Js.num(at), Js.num(session.profile().get("sea_y"))) if at != null else Chart.HOME
+	SeaPorts.off_the_land(self)
 	_world.add_child(_boat)
 	_boat.set_look(Skipper.look_of(session.profile()))
 	_boat.set_fit(session.profile())
@@ -934,6 +935,8 @@ var _home_site: Sprite2D = null
 var _home_yards: Node2D = null
 var _home_lights: HomeLights = null
 var _home_was: String = ""
+## The home island's own land and berth (drawn again when it grows).
+var _home_land: Array = []
 
 
 func refresh_home() -> void:

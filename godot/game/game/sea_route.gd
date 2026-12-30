@@ -97,6 +97,11 @@ static func open_at(p: Vector2) -> bool:
 	return true
 
 
+## The land has changed (the home island grown): laid out afresh when next asked.
+static func again() -> void:
+	_grid = null
+
+
 static func grid() -> AStarGrid2D:
 	if _grid != null:
 		return _grid

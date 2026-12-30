@@ -72,29 +72,33 @@ func _hang(o: Sea) -> void:
 	# The lanterns stand on the island, not on the house.
 	var port: Dictionary = Chart.port("home")
 	var d: float = float(port["r"]) * 2.0
-	var c: Vector2 = Vector2(float(port["x"]), float(port["y"]))
+	# (Off the world's squash, so squashed here: what stands stays upright.)
+	var flat: Vector2 = Vector2(1.0, Chart.GROUND)
+	var c: Vector2 = Vector2(float(port["x"]), float(port["y"])) * flat
+	# (Posts and glows keep their size on the bigger island.)
+	var sz: float = 920.0
 	_pools = Node2D.new()
 	_pools.top_level = true
 	_pools.position = c
 	_pools.z_index = 1
 	add_child(_pools)
 	for at: Array in HomeWorks.cfg()["lanterns"]:
-		var w: Vector2 = (Vector2(float(at[0]), float(at[1])) / 100.0 - Vector2(0.5, 0.5)) * d
+		var w: Vector2 = (Vector2(float(at[0]), float(at[1])) / 100.0 - Vector2(0.5, 0.5)) * d * flat
 		var post: Line2D = Line2D.new()
 		post.top_level = true
 		post.z_index = 1
-		post.width = d * 0.004
+		post.width = sz * 0.004
 		post.default_color = Color(0.2, 0.13, 0.09)
-		post.points = [c + w, c + w - Vector2(0, d * 0.032)]
+		post.points = [c + w, c + w - Vector2(0, sz * 0.032)]
 		add_child(post)
-		_pools.add_child(_glow(w, d * 0.15, Color(WARM, 0.26), add))
-		_pools.add_child(_glow(w - Vector2(0, d * 0.034), d * 0.024, Color(1.0, 0.84, 0.5), add))
+		_pools.add_child(_glow(w, sz * 0.15, Color(WARM, 0.26), add))
+		_pools.add_child(_glow(w - Vector2(0, sz * 0.034), sz * 0.024, Color(1.0, 0.84, 0.5), add))
 	_lamp = PointLight2D.new()
 	_lamp.texture = Glow.radial(256, Kit.LAMP, true)
-	_lamp.texture_scale = d * 1.35 / 256.0
+	_lamp.texture_scale = d * 1.2 / 256.0
 	_lamp.color = Kit.LAMP
 	_lamp.top_level = true
-	_lamp.position = c + Vector2(0, d * 0.08)
+	_lamp.position = c + Vector2(0, d * 0.02)
 	add_child(_lamp)
 	night(0.0)
 

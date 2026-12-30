@@ -2606,7 +2606,7 @@ func _init() -> void:
 				# Held back, the whole island in the picture.
 				sea.set_process(false)
 				sea._camera.position_smoothing_enabled = false
-				sea._camera.global_position = Vector2(float(hp["x"]), float(hp["y"]))
+				sea._camera.global_position = Vector2(float(hp["x"]), float(hp["y"])) * Vector2(1, Chart.GROUND)
 				sea._camera.zoom = Vector2.ONE * (900.0 / (float(hp["r"]) * 2.0))
 				hud.visible = false
 			else:

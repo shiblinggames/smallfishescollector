@@ -7,7 +7,53 @@ extends RefCounted
 ## Split out of game/sea.gd on 2026-10-10 for size.
 
 
+## THE HOME ISLAND GROWS with the last two houses (Kong, 2026-12-29: the Castle
+## was too big for it), south and east into open water (port_rules homeLand: the
+## centre and radius for each house). Its berth keeps its place by the dock. The
+## one entry in Chart.ports() is changed, so the shore, the autopilot and the
+## chart all follow. True if it is not the size it was.
+static var _land0: Dictionary = {}
+
+
+static func grow_home(o: Sea) -> bool:
+	var rows: Array = Js.list(Rules.data().get("homeLand"))
+	if rows.is_empty():
+		return false
+	var port: Dictionary = Chart.port("home")
+	if _land0.is_empty():
+		_land0 = port.duplicate(true)
+	var row: Array = rows[mini(Homestead.tier(Homestead.of(o.session.store)), rows.size() - 1)]
+	if float(port["r"]) == float(row[2]):
+		return false
+	var k: float = float(row[2]) / float(_land0["r"])
+	port["x"] = float(row[0])
+	port["y"] = float(row[1])
+	port["r"] = float(row[2])
+	port["berth"]["x"] = float(row[0]) + (float(_land0["berth"]["x"]) - float(_land0["x"])) * k
+	port["berth"]["y"] = float(row[1]) + (float(_land0["berth"]["y"]) - float(_land0["y"])) * k
+	SeaRoute.again()
+	return true
+
+
+## How much smaller a thing of the same size is on the bigger island.
+static func _home_k(d: float) -> float:
+	return float(_land0.get("r", d / 2.0)) * 2.0 / d
+
+
+## A boat where there is land now is put at the dock.
+static func off_the_land(o: Sea) -> void:
+	var port: Dictionary = Chart.port("home")
+	var c: Vector2 = Vector2(float(port["x"]), float(port["y"]))
+	if o._boat != null and o._boat.position.distance_to(c) < float(port["r"]) * Chart.SHORE + Chart.HULL:
+		o._boat.position = c + (Vector2(float(port["berth"]["x"]), float(port["berth"]["y"])) - c) * 1.2
+
+
 static func draw_port(o: Sea, port: Dictionary) -> void:
+	if port["id"] == "home":
+		grow_home(o)
+		for n: Node in o._home_land:
+			n.queue_free()
+		o._home_land = []
 	var c: Vector2 = Vector2(float(port["x"]), float(port["y"]))
 	var r: float = float(port["r"])
 	var d: float = r * 2.0
@@ -24,6 +70,8 @@ static func draw_port(o: Sea, port: Dictionary) -> void:
 			plate.z_index = -2
 			o._world.add_child(plate)
 			Shore.trace(plate)
+			if port["id"] == "home":
+				o._home_land.append(plate)
 	var bds: Array = port["buildings"]
 	# The Homestead wears the house that stands (core/homestead.gd).
 	if port["id"] == "home":
@@ -59,6 +107,8 @@ static func draw_port(o: Sea, port: Dictionary) -> void:
 	berth.z_index = -1
 	o._world.add_child(berth)
 	o._berths[port["id"]] = berth
+	if port["id"] == "home":
+		o._home_land.append(berth)
 
 
 ## THE FORGE ON ITS ISLAND (port_rules seaForge): the Forge, the Abyssal Forge or
@@ -191,7 +241,7 @@ static func _yards(o: Sea) -> void:
 			s.free()
 			continue
 		var tall: float = 0.6 if y["id"] == "watchtower" else 1.0
-		var sc: float = d * (float(HomeWorks.cfg()["yardWide"][lv - 1]) * tall if lv > 0 else 0.07) / float(s.texture.get_width())
+		var sc: float = d * (float(HomeWorks.cfg()["yardWide"][lv - 1]) * tall if lv > 0 else 0.07) * _home_k(d) / float(s.texture.get_width())
 		s.scale = Vector2(sc, sc / Chart.GROUND)
 		s.offset = Vector2(0, -s.texture.get_height() / 2.0)
 		s.position = (Vector2(float(y["at"][0]), float(y["at"][1])) / 100.0 - Vector2(0.5, 0.66)) * d
@@ -202,6 +252,10 @@ static func _yards(o: Sea) -> void:
 
 ## The house redrawn after a build.
 static func refresh_home(o: Sea) -> void:
+	if grow_home(o):
+		draw_port(o, Chart.port("home"))
+		off_the_land(o)
+		return
 	refresh_site(o)
 	if o._home_house == null or not is_instance_valid(o._home_house):
 		return

@@ -114,6 +114,21 @@ func _init() -> void:
 	await create_timer(1.0).timeout
 	check(not is_instance_valid(hr), "the Homestead closes")
 
+	# ── The island grows with the Castle, and shrinks back for another captain ──
+	var land: Dictionary = Chart.port("home")
+	var grown: Dictionary = Homestead.of(s.store).duplicate(true)
+	sea._boat.position = Vector2(1891, 76)
+	for hv: float in [5.0, 0.0, 5.0]:
+		grown["house"] = hv
+		Homestead._write(s.store, grown)
+		sea.refresh_home()
+		check(float(land["r"]) == (640.0 if hv == 5.0 else 460.0), "the island for house %d (%s)" % [hv, land["r"]])
+		var quay: Vector2 = Vector2(float(land["berth"]["x"]), float(land["berth"]["y"]))
+		check((sea._berths["home"] as Node2D).position == quay and SeaRoute.open_at(quay), "its berth is by its dock, in open water")
+		check(sea._boat.position.distance_to(Vector2(float(land["x"]), float(land["y"]))) >= float(land["r"]) * Chart.SHORE + Chart.HULL, "no boat left on the land")
+		check(hv != 5.0 or Chart.berth_at(sea._boat.position).get("id") == "home", "and she can still tie up")
+		check((sea._home_lights != null) == (hv == 5.0), "lit only for the Castle")
+
 	# ── The Watchtower's three sights ──
 	var spots: Callable = func() -> int: return sea._chart._all_marks().filter(func(m: Dictionary) -> bool: return m["kind"] == "hotspot").size()
 	sea._open_chart()
