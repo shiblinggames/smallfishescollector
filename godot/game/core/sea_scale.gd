@@ -49,6 +49,10 @@ static func apply(data: Dictionary) -> void:
 			i["y"] = float(strewn[i["id"]][1])
 		else:
 			_xy(i)
+	for ci: Dictionary in Js.list(Js.obj(data.get("campaignWater")).get("isles")):
+		if strewn.has(ci["id"]):
+			ci["x"] = float(strewn[ci["id"]][0])
+			ci["y"] = float(strewn[ci["id"]][1])
 	# The anchorage's own islands, out of their mirrored rows (portAt; a berth
 	# goes with its island).
 	var ports: Dictionary = Js.obj(data.get("portAt"))
