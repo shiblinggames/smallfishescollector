@@ -1,9 +1,11 @@
 extends RefCounted
-## Part of Locker (game/locker.gd): THE LOADOUT tab and the slot data behind
-## it. The slots (Rod, Bait, Special, Look, Hat, Pet; the Boat tab reads the
-## same data for the hull); what you own as pictures, hover to try it on the
-## real boat, press to wear it; and under her its name and, for rods and bait,
-## what they do to the dial against what you have now, on a small dial.
+## Part of Locker (game/locker.gd): YOUR RIG and LOOKS, and the slot data
+## behind them. YOUR RIG: the six things you fish with, each saying what it
+## does; under them what you own for the one pressed (a hook, a reel and a line
+## are only ever bettered, so theirs is the next one and how it comes). LOOKS:
+## colour, hat, pet. The Boat tab reads the same data for the hull. Hover to try
+## a thing on the real boat, press to wear it; under her its name and what it
+## would change, on a small dial and in numbers.
 ##
 ## The slot data (options, worn, name_for, look_with, equip, HOW_TO_GET) takes
 ## a Session and no Locker, so the Shipyard's "Your rig" tab
@@ -12,7 +14,10 @@ extends RefCounted
 ## Locker as their first parameter; its state stays on the Locker.
 ## Split out of game/locker.gd on 2026-10-10 for size.
 
-const SLOTS: Array = [["rod", "Rod"], ["bait", "Bait"], ["special", "Special"], ["skin", "Look"], ["hat", "Hat"], ["pet", "Pet"]]
+const RIG: Array = [["rod", "Rod"], ["hook", "Hook"], ["reel", "Reel"], ["line", "Line"], ["bait", "Bait"], ["special", "Special"]]
+const LOOKS: Array = [["skin", "Color"], ["hat", "Hat"], ["pet", "Pet"]]
+## Bettered rung by rung, never swapped.
+const RUNGS: Array[String] = ["hook", "reel", "line"]
 ## Where to get more, per slot. "boat" is read by the Shipyard's rig tab (the
 ## Locker's Boat tab has its own line).
 const HOW_TO_GET: Dictionary = {
@@ -37,6 +42,8 @@ static func name_for(session: Session, s: String, bait_id: String) -> String:
 			return String(Rules.rod(Js.num(p.get("rod_tier")))["name"])
 		"bait":
 			return String(Rules.bait(bait_id).get("name", "None"))
+		"hook", "reel", "line":
+			return str(rung(s, rung_at(session, s))["name"])
 		"hat":
 			return String(Skipper._find("hats", p.get("equipped_hat")).get("name", "None"))
 		"boat":
@@ -52,6 +59,51 @@ static func name_for(session: Session, s: String, bait_id: String) -> String:
 					return c["name"]
 			return "Default"
 	return ""
+
+
+## The hook, reel or line this captain fishes with, as its place on the ladder.
+static func rung_at(session: Session, s: String) -> int:
+	return clampi(int(Js.num(session.profile().get(s + "_tier"))), 0, (Rules.data()[s + "s"] as Array).size() - 1)
+
+
+static func rung(s: String, tier: int) -> Dictionary:
+	return (Rules.data()[s + "s"] as Array)[tier]
+
+
+## What a hook, reel or line does: [number, words].
+static func rung_does(s: String, tier: int) -> Array:
+	if tier <= 0:
+		return []
+	var it: Dictionary = rung(s, tier)
+	match s:
+		"hook":
+			return ["+%d°" % (tier * 3), "catch zone"]
+		"reel":
+			return ["%d%%" % int(Js.round((1.0 - float(it["needleSpeedMultiplier"])) * 100.0)), "slower needle"]
+	return ["%d%%" % int(Js.round((1.0 - float(it["penaltyMultiplier"])) * 100.0)), "smaller snags"]
+
+
+## WHAT A THING DOES, in a few words each, the most telling first. Empty for a
+## plain one, and for anything that is only a look.
+static func brief(session: Session, s: String, id: Variant) -> Array:
+	match s:
+		"rod":
+			return TackleRoom.effect_lines(Rules.effective_rod(float(id), session.profile().get("completionist_effects")))
+		"bait":
+			var b: Dictionary = Rules.bait(str(id))
+			var out: Array = []
+			var wait: float = float(Js.nz(b.get("waitMult"), 1.0))
+			if wait < 1.0:
+				out.append("%d%% faster bites" % int(Js.round((1.0 - wait) * 100.0)))
+			if Js.num(b.get("catchZoneBonus")) > 0.0:
+				out.append("+%s° catch zone" % Js.text(b["catchZoneBonus"]))
+			return out
+		"hook", "reel", "line":
+			var d: Array = rung_does(s, int(id))
+			return [] if d.is_empty() else [" ".join(PackedStringArray(d))]
+		"special":
+			return [] if id == null else [str(special_def(str(id), session.profile()).get("effect", ""))]
+	return []
 
 
 ## What this captain owns for a slot: [id, name, art, pigment, corner note]
@@ -132,6 +184,8 @@ static func worn(session: Session, s: String, bait_id: String) -> Variant:
 			return Js.num(p.get("rod_tier"))
 		"bait":
 			return bait_id
+		"hook", "reel", "line":
+			return rung_at(session, s)
 		"skin":
 			return str(Js.nz(p.get("character_color"), "default"))
 		"hat":
@@ -202,21 +256,104 @@ static func art_of(session: Session, op: Array) -> Texture2D:
 
 static func build(o: Locker, box: VBoxContainer, v: VBoxContainer) -> void:
 	v.alignment = BoxContainer.ALIGNMENT_END
-	o._field.tabs(o._field.pad(0, box), SLOTS, o.slot, func(k: Variant) -> void: o.pick_slot(String(k)), 25)
+	if o.tab == "looks":
+		o._field.tabs(o._field.pad(0, box), LOOKS, o.slot, func(k: Variant) -> void: o.pick_slot(String(k)), 25)
+	else:
+		rig(o, box)
+		o._head(box, { "rod": "Your rods", "bait": "Your bait", "special": "Your specials" }.get(o.slot, "The next one"))
 	o._field.gap(12, box)
 	if o.line_out() and o.slot in ["rod", "bait"]:
 		o._says(box, "Rods stay put while a line is in the water. Bring it in to change rods." if o.slot == "rod" else "Bait goes on before the cast. Bring the line in to change it.")
-	shelf(o, box, options(o.session, o.slot))
-	o._field.gap(12, box)
-	o._says(box, HOW_TO_GET[o.slot])
+	if o.slot in RUNGS:
+		next_rung(o, box)
+	else:
+		shelf(o, box, options(o.session, o.slot))
+		o._field.gap(12, box)
+		o._says(box, HOW_TO_GET[o.slot])
 	name_plate(o, v)
 	o._does_box = VBoxContainer.new()
 	o._does_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	o._does_box.add_theme_constant_override("separation", 2)
 	# As tall whatever is pointed at, so her name stays where it is.
-	o._does_box.custom_minimum_size = Vector2(0, 306 if o.slot in ["rod", "bait"] else 290)
+	o._does_box.custom_minimum_size = Vector2(0, 330 if o.tab == "loadout" else 290)
 	v.add_child(o._does_box)
 	try_on(o, [])
+
+
+## THE RIG: the six pieces, each with what it is, its name and what it does.
+static func rig(o: Locker, box: VBoxContainer) -> void:
+	var g: GridContainer = o._shelf(box, 3)
+	for k: Array in RIG:
+		var s: String = k[0]
+		var at: Variant = worn(o.session, s, o.hud._bait)
+		var tex: Texture2D = null
+		if s in RUNGS:
+			tex = Skipper.tex(rung_art(s, at))
+		elif s == "rod":
+			tex = Skipper.tex("%s_thumb.png" % Rules.rod(float(at)).get("slug", ""))
+		else:
+			for op: Array in options(o.session, s):
+				if at != null and str(op[0]) == str(at):
+					tex = art_of(o.session, op)
+		var does: Array = brief(o.session, s, at)
+		var name: String = "None" if at == null else name_for(o.session, s, o.hud._bait)
+		var r: Side.Row = o._thing(g, 150.0, s == o.slot, tex, name, "", "", func() -> void: o.pick_slot(s))
+		if s == "line":
+			dark(r)
+		tells(r, does if not does.is_empty() else (["Nothing in the slot"] if at == null else ["Plain, no bonus"]), 1)
+		corner(r, k[1])
+
+
+## A hook's or reel's picture is the shop's large one: the small file is mostly
+## bare round it.
+static func rung_art(s: String, tier: int) -> String:
+	var it: Dictionary = rung(s, tier)
+	return (str(it.get("imageUrl", "")) if s == "line" else TackleRoom._gear_art(it, true)).trim_prefix("/")
+
+
+## A thin pale line is lost on the cream: drawn darker there, as the shop does.
+static func dark(r: Side.Row) -> void:
+	if not r.on and r.has_meta("pic"):
+		(r.get_meta("pic") as Control).self_modulate = Color(0.55, 0.55, 0.55)
+
+
+## What a thing does, under its name, a line each.
+static func tells(r: Side.Row, lines: Array, most: int) -> void:
+	var under: Control = (r.get_meta("pic") as Control).get_parent()
+	for i: int in most:
+		var l: Label = Side.word(under, str(lines[i]) if i < lines.size() else " ", 19, r.soft(), false, "read")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		Side.fit(Side.give(l), r.custom_minimum_size.x - 14.0, 19, 15)
+
+
+## What a thing is, small in its corner.
+static func corner(r: Side.Row, t: String) -> void:
+	var l: Label = Side.word(r, t, 18, r.soft(), false, "read")
+	l.position = Vector2(12, 7)
+
+
+## A hook, a reel and a line: the next one, against yours, and how it comes.
+static func next_rung(o: Locker, box: VBoxContainer) -> void:
+	var s: String = o.slot
+	var at: int = rung_at(o.session, s)
+	if at >= (Rules.data()[s + "s"] as Array).size() - 1:
+		o._says(box, "This is the best %s there is." % s)
+		return
+	var it: Dictionary = rung(s, at + 1)
+	var right: String = "%d species" % int(it["unlockAt"]) if s == "line" else "%s ⟡" % Js.thousands(float(it["cost"]))
+	var op: Array = [at + 1, it["name"], rung_art(s, at + 1), Paper.INK_FAINT, ""]
+	var r: Side.Row = o._line(box, 104.0, false, art_of(o.session, op), it["name"], " ".join(PackedStringArray(rung_does(s, at + 1))), right, func() -> void: try_on(o, op))
+	if s == "line":
+		dark(r)
+	r.mouse_entered.connect(func() -> void: try_on(o, op))
+	r.focus_entered.connect(func() -> void: try_on(o, op))
+	r.mouse_exited.connect(func() -> void: try_on(o, []))
+	o._field.gap(12, box)
+	if s == "line":
+		o._says(box, "Lines are never sold. Find %d species and it's yours." % int(it["unlockAt"]))
+	else:
+		var need: int = int(it["levelReq"])
+		o._says(box, "The Tackle Shop sells it%s. It goes on by itself." % ("" if need <= o.session.level() else " from Fishing %d" % need))
 
 
 ## What you own for the slot, three to a row: point to try it on, press to wear.
@@ -225,7 +362,13 @@ static func shelf(o: Locker, box: VBoxContainer, opts: Array) -> void:
 	var on_now: Variant = worn(o.session, o.slot, o.hud._bait)
 	for op: Array in opts:
 		var on: bool = (op[0] == null and on_now == null) or (op[0] != null and on_now != null and str(op[0]) == str(on_now))
-		var r: Side.Row = o._thing(g, 142.0, on, art_of(o.session, op), op[1], op[4], "", func() -> void: choose(o, op[0]))
+		var fishes: bool = o.tab == "loadout"
+		var r: Side.Row = o._thing(g, 168.0 if fishes else 142.0, on, null if op[0] == null and o.slot == "special" else art_of(o.session, op), op[1], "" if fishes else op[4], "", func() -> void: choose(o, op[0]))
+		if fishes:
+			var does: Array = brief(o.session, o.slot, op[0])
+			tells(r, does if not does.is_empty() or op[0] == null else ["Plain, no bonus"], 2 if o.slot == "rod" else 1)
+			if op[4] != "":
+				corner(r, op[4])
 		r.mouse_entered.connect(func() -> void: try_on(o, op))
 		r.focus_entered.connect(func() -> void: try_on(o, op))
 		r.mouse_exited.connect(func() -> void: try_on(o, []))
@@ -262,8 +405,9 @@ static func blurb(o: Locker, s: String, op: Array) -> String:
 			var tier: float = float(op[0]) if not op.is_empty() else Js.num(o.session.profile().get("rod_tier"))
 			return Kit.clean_copy(str(Rules.rod(tier).get("description", "")))
 		"bait":
-			var id: String = str(op[0]) if not op.is_empty() else o.hud._bait
-			return "Plain bait." if float(Js.nz(Rules.bait(id).get("waitMult"), 1.0)) >= 1.0 else ""
+			return ""
+		"hook", "reel", "line":
+			return Kit.clean_copy(str(rung(s, int(op[0]) if not op.is_empty() else rung_at(o.session, s)).get("description", "")))
 	if s == "special":
 		var sid: Variant = (op[0] if not op.is_empty() else o.session.profile().get("equipped_special"))
 		if sid == null:
@@ -305,7 +449,7 @@ static func says(o: Locker, op: Array) -> void:
 		v.remove_child(c)
 		c.queue_free()
 	o._words(v, blurb(o, o.slot, op), 22)
-	if o.slot != "rod" and o.slot != "bait":
+	if o.tab != "loadout" or o.slot == "special":
 		return
 	var p: Dictionary = o.session.profile()
 	var effects: Variant = p.get("completionist_effects")
@@ -322,35 +466,59 @@ static func says(o: Locker, op: Array) -> void:
 	dial.custom_minimum_size = Vector2(196, 196)
 	dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dial.now_zones = zones_for(o, mine, o.hud._bait)
-	dial.zones = zones_for(o, rod, bait_id)
+	dial.zones = zones_for(o, rod, bait_id, "" if op.is_empty() else o.slot, 0 if op.is_empty() or not o.slot in RUNGS else int(op[0]))
 	row.add_child(dial)
 	var each: Array = []
+	if o.slot in RUNGS:
+		var at: int = rung_at(o.session, o.slot)
+		var to: int = at if op.is_empty() else int(op[0])
+		var d: Array = rung_does(o.slot, to)
+		var had: Array = rung_does(o.slot, at)
+		if not d.is_empty():
+			each.append(d + ([] if to == at else ["now %s" % (had[0] if not had.is_empty() else "none"), SideMenu.GOOD]))
+		if o.slot == "reel":
+			dial.pace = float(rung("reel", to)["needleSpeedMultiplier"])
+			dial.now_pace = float(rung("reel", at)["needleSpeedMultiplier"])
+	elif o.slot == "rod":
+		each = against(TackleRoom.effects(mine), TackleRoom.effects(rod))
 	if o.slot == "bait":
 		change(each, "faster bites", 100.0 - 100.0 * float(Js.nz(Rules.bait(o.hud._bait).get("waitMult"), 1.0)), 100.0 - 100.0 * float(Js.nz(Rules.bait(bait_id).get("waitMult"), 1.0)), "%.0f%%")
-	change(each, "catch zone from the rod", Js.num(mine.get("catchZoneBonus")), Js.num(rod.get("catchZoneBonus")), "+%d°")
-	change(each, "catch zone from the bait", Js.num(Rules.bait(o.hud._bait).get("catchZoneBonus")), Js.num(Rules.bait(bait_id).get("catchZoneBonus")), "+%d°")
-	change(each, "perfect zone", Js.num(mine.get("perfectZoneBonus")), Js.num(rod.get("perfectZoneBonus")), "+%d°")
-	var r0: float = Js.num(mine.get("retryOnMissChance"))
-	var r1: float = Js.num(rod.get("retryOnMissChance"))
-	if r0 > 0 or r1 > 0:
-		change(each, "retry on a miss", r0 * 100.0, r1 * 100.0, "%d%%")
-	var x0: float = float(Js.nz(mine.get("perfectXpMult"), 1.0))
-	var x1: float = float(Js.nz(rod.get("perfectXpMult"), 1.0))
-	if x0 != 1.0 or x1 != 1.0:
-		change(each, "XP on a perfect", x0, x1, "×%.2f")
+		change(each, "catch zone", Js.num(Rules.bait(o.hud._bait).get("catchZoneBonus")), Js.num(Rules.bait(bait_id).get("catchZoneBonus")), "+%d°")
 	var s0: bool = mine.get("snagImmune") == true
 	var s1: bool = rod.get("snagImmune") == true
-	if s0 or s1:
+	if o.slot == "rod" and (s0 or s1):
 		each.append(["Never" if s1 else "Can", "snags"] + ([] if s0 == s1 else ["better" if s1 else "worse", SideMenu.GOOD if s1 else SideMenu.BAD]))
 	var nums: VBoxContainer = VBoxContainer.new()
 	nums.alignment = BoxContainer.ALIGNMENT_CENTER
 	nums.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(nums)
 	if each.is_empty():
-		Side.word(nums, "Adds nothing to the dial.", 26, Side.ink(true), true, "read")
+		Side.word(nums, "Plain, no bonus.", 26, Side.ink(true), true, "read")
 	for i: int in range(0, each.size(), 3):
 		Side.numbers(nums, each.slice(i, i + 3), 40)
-	streak_line(o, v)
+	if o.slot in ["rod", "bait"]:
+		streak_line(o, v)
+
+
+## One rod against another, number by number: what the new one does, and what
+## yours does where that differs. What yours does and it does not is said too.
+static func against(mine: Array, other: Array) -> Array:
+	var had: Dictionary = {}
+	for e: Array in mine:
+		had[e[1]] = e[0]
+	var out: Array = []
+	for e: Array in other:
+		var was: String = str(had.get(e[1], ""))
+		had.erase(e[1])
+		var up: bool = _amount(e[0]) > _amount(was)
+		out.append([e[0], str(e[1]).to_lower()] + ([] if was == str(e[0]) else ["now " + (was if was != "" else "none"), SideMenu.GOOD if up else SideMenu.BAD]))
+	for k: String in had:
+		out.append(["None", k.to_lower(), "now " + str(had[k]), SideMenu.BAD])
+	return out
+
+
+static func _amount(t: Variant) -> float:
+	return str(t).replace("×", "").replace("+", "").to_float()
 
 
 ## One number, and what it is now when it would change.
@@ -368,12 +536,12 @@ static func streak_line(o: Locker, v: VBoxContainer) -> void:
 	o._words(v, t, 20, Side.soft(true))
 
 
-static func zones_for(o: Locker, rod: Dictionary, bait_id: String) -> Array:
+static func zones_for(o: Locker, rod: Dictionary, bait_id: String, trying: String = "", tier: int = 0) -> Array:
 	var p: Dictionary = o.session.profile()
 	var lines: Array = Rules.data()["lines"]
-	var line: Dictionary = lines[clampi(int(Js.num(p.get("line_tier"))), 0, lines.size() - 1)]
+	var line: Dictionary = lines[tier if trying == "line" else rung_at(o.session, "line")]
 	var level_bonus: float = Rules.level_catch_bonus(float(o.session.level())) + Js.num(Rules.bait(bait_id).get("catchZoneBonus")) + Js.num(rod.get("catchZoneBonus"))
-	return Dial.build_zones(3.0, Js.num(p.get("hook_tier")), float(line["penaltyMultiplier"]), 1.0, level_bonus, Js.num(rod.get("perfectZoneBonus")) + 1.0)
+	return Dial.build_zones(3.0, float(tier) if trying == "hook" else Js.num(p.get("hook_tier")), float(line["penaltyMultiplier"]), 1.0, level_bonus, Js.num(rod.get("perfectZoneBonus")) + 1.0)
 
 
 ## A SMALL DIAL: the zones a middling bite would have with what you are

@@ -104,5 +104,20 @@ func _init() -> void:
 	check(p["equipped_raid_items"].has("incendiary_cannonball") and not p["equipped_raid_items"].has("krusts_carapace") and p["equipped_raid_items"].size() == n, "pressed, it swaps (%s)" % str(p["equipped_raid_items"]))
 	check(g._fit.hand == "", "and the hand is empty")
 	await _shut()
+	# A rod come by out here is offered, and goes in hand.
+	p["rod_tier"] = 0.0
+	sea.session.store.rod_give(sea.session.uid, "reefguard")
+	for i: int in 200:
+		await process_frame
+		if sea._fit_call.holder != null:
+			break
+	check(sea._fit_call.holder != null, "a new rod is called")
+	if sea._fit_call.holder != null:
+		for b: Node in sea._fit_call.holder.find_children("", "Button", true, false):
+			if (b as Button).text == "Use it" or b.find_children("", "Label", true, false).any(func(l: Node) -> bool: return (l as Label).text == "Use it"):
+				(b as Button).pressed.emit()
+				break
+	await _tick()
+	check(Js.num(p.get("rod_tier")) == 3.0, "and used at a press")
 	print("  fit out check: %s" % ("ok" if bad == 0 else "%d FAILED" % bad))
 	quit(0 if bad == 0 else 1)

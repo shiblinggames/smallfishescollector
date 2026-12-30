@@ -44,6 +44,29 @@ func _init() -> void:
 	sea._open_locker("loadout", "")
 	await _wait()
 	var lk: Locker = sea._locker
+	# The whole rig is on the page, each piece saying what it does.
+	p["hook_tier"] = 1.0
+	p["reel_tier"] = 1.0
+	s.store.rod_give(s.uid, "driftwood")
+	lk._show_tab("loadout")
+	await _wait()
+	for w: String in ["Hook", "Reel", "Line", "Special", "Bronze Hook", "Spinning Reel", "+3° catch zone", "6% slower needle"]:
+		check(_says(lk, w), "the rig says \"%s\"" % w)
+	check(_says(lk, "+8° catch zone"), "a rod says what it does on its tile")
+	var drift: Array = Locker.LockerLoadout.options(s, "rod").filter(func(o: Array) -> bool: return o[0] == 1.0)[0]
+	Locker.LockerLoadout.try_on(lk, drift)
+	check(_says(lk, "now none"), "and what it changes against yours")
+	await _press(lk, "Driftwood Staff")
+	check(Js.num(p.get("rod_tier")) == 1.0, "a rod goes in hand")
+	Locker.LockerLoadout.try_on(lk, Locker.LockerLoadout.options(s, "rod")[0])
+	check(_says(lk, "None") and _says(lk, "now +8°"), "a worse one says what is lost")
+	for r: Array in [["Hook", str(Rules.data()["hooks"][2]["name"])], ["Reel", str(Rules.data()["reels"][2]["name"])], ["Line", str(Rules.data()["lines"][1]["name"])]]:
+		await _press(lk, r[0])
+		check(_says(lk, r[1]), "the next %s is named" % r[0])
+		await _press(lk, r[1])
+	await _press(lk, "Special")
+	check(_says(lk, "No special"), "nothing in the special's slot")
+	await _press(lk, "Looks")
 	await _press(lk, "Hat")
 	await _press(lk, "Golden")
 	check(p.get("equipped_hat") == "golden", "a hat is worn")
@@ -52,6 +75,8 @@ func _init() -> void:
 	await _press(lk, "Pet")
 	await _press(lk, str(Skipper._find("pets", "parrot_red")["name"]))
 	check(p.get("equipped_pet") == "parrot_red", "a pet comes aboard")
+	await _press(lk, "Your rig")
+	check(lk.slot == "rod", "back to the rig, back to the rod")
 	await _press(lk, "Bait")
 	await _press(lk, str(Rules.bait("chum")["name"]))
 	check(sea._hud._bait == "chum" and _says(lk, "faster bites"), "a bait goes on, and what it does is said")

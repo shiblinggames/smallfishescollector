@@ -5389,3 +5389,12 @@ the ship's own four numbers never moved for something like boss damage. NEW is `
 cannot ride beside, or, all mounts taken, in hand until a mount is pressed. Test: `fit_out_check`. Photos: `campaign`
 with GW_TAB=ship and GW_SEA, GW_NEW, GW_CALL. Next: the fishing side (hook, reel and line in the Locker, what a rod
 does on its tile, looks apart from gear), then saved builds.
+
+**Your rig, the fishing side of the same plan (2026-12-29).** The Locker's Loadout tab is now YOUR RIG: rod, hook,
+reel, line, bait and special on one page, each tile saying what it does (`LockerLoadout.brief`). Under them is what you
+own for the one pressed; a hook, reel or line is only ever bettered, so theirs is the next one, tried against yours on
+the small dial, with its price or species count. Rods are compared number by number (`against`, from
+`TackleRoom.effects`): bite speed, double catches, crate odds and the rest were never shown there before. Colour, hat
+and pet moved to a LOOKS tab. A rod from a trader or the crew chest is offered on quiet water by `FitCall` ("Use it"
+puts it in hand); the Tackle Shop already did that itself. Tests: `locker_and_almanac_check`, `fit_out_check`. Photos:
+`loadout` with LOCK_TAB (loadout, looks), LOCK_SLOT, LOCK_TRY. Left of the plan: saved raid builds.

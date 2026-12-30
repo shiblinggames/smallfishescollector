@@ -710,8 +710,7 @@ func _pets() -> void:
 	hud._open_loadout()
 	for f: int in 20:
 		await tree.process_frame
-	sea._locker.slot = "pet"
-	sea._locker._show_tab("loadout")
+	sea._locker.pick_slot("pet")
 	for f: int in 30:
 		await tree.process_frame
 	_mark()
@@ -754,8 +753,7 @@ func _wardrobe() -> void:
 			else:
 				sea._locker._show_tab("boat")
 		else:
-			sea._locker.slot = st[0]
-			sea._locker._show_tab("loadout")
+			sea._locker.pick_slot(st[0])
 		sea._boat.set_look(Skipper.look_of(p))
 		Sound.plip()
 	await _hold()

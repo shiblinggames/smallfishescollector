@@ -4,8 +4,9 @@ extends SideMenu
 ## side's cream). The sea does not go away: on LOADOUT, BOAT and CRATES the
 ## camera pushes in on HER boat (Sea.stage) and sets it on the open side, so
 ## what is pointed at is tried on the real boat, and a crate is opened on the
-## real water. LOADOUT: the slots and what you own for each, and what a rod or
-## bait does to the dial. BOAT: her hull and what she is fitted with. HOLD:
+## real water. YOUR RIG (tab "loadout"): everything you fish with, each
+## piece saying what it does, and what you own for the one pressed. LOOKS:
+## colours, hats and pets, which never touch the catch. BOAT: her hull and what she is fitted with. HOLD:
 ## every fish aboard and what it fetches. CRATES: what each can hold and how
 ## much of it is yours. ORDERS: the day's three and the Master's. LOG opens the
 ## Almanac over it. Equip only; nothing is bought here.
@@ -16,9 +17,9 @@ extends SideMenu
 const LockerLoadout = preload("res://game/locker_loadout.gd")
 const LockerHold = preload("res://game/locker_hold.gd")
 const LockerCrates = preload("res://game/locker_crates.gd")
-const ORDER: Array[String] = ["loadout", "boat", "hold", "crates", "orders", "log"]
+const ORDER: Array[String] = ["loadout", "looks", "boat", "hold", "crates", "orders", "log"]
 ## The tabs that stand on the live sea.
-const ON_SEA: Array[String] = ["loadout", "boat", "crates"]
+const ON_SEA: Array[String] = ["loadout", "looks", "boat", "crates"]
 
 var sea: Sea
 var hud: FishingHud
@@ -100,7 +101,7 @@ func line_out() -> bool:
 # ── The page ──────────────────────────────────────────────────────────────────
 
 func _tabs() -> Array:
-	return [["loadout", "Loadout"], ["boat", "Boat"], ["hold", "Hold"], ["crates", "Crates", LockerCrates.crate_count(self) > 0], ["orders", "Orders", Orders.ready_count(session.store, session.uid) > 0], ["log", "Log"]]
+	return [["loadout", "Your rig"], ["looks", "Looks"], ["boat", "Boat"], ["hold", "Hold"], ["crates", "Crates", LockerCrates.crate_count(self) > 0], ["orders", "Orders", Orders.ready_count(session.store, session.uid) > 0], ["log", "Log"]]
 
 
 func _show_tab(t: String) -> void:
@@ -113,13 +114,15 @@ func _show_tab(t: String) -> void:
 func _opened() -> void:
 	if _tab == "boat":
 		slot = "boat"
-	elif _tab == "loadout" and slot == "boat":
+	elif _tab == "loadout" and slot in ["boat", "skin", "hat", "pet"]:
 		slot = "rod"
+	elif _tab == "looks" and not slot in ["skin", "hat", "pet"]:
+		slot = "skin"
 	_trying = ["__"]
 
 
 func _place() -> String:
-	return _tab + (slot if _tab == "loadout" else (_crate_sel if _tab == "crates" else ""))
+	return _tab + (slot if _tab in ["loadout", "looks"] else (_crate_sel if _tab == "crates" else ""))
 
 
 func _purses() -> Array:
@@ -156,7 +159,7 @@ func _stand() -> void:
 
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	match _tab:
-		"loadout":
+		"loadout", "looks":
 			LockerLoadout.build(self, box, v)
 		"boat":
 			_boat_page(box, v)
@@ -326,7 +329,7 @@ func _open_crate(tier: String) -> void:
 
 func pick_slot(s: String) -> void:
 	slot = s
-	_show_tab("loadout")
+	_show_tab("looks" if s in ["skin", "hat", "pet"] else "loadout")
 
 
 func _wear(look: Dictionary) -> void:

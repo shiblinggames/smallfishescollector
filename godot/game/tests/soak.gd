@@ -29,7 +29,7 @@ extends SceneTree
 const CHORES: Array[String] = ["sail", "fish", "rooms", "menus", "fight", "dive", "charter"]
 const DOORS: Array[String] = ["market", "tackle", "shipyard", "den", "parlor", "chart_room", "tavern"]
 const PORTS: Array[String] = ["home", "crew_hall", "forge_isle", "posting_house", "charterhouse", "trawl_fleet", "gunwharf"]
-const TABS: Array[String] = ["loadout", "boat", "hold", "crates", "orders", "log"]
+const TABS: Array[String] = ["loadout", "looks", "boat", "hold", "crates", "orders", "log"]
 const RAID: String = "corsairs_reckoning"
 
 ## What is counted: [name, the least growth a round that matters, unit size].
