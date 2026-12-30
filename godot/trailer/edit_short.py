@@ -11,12 +11,16 @@ EDIT = [
     ("finn", 0.15, 8, 0.45, 1.0),
     ("finn_done", 0.2, 5, 0.35, 1.0),
     ("world", 0.9, 7, 0.45, 1.1),
-    ("mates", 0.8, 3, 0.45, 1.08),
     # Home, one take: paid for, raised to a Castle, along to your boat, the Locker
-    ("hearth90", 0.0, 17, 0.45, 1.04),
+    ("hearth90", 0.38, 19, 0.45, 1.04),
     # The expedition campaign
-    ("north2", 3.3, 3, 0.45, 1.22),
     ("story", 0.8, 5, 0.45, 1.15),
+    # The north's waters: one ship, one island passing (each clip picks up where the
+    # last leaves off), and only the sea changes
+    ("bay_green", 0.0, 2, 0.45, 1.05),
+    ("bay_jade", 1.395, 2, 0.45, 1.1),
+    ("bay_gold", 2.79, 2, 0.45, 1.1),
+    ("bay_dark", 4.186, 2, 0.45, 1.35),
     ("krust", 1.4, 6, 0.45, 1.2),
     # A crew and a ship to answer him
     ("recruits", 11.85, 4, 0.45, 1.12),
@@ -25,7 +29,7 @@ EDIT = [
     # Night, and the raid
     ("dusk", 0.3, 3, 0.5, 1.2),
     ("line", 1.15, 5, 0.35, 1.3),        # aimed, on the bar: it lands, and hits
-    ("chase_mako", 0.2, 7, 0, 1.2),
+    ("chase_mako", 0.1, 2, 0, 1.2),   # Mako alone: not the strike close up (Kong)
     ("xfire", 0.8, 5, 0, 1.3),
     # The gauntlet, one run
     ("whirl", 1.6, 3, 0.4, 1.12),
@@ -42,11 +46,11 @@ CAPTIONS = [
     ("Fill the log.", "q_abyss", 4.0, 4.95, "menu"),
     ("Play through a fishing campaign.", "finn", 1.05, 4.45, "menu"),
     ("Explore a massive world.", "world", 1.2, 3.4),
-    ("Sail it with friends.", "mates", 0.1, 1.9),
-    ("Build a home worth sailing back to.", "hearth90", 0.95, 2.95, "menu"),
-    ("Build a home worth sailing back to.", "hearth90", 3.4, 2.7),     # (and on, as the menu lifts)
-    ("Collect boats, rods, hats and pets.", "hearth90", 8.9, 2.8, "menu"),
-    ("Fight through an expedition campaign.", "north2", 0.2, 1.9),
+    ("Sail it with friends.", "hearth90", 0.15, 1.85),
+    ("Build a home worth sailing back to.", "hearth90", 2.25, 2.85, "menu"),
+    ("Build a home worth sailing back to.", "hearth90", 4.6, 2.7),     # (and on, as the menu lifts)
+    ("Collect boats, rods, hats and pets.", "hearth90", 10.0, 2.9, "menu"),
+    ("Fight through an expedition campaign.", "story", 0.3, 2.9),
     ("Recruit new crew.", "recruits", 0.1, 2.3),
     ("Arm your ship.", "forge2", 0.3, 3.2),
     ("Take on raids solo or with friends.", "dusk", 0.2, 1.9),
@@ -56,5 +60,5 @@ CAPTIONS = [
     ("...or just go back to fishing.", "sunset", 0.6, 2.3),
 ]
 MENUS = ["forge2", "g_run"]
-TOP = ["recruits"]
+TOP = ["recruits", "story"]
 TITLE_AT = 3.1          # seconds into the last shot

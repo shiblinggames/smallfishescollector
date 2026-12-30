@@ -1783,12 +1783,15 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     second catch or skins page. A burst of fighting at nine seconds was tried and thrown out (Kong:
     "feels really random"; fights may come late). No Man-o-War near the front (an endgame ship).
     A menu never dissolves into a menu, nor a screen of boats into one (Kong: rough): the log shuts
-    back onto the water and you sail up to Finn before he talks; the Homestead opens on the island,
-    then its menu. The raid shows you aiming: the needle runs the bar and lands the critical, then
+    back onto the water and you sail up to Finn before he talks; the friends sail in and the
+    Homestead's menu opens straight over them, one take, no shack ("hearth90"). The raid shows you aiming: the needle runs the bar and lands the critical, then
     the guns ("line", "xfire"). The gauntlet is ten seconds: whirlpool, a power, one dive, the chest.
     The Almanac runs back up from the Abyss to the Shallows with fish opened on the way (Kong: show
-    there are a lot to collect; never down, the giants are below), and the boat is not shown turning
-    into the ship at the Anchorage ("north2" starts after it).
+    there are a lot to collect; never down, the giants are below). No arch or boat turning into the
+    ship ("north2" is out): the expedition line sits on Doby's scene, then the north's waters go by
+    ("bay_green", "bay_jade", "bay_gold", "bay_dark": framed and sailed alike, each picking up where
+    the last leaves off, so one ship sails on and only the sea changes; the crew's captain over her,
+    no enemies, no names, never Finn's water). Mako appears but the strike's close up is out.
     The two minute film is no longer kept up (Kong: a gameplay trailer may come later).
     "Build a home worth sailing back to." is a placeholder line, not Kong's. The notes just below
     are the FIRST trailer's.

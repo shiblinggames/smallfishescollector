@@ -31,6 +31,10 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 		"sunset": await _sunset()
 		"north2": await _north2()
 		"camp": await _camp()
+		"bay_green": await _bay("thread-wax")
+		"bay_jade": await _bay("hand-heading")
+		"bay_gold": await _bay("cof-tally")
+		"bay_dark": await _bay("fath-court")
 		"finn": await _finn_job(false)
 		"finn_done": await _finn_job(true)
 		"chapter": await _chapter_card()
@@ -168,6 +172,57 @@ func _camp() -> void:
 	sea._camera.zoom = Vector2.ONE * 0.8
 	await _wait_s(1.6)
 	_mark()
+	await _hold()
+
+
+## THE NORTH'S OWN WATERS (Kong: "it looks different up north with different themed
+## waters, with your captain image"): the ship under sail with who leads her raid
+## party over her, past one island of the bay. Every one of these is framed and
+## sailed the same, so where one dissolves into the next only the sea changes. No
+## enemy ships, no names, and never Finn's water.
+func _bay(isle_id: String) -> void:
+	_campaign_open()
+	p["ship_tier"] = _tier()
+	var at: Vector2 = Vector2.ZERO
+	for i: Dictionary in Campaign.water()["isles"]:
+		if str(i["id"]) == isle_id:
+			at = Vector2(float(i["x"]), float(i["y"]))
+	var db: CaptainStore = sea.session.store
+	for c0: Dictionary in db.save["crew"]:
+		c0["raid_slot"] = null
+	for c: Dictionary in Crew.cards():
+		if str(c.get("slug", "")).to_lower() == "mako":
+			var id: float = db.next_id()
+			(db.save["crew"] as Array).append({ "id": id, "card_id": c["id"], "rarity": float(c.get("rarity", 3.0)), "power": 24.0, "dodge": 18.0, "fortune": 14.0, "effects": [], "pending_trait": null, "voyage_slot": null, "raid_slot": null, "xp": 90000.0, "nickname": null, "recruited_at": "2026-10-02T17:36:00.000Z", "died_at": null, "died_on_voyage_id": null, "died_hardcore_depth": null })
+			Crew.assign(db, sea.session.uid, id, "raid", 0.0)
+	_roll()
+	_clean()
+	for nid: String in sea._campaign._ships:
+		(sea._campaign._ships[nid] as Node2D).visible = false
+		(sea._campaign._ships[nid] as Node2D).modulate.a = 0.0
+	# The island passes below her, clear of who stands over her; its tick and
+	# its name put away.
+	sea._boat.position = at + Vector2(-2080, -580)
+	sea._boat.heading = -0.06
+	sea._boat.target = at + Vector2(4420, -970)
+	tree.process_frame.connect(func() -> void:
+		for k: String in sea._campaign._isles:
+			var il: CampaignWater.Isle = sea._campaign._isles[k]
+			for w: CanvasItem in [il._glyph, il._name, il._label]:
+				if w != null:
+					w.self_modulate.a = 0.0
+					w.visible = false)
+	sea._zoom_to = 0.92
+	sea._camera.zoom = Vector2.ONE * 0.92
+	# (Charted already: no pale fog at the edges, and nothing paid for it.)
+	var seen: PackedByteArray = sea._xfog.bits
+	seen.fill(255)
+	sea._xfog.bits = seen
+	sea._xfog.visible = false
+	sea._chart_fx.visible = false
+	await _wait_s(2.6)                # (under way, and the bay's own air come in)
+	_mark()
+	print("AT ", sea._boat.position - at, " leads ", CaptainFace.of(sea.session))
 	await _hold()
 
 
@@ -1018,12 +1073,38 @@ func _hearth(brief: bool = false) -> void:
 	cam.at = isle + Vector2(0, 30.0)
 	cam.zoom = 0.98
 	tree.root.add_child(cam)
-	await _wait_s(0.8)
-	_mark()
-	for f: int in 48:                # in towards the island, then its menu opens
-		cam.zoom = lerpf(0.8, 0.98, smoothstep(0.0, 1.0, f / 47.0))
+	# THE FRIENDS FIRST, AND THE MENU OPENS OVER THEM (Kong: straight from sailing
+	# with friends into the upgrade screen, no shack in between). One take, on the
+	# water off the island; the view goes across to it under the menu.
+	var off: Vector2 = isle + Vector2(1600.0, 1000.0)
+	sea._boat.position = off
+	cam.at = off
+	cam.zoom = 1.4
+	_friends(["Ben", "Cal", "Dot"])
+	var ends: Array = [Vector2(-360, -170), Vector2(370, -140), Vector2(300, 210)]
+	var starts: Array = [Vector2(-1500, -420), Vector2(1550, -330), Vector2(1400, 620)]
+	for f: int in range(-50, 150):
+		if f == 0:
+			_mark()
+		now[0] = float(now[0]) + 1000.0 / 60.0
+		for i0: int in 3:
+			var u0: float = clampf((f + 50 - i0 * 12) / 170.0, 0.0, 1.0)
+			var at0: Vector2 = off + (starts[i0] as Vector2).lerp(ends[i0], 1.0 - pow(1.0 - u0, 2.6))
+			var v0: Vector2 = ((ends[i0] as Vector2) - starts[i0]) * (2.6 * pow(1.0 - u0, 1.6)) / 170.0 * 60.0
+			(_mates[i0] as Shipmate).state({ "x": at0.x, "y": at0.y, "vx": v0.x, "vy": v0.y, "facing": 1.0 if i0 == 0 else -1.0, "pose": "rest" })
 		await tree.process_frame
+	t0 = now[0]
+	print("MENU ", Engine.get_frames_drawn())
 	sea._dock("home")
+	var across: Callable = func(u1: float) -> void:
+		cam.at = off.lerp(isle + Vector2(0, 30.0), u1)
+		cam.zoom = lerpf(1.4, 0.98, u1)
+	var tw1: Tween = sea.create_tween()
+	tw1.tween_method(across, 0.0, 1.0, 1.8).set_delay(0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw1.tween_callback(func() -> void:
+		sea._boat.position = isle + Vector2(700.0, 400.0)
+		for mt: Variant in _mates:
+			(mt as Node2D).visible = false)
 	await _frames(2)
 	var m: HomesteadRoom = null
 	for n: Node in sea._room_layer.get_children():
@@ -1043,9 +1124,10 @@ func _hearth(brief: bool = false) -> void:
 	await _wait_s(0.6)
 	print("RAISED ", HomeWorks.missing(db))
 	Sound.anvil(false)
+	_house(1, 0.0, [1, 1])           # the cottage is up as the menu lifts: no shack
 	m.close()
 	_clean()
-	await _wait_s(0.45)
+	await _wait_s(0.25)
 	print("POP ", Engine.get_frames_drawn())
 	var steps: Array = [
 		[0.0, 1, [1, 1]], [1.0, 2, [1, 1, 1]], [1.5, 3, [2, 2, 1, 1, 1]],

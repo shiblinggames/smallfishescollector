@@ -58,6 +58,10 @@ SHOTS = [
     named("tavern", ("tavern", "tavern", {"MOVIE_S": "4"})),
     # The North
     T("north2", 6, "0.9", FILM_TIER="3"),
+    T("bay_green", 6.6, "0.9", FILM_TIER="4"),
+    T("bay_jade", 6.6, "0.9", FILM_TIER="4"),
+    T("bay_gold", 6.6, "0.9", FILM_TIER="4"),
+    T("bay_dark", 6.6, "0.9", FILM_TIER="4"),
     T("camp", 6, "0.9", CAMP_AT="pete", SHIP_SKIN="golden_gauntlet_hull"),
     # The two campaigns, and the whole world
     T("finn", 1, "0.9"),
