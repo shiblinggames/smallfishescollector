@@ -22,24 +22,43 @@ def dive(name, secs, **env):
 
 SHOTS = [
     # The sea, and a catch
-    T("open", 6, "0.86", RIG="boat"),
+    T("open", 6.5, "0.95", RIG="boat"),
     T("cast1", 9, "0.9"),
     T("q_storm", 4.5, FILM_CLEAR=""),
     T("q_deep", 4.5, "0.28"),
     T("q_abyss", 4.5, "0.5"),
-    # Friends
+    # Friends ("landlord" and "landed", the group fish, are kept out of the cut:
+    # a surprise, Kong)
     T("mates", 5.5, "0.92"),
     T("landlord", 14, "0.9"),
     T("landed", 6, "0.9"),
     # Home, and the forge
-    T("home", 9.5, "0.78"),
+    T("home", 5, "0.78"),
     T("forge2", 6.5),
+    # Yours to collect
+    T("wardrobe", 9),
+    T("badges", 4.5),
+    T("log", 4),
+    T("crate", 6),
+    T("treasure", 4),
+    T("recruits", 9),
+    T("skinreel", 8),
+    T("fit", 3),
+    # Ashore
+    T("people", 6),
+    named("den", ("den", "den", {"DEN_GAME": "slots", "DEN_PLAY": "1", "DEN_F": "1", "MOVIE_S": "5"})),
+    named("rigging", ("rigging", "chartroom", {"CHART_TAB": "rigging", "CHART_PLAY": "set", "SHOT_F": "1", "MOVIE_S": "4"})),
+    named("voyage", ("voyage", "voyages", {"VOY": "deep", "MOVIE_S": "4"})),
+    named("tavern", ("tavern", "tavern", {"MOVIE_S": "4"})),
+    # The North
+    T("north2", 6, "0.9", SHIP_SKIN="golden_gauntlet_hull"),
+    T("camp", 6, "0.9", CAMP_AT="pete", SHIP_SKIN="golden_gauntlet_hull"),
     # Night, and the raid
     T("sunset", 12, "0.262"),
     T("dusk", 5, "0.27"),
     T("line", 6, "0.27", RAID="cartographer", FIGHT="4", SHIP_SKIN="golden_gauntlet_hull"),
-    named("chase_kraken", T("chase", 8, "0.27", SKIN="Dole_krakenhunter.png", CLS="leviathan", SHIP_SKIN="golden_gauntlet_hull")),
-    named("chase_galaxy", T("chase", 8, "0.27", SKIN="Catfish_galaxy.png", CLS="leviathan", SHIP_SKIN="golden_gauntlet_hull")),
+    named("chase_doby", T("chase", 1, "0.27", SKIN="Doby_huntersbane.png", SLUG="doby_mick", SHIP_SKIN="golden_gauntlet_hull")),
+    named("chase_mako", T("chase", 1, "0.27", SKIN="Mako_tempest.png", SLUG="mako", SHIP_SKIN="golden_gauntlet_hull")),
     T("xfire", 5, "0.27", RAID="captain_krust", FIGHT="6", SHIP_SKIN="golden_gauntlet_hull"),
     # The gauntlet
     T("dive2", 8, SHIP_SKIN="golden_gauntlet_hull"),

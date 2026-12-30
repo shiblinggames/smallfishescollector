@@ -1,6 +1,6 @@
 # The gameplay trailer
 
-An 80 second Steam trailer, recorded from the real game and cut by script, so it can
+A 100 second Steam trailer, recorded from the real game and cut by script, so it can
 be shot again whenever the game changes.
 
 - `shots.py`: the shot list. Each shot is a `tests/shot.gd` mode, its settings and how

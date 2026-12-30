@@ -961,7 +961,10 @@ func _badges() -> void:
 		if k % 3 != 0:
 			have.append(d["id"])
 	p["unlocked_badges"] = have
-	hud.open_guide("achievements")
+	var ls: LevelsSheet = hud.open_guide("achievements")
+	ls._earned = true
+	ls._picks["achievements"] = "leviathan_hall"
+	ls._paint()
 	for f: int in 30:
 		await tree.process_frame
 	_mark()
@@ -973,7 +976,7 @@ func _badges() -> void:
 			sc = c
 	if sc != null:
 		var tw: Tween = sc.create_tween()
-		tw.tween_property(sc, "scroll_vertical", int(sc.get_v_scroll_bar().max_value * 0.35), 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(sc, "scroll_vertical", 1500, 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await _hold()
 
 

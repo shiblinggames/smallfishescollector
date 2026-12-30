@@ -22,10 +22,13 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 		"open": await _open()
 		"cast1": await _angle({ "at": Vector2(-1900, 2050), "zoom": 2.1, "fish": 12.0, "whole": true })
 		"q_storm": await _angle({ "at": Vector2.from_angle(1.15) * 6000.0, "zoom": 1.9, "fish": 67.0, "front": "storm" })
-		"q_deep": await _angle({ "at": Vector2.from_angle(1.15) * 9800.0, "zoom": 1.9, "fish": 40.0 })
+		"q_deep": await _angle({ "at": Vector2.from_angle(1.9) * 9300.0, "zoom": 1.9, "fish": 40.0 })
 		"q_abyss": await _angle({ "at": Vector2.from_angle(1.15) * 14500.0, "zoom": 1.9, "fish": 41.0 })
 		"mates": await _arrive()
 		"sunset": await _sunset()
+		"north2": await _north2()
+		"camp": await _camp()
+		"fit": await _fit()
 		"landlord": await _landlord()
 		"landed": await _landed()
 		"home": await _home()
@@ -85,31 +88,114 @@ func _wait_s(s: float) -> void:
 
 # ── The sea ───────────────────────────────────────────────────────────────────
 
-## THE OPEN: full sail on a bright morning, dolphins up through the bow wave.
+## THE OPEN (no dolphins, Kong): under full sail in the bright morning, the view
+## drawing back until the Mainland stands over her.
 func _open() -> void:
 	_roll()
 	_clean()
 	var b: Boat = sea._boat
-	b.position = Vector2(-3600, 4500)
+	b.position = _at_env(Vector2(-1750, 760))
 	b.heading = 0.05
-	b.target = b.position + Vector2(9000, 300)
-	sea._zoom_to = 2.15
-	sea._camera.zoom = Vector2.ONE * 2.15
-	await _wait_s(2.0)
-	var bd: Dictionary = Sightings.def("dolphins")
-	var be: Dictionary = { "key": "film", "id": "dolphins", "t0": Clock.now_ms() - 12000.0, "dur": float(bd["dur"]), "at": Vector2.ZERO, "dir": 0.03, "ph": 0.4, "n": 6, "seed": 5 }
-	be["at"] = b.position + Vector2(480, 60) - Sightings.pos(be, 12.0)
-	Sightings.forced = [be]
-	await _wait_s(1.0)
+	b.target = b.position + Vector2(9000, 60)
+	sea._zoom_to = 2.3
+	sea._camera.zoom = Vector2.ONE * 2.3
+	await _wait_s(2.2)
 	var zt: Tween = sea.create_tween()
-	zt.tween_property(sea, "_zoom_to", 1.7, _secs()).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	zt.tween_property(sea, "_zoom_to", 1.0, _secs() * 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_mark()
-	for f: int in int(_secs() * 60.0):
-		if f % 6 == 0 and OS.get_environment("PODS") != "":
-			for h2: Node in sea._beasts._live.values():
-				print("POD ", f, " ", h2.k, " ", h2.at - b.position, " ", h2.visible, " ", h2._join, " ", b.velocity.length())
-		await tree.process_frame
+	await _wait_s(_secs())
 	print("END ", Engine.get_frames_drawn())
+
+
+## AT=x,y: where a sailing shot starts.
+func _at_env(or_at: Vector2) -> Vector2:
+	var l: PackedStringArray = OS.get_environment("AT").split(",", false)
+	return Vector2(float(l[0]), float(l[1])) if l.size() == 2 else or_at
+
+
+## INTO THE NORTH: the little boat goes in under the arch and a ship comes out.
+func _north2() -> void:
+	p["ship_tier"] = 6.0
+	p["expedition_xp"] = 3000000.0
+	_roll()
+	_clean()
+	sea._boat.position = Vector2(North.GATE_X, Explore.NORTH_WALL + 430.0)
+	sea._boat.heading = -PI / 2.0
+	sea._zoom_to = 1.15
+	sea._camera.zoom = Vector2.ONE * 1.15
+	sea._boat.target = Vector2(North.GATE_X, Explore.NORTH_WALL - 2400.0)
+	await _wait_s(0.4)
+	var zt: Tween = sea.create_tween()
+	zt.tween_property(sea, "_zoom_to", 0.8, _secs()).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_mark()
+	await _hold()
+
+
+## THE CAMPAIGN'S WATER, sailed: past a raider at anchor (CAMP_AT).
+func _camp() -> void:
+	_campaign_open()
+	var keep: Array = Js.list(Js.obj(p["raid_node_progress"])["cleared"])
+	p["raid_node_progress"] = { "cleared": keep.slice(0, 4), "choices": {} }
+	sea._campaign.refresh()
+	_roll()
+	_clean()
+	var shp: CampaignWater.Ship = sea._campaign.ship(OS.get_environment("CAMP_AT"))
+	var at: Vector2 = shp.dock() if shp != null else North.SEA_GATE + Vector2(0, -900)
+	sea._boat.position = at + Vector2(-950, 520)
+	sea._boat.heading = -0.35
+	sea._boat.target = at + Vector2(3800, -900)
+	sea._zoom_to = 0.8
+	sea._camera.zoom = Vector2.ONE * 0.8
+	await _wait_s(1.6)
+	_mark()
+	await _hold()
+
+
+## YOUR SHIP, FITTED OUT: an empty rack, then one item after another aboard, the
+## one just forged first, and a Legendary called to the last seat.
+func _fit() -> void:
+	_items_owned()
+	p["equipped_raid_items"] = []
+	(p["raid_items"] as Array).append("emberfrost_cannonball")
+	p["raid_items_seen"] = p["raid_items"]
+	var db: CaptainStore = sea.session.store
+	var u: String = sea.session.uid
+	var n: int = Crew.party_slots(p)
+	var k: int = 0
+	var last: float = -1.0
+	var used: Array = []
+	for slug: String in ["great_white_shark", "orca", "jellyfish", "giant_squid", "mako", "doby_mick", "dole"]:
+		for c: Dictionary in Crew.cards():
+			if str(c.get("slug", "")).to_lower() == slug and k < n and not used.has(slug):
+				used.append(slug)
+				var id: float = db.next_id()
+				(db.save["crew"] as Array).append({ "id": id, "card_id": c["id"], "rarity": float(c.get("rarity", 3.0)), "power": 24.0, "dodge": 18.0, "fortune": 14.0, "effects": [], "pending_trait": null, "voyage_slot": null, "raid_slot": null, "xp": 90000.0, "nickname": null, "recruited_at": "2026-10-02T17:36:00.000Z", "died_at": null, "died_on_voyage_id": null, "died_hardcore_depth": null })
+				if k < n - 1:
+					Crew.assign(db, u, id, "raid", float(k))
+				else:
+					last = id
+				k += 1
+	preload("res://game/sea_ports.gd").open_fit(sea)
+	await _wait_s(1.0)
+	var gw: GunwharfSheet = null
+	for c2: Node in tree.root.find_children("*", "", true, false):
+		if c2 is GunwharfSheet:
+			gw = c2
+	_mark()
+	await _wait_s(0.35)
+	gw._fit.show_place("item:0")
+	for it: String in ["emberfrost_cannonball", "corsair_prime_cannon", "gunners_sight", "captains_carapace"]:
+		if not gw._fit.open.begins_with("item:"):
+			break
+		await _wait_s(0.698)
+		gw._fit._do("saveEquippedRaidItems", [gw._fit._with(it)[0]], Sound.clunk)
+	await _wait_s(0.698)
+	gw._fit.show_place("crew:%d" % (n - 1))
+	await _wait_s(0.698)
+	gw._fit._do("assignToRaid", [last, float(n - 1)], Sound.clunk)
+	await _wait_s(0.35)
+	gw._fit.show_place("")
+	await _hold()
 
 
 ## A CATCH: the cast (whole), or only the dial, the perfect and the fish.
@@ -422,12 +508,10 @@ func _home() -> void:
 	await _wait_s(1.5)
 	# [beat, tier, how far the next is along, the yard's levels]
 	const BEAT: float = 60.0 / 86.0
+	# (Quick, Kong: a house every half beat, then the Castle on its own.)
 	var steps: Array = [
-		[1.0, 0, 0.5, []], [2.0, 1, 0.0, [1]],
-		[3.0, 1, 0.9, [1, 1]], [4.0, 2, 0.0, [1, 1, 1]],
-		[5.0, 2, 0.9, [2, 1, 1, 1]], [6.0, 3, 0.0, [2, 2, 1, 1, 1]],
-		[7.0, 3, 0.9, [2, 2, 2, 2, 1, 1]], [8.0, 4, 0.0, [3, 2, 2, 2, 2, 2]],
-		[9.0, 4, 0.5, [3, 3, 3, 2, 2, 2]], [9.5, 4, 0.99, [3, 3, 3, 3, 3, 3]], [10.0, 5, 0.0, [3, 3, 3, 3, 3, 3]],
+		[1.0, 1, 0.0, [1, 1]], [1.5, 2, 0.0, [1, 1, 1]], [2.0, 3, 0.0, [2, 2, 1, 1, 1]],
+		[2.5, 4, 0.0, [3, 2, 2, 2, 2, 2]], [3.5, 5, 0.0, [3, 3, 3, 3, 3, 3]],
 	]
 	_mark()
 	var k: int = 0
@@ -437,7 +521,7 @@ func _home() -> void:
 	var want_z: float = cam.zoom
 	for f: int in n:
 		var s: float = f / 60.0
-		now[0] = t0 + SeaClock.CYCLE_MS * 0.52 * smoothstep(0.0, 1.0, clampf(s / (10.6 * BEAT), 0.0, 1.0))
+		now[0] = t0 + SeaClock.CYCLE_MS * 0.52 * smoothstep(0.0, 1.0, clampf(s / (4.2 * BEAT), 0.0, 1.0))
 		if k < steps.size() and s >= float(steps[k][0]) * BEAT:
 			var st: Array = steps[k]
 			k += 1
@@ -452,7 +536,7 @@ func _home() -> void:
 			if hs != null and is_instance_valid(hs):
 				var full: Vector2 = hs.scale
 				var tw: Tween = hs.create_tween()
-				tw.tween_property(hs, "scale", full, 0.34).from(full * Vector2(0.97, 0.72)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				tw.tween_property(hs, "scale", full, 0.26).from(full * Vector2(0.97, 0.72)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				var du: Dust = Dust.new()
 				du.wide = hs.texture.get_width() * full.x * 0.8
 				# At its foot, whatever its picture hangs from.
@@ -467,8 +551,8 @@ func _home() -> void:
 					Sound.anvil(true)
 			else:
 				Sound.anvil(false)
-		cam.at = cam.at.lerp(want_at, 1.0 - exp(-1.0 / 60.0 * 4.5))
-		cam.zoom = lerpf(cam.zoom, want_z, 1.0 - exp(-1.0 / 60.0 * 4.5))
+		cam.at = cam.at.lerp(want_at, 1.0 - exp(-1.0 / 60.0 * 8.0))
+		cam.zoom = lerpf(cam.zoom, want_z, 1.0 - exp(-1.0 / 60.0 * 8.0))
 		await tree.process_frame
 	print("END ", Engine.get_frames_drawn())
 
@@ -606,23 +690,32 @@ func _near_fight(z: float) -> void:
 	sea._xfog.visible = false
 
 
-## A CHASE SKIN'S ABILITY, staged by the game as it is in a fight (SKIN, CLS).
+## A CHASE SKIN'S ABILITY, by the rules (Kong caught one with another's attack):
+## SKIN names the crewmate, their own class says what it does and the fight's
+## own rules say what it comes to.
 func _chase() -> void:
 	_near_fight(1.3)
 	var bs: BattleStage = await _into_raid("cartographer")
-	for fo: Dictionary in Battle.foes(bs.b):
-		fo["hp"] = 700.0
-		fo["max"] = 900.0
-		bs._shown_hp["e%d" % Battle.foes(bs.b).find(fo)] = 900.0
 	await _wait_s(0.8)
-	var sc: Dictionary = bs.b["seats"][0]["crew"][0]
-	sc["filename"] = OS.get_environment("SKIN")
-	var nm: String = OS.get_environment("SKIN").get_slice("_", 0)
-	sc["name"] = nm
+	var file: String = OS.get_environment("SKIN")
+	var slug: String = OS.get_environment("SLUG")
+	var cls: String = str(Crew.t()["classBySlug"][slug])
+	var s0: Dictionary = bs.b["seats"][0]
+	var sc: Dictionary = s0["crew"][0]
+	sc["filename"] = file
+	sc["name"] = str(Js.nz(Js.obj(Crew.t()["names"]).get(slug), slug.capitalize()))
+	sc["cls"] = cls
+	sc["ms"] = (Crew.t()["classes"][cls]["milestones"] as Array).back()
+	s0["used"] = []
+	s0["abilityThisTurn"] = false
+	var ev: Array = []
+	preload("res://core/battle_crew.gd").use_ability(bs.b, 0, sc["id"], 0, ev)
 	bs._busy = true
 	bs._clear_deck()
+	print("ABILITY hp ", Battle.foes(bs.b)[0]["max"], " ", sc["name"], " ", cls, " ", ev)
 	_mark()
-	bs._one({ "t": "ability", "seat": 0, "crew": sc["id"], "cls": OS.get_environment("CLS"), "name": nm, "target": 0, "hits": [64.0, 71.0, 88.0], "dmg": 223.0, "charges": 2.0 })
+	for x: Dictionary in ev:
+		await bs._one(x)
 	await _hold()
 
 

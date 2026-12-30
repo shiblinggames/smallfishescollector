@@ -15,38 +15,63 @@ FINAL = OUT.name == "trailer.mp4"
 marks = json.loads((CLIPS / "marks.json").read_text())
 
 # (shot, seconds in from its MARK, beats it runs, dissolve INTO it, brighter)
+# A shot used twice is named "clip#2" the second time.
 EDIT = [
-    ("open", 0.0, None, 0, 1.08),       # runs from nought to the eighth beat
+    ("open", 0.6, None, 0, 1.18),       # runs from nought to the sixth beat
     ("cast1", 0.15, 6, 0, 1.08),
     ("q_deep", 0.0, 3, 0, 1.18),
     ("q_storm", 0.80, 3, 0, 1.12),
     ("q_abyss", 0.10, 3, 0, 1.35),
-    ("mates", 0.50, 6, 0, 1.08),
-    ("landlord", 0.20, 6, 0, 1.2),
-    ("landed", 0.90, 5, 0, 1.08),
-    ("home", 0.0, 13, 0.4, 1.06),       # its houses land on its own beats
-    ("forge2", 0.30, 6, 0.3, 1.1),
+    ("log", 0.9, 3, 0, 1.0),
+    ("badges", 0.6, 3, 0, 1.0),
+    # Friends, and what there is to do (the group fish stays a surprise, Kong)
+    ("mates", 0.80, 6, 0, 1.08),
+    ("treasure", 0.70, 3, 0, 1.12),
+    ("tavern", 0.3, 2, 0, 1.12),
+    ("rigging", 0.0, 2, 0, 1.12),
+    ("voyage", 0.3, 2, 0, 1.08),
+    # Home, and what is yours
+    ("home", 0.0, 6, 0, 1.06),          # its houses land on its own beats
+    ("wardrobe", 0.40, 3, 0, 1.0),
+    ("wardrobe#2", 5.05, 4, 0, 1.0),
+    # The North
+    ("north2", 1.00, 6, 0.3, 1.22),
+    ("camp", 0.30, 5, 0, 1.3),
+    ("recruits", 8.05, 2, 0, 1.12),
+    ("recruits#2", 11.65, 5, 0, 1.12),
+    ("skinreel", 2.95, 5, 0, 1.1),
+    ("forge2", 0.30, 6, 0, 1.1),
+    ("fit", 0.55, 7, 0, 1.12),
+    # Night, and the raid
     ("dusk", 0.0, 4, 0.5, 1.2),
     ("line", 2.30, 5, 0, 1.3),
-    ("chase_galaxy", 0.10, 8, 0, 1.15),
+    ("chase_mako", 0.20, 8, 0, 1.2),
     ("xfire", 0.15, 7, 0, 1.3),
+    # The gauntlet
     ("dive2", 1.00, 6, 0.3, 1.12),
     ("fuse", 0.35, 6, 0, 1.12),
     ("haul", 3.05, 4, 0.3, 1.15),
-    ("sunset", 0.45, 16, 0.9, 1.08),
+    ("sunset", 0.45, 14, 0.9, 1.08),
 ]
-FIRST = 7
+FIRST = 6
 # (words, the shot they come up on, seconds into it, seconds they stay)
 CAPTIONS = [
     ("Fish the open sea.", "cast1", 0.15, 3.6),
-    ("Sail a world with friends.", "mates", 0.5, 3.4),
-    ("Build a home worth sailing back to.", "home", 0.9, 5.2),
+    ("Fill the log.", "log", 0.1, 1.9),
+    ("Earn every badge.", "badges", 0.1, 1.9),
+    ("Sail a world with friends.", "mates", 0.3, 3.0),
+    ("Hunt buried treasure.", "treasure", 0.1, 1.9),
+    ("Build a home worth sailing back to.", "home", 0.3, 3.6),
+    ("Collect boats, rods, hats and pets.", "wardrobe", 0.2, 4.4),
+    ("Explore the northern seas.", "north2", 0.5, 3.4),
+    ("Sign on new hands.", "recruits", 0.1, 3.4),
+    ("Arm your ship.", "forge2", 0.3, 3.2),
     ("Take on raids solo or with friends.", "dusk", 0.2, 2.5),
     ("Go as far as you can for the best treasure...", "dive2", 0.3, 3.7),
-    ("...or just go back to fishing.", "sunset", 0.9, 3.5),
+    ("...or just go back to fishing.", "sunset", 0.9, 3.3),
 ]
 TITLE = ("SEAS THE BOOTY", "WISHLIST ON STEAM")
-TITLE_AT = 5.2          # seconds into the last shot
+TITLE_AT = 4.7          # seconds into the last shot
 SFX_DB = -5.0
 
 BEATS = json.loads((CLIPS / "beats.json").read_text())["beats"]
@@ -58,6 +83,8 @@ TOTAL = cuts[-1]
 AT = {s[0]: cuts[i] for i, s in enumerate(EDIT)}
 
 # ── The words ────────────────────────────────────────────────────────────────
+# Over a menu the foot goes nearly solid: the words never sit on its buttons.
+MENUS = ["log", "badges", "treasure", "wardrobe", "forge2"]
 CREAM = (248, 236, 210)
 
 
@@ -67,9 +94,12 @@ def font(name, size):
 
 def words(lines, y, path, shade):
     im = Image.new("RGBA", (1920, 1080), (0, 0, 0, 0))
-    if shade == "foot":          # a soft dark band along the foot
+    if shade in ["foot", "menu"]:          # a soft dark band along the foot
         a = Image.new("L", (1, 1080), 0)
         for j in range(1080):
+            if shade == "menu":
+                a.putpixel((0, j), int(244 * min(1.0, max(0.0, (j - 790) / 110)) ** 1.3))
+                continue
             u = max(0.0, (j - 700) / 380)
             a.putpixel((0, j), int(185 * min(1.0, u * 1.25) ** 1.4))
         im.putalpha(a.resize((1920, 1080)))
@@ -93,14 +123,18 @@ def words(lines, y, path, shade):
 
 laid = []
 for i, (text, shot, at, stay) in enumerate(CAPTIONS):
-    words([(text, font("Sansita-ExtraBold.ttf", 62), 0)], 918, CLIPS / f"cap{i}.png", "foot")
-    laid.append((CLIPS / f"cap{i}.png", AT[shot] + at, stay))
+    words([(text, font("Sansita-ExtraBold.ttf", 62), 0)], 918, CLIPS / f"cap{i}.png", "menu" if shot in MENUS else "foot")
+    if shot in MENUS:            # on from cut to cut, or the buttons blink through
+        last = max(j for j, s in enumerate(EDIT) if s[0].split("#")[0] == shot)
+        at, stay = 0.0, cuts[last + 1] - AT[shot]
+    laid.append((CLIPS / f"cap{i}.png", AT[shot] + at, stay, shot in MENUS))
 words([(TITLE[0], font("cinzel-latin-700-normal.woff2", 124), 12), (TITLE[1], font("AlegreyaSans-ExtraBold.ttf", 34), 8)], 96, CLIPS / "cap_title.png", "all")
-laid.append((CLIPS / "cap_title.png", AT["sunset"] + TITLE_AT, TOTAL - AT["sunset"] - TITLE_AT + 1.0))
+laid.append((CLIPS / "cap_title.png", AT["sunset"] + TITLE_AT, TOTAL - AT["sunset"] - TITLE_AT + 1.0, False))
 
 # ── The picture and the game's sounds ────────────────────────────────────────
 inputs, fc = [], ""
 for i, (name, off, _b, dis, g) in enumerate(EDIT):
+    name = name.split("#")[0]
     m = marks[name]
     nxt = EDIT[i + 1][3] if i + 1 < len(EDIT) else 0
     # A dissolve sits across its cut: half a dissolve borrowed on each side.
@@ -125,10 +159,10 @@ for i in range(1, len(EDIT)):
         fc += f"[{cur}][v{i}]concat=n=2:v=1:a=0,settb=1/60[x{i}];"
     cur, length = f"x{i}", round((cuts[i + 1] + nxt / 2) * 60)
 n = len(EDIT)
-for j, (path, at, stay) in enumerate(laid):
+for j, (path, at, stay, hard) in enumerate(laid):
     inputs += ["-loop", "1", "-framerate", "60", "-t", f"{stay:.3f}", "-i", str(path)]
-    out = "" if path.name == "cap_title.png" else f",fade=t=out:st={stay - 0.45:.3f}:d=0.45:alpha=1"
-    fc += (f"[{n + j}:v]format=rgba,fade=t=in:d=0.45:alpha=1{out},setpts=PTS-STARTPTS+{at:.4f}/TB[c{j}];"
+    out = "" if hard or path.name == "cap_title.png" else f",fade=t=out:st={stay - 0.45:.3f}:d=0.45:alpha=1"
+    fc += (f"[{n + j}:v]format=rgba,fade=t=in:d={0.12 if hard else 0.45}:alpha=1{out},setpts=PTS-STARTPTS+{at:.4f}/TB[c{j}];"
            f"[{cur}][c{j}]overlay=eof_action=pass:format=auto[o{j}];")
     cur = f"o{j}"
 fc += f"[{cur}]vignette=angle=PI/8,fade=t=in:d=0.5,fade=t=out:st={TOTAL - 0.9:.3f}:d=0.9,format=yuv420p[vout];"

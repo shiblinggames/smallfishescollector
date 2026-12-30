@@ -1748,14 +1748,16 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     caption over them in the same plain style (the order's name, what it does at their level,
     "Press [n]"; spent: why), in place of the engine's default tooltip.
   - THE SECOND TRAILER (Kong, 2026-12-29: "a much much better trailer now that we have so many
-    new things"; asked for a quick homestead montage, one chase skin ability, a confluence,
-    forging, group fishing and a crossfire). A ROUGH CUT, 80s, waiting on Kong's word on order and
-    pace; the October trailer.mp4 is untouched. Staged in tests/trailer_film.gd, cut on the beat of
-    the theme by cut.py (EDIT and CAPTIONS at its top; words are laid on in the cut, not filmed).
-    Order: dolphins, a cast, three quick catches, friends, the Landlord, the Homestead from camp to
-    Castle, the Forge, nightfall, a raid, the galaxy Catfish, a four-ship crossfire, a gauntlet dive,
-    Perfect Storm, the chest, sunset and the title. "Build a home worth sailing back to." is a
-    placeholder line, not Kong's. The notes just below are the FIRST trailer's.
+    new things"). A ROUGH CUT, 102s, on its second pass (2026-12-30); the October trailer.mp4 is
+    untouched. Staged in tests/trailer_film.gd and trailer_shots.gd, cut on the beat of the theme by
+    cut.py (EDIT and CAPTIONS at its top; words are laid on in the cut, not filmed).
+    KONG'S NOTES: no dolphins; the group fish (the Landlord) is kept out as a surprise; the Homestead
+    goes up quickly; show the Locker, raid items, achievements, the crew you can recruit, the North
+    and the campaign's water ("I feel like we skipped a lot of things").
+    AN ABILITY IS FILMED BY THE RULES: the first cut gave Catfish Doby's attack (staged by hand),
+    and Kong caught it. _chase now asks the crewmate's own class and BattleCrew.use_ability.
+    "Build a home worth sailing back to." is a placeholder line, not Kong's. The notes just below
+    are the FIRST trailer's.
   - THE GAMEPLAY TRAILER (godot/trailer/, Kong 2026-10-05: "a really professional, polished
     gameplay trailer"; Steam, ~90s, the game's own soundtrack, a few short cards, Title +
     Wishlist on Steam). Recorded from the real game by Godot's movie maker (1920x1080, 60fps)
