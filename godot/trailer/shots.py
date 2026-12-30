@@ -53,6 +53,14 @@ SHOTS = [
     # The North
     T("north2", 6, "0.9", SHIP_SKIN="golden_gauntlet_hull"),
     T("camp", 6, "0.9", CAMP_AT="pete", SHIP_SKIN="golden_gauntlet_hull"),
+    # The two campaigns, and the whole world
+    T("finn", 6.5, "0.9"),
+    T("finn_done", 5, "0.9"),
+    T("chapter", 4, "0.9"),
+    T("marlin", 4, "0.9"),
+    T("world", 7, "0.92", RIG="boat"),
+    T("story", 6, "0.9"),
+    T("krust", 7, "0.28", SHIP_SKIN="golden_gauntlet_hull"),
     # Night, and the raid
     T("sunset", 12, "0.262"),
     T("dusk", 5, "0.27"),

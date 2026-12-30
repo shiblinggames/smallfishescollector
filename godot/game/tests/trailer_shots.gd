@@ -722,7 +722,7 @@ func _pets() -> void:
 ## a beat, the Locker following each to its page.
 func _wardrobe() -> void:
 	p["unlocked_boats"] = ["oak", "fire", "golden", "celestial", "ice", "abyssal", "mahogany", "periwinkle"]
-	p["unlocked_hats"] = ["golden", "cheetah", "fuego", "midnight", "sky", "spotted"]
+	p["unlocked_hats"] = ["golden", "cheetah", "midnight", "sky", "spotted"]
 	p["unlocked_pets"] = ["parrot_red", "parrot_gold", "monkey_golden", "seal_gray", "lizard_indigo", "crab_gold"]
 	p["rod_tier"] = 5.0
 	var rods: Dictionary = {}
@@ -738,10 +738,10 @@ func _wardrobe() -> void:
 		await tree.process_frame
 	_mark()
 	var steps: Array = [
-		["boat", "equipped_boat", "celestial"], ["boat", "equipped_boat", "fire"], ["boat", "equipped_boat", "golden"],
+		["boat", "equipped_boat", "celestial"], ["boat", "equipped_boat", "ice"], ["boat", "equipped_boat", "golden"],
 		["rod", "rod_tier", 2.0], ["rod", "rod_tier", 4.0], ["rod", "rod_tier", 5.0], ["rod", "rod_tier", 6.0], ["rod", "rod_tier", 7.0], ["rod", "rod_tier", 8.0], ["rod", "rod_tier", 9.0], ["rod", "rod_tier", 10.0], ["rod", "rod_tier", 11.0],
-		["skin", "character_color", "galaxy"], ["skin", "character_color", "lava"],
-		["hat", "equipped_hat", "fuego"], ["hat", "equipped_hat", "golden"],
+		["skin", "character_color", "galaxy"], ["skin", "character_color", "sky"],
+		["hat", "equipped_hat", "midnight"], ["hat", "equipped_hat", "golden"],
 		["pet", "equipped_pet", "monkey_golden"], ["pet", "equipped_pet", "parrot_gold"],
 	]
 	for st: Array in steps:
@@ -773,6 +773,10 @@ func _recruits() -> void:
 	ch.session = sea.session
 	ch.room = "recruit"
 	sea._room_layer.add_child(ch)
+	# (The notice's own name means nothing to someone who has not played: Kong.)
+	tree.process_frame.connect(func() -> void:
+		if is_instance_valid(ch) and is_instance_valid(ch._stage):
+			ch._stage._title_l.visible = false)
 	for f: int in 30:
 		await tree.process_frame
 	_mark()

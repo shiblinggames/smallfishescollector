@@ -28,6 +28,13 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 		"sunset": await _sunset()
 		"north2": await _north2()
 		"camp": await _camp()
+		"finn": await _finn_job(false)
+		"finn_done": await _finn_job(true)
+		"chapter": await _chapter_card()
+		"marlin": await _marlin()
+		"world": await _world()
+		"story": await _story()
+		"krust": await _krust()
 		"fit": await _fit()
 		"landlord": await _landlord()
 		"landed": await _landed()
@@ -148,6 +155,187 @@ func _camp() -> void:
 	sea._camera.zoom = Vector2.ONE * 0.8
 	await _wait_s(1.6)
 	_mark()
+	await _hold()
+
+
+# ── The two campaigns, and the whole world (Kong, 2026-12-30) ─────────────────
+
+## FINN AND HIS JOBS: he says who he is, the slip slides up and is stamped
+## TAKEN. done: a job handed back, the seal pressed and its XP poured in.
+func _finn_job(done: bool) -> void:
+	var sv: Dictionary = sea.session.save
+	for k: String in ["finn_quests_done", "finn_seen_beats"]:
+		p[k] = []
+	p["finn_encounters"] = 0
+	p["finn_quest"] = null
+	p["finn_revealed"] = false
+	var h: Dictionary = Finn.haunt(0, 1)
+	sea._boat.position = Vector2(float(h["x"]) + 230.0, float(h["y"]) + 140.0)
+	if done:
+		Finn.speak(sea.session.store, sea.session.uid, 0.0)
+		for f: Dictionary in sv["species"]:
+			if f["habitat"] == "shallows":
+				var k2: String = Js.key(f["id"])
+				var had: float = Js.num((sv["lifetime"].get(k2, {}) as Dictionary).get("n"))
+				sv["lifetime"][k2] = { "n": had + 8.0, "last": "2026-10-01T00:00:00.000Z" }
+				break
+	await _wait_s(1.0)
+	sea._open_finn()
+	await _frames(4)
+	var sc: FinnScene = null
+	for c: Node in sea._hud_layer.get_children():
+		if c is FinnScene:
+			sc = c
+	if done:
+		await _wait_s(1.6)
+		_mark()
+		await _wait_s(0.5)
+		sc._turn_in()
+		await _hold()
+		return
+	sc._line.finish()
+	await _frames(2)
+	_mark()
+	sc._next_line()                       # "Name's Finn ..."
+	await _wait_s(2.1)
+	while sc._queue.size() > 1:           # his long line about the Shallows
+		sc._queue.pop_front()
+	sc._next_line()                       # "A job you say? ..."
+	await _wait_s(1.5)
+	for c2: Node in sc.get_children():    # the chapter's card has a shot of its own
+		if c2 is ChapterCard:
+			(c2 as ChapterCard).finished.emit()
+			c2.queue_free()
+	await _wait_s(1.1)
+	for b: Node in sc._choices.find_children("", "BaseButton", true, false):
+		(b as BaseButton).pressed.emit()
+		break
+	await _hold()
+
+
+## A CHAPTER OF HIS OPENS: the band, its water brushed in.
+func _chapter_card() -> void:
+	await _wait_s(0.5)
+	var cc: ChapterCard = ChapterCard.new()
+	cc.chapter = Finn.chapters()[2]
+	hud.add_child(cc)
+	_mark()
+	await _hold()
+
+
+## A CHAPTER CLOSES ON THE WATER: a marlin clears the boat in one leap.
+func _marlin() -> void:
+	_seasoned()
+	_roll()
+	_clean()
+	sea._boat.position = Vector2.from_angle(1.9) * 6500.0
+	sea._zoom_to = 1.7
+	sea._camera.zoom = Vector2.ONE * 1.7
+	await _wait_s(1.2)
+	_mark()
+	await _wait_s(0.3)
+	FinnMoment.play(sea._world, sea._boat.position, sea._field, 3, sea._boat.z_index + 1)
+	await _hold()
+
+
+## THE WHOLE WORLD: the view goes up and up from one small boat, and the world
+## chart takes over, still drawing back until all of it is on the screen.
+func _world() -> void:
+	_campaign_open()
+	var keep: Array = Js.list(Js.obj(p["raid_node_progress"])["cleared"])
+	p["raid_node_progress"] = { "cleared": keep.slice(0, 4), "choices": {} }
+	sea._campaign.refresh()
+	# (The later bays' names would tell where the story goes.)
+	for bay: Dictionary in (Campaign.water()["bays"] as Array).slice(1):
+		bay["name"] = ""
+		bay["shutLine"] = ""
+	var fb: PackedByteArray = sea._fog
+	fb.fill(255)
+	sea._fog = fb
+	var xb: PackedByteArray = sea._xfog.bits
+	xb.fill(255)
+	sea._xfog.bits = xb
+	p["ship_tier"] = 0.0
+	_roll()
+	_clean()
+	sea._boat.position = _at_env(Vector2(-1300, 1100))
+	sea._boat.heading = 0.05
+	sea._boat.target = sea._boat.position + Vector2(9000, 200)
+	sea._zoom_to = 1.5
+	sea._camera.zoom = Vector2.ONE * 1.5
+	await _wait_s(1.5)
+	_mark()
+	var zt: Tween = sea.create_tween()
+	zt.tween_method(func(v: float) -> void: sea._zoom_to = exp(v), log(1.5), log(0.16), 2.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await _wait_s(2.5)
+	hud._modal = null
+	sea._open_chart()
+	await _frames(1)
+	var c: WorldMap = sea._chart
+	# The sheet alone, in the middle of the screen.
+	c._side.visible = false
+	c.offset_left = -WorldMap.WIDE
+	for b: Node in c.find_children("", "BaseButton", true, false):
+		(b as Control).visible = false
+	await _frames(1)
+	c._scale = c._fit_scale() * 3.2
+	c._scale_to = c._scale
+	var from: Vector2 = c._center
+	var fit: float = c._fit_scale()
+	var ct: Tween = c.create_tween()
+	ct.tween_method(func(k: float) -> void:
+		c._scale = exp(lerpf(log(fit * 3.2), log(fit * 1.02), k))
+		c._scale_to = c._scale
+		c._center = from.lerp(WorldMap.WORLD_CENTRE, k), 0.0, 1.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await _hold()
+
+
+## THE NORTH'S STORY, a scene of it: two of its own lines, Doby's and Pete's.
+func _story() -> void:
+	_campaign_open()
+	await _wait_s(0.5)
+	var n: Dictionary = Campaign.node("intro").duplicate(true)
+	var all: Array = n["scene"]
+	n["scene"] = [all[0], all[4], all[5]]
+	var sc: StoryScene = StoryScene.new()
+	sc.node = n
+	sea._hud_layer.add_child(sc)
+	await _wait_s(1.0)
+	sc._press()
+	await _frames(3)
+	sc._press()
+	await _frames(3)
+	_mark()
+	await _wait_s(2.6)
+	sc._press()
+	await _hold()
+
+
+## CAPTAIN KRUST, ON THE LIVE SEA: his ship out of the mist, and she comes about.
+func _krust() -> void:
+	_campaign_open()
+	_roll()
+	_clean()
+	sea._boat.position = North.SEA_GATE + Vector2(-600, -1500)
+	await _wait_s(1.0)
+	var n: Dictionary = Campaign.node("krust_reveal").duplicate(true)
+	var all: Array = n["scene"]
+	n["scene"] = all.filter(func(l: Dictionary) -> bool: return str(l.get("cue", "")) != "")
+	var st: StoryStage = StoryStage.new()
+	st.sea = sea
+	st.kind = "krust"
+	var sc: StoryScene = StoryScene.new()
+	sc.node = n
+	sc.stage_mode = true
+	sea._world.add_child(st)
+	sc.line_shown.connect(func(i: int, l: Dictionary) -> void:
+		st.under = sc.under
+		st.over = sc.over
+		st.cue_line(i, l))
+	_mark()
+	sea._hud_layer.add_child(sc)
+	await _wait_s(3.1)
+	sc._press()
 	await _hold()
 
 
