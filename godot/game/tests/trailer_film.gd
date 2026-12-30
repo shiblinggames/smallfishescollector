@@ -262,14 +262,19 @@ func _finn_job(done: bool) -> void:
 		# Up in front of him first (Kong: never past him), and the talk opens on screen.
 		_clean()
 		var by: Vector2 = Vector2(float(h["x"]), float(h["y"]))
-		sea._boat.position = by + Vector2(-820.0, 50.0)
+		sea._boat.position = by + Vector2(-900.0, 44.0)
 		sea._boat.heading = 0.0
 		sea._boat.target = by + Vector2(-300.0, 24.0)
-		sea._zoom_to = 1.6
-		sea._camera.zoom = Vector2.ONE * 1.6
+		sea._zoom_to = 1.35
+		sea._camera.zoom = Vector2.ONE * 1.35
 		await _wait_s(0.5)
+		# (Nobody else in the picture.)
+		tree.process_frame.connect(func() -> void:
+			for w: Node in sea._world.find_children("*", "Wanderer", true, false):
+				if w != sea._finn:
+					(w as CanvasItem).visible = false)
 		_mark()
-		await _wait_s(0.55)
+		await _wait_s(0.35)
 		sea.meet(sea._finn, sea._open_finn)
 		var g: int = 0
 		while not hud.busy() and g < 120:
@@ -277,7 +282,7 @@ func _finn_job(done: bool) -> void:
 			await tree.process_frame
 	else:
 		sea.meet(sea._finn, sea._open_finn)
-	await _frames(4)
+	await _frames(4 if done else 1)
 	var sc: FinnScene = null
 	for c: Node in sea._hud_layer.get_children():
 		if c is FinnScene:
@@ -293,7 +298,6 @@ func _finn_job(done: bool) -> void:
 		await _hold()
 		return
 	sc._line.finish()
-	await _frames(2)
 	print("TALK ", Engine.get_frames_drawn())
 	# He talks (Kong: more of what he says), each line typed out and left a breath.
 	# The chapter's card is kept out: his last line has none waiting on it.
@@ -498,8 +502,7 @@ func _muster() -> void:
 	db.save["crew"] = []
 	var n: int = Crew.party_slots(p)
 	var last: float = _crew_up(n)
-	# (Her ship's own water, up north, under every menu: they lift off it onto her
-	# under sail, and the campaign goes on from there.)
+	# (Her ship's own water, up north, under every menu.)
 	var b: Boat = sea._boat
 	b.position.x -= 1000.0
 	b.target = b.position + Vector2(20000, 0)
@@ -523,42 +526,67 @@ func _muster() -> void:
 				recs[1]["card_id"] = c["id"]
 				recs[1]["rarity"] = 4.0)
 	await _wait_s(1.9)
-	_mark()
-	await _wait_s(0.6)
-	var tw: Tween = sea.create_tween()
-	tw.tween_property(ch, "modulate:a", 1.0, 0.25)
-	await _wait_s(0.3)
+	# ONE DARK WATER UNDER ALL THREE (Kong: they "don't transition well"): each menu
+	# used to snap away to the bright sea and the next snap in. Now the water stays
+	# as it is and only what is on it changes.
 	moored[0] = true
-	await _wait_s(2.85)
-	ch.close()
+	var bed: Control = Control.new()
+	bed.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sea._room_layer.add_child(bed)
+	sea._room_layer.move_child(bed, 0)
+	Side.sea(bed)
+	(ch.get_child(0) as CanvasItem).visible = false
+	await _wait_s(0.3)
+	_mark()
+	await _wait_s(0.3)
+	_show(ch, true)
+	await _wait_s(3.1)
 	print("FORGE ", Engine.get_frames_drawn())
-	await _wait_s(0.4)
+	_show(ch, false)
+	await _wait_s(0.1)
 	var fb: ForgeBench = ForgeBench.new()
 	fb._tab = "anvil"
 	fb._slots = ["incendiary_cannonball", ""]
+	fb.modulate.a = 0.0
 	rooms.open_room(sea, fb, func() -> void: pass)
+	(fb.get_child(0) as CanvasItem).visible = false
+	_show(fb, true)
 	await _wait_s(0.75)
 	fb._press("frozen_cannonball")
-	await _wait_s(0.95)
+	await _wait_s(0.85)
 	fb._forge("forgeRaidItem", "emberfrost_cannonball", "emberfrost_cannonball")
-	await _wait_s(1.6)
-	fb.close()
+	await _wait_s(1.65)
 	print("FIT ", Engine.get_frames_drawn())
-	await _wait_s(0.4)
+	_show(fb, false)
+	await _wait_s(0.1)
 	p["raid_items_seen"] = p["raid_items"]
-	rooms.open_fit(sea)
-	var gw: GunwharfSheet = null
-	for c2: Node in tree.root.find_children("*", "", true, false):
-		if c2 is GunwharfSheet:
-			gw = c2
-	await _wait_s(0.6)
-	moored[0] = false
+	var gw: GunwharfSheet = GunwharfSheet.new()
+	gw.session = sea.session
+	gw.at_sea = true
+	gw._tab = "ship"
+	gw.heading = "Your ship"
+	gw.out_word = "Back"
+	gw.modulate.a = 0.0
+	sea._hold(gw, sea._room_layer)
+	(gw.get_child(0) as CanvasItem).visible = false
+	_show(gw, true)
+	await _wait_s(0.35)
 	await _fit_out(gw, last, n, 0.42)
-	await _wait_s(0.7)
-	gw.close()
+	await _wait_s(0.6)
+	# (And off the dark water into the next scene, by the edit's own dissolve.)
+	print("OUT ", Engine.get_frames_drawn())
+	_show(gw, false)
 	print("SAIL ", Engine.get_frames_drawn())
 	await _wait_s(1.6)
 	print("END ", Engine.get_frames_drawn())
+
+
+## A menu eased in or out over whatever is under it.
+func _show(c: Control, on: bool) -> void:
+	var tw: Tween = c.create_tween()
+	tw.tween_property(c, "modulate:a", 1.0 if on else 0.0, 0.3 if on else 0.25).set_trans(Tween.TRANS_SINE)
+	if not on:
+		tw.tween_callback(c.call.bind("close"))
 
 
 ## A CATCH: the cast (whole), or only the dial, the perfect and the fish.

@@ -313,6 +313,7 @@ func clear() -> float:
 ## Steering lets her go again.
 var _glide_to: Variant = null
 var _glide_from: Vector2
+var _glide_v: Vector2            # the way she had on, carried in
 var _glide_t: float = 0.0
 var _glide_s: float = 0.0
 var _glide_then: Callable
@@ -335,6 +336,12 @@ func glide_to(at: Vector2, then: Callable) -> void:
 	_glide_to = at
 	_glide_t = 0.0
 	_glide_s = clampf(d / 420.0, 0.35, 0.95)
+	# Under way already, she keeps her speed and loses it evenly to the stop. (She
+	# used to stop dead, then set off again: Kong saw it pulling up to Finn.)
+	var way: float = velocity.dot((at - position) / d)
+	if way > 60.0:
+		_glide_s = clampf(2.0 * d / way, 0.35, 1.5)
+	_glide_v = velocity.limit_length(3.0 * d / _glide_s) if way > 0.0 else Vector2.ZERO
 	_glide_then = then
 	if absf(at.x - position.x) > 40.0:
 		face_to(signf(at.x - position.x))
@@ -344,7 +351,7 @@ func _glide(delta: float) -> void:
 	_glide_t = minf(1.0, _glide_t + delta / _glide_s)
 	var k: float = _glide_t * _glide_t * (3.0 - 2.0 * _glide_t)
 	var was: Vector2 = position
-	position = _glide_from.lerp(_glide_to as Vector2, k)
+	position = _glide_from.lerp(_glide_to as Vector2, k) + _glide_v * _glide_s * _glide_t * (1.0 - _glide_t) * (1.0 - _glide_t)
 	velocity = (position - was) / maxf(delta, 0.0001)
 	skipper.sway(delta, 1.0, 0.0, 0.0)
 	if _glide_t >= 1.0:

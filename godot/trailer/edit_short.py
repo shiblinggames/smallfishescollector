@@ -10,21 +10,19 @@ EDIT = [
     ("first", 0.3, None, 0, 1.25),
     ("q_abyss", 0.1, 14, 0.35, 1.2),        # off the hook and onto its page, one take
     # The fishing campaign: his two best lines, and a job done
-    ("finn", 0.15, 8, 0.45, 1.0),
+    ("finn", 0.15, 9, 0.45, 1.0),
     ("finn_done", 0.2, 6, 0.35, 1.0),
     ("world", 0.9, 7, 0.45, 1.1),
     # Home, one take: paid for, raised to a Castle, along to your boat, the Locker,
     # and everything there is to wear, fast (Kong)
     ("hearth90", 0.38, 25, 0.45, 1.04),     # (the outfits change on the quarter beat: keep the 0.38)
-    # A crew and a ship for the north, one take, and out under sail
-    ("muster", 0.15, 18, 0.45, 1.12),
+    # A crew and a ship for the north, all on one dark water
+    ("muster", 0.1, 16, 0.45, 1.12),
     # The expedition campaign: Doby's scene lifts off the first of the north's waters,
     # and one ship sails on while only the sea changes (each clip picks up where the
     # last leaves off)
     ("story", 0.8, 8, 0.45, 1.12),
-    ("bay_jade", 1.83, 2, 0.45, 1.1),
-    ("bay_gold", 3.225, 2, 0.45, 1.1),
-    ("bay_dark", 4.62, 2, 0.45, 1.35),
+    ("bay_gold", 1.83, 2, 0.45, 1.1),        # (one more sea, and on: four took too long, Kong)
     ("krust", 1.4, 7, 0.45, 1.2),
     # The raid: straight into it with him, shot for shot (Kong), the same water and
     # both ships where his scene leaves them
@@ -44,14 +42,14 @@ CLOSER = {}
 CAPTIONS = [
     ("Fish the open sea.", "first", 1.4, 3.2),
     ("Fill the log.", "q_abyss", 4.0, 4.95, "menu"),
-    ("Play through a fishing campaign.", "finn", 1.05, 4.45, "menu"),
+    ("Play through a fishing campaign.", "finn", 1.75, 4.3, "menu"),
     ("Explore a massive world.", "world", 1.2, 3.4),
     ("Sail it with friends.", "hearth90", 0.15, 1.85),
     ("Build a home worth sailing back to.", "hearth90", 2.25, 2.85, "menu"),
     ("Build a home worth sailing back to.", "hearth90", 4.6, 2.7),     # (and on, as the menu lifts)
     ("Collect boats, rods, hats and pets.", "hearth90", 10.0, 6.5, "menu"),
-    ("Recruit new crew.", "muster", 0.75, 2.85, "top"),
-    ("Arm your ship.", "muster", 4.35, 2.95, "menu"),
+    ("Recruit new crew.", "muster", 0.6, 2.7, "top"),
+    ("Arm your ship.", "muster", 3.75, 2.85, "menu"),
     ("Fight through an expedition campaign.", "story", 0.3, 2.9),
     ("Take on raids solo...", "duel", 2.3, 3.3),
     ("...or with friends.", "xfire", 0.9, 2.3),
