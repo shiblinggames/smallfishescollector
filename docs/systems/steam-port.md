@@ -5440,5 +5440,6 @@ turns longer (both used to be wasted; dives too). While choosing, the log says w
 Measured with `raid_balance_sim.gd -- <raid> --elements [--plain] [--crit=0.3]`: 1 to 2 a raid for a pair, 3 to 5 for
 four, win rates unchanged within noise. Early raids drop none of this gear, so there it is Volleys on a crewmate's fire
 or nothing. tests/raid_reaction_check.gd. Also fixed: a captain whose screen was still opening when the crew went on
-never saw the enemy ships. STILL OPEN from the co-op review: sunk captains have nothing to do; four on Co-op win the
+never saw the enemy ships. STILL OPEN from the co-op review (sunk captains stay out: Kong, 2026-12-29, "dead players
+shouldn't be able to alter actual fights", so never give them a hand in one): four on Co-op win the
 Quartermaster far less than one alone on Normal; long raids (rounds in the sim: 50 to 200).
