@@ -1108,9 +1108,6 @@ func _forge2() -> void:
 # ── Raids ─────────────────────────────────────────────────────────────────────
 
 ## A mix of ships in the line (skins are the Man-o-War's alone).
-## And near the front of the film, small ones only: the Man-o-War is an endgame
-## ship (Kong).
-const EARLY_SHIPS: Array = [{}, { "shipTier": 2.0, "shipSkin": null }, { "shipTier": 3.0, "shipSkin": null }, { "shipTier": 2.0, "shipSkin": null }]
 const CREW_SHIPS: Array = [{}, { "shipTier": 3.0, "shipSkin": null }, { "shipTier": 6.0, "shipSkin": "galaxy_hull" }, { "shipTier": 4.0, "shipSkin": null }]
 
 
@@ -1158,7 +1155,7 @@ func _line(kind: String) -> void:
 	for i: int in range(1, 4):
 		var m: Shipmate = sea._mate(str(seats[i]["key"]))
 		m.set_mate_name(str(seats[i]["name"]) if seats[i].has("name") else str(seats[i]["key"]).capitalize())
-		m.set_look(Skipper.look_of(p).merged(LOOKS[i - 1], true).merged((EARLY_SHIPS if OS.get_environment("FILM_EARLY") != "" else CREW_SHIPS)[i], true))
+		m.set_look(Skipper.look_of(p).merged(LOOKS[i - 1], true).merged(CREW_SHIPS[i], true))
 		var mp: Vector2 = gate + BattleStage._offset(i)
 		m.state({ "x": mp.x, "y": mp.y, "facing": 1.0 })
 	sea._boat.position = gate + Vector2(-400, 200)

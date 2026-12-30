@@ -1779,9 +1779,9 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     FIXED IN THE GAME ON THE WAY: in a story scene on the live sea (StoryStage: Krust, Mira) whoever
     hails you from the far ship stands on the right, her side, and your crew on the left
     (StoryScene.AHEAD). The first to speak took the left, so Krust stood over your ship.
-    THE 90 SECOND ONE (Kong, "is this too long?"): the main trailer. A crossfire at nine seconds, so
-    nobody takes it for only a fishing game; no badges, level guide, second catch or skins page. NO
-    MAN-O-WAR NEAR THE FRONT (Kong: an endgame ship): that fight is xfire_early, small ships only.
+    THE 90 SECOND ONE (Kong, "is this too long?"): the main trailer. No badges, level guide,
+    second catch or skins page. A burst of fighting at nine seconds was tried and thrown out (Kong:
+    "feels really random"; fights may come late). No Man-o-War near the front (an endgame ship).
     "Build a home worth sailing back to." is a placeholder line, not Kong's. The notes just below
     are the FIRST trailer's.
   - THE GAMEPLAY TRAILER (godot/trailer/, Kong 2026-10-05: "a really professional, polished

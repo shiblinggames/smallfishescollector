@@ -1,14 +1,12 @@
 # THE TRAILER, 90 seconds (Kong, 2026-12-30: the two minute one was too long for
-# the page). A burst of fighting near the front, nothing shown twice; the badges,
+# the page). The fights wait their turn (an early burst of one felt random, Kong); the badges,
 # the level guide, the second catch and the skins page are in edit_long.py only.
 # (shot, seconds in from its MARK, beats it runs, dissolve INTO it, brighter)
 # A shot used twice is named "clip#2" the second time.
 EDIT = [
     # One take: past an island, a catch, what it pays, what a level opens
     ("first", 0.3, None, 0, 1.25),
-    # And there is this too: hard in and hard out, on the beat
-    ("xfire_early", 0.95, 4, 0, 1.3),  # small ships: a Man-o-War is endgame (Kong)
-    ("q_abyss", 0.1, 9, 0, 1.2),        # off the hook and onto its page, one take
+    ("q_abyss", 0.1, 9, 0.35, 1.2),        # off the hook and onto its page, one take
     # The fishing campaign: his two best lines, and a job done
     ("finn", 0.25, 6, 0.35, 1.0),
     ("finn_done", 0.2, 5, 0.35, 1.0),
@@ -28,6 +26,7 @@ EDIT = [
     ("dusk", 0.3, 3, 0.5, 1.2),
     ("line", 2.30, 4, 0.35, 1.3),
     ("chase_mako", 0.2, 7, 0, 1.2),
+    ("xfire", 0.15, 4, 0, 1.3),
     # The gauntlet, one run
     ("whirl", 1.6, 3, 0.4, 1.12),
     ("g_run", 2.3, 3, 0.35, 1.12),

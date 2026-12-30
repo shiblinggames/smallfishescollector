@@ -74,7 +74,6 @@ SHOTS = [
     named("chase_doby", T("chase", 1, "0.27", SKIN="Doby_huntersbane.png", SLUG="doby_mick", SHIP_SKIN="golden_gauntlet_hull")),
     named("chase_mako", T("chase", 1, "0.27", SKIN="Mako_tempest.png", SLUG="mako", FILM_TIER="5")),
     T("xfire", 5, "0.27", RAID="captain_krust", FIGHT="6", FILM_TIER="5"),
-    named("xfire_early", T("xfire", 5, "0.27", RAID="captain_krust", FIGHT="6", FILM_TIER="3", FILM_EARLY="1")),
     # The gauntlet
     T("whirl", 4, "0.27", SHIP_SKIN="golden_gauntlet_hull"),
     T("g_run", 1, SHIP_SKIN="golden_gauntlet_hull"),
