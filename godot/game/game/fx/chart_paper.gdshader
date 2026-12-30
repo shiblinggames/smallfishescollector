@@ -125,7 +125,7 @@ void fragment() {
 	}
 
 	// THE REEF: a wall of pale rock, lit above and dark at its foot, broken at
-	// the arch. The anchorage's own wall the same, broken at the Sea Gate.
+	// the arch.
 	float thick = clamp(70.0 * u_scale, 2.2, 9.0);
 	float jag = (vnoise(w * 0.0045) - 0.5) * thick * 1.3;
 	// (As broad as the rock is there, and no hair line.)
@@ -133,12 +133,9 @@ void fragment() {
 	float reef = (w.y - line_y) * u_scale + jag * 0.5;
 	float open_arch = 1.0 - smoothstep(u_gate.y - 0.5 * aa, u_gate.y + 0.5 * aa, abs(w.x - u_gate.x));
 	float span = 1.0 - smoothstep(cut_r - aa, cut_r + aa, abs(w.x));
-	float ring = (north - wall_r) * u_scale + jag * 0.5;
-	float open_gate = 1.0 - smoothstep(620.0, 660.0, length(w - (u_anchor.xy - vec2(0.0, u_anchor.z))));
 	float a_reef = (1.0 - smoothstep(reef_thick * 0.5, reef_thick * 0.5 + 1.0, abs(reef))) * (1.0 - open_arch) * span * sea_in;
-	float a_ring = (1.0 - smoothstep(thick * 0.4, thick * 0.4 + 1.0, abs(ring))) * (1.0 - open_gate) * (south ? 0.0 : 1.0);
-	float a_rock = max(a_reef, a_ring);
-	float shade = a_reef >= a_ring ? step(0.0, reef) : step(0.0, -ring);
+	float a_rock = a_reef;
+	float shade = step(0.0, reef);
 	col = mix(col, mix(ROCK, ROCK * 0.62, shade), a_rock);
 
 	// At night, by lamplight.

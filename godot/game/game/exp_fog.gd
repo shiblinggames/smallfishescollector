@@ -26,6 +26,7 @@ var _img: Image
 var _tex: ImageTexture
 var _quad: ColorRect
 var _mat: ShaderMaterial
+var _shut: float = 0.0
 
 
 func _ready() -> void:
@@ -42,12 +43,16 @@ func _ready() -> void:
 	var box: Rect2 = Explore.xfog_box()
 	_quad = ColorRect.new()
 	_quad.position = box.position
-	_quad.size = Vector2(w * Explore.XFOG_CELL, h * Explore.XFOG_CELL)
+	var span: Vector2 = Vector2(w * Explore.XFOG_CELL, h * Explore.XFOG_CELL)
+	# (On past the grid's foot: the reef dips south of it.)
+	_quad.size = span + Vector2(0.0, 1600.0)
 	_quad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://game/fx/fog_bank.gdshader")
 	_mat.set_shader_parameter("u_cover", _tex)
-	_mat.set_shader_parameter("u_span", _quad.size)
+	_mat.set_shader_parameter("u_span", span)
+	_mat.set_shader_parameter("u_from", box.position)
+	_shut = 0.0 if North.gate_open else 1.0
 	_quad.material = _mat
 	add_child(_quad)
 
@@ -61,12 +66,17 @@ func _upload() -> void:
 	_tex.update(_img)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if sea == null:
 		return
 	_mat.set_shader_parameter("u_time", Time.get_ticks_msec() / 1000.0)
 	_mat.set_shader_parameter("u_dark", float(SeaClock.at(Clock.now_ms())["darkness"]))
 	var at: Vector2 = sea._boat.position
+	# THE BANK ROUND THE ANCHORAGE: down while she has no crew to sail with,
+	# parting when she has. (Caught out there without one, she is let see.)
+	var out_there: bool = North.is_north(at) and not North.in_anchorage(at)
+	_shut = move_toward(_shut, 0.0 if North.gate_open or out_there else 1.0, delta / 3.0)
+	_mat.set_shader_parameter("u_shut", _shut)
 	var changed: bool = false
 	var now_lifted: Array = []
 	if North.is_north(at):
@@ -108,5 +118,7 @@ func _process(_delta: float) -> void:
 
 ## Is this point hidden under the fog (for marks and prompts)?
 func hides(p: Vector2) -> bool:
+	if _shut > 0.5 and North.is_north(p) and p.distance_to(North.EXP_ORIGIN) > North.edge_r(p) + 500.0:
+		return true
 	var i: int = Explore.xfog_index(p.x, p.y)
 	return i >= 0 and _alpha[i] > 0.6

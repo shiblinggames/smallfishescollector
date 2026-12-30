@@ -17,30 +17,38 @@ func check(ok: bool, what: String) -> void:
 
 func _init() -> void:
 	var gate: Vector2 = North.SEA_GATE
-	var inside: Vector2 = gate + Vector2(0, 200)
-	var out: Vector2 = gate + Vector2(0, -200)
+	var edge_y: float = North.EXP_ORIGIN.y - North.edge_r(gate)
+	var inside: Vector2 = Vector2(gate.x, edge_y + 200)
+	var out: Vector2 = Vector2(gate.x, edge_y - 200)
 	North.gate_open = false
 	var h: Dictionary = North.hold(inside, out)
 	check(h["hit"] and h["why"] == "gate", "an empty ship is held at the gate")
 	North.gate_open = true
 	h = North.hold(inside, out)
 	check(not h["hit"], "a crewed ship goes out through the gate")
-	# The wall, bent as it is, sailed at all the way round from either side.
+	# The fog, sailed at all the way round: it turns back a ship with no crew,
+	# lets one home, and is nothing to a ship with one.
 	var through: int = 0
-	for deg: int in range(-88, 89):
-		if absi(deg) < 9:
-			continue
+	var barred: int = 0
+	for deg: int in range(-86, 87):
 		var way: Vector2 = Vector2.from_angle(-PI / 2.0 + deg_to_rad(float(deg)))
 		var rim: float = North.edge_r(North.EXP_ORIGIN + way)
-		for side: float in [-1.0, 1.0]:
-			var at: Vector2 = North.EXP_ORIGIN + way * (rim + side * 700.0)
-			if not North.is_north(at) or absf(at.y - North.reef_y(at.x)) < North.reef_half(at.x):
-				continue
-			for k: int in 200:
-				at = North.hold(at, at - way * side * 9.0)["at"]
-			if North.in_anchorage(at) != (side < 0.0):
-				through += 1
-	check(through == 0, "the wall holds all round (%d ways through)" % through)
+		for crewed: bool in [false, true]:
+			North.gate_open = crewed
+			for side: float in [-1.0, 1.0]:
+				var at: Vector2 = North.EXP_ORIGIN + way * (rim + side * 700.0)
+				if North.reef_y(at.x) - at.y < North.reef_half(at.x) + 200.0:
+					continue
+				for k: int in 160:
+					at = North.hold(at, at - way * side * 9.0)["at"]
+				var crossed: bool = North.in_anchorage(at) != (side < 0.0)
+				if side < 0.0 and not crewed:
+					through += 1 if crossed else 0
+				elif not crossed:
+					barred += 1
+	North.gate_open = true
+	check(through == 0, "no way out without a crew (%d found)" % through)
+	check(barred == 0, "no wall for anyone else (%d met)" % barred)
 	# And the reef, all along it, but for the arch.
 	through = 0
 	for x: int in range(-22800, 22801, 150):

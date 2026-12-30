@@ -10,8 +10,8 @@ extends RefCounted
 ##
 ## The water follows the same lines the hull is held by (North.hold,
 ## CampaignWater.hold): the fishing grounds out to Chart.LAST_OUTER (widened by
-## SeaScale), the reef crossed only in the arch, the anchorage's wall passed
-## only in the Sea Gate's mouth, and the campaign's water out to
+## SeaScale), the reef crossed only in the arch, the anchorage left only with a
+## crew aboard (North.gate_open), and the campaign's water out to
 ## North.RAID_EDGE. Built 2026-10-01 before the reef existed, it once treated
 ## all of that as open sea and drove courses into the rock.
 
@@ -27,7 +27,7 @@ static var _x1: float = 22800.0
 static var _y1: float = 22800.0
 
 static var _grid: AStarGrid2D
-## The Sea Gate's mouth: open water in the grid, shut while the gate is
+## The anchorage's edge: open water in the grid, shut while the gate is
 ## (North.gate_open changes as a crew is seated, so it is laid per plan).
 static var _gate_cells: Array[Vector2i] = []
 ## Cells made solid by what changes as the campaign goes (its shown isles, its
@@ -51,24 +51,15 @@ static func _centre(c: Vector2i) -> Vector2:
 	return Vector2(_x0 + (c.x + 0.5) * CELL, _y0 + (c.y + 0.5) * CELL)
 
 
-## In the Sea Gate's mouth, across the anchorage's wall (the part of it a
-## hull may pass while the gate is open).
-static func _mouth(p: Vector2) -> bool:
-	var m: float = CELL * 0.5
-	return p.distance_to(North.SEA_GATE) < North.SEA_GATE_HALF + North.KEEP + m and absf(p.x - North.SEA_GATE.x) < North.SEA_GATE_HALF - North.KEEP * 0.5 - m
-
-
-## On the anchorage's wall (either side of it), north of the reef.
+## On the edge of the anchorage, north of the reef, where the fog lies while
+## there is no crew to sail with.
 static func _on_wall(p: Vector2) -> bool:
-	if not North.is_north(p):
-		return false
-	var u: float = angle_difference(-PI / 2.0, (p - North.EXP_ORIGIN).angle()) * North.EXP_EDGE
-	return absf(p.distance_to(North.EXP_ORIGIN) - North.edge_r(p)) < North.KEEP + North.wall_half(u) - 70.0 + CELL * 0.5
+	return North.is_north(p) and absf(p.distance_to(North.EXP_ORIGIN) - North.edge_r(p)) < North.KEEP + CELL * 0.5
 
 
 ## The sea before any island: inside the fishing water's rim south of the
 ## reef, inside the campaign's edge north of it, and off the reef (but for the
-## arch) and the anchorage's wall (but for the Sea Gate's mouth). Kept half a
+## arch). Kept half a
 ## cell in from every line so a course along cell centres clears it.
 static func _sea(p: Vector2) -> bool:
 	var m: float = CELL * 0.5
@@ -77,8 +68,6 @@ static func _sea(p: Vector2) -> bool:
 		return false
 	if p.y >= nw:
 		return p.length() < Chart.LAST_OUTER - 100.0
-	if _on_wall(p) and not _mouth(p):
-		return false
 	return p.distance_to(North.RAID_ORIGIN) < North.RAID_EDGE - m
 
 

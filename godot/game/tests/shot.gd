@@ -1177,6 +1177,18 @@ func _init() -> void:
 				p["ship_tier"] = float(OS.get_environment("SHIP_TIER"))
 			sea._boat.position = Vector2(North.GATE_X, Explore.NORTH_WALL + (float(OS.get_environment("SHOT_DY")) if OS.get_environment("SHOT_DY") != "" else 700.0)) if what == "arch" else Vector2(-500.0, -3700.0)
 			sea._boat.heading = -PI / 2.0
+			# ANCH_AT "x,y", ANCH_ZOOM, ANCH_SHUT=1 (no crew: the fog lies).
+			if OS.get_environment("ANCH_AT") != "":
+				var aa: PackedStringArray = OS.get_environment("ANCH_AT").split(",")
+				sea._boat.position = Vector2(float(aa[0]), float(aa[1]))
+			North.gate_open = OS.get_environment("ANCH_SHUT") != "1"
+			if OS.get_environment("ANCH_ZOOM") != "":
+				var az: float = float(OS.get_environment("ANCH_ZOOM"))
+				hud.visible = false
+				sea._zoom_to = az
+				sea._camera.zoom = Vector2.ONE * az
+				await create_timer(3.4).timeout
+				sea._camera.zoom = Vector2.ONE * az
 			for f: int in 90:
 				await process_frame
 		"worldchart":

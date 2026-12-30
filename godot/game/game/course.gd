@@ -55,7 +55,7 @@ func set_to(at: Vector2, name: String, sail: bool = false) -> bool:
 ## Why there is no road there: the shut Sea Gate, a shut stretch of the
 ## campaign, or neither.
 func _no_way(at: Vector2) -> String:
-	if not North.gate_open and at.y < North.SEA_GATE.y:
+	if not North.gate_open and North.is_north(at) and not North.in_anchorage(at):
 		var ses: Session = (sea as Sea).session
 		return str(NextStep.gate(ses.store, ses.uid).get("line", ""))
 	var shut: Dictionary = CampaignWater.hold(at)

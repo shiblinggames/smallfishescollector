@@ -5524,8 +5524,11 @@ Quartermaster far less than one alone on Normal; long raids (rounds in the sim: 
   locked (_line, _g_run), and the target slides, turns and is met (_lock_true under QUICK_AIM).
 - THE SEA LAID OUT BY NATURE (Kong, 2026-12-30: "a perfect line of rocks", the anchorage "too
   manufactured", the zoom-out "doesn't look like a natural, real world"): the reef bends
-  (North.reef_y, reef_half) and the anchorage's wall is no longer a circle (North.edge_r, wall_half),
-  with rocks in uneven clumps and loose stacks standing off (North.stacks, solid to a hull). The hull,
+  (North.reef_y, reef_half), with rocks in uneven clumps and loose stacks standing off (North.stacks,
+  solid to a hull). The anchorage has NO WALL (Kong: "without needing that semicircle of rocks"): the Sea
+  Gate is two headlands (North.HEADLANDS), and while no crew is seated a fog bank lies all round
+  (North.edge_r; ExpFog._shut) and turns her back; with a crew it parts and she may leave any way.
+  The hull,
   the course plotter, the water's colour and the chart all read the same functions;
   fx/reef_line.gdshaderinc is the shaders' copy, so change both or neither. NORTH_WALL stays the arch's
   line and the fog grids' seam: beside home the reef only goes north of it, far out only south, so no

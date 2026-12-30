@@ -4,7 +4,19 @@ uniform sampler2D u_cover : filter_linear, repeat_disable;
 uniform vec2 u_span;
 uniform float u_time;
 uniform float u_dark;
+// THE BANK ROUND THE ANCHORAGE while no crew is seated (0 parted, 1 lying),
+// and where the quad starts on the sea.
+uniform float u_shut = 0.0;
+uniform vec2 u_from;
+uniform vec3 u_home = vec3(0.0, -1500.0, 5100.0);
+#include "res://game/fx/reef_line.gdshaderinc"
 const float CELL = 520.0;
+
+varying vec2 v_w;
+
+void vertex() {
+	v_w = VERTEX;
+}
 
 float hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -19,7 +31,17 @@ float vnoise(vec2 p) {
 }
 
 float cover(vec2 w) {
-	return texture(u_cover, w / u_span).r;
+	float c = w.y < u_span.y ? texture(u_cover, w / u_span).r : 0.0;
+	if (u_shut > 0.0) {
+		vec2 p = w + u_from;
+		vec2 d = p - u_home.xy;
+		float out_by = length(d) - edge_r(d, u_home.z);
+		float lie = smoothstep(-60.0, 620.0, out_by + (vnoise(p * 0.0021) - 0.5) * 420.0);
+		lie *= 1.0 - smoothstep(-900.0, -380.0, p.y - reef_y(p.x, u_home.y));
+		// It parts from the near edge out.
+		c = max(c, lie * smoothstep(0.0, 1.0, u_shut * 2.2 - 1.2 + min(out_by, 6000.0) / 5000.0));
+	}
+	return c;
 }
 
 // THE BANK, heaped in rows: every puff a round, the nearer (lower on the
@@ -86,7 +108,7 @@ vec4 fog(vec2 w, float t) {
 }
 
 void fragment() {
-	vec4 c = fog(UV * u_span, u_time);
+	vec4 c = fog(v_w, u_time);
 	// The world's night CanvasModulate dims this once already: only a slight
 	// cool shift here, never a second darkening.
 	c.rgb = mix(c.rgb, c.rgb * vec3(0.85, 0.92, 1.0), u_dark * 0.4);

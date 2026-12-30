@@ -42,18 +42,18 @@ static func gate(store: CaptainStore, uid: String) -> Dictionary:
 	var crew: Array = Crew.live(store)
 	if crew.is_empty():
 		return { "port": "crew_hall", "sub": "hire a crew",
-			"line": "You need a crew to go through the Sea Gate. Hire someone at the Crew Hall, then seat them at the Gunwharf." }
+			"line": "The fog's too thick to sail without a crew. Hire someone at the Crew Hall, then seat them at the Gunwharf." }
 	for c: Dictionary in crew:
 		if c.get("raid_slot") != null and float(c["raid_slot"]) == 0.0:
 			return {}
 	if crew.any(func(c2: Dictionary) -> bool: return c2.get("raid_slot") != null):
 		return { "port": "gunwharf", "sub": "seat your crew",
-			"line": "Your right hand's seat is empty, so the Sea Gate stays shut. Fill it at the Gunwharf." }
+			"line": "Your right hand's seat is empty, and nobody sails that fog alone. Fill it at the Gunwharf." }
 	if crew.all(func(c3: Dictionary) -> bool: return Crew._reassign_error(store, uid, c3) != ""):
 		return { "port": "crew_hall", "sub": "hire a crew",
-			"line": "All your crew are away or in a bunk, so the Sea Gate stays shut. Wait for one, or hire another at the Crew Hall." }
+			"line": "All your crew are away or in a bunk, and nobody sails that fog alone. Wait for one, or hire another at the Crew Hall." }
 	return { "port": "gunwharf", "sub": "seat your crew",
-		"line": "Nobody's in your raid party, so the Sea Gate stays shut. Seat your crew at the Gunwharf." }
+		"line": "Nobody's in your raid party, and nobody sails that fog alone. Seat your crew at the Gunwharf." }
 
 
 # ── A stronger ship ───────────────────────────────────────────────────────────

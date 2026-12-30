@@ -10,12 +10,13 @@ extends RefCounted
 ## fishing grounds, and under the sign in the passage the boat changes under
 ## you to your expedition ship (crossing back, the fishing boat again).
 ##
-## THE ANCHORAGE is the harbour beyond it: the top half of the circle home is
-## (Explore.HOME_EDGE round EXP_ORIGIN, on the reef itself), walled in rock, with
-## the islands expeditions are run from (the Crew Hall with the Posting House
-## and the Forge either side, the Gunwharf and the Charterhouse flanking the
-## way out). THE SEA GATE is that way out, due north, dead opposite the arch;
-## past it is the campaign's water (CampaignWater), open once a crew is seated.
+## THE ANCHORAGE is the water beyond it, with the islands expeditions are run
+## from (the Crew Hall, the Posting House and the Forge, the Gunwharf and the
+## Charterhouse by the way out). NO WALL (Kong, 2026-12-30: "without needing that
+## semicircle of rocks"): it is open sea, with THE SEA GATE's two headlands due
+## north to steer by and a few stacks about. Until a crew is seated a bank of fog
+## lies all round it (edge_r, ExpFog) and turns her back; with one aboard it
+## parts and she may leave any way she likes, to the campaign's water.
 
 const GATE_X: float = -900.0
 const GATE_HALF: float = 430.0
@@ -32,9 +33,14 @@ const KEEP: float = 150.0
 ## the islands' plain grey slabs (redrawn 2026-12-28): [art, least width, most width].
 const BOULDERS: Array = [["sea/north-reef-1.png", 480.0, 660.0], ["sea/north-reef-2.png", 400.0, 560.0], ["sea/north-reef-3.png", 300.0, 400.0], ["sea/north-reef-4.png", 420.0, 580.0], ["sea/north-reef-5.png", 400.0, 540.0], ["sea/north-reef-6.png", 380.0, 520.0], ["sea/north-reef-9.png", 460.0, 620.0], ["sea/north-reef-10.png", 360.0, 480.0]]
 const SHINGLE: Array = [["sea/north-reef-7.png", 160.0, 300.0], ["sea/north-reef-8.png", 200.0, 340.0], ["sea/north-reef-2.png", 150.0, 260.0], ["sea/north-reef-5.png", 150.0, 240.0]]
-## The anchorage's wall: older, darker basalt.
+## The headlands and the stacks about the anchorage: older, darker basalt.
 const WALL: Array = [["sea/north-wall-1.png", 480.0, 660.0], ["sea/north-wall-2.png", 240.0, 330.0], ["sea/north-wall-3.png", 420.0, 580.0], ["sea/north-wall-4.png", 420.0, 560.0]]
 const WALL_SHINGLE: Array = [["sea/north-wall-5.png", 170.0, 320.0], ["sea/north-wall-3.png", 160.0, 280.0], ["sea/north-reef-8.png", 180.0, 300.0]]
+## The Sea Gate's rocks: which wall picture, where from the gate, how wide.
+const HEADLANDS: Array = [
+	[2, -960.0, -110.0, 430.0], [1, -1290.0, -230.0, 600.0], [5, -1250.0, 30.0, 270.0], [3, -1720.0, -130.0, 500.0], [5, -2060.0, 20.0, 300.0], [4, -2420.0, -160.0, 360.0],
+	[2, 930.0, -60.0, 400.0], [4, 1210.0, -200.0, 520.0], [1, 1580.0, -330.0, 520.0], [5, 1470.0, -40.0, 240.0], [3, 1960.0, -480.0, 400.0], [5, 2500.0, -420.0, 230.0],
+]
 ## The arch: one picture over the passage; its opening is 0.26 to 0.83 of its
 ## width, and its far (right) footing stands higher in the picture than the near.
 const ARCH: String = "sea/north-arch.png"
@@ -63,16 +69,17 @@ static func reef_half(x: float) -> float:
 	return KEEP * 0.5 + 230.0 * s * smoothstep(900.0, 2200.0, absf(x - GATE_X))
 
 
-## The anchorage's wall, bent the same way: how far out it stands on a bearing
-## (p, from its middle). True to the circle only at the Sea Gate: it bellies out
-## to the west, pinches in and runs wide again before it meets the reef.
+## Where the anchorage's water gives out, on a bearing (p, from its middle):
+## the near edge of the fog that lies round it. No true circle: it bellies out
+## to the west, pinches in and runs wide again before it meets the reef, and
+## stands back behind the Sea Gate's headlands.
 static func edge_r(p: Vector2) -> float:
 	var t: float = angle_difference(-PI / 2.0, (p - EXP_ORIGIN).angle()) / (PI / 2.0)
 	t = clampf(t, -1.1, 1.1)
-	return EXP_EDGE + smoothstep(0.16, 0.44, absf(t)) * (420.0 + 480.0 * sin(t * 4.1 + 2.4) + 230.0 * sin(t * 9.7 + 0.6) + 90.0 * sin(t * 23.0))
+	return EXP_EDGE + 800.0 * (1.0 - smoothstep(0.24, 0.44, absf(t))) + smoothstep(0.16, 0.44, absf(t)) * (420.0 + 480.0 * sin(t * 4.1 + 2.4) + 230.0 * sin(t * 9.7 + 0.6) + 90.0 * sin(t * 23.0))
 
 
-## Inside the anchorage's wall?
+## In the anchorage?
 static func in_anchorage(p: Vector2) -> bool:
 	return p.distance_to(EXP_ORIGIN) <= edge_r(p)
 
@@ -128,32 +135,11 @@ static func rocks() -> Array:
 	out.append([ARCH, GATE_X - ARCH_WIDE * 0.045, nw + 60.0, ARCH_WIDE])
 	for side: float in [-1.0, 1.0]:
 		out.append(["sea/north-reef-3.png", GATE_X + side * (ARCH_WIDE * 0.5 + 120.0), nw - 120.0, 380.0])
-	# The anchorage's wall, along its rim, with the Sea Gate's gap at the middle.
-	var half_way: float = PI / 2.0 * EXP_EDGE
-	var at: Callable = func(u: float, off: float) -> Vector2:
-		var way: Vector2 = Vector2.from_angle(-PI / 2.0 + u / EXP_EDGE)
-		return EXP_ORIGIN + way * (edge_r(EXP_ORIGIN + way) + off)
-	var rnd2: Roll = Roll.new(0x1f83d9ab)
-	var wall: Array = []
-	_strew(wall, rnd2, -half_way - 300.0, half_way + 300.0, at, wall_half, WALL, WALL_SHINGLE + SHINGLE,
-		func(u: float) -> float: return absf(u) - SEA_GATE_HALF)
-	# (It ends where it meets the reef.)
-	out.append_array(wall.filter(func(r: Array) -> bool: return float(r[2]) < reef_y(float(r[1])) + 60.0))
-	for side: float in [-1.0, 1.0]:
-		var g: Vector2 = at.call(side * (SEA_GATE_HALF + 370.0), 40.0)
-		out.append(["sea/north-wall-2.png", g.x, g.y, 440.0])
-		var c: Vector2 = at.call(side * (SEA_GATE_HALF + 640.0), -140.0)
-		out.append(["sea/north-wall-1.png", c.x, c.y, 560.0])
 	for s: Dictionary in stacks():
 		out.append([s["art"], s["x"], s["y"], s["wide"]])
 	out.sort_custom(func(p: Array, q: Array) -> bool: return float(p[2]) < float(q[2]))
 	_rocks = out
 	return out
-
-
-## How far the anchorage's wall spreads, along its rim (u, from the Sea Gate).
-static func wall_half(u: float) -> float:
-	return 70.0 + 190.0 * (0.5 + 0.3 * sin(u / 900.0 + 0.4) + 0.2 * sin(u / 390.0 + 2.0)) * smoothstep(1300.0, 2300.0, absf(u))
 
 
 ## Rock along a line: `at` (along, off) gives a place, `half` the spread there,
@@ -219,14 +205,17 @@ static func stacks() -> Array:
 			if ok:
 				out.append({ "art": b[0], "x": at.x, "y": at.y, "wide": wide, "r": wide * 0.36 })
 		u += 900.0 + 3400.0 * rnd.next() * rnd.next() + 500.0 * rnd.next()
-	# And off the anchorage's wall, outside it: broken pillars of the same rock.
-	for deg: float in [-76.0, -69.0, -47.0, -31.0, 27.0, 52.0, 58.0, 79.0]:
-		var way: Vector2 = Vector2.from_angle(-PI / 2.0 + deg_to_rad(deg + (rnd.next() - 0.5) * 7.0))
-		var c2: Vector2 = EXP_ORIGIN + way * (edge_r(EXP_ORIGIN + way) + 560.0 + 520.0 * rnd.next())
-		for i: int in 1 + int(rnd.next() * 2.6):
+	# THE SEA GATE: a broken headland either side of the way out, no two alike.
+	for h: Array in HEADLANDS:
+		out.append({ "art": "sea/north-wall-%d.png" % h[0], "x": SEA_GATE.x + h[1], "y": SEA_GATE.y + h[2], "wide": float(h[3]), "r": float(h[3]) * 0.36 })
+	# And a few stacks about the anchorage's edge, some in, most out in the fog.
+	for st: Array in [[-79.0, 260.0], [-66.0, 700.0], [-57.0, -480.0], [-38.0, 330.0], [31.0, 420.0], [49.0, -380.0], [61.0, 610.0], [82.0, 180.0]]:
+		var way: Vector2 = Vector2.from_angle(-PI / 2.0 + deg_to_rad(float(st[0])))
+		var c2: Vector2 = EXP_ORIGIN + way * (edge_r(EXP_ORIGIN + way) + float(st[1]))
+		for i: int in 1 + int(rnd.next() * 2.8):
 			var w: Array = _pick(WALL if i == 0 else WALL_SHINGLE, rnd)
-			var wd: float = (float(w[1]) + rnd.next() * (float(w[2]) - float(w[1]))) * (0.6 if i == 0 else 0.9)
-			var a2: Vector2 = c2 + (Vector2.ZERO if i == 0 else Vector2.from_angle(rnd.next() * TAU) * (160.0 + 130.0 * rnd.next()))
+			var wd: float = (float(w[1]) + rnd.next() * (float(w[2]) - float(w[1]))) * (0.7 if i == 0 else 0.9)
+			var a2: Vector2 = c2 + (Vector2.ZERO if i == 0 else Vector2.from_angle(rnd.next() * TAU) * (190.0 + 150.0 * rnd.next()))
 			out.append({ "art": w[0], "x": a2.x, "y": a2.y, "wide": wd, "r": wd * 0.36 })
 	_stacks = out
 	return out
@@ -254,10 +243,9 @@ const RAID_EDGE: float = Explore.RAID_EDGE
 
 
 ## Where a hull moving from `from` to `to` may go: the reef stops it except in
-## the arch; the anchorage's wall stops it, from either side, except in the
-## Sea Gate's mouth (and there only with a crew aboard); past it, the
-## campaign's water runs to RAID_EDGE.
-## { at, hit, why } with why "" / "reef" / "wall" / "gate" / "edge".
+## the arch; with no crew aboard the fog turns it back at the anchorage's edge
+## (coming home is always open); the campaign's water runs to RAID_EDGE.
+## { at, hit, why } with why "" / "reef" / "gate" / "edge".
 static func hold(from: Vector2, to: Vector2) -> Dictionary:
 	var line: float = reef_y(to.x)
 	var half: float = reef_half(to.x)
@@ -270,25 +258,13 @@ static func hold(from: Vector2, to: Vector2) -> Dictionary:
 		out.y = line + (half if south else -half)
 		why = "reef"
 	if out.y < line:
-		var d: Vector2 = out - EXP_ORIGIN
-		var mouth: bool = out.distance_to(SEA_GATE) < SEA_GATE_HALF + KEEP
-		var rim: float = edge_r(out)
-		var thick: float = KEEP + wall_half(angle_difference(-PI / 2.0, d.angle()) * EXP_EDGE) - 70.0
-		if in_anchorage(from):
-			# Inside the anchorage's wall.
-			var lim: float = rim - thick
-			if d.length() > lim and not (mouth and gate_open and absf(out.x - SEA_GATE.x) < SEA_GATE_HALF - KEEP * 0.5):
-				why = "gate" if mouth else "wall"
-				out = EXP_ORIGIN + d.normalized() * lim
-		else:
-			# Out on the campaign's water: the wall from outside, and the edge.
-			var lim2: float = rim + thick
-			if d.length() < lim2 and not mouth:
-				why = "wall"
-				out = EXP_ORIGIN + d.normalized() * lim2
-			elif out.distance_to(RAID_ORIGIN) > RAID_EDGE:
-				why = "edge"
-				out = RAID_ORIGIN + (out - RAID_ORIGIN).normalized() * RAID_EDGE
+		var lim: float = edge_r(out) - KEEP
+		if not gate_open and in_anchorage(from) and out.distance_to(EXP_ORIGIN) > lim:
+			why = "gate"
+			out = EXP_ORIGIN + (out - EXP_ORIGIN).normalized() * lim
+		elif out.distance_to(RAID_ORIGIN) > RAID_EDGE:
+			why = "edge"
+			out = RAID_ORIGIN + (out - RAID_ORIGIN).normalized() * RAID_EDGE
 	return { "at": out, "hit": why != "", "why": why }
 
 

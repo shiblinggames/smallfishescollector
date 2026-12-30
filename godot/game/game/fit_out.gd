@@ -608,7 +608,7 @@ func _tell(said: Variant) -> void:
 		if sheet._note != "":
 			t = sheet._note
 		elif open == "" and _sat.is_empty():
-			t = "The Sea Gate opens once your right hand is seated."
+			t = "The fog lifts once your right hand is seated."
 	var l: Label = _told if open == "" or _tray_told == null else _tray_told
 	_told.text = ""
 	l.text = t

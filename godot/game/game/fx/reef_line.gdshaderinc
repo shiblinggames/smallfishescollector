@@ -17,5 +17,5 @@ float reef_half(float x) {
 float edge_r(vec2 d, float r) {
 	float t = atan(d.x, -d.y) / 1.5707963;
 	t = clamp(t, -1.1, 1.1);
-	return r + smoothstep(0.16, 0.44, abs(t)) * (420.0 + 480.0 * sin(t * 4.1 + 2.4) + 230.0 * sin(t * 9.7 + 0.6) + 90.0 * sin(t * 23.0));
+	return r + 800.0 * (1.0 - smoothstep(0.24, 0.44, abs(t))) + smoothstep(0.16, 0.44, abs(t)) * (420.0 + 480.0 * sin(t * 4.1 + 2.4) + 230.0 * sin(t * 9.7 + 0.6) + 90.0 * sin(t * 23.0));
 }
