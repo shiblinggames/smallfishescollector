@@ -98,6 +98,10 @@ var _shown_hp: Dictionary = {}
 ## eased by _deck_dim, one curve both ways.
 var _dim: float = 1.0
 var _dim_tw: Tween = null
+## How far the fight's own panels (plates, strip, deck, log) are cleared off
+## the screen, 0 up to 1 gone: a dive's descent has the water to itself.
+var _hush: float = 0.0
+var _hush_tw: Tween = null
 var _from: Vector2
 ## Out on the campaign's water: the dock she fights from, and the hull riding
 ## at anchor there (it becomes the enemy it stands for: the skirmish's raider,
@@ -171,6 +175,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.make()
+	var bars: BattleStageHud.Bars = BattleStageHud.Bars.new()
+	bars.bs = self
+	add_child(bars)
 	_raid = Battle.raid_def(raid_id)
 	tree_exiting.connect(SteamLayer.presence_home)
 	if gauntlet == "":
@@ -415,6 +422,15 @@ func _process(delta: float) -> void:
 				lk.append([_foe_at(j1), _foe_at(pj), Color(1.0, 0.75, 0.55)])
 		if _fx != null:
 			_fx.links = lk
+	self_modulate.a = 1.0 - _hush
+	for hc: Control in _deck_bg:
+		if is_instance_valid(hc):
+			hc.self_modulate.a = 1.0 - _hush
+	if _deck != null:
+		_deck.modulate.a = 1.0 - _hush
+		_deck.visible = _hush < 0.98
+	if _boost != null:
+		_boost.modulate.a = 1.0 - _hush
 	if _deck != null:
 		# As tall as what is on it (an order row, the aim bar, the die).
 		# Eased, not snapped: a repaint swaps the deck's rows over a frame, and
@@ -590,6 +606,7 @@ func _enemy_enters() -> void:
 		await _moments.enter(lead_kind, lead_node, lead_spot)
 	_target = maxi(0, Battle.first_foe(b))
 	_ctx(0)
+	BattleStageDive._hush(self, false)
 	if at_anchor:
 		# The hull at anchor IS the lead: it swaps in place, weighing anchor.
 		mark.visible = false

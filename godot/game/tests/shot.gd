@@ -1991,6 +1991,22 @@ func _init() -> void:
 				for n: Node in sea._hud_layer.get_children():
 					if n is BattleStage:
 						sea.water_theme = (n as BattleStage)._water_theme({ "depth": float(OS.get_environment("DIVE_DEPTH")) })
+			# DIVE_FILM ("0.1,0.6,..."): press Dive Deeper at the breather and keep a
+			# picture at each of these seconds after it (out, with _0, _1 ... added).
+			if OS.get_environment("DIVE_FILM") != "":
+				var fgt: GauntletTable = sea._solo_dive
+				Js.obj(fgt._r["run"].get("roll"))["cleared"] = float(Js.nz(fgt._r["run"]["roll"].get("cleared"), 14.0))
+				await create_timer(2.5).timeout
+				fgt.handle("me", sea.session, ["vote", "dive"])
+				var fat: int = Time.get_ticks_msec()
+				var fims: Array = []
+				for fs: String in OS.get_environment("DIVE_FILM").split(","):
+					while Time.get_ticks_msec() - fat < int(float(fs) * 1000.0):
+						await process_frame
+					await RenderingServer.frame_post_draw
+					fims.append(root.get_texture().get_image())
+				for fi: int in fims.size():
+					(fims[fi] as Image).save_png(OS.get_cmdline_user_args()[0].replace(".png", "_%d.png" % fi))
 			# SHOT_MS: wait this long in real time instead (a moment mid-play).
 			if OS.get_environment("SHOT_MS") != "":
 				await create_timer(float(OS.get_environment("SHOT_MS")) / 1000.0).timeout

@@ -14,15 +14,45 @@ const BattleStageHud = preload("res://game/battle_stage_hud.gd")
 ## The descent, on the water: the spiral under the party, then the depth.
 static func _descend(bs: BattleStage) -> void:
 	var dn: Dictionary = Js.obj(bs._latest.get("descent"))
+	# The sheet the dive was chosen on goes first (it stayed up over the whole
+	# descent, Kong, 2026-12-29), its answer given.
+	_sheet_aside(bs)
 	if bs._moments != null and bs._moments._pieces.has("fence"):
 		bs._moments.fence_leave()
 	if bs._moments != null and bs._moments._pieces.has("launch"):
 		bs._moments.launch_leave()
 	if dn.is_empty() or bs._moments == null or bs.autoplay:
 		return
+	# Then one thing at a time: the panels clear, the view settles on the
+	# party, the water takes them down, the depth is called (_depth_call), and
+	# the enemy brings the panels back (BattleStage._enemy_enters).
+	_hush(bs, true)
+	_frame_party(bs)
+	await bs._wait(0.45)
 	var d: int = int(Js.num(dn.get("depth")))
 	var band: Dictionary = Gauntlet.band(maxi(1, d), bs.gauntlet)
 	await bs._moments.descent(_party_center(bs), d, Color(str(band.get("accent", "#9fc4e0"))))
+
+
+## The fight's own panels cleared off the screen (on), or brought back.
+static func _hush(bs: BattleStage, on: bool) -> void:
+	if bs._hush_tw != null and bs._hush_tw.is_valid():
+		bs._hush_tw.kill()
+	if bs._hush == (1.0 if on else 0.0):
+		return
+	bs._hush_tw = bs.create_tween()
+	Motion.ease_fade(bs._hush_tw, bs, "_hush", 1.0 if on else 0.0, 0.3 if on else 0.45)
+
+
+## The view on the party alone, a little nearer (no enemy is there yet), and
+## low in the picture: the depth is called in the clear water over them.
+static func _frame_party(bs: BattleStage) -> void:
+	var st: Dictionary = Js.obj(bs.sea.stage)
+	if st.is_empty():
+		return
+	var z: float = float(st["zoom"]) * 1.12
+	var mid: Vector2 = _party_center(bs) - bs.sea._boat.position
+	bs.sea.stage = { "zoom": z, "shift": Vector2(mid.x, mid.y * Chart.GROUND - 40.0) * z - Vector2(0, bs.size.y * 0.23), "foe": st.get("foe", bs._enemy_at) }
 
 
 ## The sheet steps aside while a moment plays on the water.
@@ -118,6 +148,10 @@ static func _depth_call(bs: BattleStage) -> void:
 	var hold: float = 4.2 if dn.get("apex", false) else (3.0 if dc.taunt != "" else 1.8)
 	await bs._wait(hold if not bs.autoplay else 0.4)
 	dc.leave()
+	if bs._hush > 0.0:
+		# The call gone, the view opens out again for whoever is coming.
+		bs._frame()
+		await bs._wait(0.35)
 
 
 ## The deep's wash on an enemy's hull.

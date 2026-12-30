@@ -13,8 +13,6 @@ const BattleStagePlayback = preload("res://game/battle_stage_playback.gd")
 static func _draw(bs: BattleStage) -> void:
 	var vp: Vector2 = bs.size
 	var hb: float = BattleStage.BAR * bs._bars
-	bs.draw_rect(Rect2(0, 0, vp.x, hb), Color(0, 0, 0, 0.92))
-	bs.draw_rect(Rect2(0, vp.y - hb, vp.x, hb), Color(0, 0, 0, 0.92))
 	if bs._bars < 0.5 or bs.b.is_empty():
 		return
 	BattleStageDeck._order_preview(bs)
@@ -430,6 +428,26 @@ static func _stamp(bs: BattleStage, tier: String, first: bool, line: String = ""
 	Rumble.buzz([0, 70, 40, 50])
 
 
+## The black bars over and under the fight: a piece of their own behind the
+## panels, so they stay when a dive clears the panels away (BattleStage._hush).
+class Bars:
+	extends Control
+	var bs: BattleStage
+
+	func _init() -> void:
+		show_behind_parent = true
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(_d: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var vp: Vector2 = bs.size
+		var hb: float = BattleStage.BAR * bs._bars
+		draw_rect(Rect2(0, 0, vp.x, hb), Color(0, 0, 0, 0.92))
+		draw_rect(Rect2(0, vp.y - hb, vp.x, hb), Color(0, 0, 0, 0.92))
+
+
 class Stamp:
 	extends Control
 	var tier: String = ""
@@ -523,7 +541,7 @@ class DepthCall:
 
 	func _draw() -> void:
 		var vp: Vector2 = size
-		var c: Vector2 = Vector2(vp.x / 2.0, vp.y * 0.36)
+		var c: Vector2 = Vector2(vp.x / 2.0, vp.y * 0.31)
 		var acc: Color = Color(str(band.get("accent", "#cccccc")))
 		draw_texture_rect(band_tex(), Rect2(0, c.y - 110, vp.x, 220), false, Color(0, 0, 0, 0.42 * _a))
 		var eyebrow: String = str(rise.get("eyebrow", "")) if not rise.is_empty() else ("Into the Green" if don else "Into the Locker") if depth <= 1 else ("A milestone" if depth % 10 == 0 else "Deeper still")

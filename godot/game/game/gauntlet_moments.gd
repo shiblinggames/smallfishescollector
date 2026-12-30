@@ -381,7 +381,7 @@ func descent(center: Vector2, depth: int, accent: Color) -> void:
 	Rumble.buzz([0, 20, 40, 20])
 	# The foam takes the band's colour as it opens (the depth card names it).
 	(_whirls[-1] as Dictionary)["foam"] = Color(0.8, 0.9, 1.0).lerp(accent, 0.35)
-	await _wait(2.0)
+	await _wait(1.7)
 
 
 ## HOMEWARD: the spiral turns back and opens; light comes down; the party lifts.
