@@ -65,13 +65,11 @@ var _orders_val: Label
 var _bottom_exp: HBoxContainer
 var _crew_val: Label
 var _recruit_val: Label
-var _ship_val: Label
 var _ship_dot: Control
 var _recruit_dot: Control
 ## The bait on the line.
 var _bait: String = "worm"
 
-var _name: Label
 var _xp: XpBar
 var _next_for: int = -1
 var _next_text: String = ""
@@ -92,12 +90,12 @@ const SPOT_BANNER_S: float = 6.0
 var _ledger_btn: Button
 var _chest_btn: Button
 var _where: Label
-var _blurb: Label
 var _stir: Label
 var _clock: Label
-var _recall: Button
+var _recall: SeaIcon
+const RECALL_TIP: String = "Recall home, free once a sea day"
 const NewsSheet = preload("res://game/news_sheet.gd")
-var _news_btn: Button
+var _news_btn: SeaIcon
 var _action: DialButton
 ## The rod's four menus; _hold is the Hold button's count, where fish land.
 var _m_loadout: Button
@@ -105,7 +103,6 @@ var _m_bait: Button
 var _m_hold: Button
 var _hold: Label
 var _bait_val: Label
-var _loadout_val: Label
 var _auto: Button
 var _auto_on: bool = false
 var _blocked: Label
@@ -210,15 +207,7 @@ func _ready() -> void:
 	var tl: VBoxContainer = _box(Vector2(20, 14), false, 580)
 	tl.add_theme_constant_override("separation", 6)
 	_tl = tl
-	_name = Side.word(tl, "", 30, Side.ink(true), true)
-	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	# Your name opens the Captain's Log (game/captains_log.gd).
-	_name.mouse_filter = Control.MOUSE_FILTER_STOP
-	_name.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_name.tooltip_text = "The Captain's Log"
-	_name.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-			open_log())
+	# (No name: you know your own. The Captain's Log is in the Esc menu.)
 	# The level bar: centred at the top, always there (game/xp_bar.gd).
 	_xp = XpBar.new()
 	_place(_xp, Vector2(0.5, 0.0), Vector2(-260, 12), Vector2(520, 40))
@@ -230,12 +219,12 @@ func _ready() -> void:
 	tl.add_child(purse_row)
 	_purse = Side.word(purse_row, "", 26, GOLD, true)
 	# In a Charter the purse is the crew's: its ledger is a press away.
-	_ledger_btn = _water_button("Charter")
+	_ledger_btn = SeaIcon.new("crew", "Your Charter: the crew and the shared purse")
 	_ledger_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_ledger_btn.visible = session.save.has("charter")
 	_ledger_btn.pressed.connect(func() -> void: open_crew())
 	purse_row.add_child(_ledger_btn)
-	_chest_btn = _water_button("Crew chest")
+	_chest_btn = SeaIcon.new("chest", "The crew chest: gear anyone can take")
 	_chest_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_chest_btn.visible = session.save.has("charter")
 	_chest_btn.pressed.connect(func() -> void: _crew_menu(CrewChest.new()))
@@ -282,25 +271,25 @@ func _ready() -> void:
 	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tr.add_child(place)
 	_where = Side.word(place, "", 30, Side.ink(true), true)
-	_blurb = Side.word(tr, "", 24, Side.ink(true), true, "read")
 	# What is biting best here now (core/fish_bias.gd).
 	_stir = Side.word(tr, "", 24, Kit.SEA_GOLD, true, "read")
 	_stir.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_stir.custom_minimum_size = Vector2(420, 0)
 	_stir.size_flags_horizontal = Control.SIZE_SHRINK_END
-	for l: Label in [_where, _blurb, _stir]:
+	for l: Label in [_where, _stir]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# THE FREE RECALL HOME, on the clock's row: ready, or the minutes left.
-	_recall = _water_button("Recall home")
+	# (Kong, 2026-12-29: "recall home" in full was "unnecessary bloat". This row
+	# is pictures; pointing at one says what it is.)
+	_recall = SeaIcon.new("house", RECALL_TIP)
 	_recall.focus_mode = Control.FOCUS_NONE
-	_recall.tooltip_text = "Home to the Homestead Portal, free once a sea day"
 	_recall.pressed.connect(func() -> void:
 		if phase == "idle" or phase == "result":
 			recall_pressed.emit()
 		else:
 			toast("Bring the line in first"))
 	clock_row.add_child(_recall)
-	var chart: Button = _water_button("Chart")
+	var chart: SeaIcon = SeaIcon.new("map", "")
 	chart.focus_mode = Control.FOCUS_NONE
 	chart.tooltip_text = "The world chart: where everything is, and a course to anywhere  (M)"
 	chart.pressed.connect(func() -> void: chart_pressed.emit())
@@ -313,8 +302,7 @@ func _ready() -> void:
 	_chart_call.visible = false
 	tr.move_child(_chart_call, clock_row.get_index() + 1)
 	# THE NEWS: what has happened, counted, and all of it on a press.
-	_news_btn = _water_button("News")
-	_news_btn.tooltip_text = "What has happened, by kind  (N)"
+	_news_btn = SeaIcon.new("bell", "News: what has happened, by kind  (N)")
 	_news_btn.visible = false
 	_news_btn.pressed.connect(open_news)
 	clock_row.add_child(_news_btn)
@@ -336,14 +324,7 @@ func _ready() -> void:
 	_clock = Side.word(clock_in, "", 24, Side.ink(true), true, "read")
 	_clock.custom_minimum_size = Vector2(86, 0)
 	_clock.tooltip_text = "The time at sea. A day is 48 minutes: 32 of daylight, 16 of night."
-	var gear: Button = _water_button("")
-	gear.tooltip_text = "Settings, captains and quit  (Esc)"
-	gear.custom_minimum_size = Vector2(42, 0)
-	var cog: Control = Control.new()
-	cog.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cog.draw.connect(func() -> void: _draw_cog(cog))
-	gear.add_child(cog)
+	var gear: SeaIcon = SeaIcon.new("cog", "Settings, your Captain's Log and quit  (Esc)")
 	gear.pressed.connect(func() -> void: menu_pressed.emit())
 	clock_row.add_child(gear)
 
@@ -354,12 +335,16 @@ func _ready() -> void:
 	# ONE ROW (Kong, 2026-10-01): the bait on the line (a press opens the
 	# picker; Q for the wheel), the Locker (gear, hold, crates, log: I), and
 	# the hold (a press opens it in the Locker).
-	_place(bottom, Vector2(0.5, 1.0), Vector2(-430, -84), Vector2(860, 64))
+	_place(bottom, Vector2(0.5, 1.0), Vector2(-380, -84), Vector2(760, 64))
 	add_child(bottom)
 	_strip(bottom)
 	var bv: Array = _menu(bottom, "Bait", _toggle_bait_picker)
 	_m_bait = bv[0]
 	_bait_val = bv[1]
+	# Its picture says it is bait.
+	_menu_say(_bait_val, "None")
+	(_bait_val.get_parent().get_child(0) as Label).visible = false
+	_m_bait.size_flags_stretch_ratio = 1.5
 	_m_bait.tooltip_text = "Choose the bait on your line (Q for the wheel)"
 	# The bait on the line, pictured, at the button's left; its words clear of it.
 	(_bait_val.get_parent() as Control).offset_left = 48.0
@@ -373,7 +358,6 @@ func _ready() -> void:
 	var lv: Array = _menu(bottom, "Locker", _open_loadout)
 	_m_loadout = lv[0]
 	_m_loadout.tooltip_text = "Your gear, hold, crates and log  (I)"
-	_loadout_val = lv[1]
 	_action = DialButton.new(112.0)
 	# On the PRESS: a button fires on release by default, which held the
 	# needle until the click came back up.
@@ -384,8 +368,6 @@ func _ready() -> void:
 	add_child(_action)
 	var gv: Array = _menu(bottom, "Log", _open_log)
 	_m_log = gv[0]
-	_log_val = gv[1]
-	_log_val.text = "Catches"
 	_log_dot_c = _new_dot(_m_log)
 	_log_dot = int(AlmanacData.build(session.store, session.uid).get("newCount", 0)) > 0
 	_log_dot_c.set_meta("on", _log_dot)
@@ -529,7 +511,21 @@ func _menu(parent: Control, key: String, on_press: Callable, night: bool = false
 	var v: Label = Side.word(col, "", 23, Side.ink(night))
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.clip_text = true
+	v.set_meta("night", night)
+	_menu_say(v, "")
 	return [b, v]
+
+
+## What stands under a word on the strip. With nothing worth saying, nothing:
+## the word stands alone, larger (it said "Your loadout" under Locker).
+static func _menu_say(v: Label, t: String) -> void:
+	var k: Label = v.get_parent().get_child(0)
+	var night: bool = v.get_meta("night")
+	v.text = t
+	v.visible = t != ""
+	k.add_theme_font_override("font", Kit.font("read" if t != "" else "title", 700 if t != "" else 800))
+	k.add_theme_font_size_override("font_size", 20 if t != "" else 25)
+	k.add_theme_color_override("font_color", Side.soft(night) if t != "" else Side.ink(night))
 
 
 ## THE EXPEDITION SIDE'S ROW (Kong, 2026-10-02: "once you cross through,
@@ -540,7 +536,7 @@ func _build_expedition_row() -> void:
 	_bottom_exp = HBoxContainer.new()
 	_bottom_exp.alignment = BoxContainer.ALIGNMENT_CENTER
 	_bottom_exp.add_theme_constant_override("separation", 8)
-	_place(_bottom_exp, Vector2(0.5, 1.0), Vector2(-310, -84), Vector2(620, 64))
+	_place(_bottom_exp, Vector2(0.5, 1.0), Vector2(-240, -84), Vector2(480, 64))
 	add_child(_bottom_exp)
 	_strip(_bottom_exp, true)
 	var cv: Array = _menu(_bottom_exp, "Crew", func() -> void: expedition_wanted.emit("crew"), true)
@@ -549,7 +545,6 @@ func _build_expedition_row() -> void:
 	_recruit_val = rv[1]
 	_recruit_dot = _new_dot(rv[0] as Control)
 	var sv: Array = _menu(_bottom_exp, "Ship", func() -> void: expedition_wanted.emit("ship"), true)
-	_ship_val = sv[1]
 	_ship_dot = _new_dot(sv[0] as Control)
 	_bottom_exp.visible = false
 
@@ -646,25 +641,19 @@ func side_banner(title: String, line: String) -> void:
 	tw.chain().tween_callback(v.queue_free)
 
 
-## The expedition row's words: crew aboard, the board, the ship.
+## The expedition row's words: crew aboard, and who waits on the board.
 func _paint_expedition_row() -> void:
 	if _crew_val == null:
 		return
 	var p: Dictionary = session.profile()
 	var live: int = Crew.live(session.store).size()
 	var cap: int = Crew.capacity(Crew.nav_level(p), p.get("crew_hall_tier"))
-	_crew_val.text = "%d of %d aboard" % [live, cap]
+	_menu_say(_crew_val, "%d/%d" % [live, cap])
 	var fresh: bool = not Crew.port().is_empty() and str(p.get("last_free_recruit_date", "")) != Crew.board_key(Clock.now_ms())
 	var open: int = Js.list(session.save.get("recruits")).filter(func(r: Dictionary) -> bool: return r.get("recruited") != true).size()
-	_recruit_val.text = "New hopefuls" if fresh else ("%d waiting" % open if open > 0 else "Board signed")
+	_menu_say(_recruit_val, "New" if fresh else ("%d waiting" % open if open > 0 else ""))
 	_recruit_dot.set_meta("on", fresh)
 	_recruit_dot.queue_redraw()
-	var tier: int = clampi(int(Js.num(p.get("ship_tier"))), 2, 6)
-	var nm: String = "Your ship"
-	for sd: Dictionary in Js.list(Rules.data().get("ships")):
-		if int(sd["tier"]) == tier:
-			nm = str(sd["name"])
-	_ship_val.text = nm
 	_ship_dot.set_meta("on", not Armory.unseen(p).is_empty())
 	_ship_dot.queue_redraw()
 
@@ -703,16 +692,81 @@ class SeaTag:
 
 
 ## The settings cog, drawn: a ring of eight teeth round a hollow hub.
-func _draw_cog(c: Control) -> void:
-	var o: Vector2 = c.size / 2.0
-	var col: Color = Kit.SEA_INK
-	var pts: PackedVector2Array = PackedVector2Array()
-	for i: int in 32:
-		var a: float = TAU * i / 32.0
-		var r: float = 7.5 if (i % 4) < 2 else 5.6
-		pts.append(o + Vector2.from_angle(a + TAU / 64.0) * r)
-	c.draw_colored_polygon(pts, col)
-	c.draw_circle(o, 2.4, Kit.SEA_SHADE)
+## A picture on that slip, with a number or a time after it when there is one.
+## Plain shapes in the words' own colour; what it is, on hover.
+class SeaIcon:
+	extends SeaTag
+	const PIC: float = 24.0
+	const EDGE: float = 11.0
+	var glyph: String
+
+	func _init(which: String, tip: String) -> void:
+		super("")
+		glyph = which
+		tooltip_text = tip
+		custom_minimum_size = Vector2(PIC + EDGE * 2.0, 38)
+		say("")
+
+	func say(t: String) -> void:
+		text = t
+		for st: String in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+			get_theme_stylebox(st).content_margin_left = EDGE + PIC + 7.0 if t != "" else EDGE
+			get_theme_stylebox(st).content_margin_right = EDGE + 2.0 if t != "" else EDGE
+		update_minimum_size()
+		queue_redraw()
+
+	func _draw() -> void:
+		Side.slip(self, _shape(0.0), Color(Side.OUTLINE, 0.78 if is_hovered() else 0.5).lerp(Color(Kit.SEA_GOLD, 0.95), gold * 0.8))
+		var col: Color = _words.lerp(Side.OUTLINE, smoothstep(0.35, 0.6, gold))
+		var o: Vector2 = Vector2(EDGE + PIC / 2.0, size.y / 2.0)
+		_picture(o, col, Color(Side.OUTLINE, 0.95).lerp(Kit.SEA_GOLD, gold))
+		if text != "":
+			var f: Font = get_theme_font("font")
+			var px: int = get_theme_font_size("font_size")
+			draw_string(f, Vector2(EDGE + PIC + 7.0, (size.y - f.get_height(px)) / 2.0 + f.get_ascent(px) - 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+
+	func _solid(o: Vector2, pts: Array, col: Color) -> void:
+		var p: PackedVector2Array = PackedVector2Array()
+		for v: Vector2 in pts:
+			p.append(o + v)
+		draw_colored_polygon(p, col)
+		p.append(p[0])
+		draw_polyline(p, col, 1.2, true)
+
+	func _picture(o: Vector2, col: Color, cut: Color) -> void:
+		match glyph:
+			"house":
+				_solid(o, [Vector2(-11, 0), Vector2(0, -10), Vector2(11, 0)], col)
+				_solid(o, [Vector2(-7, 0), Vector2(7, 0), Vector2(7, 9), Vector2(-7, 9)], col)
+				_solid(o, [Vector2(-2, 3.5), Vector2(2, 3.5), Vector2(2, 9), Vector2(-2, 9)], cut)
+			"map":
+				# A chart in three folds, and the course across it.
+				_solid(o, [Vector2(-11, -6), Vector2(-4.5, -9), Vector2(-4.5, 6), Vector2(-11, 9)], col)
+				_solid(o, [Vector2(-3, -9), Vector2(3, -6), Vector2(3, 9), Vector2(-3, 6)], col)
+				_solid(o, [Vector2(4.5, -6), Vector2(11, -9), Vector2(11, 6), Vector2(4.5, 9)], col)
+			"bell":
+				var dome: Array = []
+				for i: int in 13:
+					dome.append(Vector2(-6.5 * cos(PI * i / 12.0), -2.5 - 6.5 * sin(PI * i / 12.0)))
+				_solid(o, dome + [Vector2(7, 3), Vector2(9.5, 6), Vector2(-9.5, 6), Vector2(-7, 3)], col)
+				draw_circle(o + Vector2(0, 8.5), 2.6, col, true, -1.0, true)
+			"chest":
+				_solid(o, [Vector2(-10, -2), Vector2(-9, -6.5), Vector2(-6, -8.5), Vector2(6, -8.5), Vector2(9, -6.5), Vector2(10, -2)], col)
+				_solid(o, [Vector2(-10, 0.5), Vector2(10, 0.5), Vector2(10, 8.5), Vector2(-10, 8.5)], col)
+				_solid(o, [Vector2(-2, -1.5), Vector2(2, -1.5), Vector2(2, 3.5), Vector2(-2, 3.5)], cut)
+			"crew":
+				for x: float in [-5.5, 5.5]:
+					draw_circle(o + Vector2(x, -5), 3.8, col, true, -1.0, true)
+					var body: Array = []
+					for i: int in 13:
+						body.append(Vector2(x - 5.0 * cos(PI * i / 12.0), 8.0 - 7.5 * sin(PI * i / 12.0)))
+					_solid(o, body, col)
+			"cog":
+				var pts: Array = []
+				for i: int in 32:
+					pts.append(Vector2.from_angle(TAU * i / 32.0 + TAU / 64.0) * (10.0 if (i % 4) < 2 else 7.4))
+				_solid(o, pts, col)
+				draw_circle(o, 3.2, cut, true, -1.0, true)
 
 
 func _box(at: Vector2, right: bool, w: float) -> VBoxContainer:
@@ -794,7 +848,6 @@ func refresh() -> void:
 	var lvl: int = session.level()
 	var table: Array = Rules.data()["xpTable"]
 	var xp: float = Js.num(p.get("fishing_xp"))
-	_name.text = session.captain_name()
 	var frac: float = 1.0
 	var left: float = 0.0
 	if lvl < Rules.MAX_LEVEL:
@@ -839,7 +892,6 @@ func refresh() -> void:
 	elif held.is_empty():
 		_bait_val.text = "None"
 	_paint_hold()
-	_loadout_val.text = "Your loadout"
 	_update_auto()
 	_update_action()
 
@@ -849,7 +901,7 @@ func refresh() -> void:
 func _paint_hold() -> void:
 	var cap: int = HomeWorks.hold(session.store, session.profile())
 	var count: int = _hold_shown if _hold_shown >= 0 else int(session.store.hold_count(session.uid))
-	_hold.text = "%d/%d" % [count, cap]
+	_menu_say(_hold, "%d/%d" % [count, cap])
 	_hold.add_theme_color_override("font_color", Paper.RED if count >= cap else Kit.PAPER_INK)
 
 
@@ -868,7 +920,6 @@ func set_water(w: Dictionary) -> void:
 	water = w
 	_where.text = w.get("name", "Harbor approach")
 	_where.visible = _where.text != ""
-	_blurb.text = w.get("blurb", "Sail south to fish")
 	if not w.is_empty():
 		toast(w["name"], "name")
 	_update_action()
@@ -1114,9 +1165,10 @@ func _chart_step(delta: float) -> void:
 
 ## The recall's state: ready (0), or the milliseconds until it is.
 func set_recall(left_ms: float) -> void:
-	var t: String = "Recall home" if left_ms <= 0.0 else "Recall in %dm" % int(ceil(left_ms / 60000.0))
+	var t: String = "" if left_ms <= 0.0 else "%dm" % int(ceil(left_ms / 60000.0))
 	if _recall.text != t:
-		_recall.text = t
+		_recall.say(t)
+		_recall.tooltip_text = RECALL_TIP if t == "" else "Recall home is ready again in %s" % t
 		_recall.modulate.a = 1.0 if left_ms <= 0.0 else 0.6
 
 
@@ -1284,7 +1336,7 @@ func _crew_menu(m: SideMenu) -> void:
 	add_child(m)
 
 
-## The Captain's Log, over the sea (pressing your name).
+## The Captain's Log, over the sea (from the Esc menu).
 func open_log(view: String = "captain") -> CaptainsLog:
 	if _modal != null:
 		return null
@@ -1352,7 +1404,7 @@ func _paint_orders() -> void:
 		return
 	var ready: int = Orders.ready_count(session.store, session.uid)
 	if ready > 0:
-		_orders_val.text = "%d to claim" % ready
+		_menu_say(_orders_val, "%d to claim" % ready)
 		_orders_val.add_theme_color_override("font_color", Paper.MONEY)
 		return
 	var st: Dictionary = RulesApi.run(session.store, session.uid, "ordersState", [])
@@ -1360,7 +1412,7 @@ func _paint_orders() -> void:
 	for i: int in 3:
 		if st["claimed"][i] == true or float(st["progress"][i]) >= float(st["orders"][i]["target"]):
 			done += 1
-	_orders_val.text = "%d of 3 done" % done
+	_menu_say(_orders_val, "%d/3" % done)
 	_orders_val.add_theme_color_override("font_color", Kit.PAPER_INK)
 
 
@@ -1393,7 +1445,6 @@ func _open_log() -> void:
 
 
 var _m_log: Button
-var _log_val: Label
 var _log_dot_c: Control
 ## Something new in the Log: a species first caught, a personal best, a
 ## trophy, a golden. Cleared when the Log is opened.
@@ -1479,7 +1530,8 @@ func news(kind: String, title: String, line: String = "", art: Texture2D = null)
 func paint_news() -> void:
 	var n: int = _notes.fresh()
 	_news_btn.visible = not _notes.told.is_empty()
-	_news_btn.text = "News  ·  %d new" % n if n > 0 else "News"
+	_news_btn.say(str(n) if n > 0 else "")
+	_news_btn._words = Kit.SEA_GOLD if n > 0 else Side.ink(true)
 
 
 ## Where a note folds away to.

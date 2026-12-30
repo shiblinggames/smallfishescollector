@@ -49,7 +49,9 @@ func _ready() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 	col.resized.connect(func() -> void: custom_minimum_size = col.get_combined_minimum_size())
+	# The chapter is on hover and in the Journal: the job is what is wanted here.
 	_eyebrow = Side.word(col, "", 21, Side.soft(true), true)
+	_eyebrow.visible = false
 	_text = Side.word(col, "", 24, Side.ink(true), true, "read")
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -75,6 +77,11 @@ func _gui_input(event: InputEvent) -> void:
 
 ## From finnState (or {} for nothing to show). Animates what moved.
 func apply(st: Dictionary) -> void:
+	_read(st)
+	tooltip_text = "%s  (J)" % _eyebrow.text
+
+
+func _read(st: Dictionary) -> void:
 	queue_redraw()
 	if st.is_empty():
 		visible = false

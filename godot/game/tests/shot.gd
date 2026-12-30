@@ -216,6 +216,26 @@ func _init() -> void:
 			var kd: Dictionary = HomeBoosts.kinds()[sl]
 			bs_[kd["side"]] = { "slot": sl, "n": float(kd["n"][3]), "until": Clock.now_ms() + 1000.0 * float(OS.get_environment("BOOSTLEFT") if OS.get_environment("BOOSTLEFT") != "" else "1510"), "total": 2400000.0 }
 		sea.session.save["homestead"]["boosts"] = bs_
+	# HUD_CREW: the corner as it is in a Charter, the recall not ready yet.
+	if OS.get_environment("HUD_CREW") != "":
+		sea._hud._ledger_btn.visible = true
+		sea._hud._chest_btn.visible = true
+		sea._recall_t = -9999.0
+		sea._hud.set_recall(720000.0)
+	# HUD_TIP: the mouse on the recall, long enough for its words.
+	if OS.get_environment("HUD_TIP") != "":
+		for f: int in 60:
+			await process_frame
+		for k: int in 3:
+			var mm: InputEventMouseMotion = InputEventMouseMotion.new()
+			mm.position = root.get_final_transform() * (sea._hud._recall.get_global_rect().get_center() + Vector2(k, 0))
+			mm.global_position = mm.position
+			mm.relative = Vector2(1, 0)
+			Input.warp_mouse(mm.position)
+			root.push_input(mm)
+			await process_frame
+		for f: int in 60:
+			await process_frame
 	match what:
 		"dock":
 			pass

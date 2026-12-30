@@ -5,7 +5,7 @@ extends HBoxContainer
 ## mmo"): each one's picture with its time running round it, what it does and
 ## the time left. It beats gently in its last minute. Hover says the rest.
 
-const PIC: float = 54.0
+const PIC: float = 46.0
 
 var session: Session
 ## "raid" or "fishing" for only that side, "" for both.
@@ -90,6 +90,9 @@ func _show(row: Control, b: Dictionary) -> void:
 	var l: Label = row.get_meta("time")
 	if l.text != time:
 		l.text = time
+		# At sea its picture and time are enough, what it does on hover; a fight
+		# says it, where it counts.
+		(row.get_meta("does") as Label).visible = in_fight or side != ""
 		(row.get_meta("does") as Label).text = HomeBoosts.words(b["slot"], b["n"])
 		row.set_meta("part", clampf(left / float(b["total"]), 0.0, 1.0))
 		(row.get_meta("pic") as Control).queue_redraw()

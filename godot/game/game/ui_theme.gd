@@ -33,6 +33,19 @@ static func make() -> Theme:
 	t.default_font = Kit.font("read", 400)
 	t.default_font_size = int(Kit.ROLES["body"][2])
 
+	# WHAT A THING IS, ON HOVER: a flat dark slip with a line of reading words
+	# (it was the engine's own grey box). How soon it comes is in project.godot.
+	var tip: StyleBoxFlat = StyleBoxFlat.new()
+	tip.bg_color = Color(Side.OUTLINE, 1.0)
+	tip.content_margin_left = 14
+	tip.content_margin_right = 14
+	tip.content_margin_top = 7
+	tip.content_margin_bottom = 8
+	t.set_stylebox("panel", "TooltipPanel", tip)
+	t.set_font("font", "TooltipLabel", Kit.font("read", 700))
+	t.set_font_size("font_size", "TooltipLabel", 22)
+	t.set_color("font_color", "TooltipLabel", Side.ink(true))
+
 	var btn: StyleBoxFlat = StyleBoxFlat.new()
 	btn.bg_color = Paper.tone(Kit.PAPER)
 	btn.border_color = Color(Kit.PAPER_INK, 0.45)

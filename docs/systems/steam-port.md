@@ -5406,3 +5406,11 @@ that could not be put on by hand; whoever is away or gone, and any item forged a
 goes on. They stand over the two sections of Your ship (`FitOut._lay_setups`), at sea and at the Gunwharf. The Man-o-War's
 ultimate is not part of one (changing it costs time and doubloons). Test: `raid_setups_check`. Photos: `campaign` with
 GW_SETS (1, over, new).
+
+**Less on the sailing screen (2026-12-29).** Kong: "recall home" in full was "unnecessary ... trying to get rid of
+unnecessary bloat". The top right row (News, chart, recall, settings) and the Charter's two buttons are pictures
+(`FishingHud.SeaIcon`), with a number or minutes beside one only when there is something to count. Gone: the captain's
+own name (the Captain's Log it opened is in the Esc menu), the water's blurb, "xp to go" and "Top of the ladder" (on
+hover), a streak of none, the chapter over Finn's job (on hover), what a boost does (on hover at sea, still said in a
+fight). On the strip a word with nothing worth saying under it stands alone (`_menu_say`). Hover words have the game's
+own look (`UiTheme`, TooltipPanel and TooltipLabel) and come after 0.2 s. Photos: HUD_CREW, HUD_TIP.

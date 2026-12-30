@@ -34,6 +34,10 @@ texture={
 "mipmaps/generate": true
 }
 
+[gui]
+
+timers/tooltip_delay_sec=0.2
+
 [rendering]
 
 rendering_device/vsync/frame_queue_size=1

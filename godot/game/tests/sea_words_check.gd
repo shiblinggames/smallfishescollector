@@ -87,7 +87,7 @@ func _init() -> void:
 	hud.news("finds", "That is the fish", "Step 2 of 4. Take it to the captain who lost a compass off the western shelf, and ask what they saw there.")
 	await create_timer(1.0).timeout
 	check(notes._news_q.size() == 5 and notes._to_show.is_empty(), "news waits while the line is out")
-	check(hud._news_btn.visible and hud._news_btn.text == "News  ·  5 new", "but is counted (%s)" % hud._news_btn.text)
+	check(hud._news_btn.visible and hud._news_btn.text == "5", "but is counted (%s)" % hud._news_btn.text)
 	hud.phase = "idle"
 	await frames(20)
 	var note: Control = notes._badge_note
@@ -108,7 +108,7 @@ func _init() -> void:
 	hud.open_news()
 	await frames(10)
 	var sheet: Control = hud._modal
-	check(sheet != null and hud._news_btn.text == "News", "the menu opens, and having looked clears the count")
+	check(sheet != null and hud._news_btn.text == "", "the menu opens, and having looked clears the count")
 	if sheet != null:
 		var lines: Array = sheet.find_children("*", "Button", true, false).filter(func(x: Node) -> bool: return x is Side.Row)
 		check(lines.size() == 2, "a line for each kind there is (%d)" % lines.size())
@@ -121,7 +121,7 @@ func _init() -> void:
 	GameSettings.set_value("news", "count")
 	hud.news("crew", "Ben is on the water")
 	await create_timer(1.0).timeout
-	check(notes._news_q.is_empty() and hud._news_btn.text == "News  ·  1 new", "set to count only, it is only counted")
+	check(notes._news_q.is_empty() and hud._news_btn.text == "1", "set to count only, it is only counted")
 	GameSettings.set_value("news", "show")
 
 	# The follow card.

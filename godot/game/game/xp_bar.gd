@@ -99,7 +99,8 @@ func _apply(lvl: int, frac: float, left: float, reward: String, is_milestone: bo
 	next_reward = reward
 	milestone = is_milestone
 	streak = run
-	tooltip_text = "%sEvery Fishing level and what it brings" % (reward + "\n" if reward != "" else "")
+	var most: bool = lvl >= 100
+	tooltip_text = "%s%sEvery Fishing level and what it brings" % ["" if most else "%s XP to go\n" % Js.thousands(left), reward + "\n" if reward != "" else ""]
 	queue_redraw()
 
 
@@ -176,14 +177,13 @@ func _draw() -> void:
 	var cy: float = size.y / 2.0
 	var name: String = "Navigation" if nav else "Fishing"
 	var ls: String = str(level)
-	var togo: String = ("%s xp to go" % Js.thousands(to_go)) if not top else "Top of the ladder"
+	# (The line says how far; the count of it is on hover.)
 	# Measure it all, so it sits centred whatever it says.
 	var w_name: float = small.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	var w_num: float = title.get_string_size(ls, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
 	var bar_w: float = 150.0
-	var w_togo: float = body.get_string_size(togo, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	var w_flame: float = 34.0 if streak >= 0 else 0.0
-	var total: float = w_name + 8.0 + w_num + 12.0 + bar_w + 14.0 + w_togo + (16.0 + w_flame if w_flame > 0.0 else 0.0)
+	var w_flame: float = 34.0 if streak > 0 else 0.0
+	var total: float = w_name + 8.0 + w_num + 12.0 + bar_w + (16.0 + w_flame if w_flame > 0.0 else 0.0)
 	var x: float = (size.x - total) / 2.0
 	# A soft dark pool behind the words, so they read over any water.
 	var sb: StyleBoxFlat = _box()
@@ -241,11 +241,9 @@ func _draw() -> void:
 		var tt: String = "+%s XP this trip" % Js.thousands(_trip)
 		var ttw: float = body.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		Kit.sea_string(self, body, Vector2(track.position.x + bar_w / 2.0 - ttw / 2.0, size.y + 3.0), tt, 18, Color(line_c.lerp(cream, 0.4), 0.85), HORIZONTAL_ALIGNMENT_LEFT, -1.0, ta)
-	x += bar_w + 14.0
-	_ink(body, Vector2(x, cy + 7), togo, 20, Kit.SEA_GOLD if top else cream, shade)
-	x += w_togo + 16.0
+	x += bar_w + 16.0
 	# The streak, by its flame (fishing only).
-	if streak >= 0:
+	if streak > 0:
 		var on: bool = streak > 0
 		var fc: Color = Color(1.0, 0.62, 0.25) if on else Color(cream, 0.35)
 		var fx: float = x + 6.0

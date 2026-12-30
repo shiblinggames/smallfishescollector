@@ -12,6 +12,8 @@ signal resumed
 
 var on_captains: Callable
 var on_quit: Callable
+## Opens the Captain's Log on the sea (left out where there is none).
+var on_log: Callable
 ## The crew line, in a Charter: the founder is told how a friend joins.
 var friends: CrewNet = null
 var captains_label: String = "Captains"
@@ -70,7 +72,7 @@ func _top_bar() -> void:
 
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	_field.gap(20, box)
-	for o: Array in [["resume", "Resume", _resume, ""], ["settings", "Settings", _settings, ""], ["leave", captains_label, _captains, leave_ask], ["quit", "Quit to Desktop", _quit, quit_ask]]:
+	for o: Array in [["resume", "Resume", _resume, ""]] + ([["log", "Captain's Log", _log, ""]] if on_log.is_valid() else []) + [["settings", "Settings", _settings, ""], ["leave", captains_label, _captains, leave_ask], ["quit", "Quit to Desktop", _quit, quit_ask]]:
 		var key: String = o[0]
 		var r: Side.Row = Side.Row.new(_field, 88.0, key == "resume")
 		r.set_meta("key", key)
@@ -144,6 +146,11 @@ func close() -> void:
 
 func _resume() -> void:
 	close()
+
+
+func _log() -> void:
+	close()
+	on_log.call()
 
 
 func _settings() -> void:

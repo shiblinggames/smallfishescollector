@@ -496,6 +496,7 @@ func _open_menu() -> void:
 			if sea.session.charter != null:
 				sea.session.charter.flush()
 			cnet.leave()
+	pm.on_log = func() -> void: sea._hud.open_log()
 	pm.on_captains = func() -> void: sea.left.emit()
 	_menu_layer.add_child(pm)
 
