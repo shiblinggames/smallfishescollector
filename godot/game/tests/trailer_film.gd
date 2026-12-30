@@ -43,6 +43,7 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 		"landed": await _landed()
 		"home": await _home()
 		"hearth": await _hearth()
+		"hearth90": await _hearth(true)
 		"forge2": await _forge2()
 		"dusk": await _dusk()
 		"line": await _line("round")
@@ -928,7 +929,7 @@ func _raise() -> void:
 ## for in its menu, the menu lifts off the island and it goes up there, house after
 ## house to the Castle by night; then along to your boat at the pier by morning,
 ## and the Locker opens round her.
-func _hearth() -> void:
+func _hearth(brief: bool = false) -> void:
 	const BEAT: float = 60.0 / 86.0
 	_clean()
 	sea._portal.visible = false
@@ -1001,14 +1002,14 @@ func _hearth() -> void:
 	var from_at: Vector2 = Vector2.ZERO
 	var from_z: float = 1.0
 	var i: int = 0
-	const OFF: float = 5.0          # beats: the Castle has had its moment
-	const PAN: float = 1.7          # seconds along to the boat
+	var off_b: float = 4.5 if brief else 5.0     # beats: the Castle has had its moment
+	var pan_s: float = 1.4 if brief else 1.7     # seconds along to the boat
 	var pan_z: float = 2.9           # the Locker's own framing of her
-	for f: int in int((OFF * BEAT + PAN) * 60.0):
+	for f: int in int((off_b * BEAT + pan_s) * 60.0):
 		var s: float = f / 60.0
 		# The day: morning at the shack, dusk at the Castle, night over it, and dawn
 		# on the way to the boat.
-		var day: float = 0.5 * smoothstep(0.0, 3.2 * BEAT, s) + 0.16 * smoothstep(3.0 * BEAT, OFF * BEAT, s) + 0.44 * smoothstep(OFF * BEAT, OFF * BEAT + PAN, s)
+		var day: float = 0.5 * smoothstep(0.0, 3.2 * BEAT, s) + 0.16 * smoothstep(3.0 * BEAT, off_b * BEAT, s) + 0.44 * smoothstep(off_b * BEAT, off_b * BEAT + pan_s, s)
 		now[0] = t0 + SeaClock.CYCLE_MS * day
 		if i < steps.size() and s >= float(steps[i][0]) * BEAT:
 			_go_up(steps[i])
@@ -1019,13 +1020,13 @@ func _hearth() -> void:
 				want_z *= 0.86
 				want_at.y -= 90.0
 			i += 1
-		if s < OFF * BEAT:
+		if s < off_b * BEAT:
 			cam.at = cam.at.lerp(want_at, 1.0 - exp(-1.0 / 60.0 * 8.0))
 			cam.zoom = lerpf(cam.zoom, want_z, 1.0 - exp(-1.0 / 60.0 * 8.0))
 			from_at = cam.at
 			from_z = cam.zoom
 		else:
-			var u: float = smoothstep(0.0, 1.0, (s - OFF * BEAT) / PAN)
+			var u: float = smoothstep(0.0, 1.0, (s - off_b * BEAT) / pan_s)
 			cam.zoom = from_z * pow(pan_z / from_z, u)
 			cam.at = from_at.lerp(sea._boat.position + Vector2(-430.0 / pan_z, 165.0 / pan_z / Chart.GROUND), u)
 		await tree.process_frame
@@ -1041,7 +1042,9 @@ func _hearth() -> void:
 		["skin", "character_color", "galaxy"], ["skin", "character_color", "sky"], ["hat", "equipped_hat", "golden"],
 		["pet", "equipped_pet", "monkey_golden"], ["pet", "equipped_pet", "parrot_gold"],
 	]
-	await _wait_s(0.5)
+	if brief:
+		picks = [picks[0], picks[1], picks[3], picks[4], picks[6], picks[8]]
+	await _wait_s(0.4 if brief else 0.5)
 	for st: Array in picks:
 		p[st[1]] = st[2]
 		if st[0] == "boat":
@@ -1105,6 +1108,9 @@ func _forge2() -> void:
 # ── Raids ─────────────────────────────────────────────────────────────────────
 
 ## A mix of ships in the line (skins are the Man-o-War's alone).
+## And near the front of the film, small ones only: the Man-o-War is an endgame
+## ship (Kong).
+const EARLY_SHIPS: Array = [{}, { "shipTier": 2.0, "shipSkin": null }, { "shipTier": 3.0, "shipSkin": null }, { "shipTier": 2.0, "shipSkin": null }]
 const CREW_SHIPS: Array = [{}, { "shipTier": 3.0, "shipSkin": null }, { "shipTier": 6.0, "shipSkin": "galaxy_hull" }, { "shipTier": 4.0, "shipSkin": null }]
 
 
@@ -1152,7 +1158,7 @@ func _line(kind: String) -> void:
 	for i: int in range(1, 4):
 		var m: Shipmate = sea._mate(str(seats[i]["key"]))
 		m.set_mate_name(str(seats[i]["name"]) if seats[i].has("name") else str(seats[i]["key"]).capitalize())
-		m.set_look(Skipper.look_of(p).merged(LOOKS[i - 1], true).merged(CREW_SHIPS[i], true))
+		m.set_look(Skipper.look_of(p).merged(LOOKS[i - 1], true).merged((EARLY_SHIPS if OS.get_environment("FILM_EARLY") != "" else CREW_SHIPS)[i], true))
 		var mp: Vector2 = gate + BattleStage._offset(i)
 		m.state({ "x": mp.x, "y": mp.y, "facing": 1.0 })
 	sea._boat.position = gate + Vector2(-400, 200)

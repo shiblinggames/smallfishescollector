@@ -1,6 +1,7 @@
 # Cuts the trailer from the recorded clips (record.py, clips/marks.json).
 #   python cut.py              -> roughcut.mp4 (quick, to look at)
 #   python cut.py trailer.mp4  -> the finished file, slow and clean, and its poster
+#   python cut.py long [name]  -> the two minute one instead (roughcut-long.mp4)
 # Every cut falls ON A BEAT of the theme (86 bpm, clips/beats.json): a shot's
 # length is counted in beats. Plain cuts, and a short
 # dissolve only where the place or the day turns: painted transitions were tried
@@ -11,78 +12,20 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = pathlib.Path(__file__).resolve().parent
 CLIPS, ART = HERE / "clips", HERE.parent / "game" / "art"
-OUT = HERE / (sys.argv[1] if len(sys.argv) > 1 else "roughcut.mp4")
-FINAL = OUT.name == "trailer.mp4"
+names = [a for a in sys.argv[1:] if a != "long"]
+OUT = HERE / (names[0] if names else "roughcut-long.mp4" if "long" in sys.argv else "roughcut.mp4")
+FINAL = not OUT.name.startswith("roughcut")
 marks = json.loads((CLIPS / "marks.json").read_text())
 
-# (shot, seconds in from its MARK, beats it runs, dissolve INTO it, brighter)
-# A shot used twice is named "clip#2" the second time.
-EDIT = [
-    # Past an island and the line goes out, one take: what comes up, what
-    # it pays, and what a level opens
-    ("first", 0.3, None, 0, 1.25),
-    ("ladder", 0.3, 4, 0.35, 1.0),
-    ("q_storm", 0.5, 7, 0.35, 1.12),
-    ("q_abyss", 0.1, 10, 0.35, 1.2),    # off the hook and onto its page, one take
-    ("badges", 0.6, 3, 0.3, 1.0),
-    # The fishing campaign: he talks, he sets a job, it is done
-    ("finn", 0.25, 9, 0.35, 1.0),
-    ("finn_done", 0.2, 5, 0.35, 1.0),
-    # All of it, and who you sail it with (the group fish stays a surprise, Kong)
-    ("world", 0.9, 8, 0.45, 1.1),
-    ("mates", 0.8, 4, 0.45, 1.08),
-    # Home, one take: paid for, raised to a Castle, along to your boat, the Locker
-    ("hearth", 0.5, 18, 0.35, 1.04),
-    # The expedition campaign
-    ("north2", 1.2, 4, 0.45, 1.22),
-    ("story", 0.8, 6, 0.45, 1.15),
-    ("krust", 1.4, 6, 0.45, 1.2),
-    # A crew and a ship to answer him
-    ("recruits", 8.05, 2, 0.45, 1.12),
-    ("recruits#2", 11.85, 4, 0.3, 1.12),
-    ("skinreel", 2.95, 3, 0.3, 1.1),
-    ("forge2", 0.30, 6, 0.35, 1.1),
-    ("fit", 0.75, 6, 0.35, 1.12),
-    # Night, and the raid: hard cuts, on the blows
-    ("dusk", 0.3, 3, 0.5, 1.2),
-    ("line", 2.30, 4, 0.35, 1.3),
-    ("chase_mako", 0.2, 7, 0, 1.2),
-    ("xfire", 0.15, 5, 0, 1.3),
-    # The gauntlet, one run
-    ("whirl", 1.6, 3, 0.4, 1.12),
-    ("g_run", 2.1, 4, 0.35, 1.12),      # the shot lands, she sinks
-    ("g_run#2", 7.25, 3, 0.3, 1.12),    # and a power for it
-    ("dive2", 0.1, 8, 0.35, 1.12),      # bank it or dive: down she goes
-    ("haul", 3.05, 4, 0.4, 1.15),
-    ("sunset", 0.45, 11, 0.9, 1.08),
-]
-FIRST = 13
-# Shots brought closer, held at the top middle (the level bar stays in).
-CLOSER = {"q_storm": 1.3}
-# (words, the shot they come up on, seconds into it, seconds they stay)
-CAPTIONS = [
-    ("Fish the open sea.", "first", 1.4, 3.2),
-    ("Level up. Unlock new gear and new waters.", "ladder", 0.1, 2.6),
-    ("Play through a fishing campaign.", "finn", 0.1, 4.6),
-    ("Fill the log.", "q_abyss", 3.55, 3.2),
-    ("Earn every badge.", "badges", 0.1, 1.9),
-    ("Explore a massive world.", "world", 1.4, 4.2),
-    ("Sail it with friends.", "mates", 0.2, 2.4),
-    ("Build a home worth sailing back to.", "hearth", 0.0, 2.45, "menu"),
-    ("Build a home worth sailing back to.", "hearth", 1.95, 2.9),     # (and on, as the menu lifts)
-    ("Collect boats, rods, hats and pets.", "hearth", 8.3, 4.1, "menu"),
-    ("Fight through an expedition campaign.", "north2", 0.3, 2.5),
-    ("Post a notice and see who answers.", "recruits", 0.1, 3.6),
-    ("Arm your ship.", "forge2", 0.3, 3.2),
-    ("Take on raids solo or with friends.", "dusk", 0.2, 1.9),
-    ("Dive into the gauntlet.", "whirl", 0.1, 1.8),
-    ("Win a fight.", "g_run", 0.3, 2.3),
-    ("Take a power.", "g_run#2", 0.0, 2.0),
-    ("Go as far as you can for the best treasure...", "dive2", 1.9, 3.4),
-    ("...or just go back to fishing.", "sunset", 0.8, 2.9),
-]
+# The film itself (the shots, their beats, the words) is in edit_short.py, the 90
+# second trailer, and edit_long.py, the two minute one ("long" on the line).
+LONG = "long" in sys.argv[1:]
+if LONG:
+    from edit_long import CAPTIONS, CLOSER, EDIT, FIRST, MENUS, TITLE_AT, TOP
+else:
+    from edit_short import CAPTIONS, CLOSER, EDIT, FIRST, MENUS, TITLE_AT, TOP
+
 TITLE = ("SEAS THE BOOTY", "WISHLIST ON STEAM")
-TITLE_AT = 4.1          # seconds into the last shot
 SFX_DB = -5.0
 
 BEATS = json.loads((CLIPS / "beats.json").read_text())["beats"]
@@ -95,9 +38,9 @@ AT = {s[0]: cuts[i] for i, s in enumerate(EDIT)}
 
 # ── The words ────────────────────────────────────────────────────────────────
 # Over a menu the foot goes nearly solid: the words never sit on its buttons.
-MENUS = ["ladder", "finn", "q_abyss", "badges", "forge2", "g_run#2"]
+# (MENUS, in the edit.)
 # Said above the picture, where the foot has words of its own.
-TOP = ["recruits"]
+# (TOP, in the edit.)
 CREAM = (248, 236, 210)
 
 
@@ -209,7 +152,7 @@ if r.returncode:
     print(r.stderr[-3000:])
     raise SystemExit(1)
 if FINAL:
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{AT['first'] + 1.2:.2f}", "-i", str(OUT), "-frames:v", "1", "-q:v", "2", str(HERE / "trailer-poster.jpg")])
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{AT['first'] + 1.2:.2f}", "-i", str(OUT), "-frames:v", "1", "-q:v", "2", str(OUT.with_name(OUT.stem + "-poster.jpg"))])
 print(f"{OUT.name}  {TOTAL:.1f}s")
 for s, c in zip(EDIT, cuts):
     print(f"  {c:6.2f}  {s[0]}")
