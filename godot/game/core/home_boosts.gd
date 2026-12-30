@@ -110,7 +110,13 @@ static func strength(db: CaptainStore, uid: String, slot: String) -> float:
 
 
 static func minutes(house: int) -> int:
-	return int((cfg()["minutes"] as Array)[house])
+	var m: Array = cfg()["minutes"]
+	return int(int(m[mini(house, m.size() - 1)]) * (1.0 + Js.num(HomeWorks.perk("boosts").get("n")) if house >= 5 else 1.0))
+
+
+## The same for the home as it is now (the Castle's longer boosts open half way).
+static func lasts(db: CaptainStore) -> int:
+	return int(minutes(mini(Homestead.tier(Homestead.of(db)), 4)) * (1.0 + HomeWorks.amount(db, "boosts")))
 
 
 ## What is running: [{ side, slot, n, left (ms), total }], raid first.
@@ -194,7 +200,7 @@ static func light(db: CaptainStore, uid: String, slot: String) -> Dictionary:
 	for f: Dictionary in fish:
 		db.take_from_hold(uid, f["fish_id"], float(f["n"]))
 	var h: Dictionary = Homestead.of(db)
-	var total: float = float(minutes(Homestead.tier(h))) * 60000.0
+	var total: float = float(lasts(db)) * 60000.0
 	var b: Dictionary = Js.obj(h.get("boosts")).duplicate(true)
 	b[kinds()[slot]["side"]] = { "slot": slot, "n": n, "until": now() + total, "total": total }
 	h["boosts"] = b

@@ -173,6 +173,9 @@ static func night_water(o: Sea, dark: float, at: Vector2) -> void:
 		o._finn.night = dark
 	for b: Buyer in o._buyers:
 		b.night = dark
+	var hl: HomeLights = o._home_lights
+	if hl != null and is_instance_valid(hl):
+		hl.night(dark)
 	if dark < 0.05:
 		o._water.set_shader_parameter("u_lamp_n", 0)
 		return
@@ -202,6 +205,9 @@ static func night_water(o: Sea, dark: float, at: Vector2) -> void:
 			add_lamp.call(w.position + keel, 12.0, 0.18, Kit.LAMP)
 	if o._portal.live:
 		add_lamp.call(o._portal.position + Vector2(0, 120), 60.0, 0.22, Color(str(Portal.tier_def(o._portal.tier).get("accent", "#7fc8de"))))
+	if hl != null and is_instance_valid(hl):
+		for wp: Vector2 in HomeLights.on_water():
+			add_lamp.call(wp, 70.0, 0.3, Kit.LAMP)
 	o._water.set_shader_parameter("u_lamps", lamps)
 	o._water.set_shader_parameter("u_lamp_cols", cols)
 	o._water.set_shader_parameter("u_lamp_n", lamps.size())

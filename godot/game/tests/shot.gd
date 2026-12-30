@@ -1096,7 +1096,7 @@ func _init() -> void:
 			a._paint()
 		"look":
 			for k: String in ["character_color", "equipped_hat", "equipped_boat", "equipped_pet", "equipped_pet_bow"]:
-				p[k] = { "character_color": "ruby", "equipped_hat": "golden", "equipped_boat": "fire", "equipped_pet": "parrot_red", "equipped_pet_bow": "plesiosaur_baby" }[k]
+				p[k] = { "character_color": "ruby", "equipped_hat": OS.get_environment("LOOK_HAT") if OS.get_environment("LOOK_HAT") != "" else "golden", "equipped_boat": "fire", "equipped_pet": "parrot_red", "equipped_pet_bow": "plesiosaur_baby" }[k]
 			p["rod_tier"] = 18.0
 			sea._boat.set_look(Skipper.look_of(p))
 			sea._zoom_to = 2.2

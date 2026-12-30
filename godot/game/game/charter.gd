@@ -314,7 +314,7 @@ func _lend(s: Session) -> void:
 	_lend_hall(p)
 	var ledger: Array = sh["ledger"]
 	s.save["charter"] = {
-		"me": key_of(s), "cleared": _crew_cleared(),
+		"me": key_of(s), "cleared": _crew_cleared(), "tally": HomeWorks.tally(sessions.values().map(func(o: Session) -> Dictionary: return o.save)),
 		"name": data["name"], "hardcore": data.get("hardcore", false),
 		"ledger": ledger.slice(maxi(0, ledger.size() - 60)),
 		"bestBy": sh["best_by"], "goldenBy": sh["golden_by"],
@@ -338,6 +338,8 @@ func _lend_hall(p: Dictionary) -> void:
 	# The Estate's lighthouse shines for everyone aboard.
 	if HomeWorks.on() and Js.num(Js.obj((_shared()["save"] as Dictionary).get("homestead")).get("house")) >= 4.0:
 		p["home_light"] = true
+	if HomeWorks.on() and Js.num(Js.obj((_shared()["save"] as Dictionary).get("homestead")).get("house")) >= 5.0:
+		p["home_recall"] = true
 	if not _hall_shared():
 		return
 	for s: Session in sessions.values():

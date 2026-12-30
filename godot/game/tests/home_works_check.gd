@@ -228,7 +228,38 @@ func _init() -> void:
 	check(Bunks.slots_of(a.store, a.profile()).has(Bunks.HOME_SLOT_2), "the second bunk at home")
 	c._lend(cal)
 	check(cal.profile().get("home_light") == true and Portal.recall_plan(cal.profile())["n"] == Portal.recall_plan({ "fishing_xp": cal.profile()["fishing_xp"] })["n"] + 1, "one more recall for everyone")
-	check(Js.list(a.profile().get("unlocked_hats")).has("estate") and HomeWorks.plan(a.store).is_empty(), "the Estate stands, and nothing is left to raise")
+	check(Js.list(a.profile().get("unlocked_hats")).has("estate") and not HomeWorks.plan(a.store).is_empty(), "the Estate stands, and the Castle is next")
+
+	# ── THE CASTLE: goods from every water, and five feats between them ──
+	c._shared()["profile"]["doubloons"] = 9000000.0
+	c._spread("")
+	await fill_all(c, a, b)
+	check(HomeWorks.share(a.store) == 1.0, "everything for the Castle (%s)" % [HomeWorks.missing(a.store)])
+	check(HomeWorks.has(a.store, "recall") and not HomeWorks.has(a.store, "lights"), "recalls at three quarters, the lights when it stands")
+	check(Portal.recall_plan(a.profile())["n"] == 99 and Portal.recall_plan(b.profile())["n"] == 99, "home as often as they like, both of them")
+	check(HomeBoosts.lasts(a.store) == 90, "an hour and a half of boosts (%d)" % HomeBoosts.lasts(a.store))
+	check(HomeWorks.hold(b.store, b.profile()) == hold0 + 90, "50 more in the hold")
+	check((await c.run(a, "homesteadBuild", [])).get("error") == "Raise all six buildings to level 3 first.", "but not without the feats")
+	var yards: Dictionary = {}
+	for y: Dictionary in HomeWorks.yards():
+		yards[y["id"]] = { "level": 3.0 }
+	c._shared()["save"]["homestead"]["yards"] = yards
+	b.store.add_clear(b.uid, "the_sunken_hand", 1.0)
+	a.profile()["gauntlet_deepest"] = 12.0
+	b.profile()["dons_gauntlet_deepest"] = 31.0
+	a.profile()["bounties_claimed"] = 18.0
+	b.profile()["bounties_claimed"] = 11.0
+	a.store.save["voyages"] = range(14).map(func(_i: int) -> Dictionary: return { "status": "revealed" })
+	b.store.save["voyages"] = range(12).map(func(i: int) -> Dictionary: return { "status": "revealed" if i > 0 else "sailing" })
+	c._spread("")
+	check(HomeWorks.feat(a.store, "", 2)["now"] == 30 and HomeWorks.feat(a.store, "", 3)["now"] == 29 and HomeWorks.feat(b.store, "", 4)["now"] == 25, "depths by the deepest, bounties and voyages added up")
+	check((await c.run(a, "homesteadBuild", [])).get("error") == "Claim 30 bounties first.", "one bounty short")
+	b.profile()["bounties_claimed"] = 12.0
+	c._spread("")
+	check((await c.run(a, "homesteadBuild", [])).has("built") and Homestead.tier(Homestead.of(b.store)) == 5, "the Castle stands")
+	check(Js.list(a.profile()["unlocked_hats"]).has("crown") and Js.list(b.profile()["unlocked_hats"]).has("crown") and not Js.list(cal.profile().get("unlocked_hats")).has("crown"), "a crown for both who helped, and only them")
+	check(HomeWorks.has(a.store, "lights") and HomeWorks.plan(a.store).is_empty() and Homestead.next_build(Homestead.of(a.store)).is_empty(), "lit at night, and nothing is left to raise")
+	c._shared()["save"]["homestead"].erase("yards")
 	c._shared()["save"]["homestead"]["house"] = 2.0
 	c._spread("")
 

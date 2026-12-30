@@ -5345,3 +5345,15 @@ Kong's own captain (Fishing 100, all six giants) was shut out of the Open Waters
 - **Costs are judged from what a raid, voyage and trawl pay, not from play.**
 - **Also:** `Battle.fight_at` no longer errors in a dive, which has no raid (it was harmless).
 - **Tests:** `tests/home_yards_check.gd`, `home_menus_check.gd`. Photographs: `homestead` with `HYARD=3` or `HYARD=2,1,3,0,2,1`, `HSITE=smithy`, `HISLE=1`.
+
+### The Homestead as the big project, part three: the Castle (2026-12-29)
+
+- **A sixth house, past the Estate** (port rules `homeWorks.last`, added in `Homestead.data()`, never on the web's rules). Raised like the rest: goods on one bar, nothing paid at the end.
+- **Asks for something from every part of the game** (full crew of four, times `crewScale`): 4,000,000 doubloons, 150 Abyss fish, legendary fish from all four waters, 500 timber, 600 iron, 6 raid items, 3 Legendary crew, and five feats.
+- **Several feats** (`feats`, `HomeWorks.feat_defs` / `feat(db, b, k)`): all six buildings at level 3, the story's end (`the_sunken_hand`), depth 30 in either gauntlet, 30 bounties, 25 voyages brought home. In a Charter bounties and voyages add up across the crew and the depth is the deepest of any (`HomeWorks.tally`, in the save's `charter.tally`).
+- **Gives:** 50 more in the hold; boosts from home half as long again (`HomeBoosts.lasts`); recall home with no wait (`home_recall`); the island lit at night. No damage, nothing on the dial.
+- **The Castle Crown** goes to everyone who brought something. Never sold.
+- **The lights** (`game/home_lights.gd`): lit windows (`home-house-6-lit.png`), strings of bulbs between the towers, lantern posts (`homeWorks.lanterns`, on open ground, never on a roof), one warm light. Unshaded, so do not undo the night's colour for them: that turned them white.
+- **Its site is behind the house:** the scaffold shows over the roof where the keep will stand; the first timber lies out in front (`sites["5"]`, last two numbers).
+- **How a Charter's size counts:** fights scale by who sails in. Only the Homestead's prices go by the Charter's size, fixed when the first load is brought, and less if someone leaves.
+- **Costs are judged, not played.** Tests: `home_works_check.gd`, `home_menus_check.gd`. Photographs: `homestead` with `HTIER=5:HISLE=1:SHOT_T=0.45`; `look` with `LOOK_HAT=crown`.

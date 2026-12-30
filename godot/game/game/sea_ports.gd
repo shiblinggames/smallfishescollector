@@ -51,6 +51,7 @@ static func draw_port(o: Sea, port: Dictionary) -> void:
 				o._home_house.queue_free()
 			o._home_house = b
 			refresh_site(o)
+			HomeLights.place(o)
 	var be: Dictionary = port["berth"]
 	var berth: Berth = Berth.new()
 	berth.r = float(be["r"])
@@ -156,7 +157,9 @@ static func refresh_site(o: Sea) -> void:
 	var sc: float = d * float(at[2]) * (0.4 if st == 0 else 1.0) / float(t.get_width())
 	s.scale = Vector2(sc, sc / Chart.GROUND)
 	s.offset = Vector2(0, -t.get_height() / 2.0)
-	s.position = Vector2(float(port["x"]), float(port["y"])) + (Vector2(float(at[0]), float(at[1])) / 100.0 - Vector2(0.5, 0.5)) * d
+	# (The Castle rises behind the house: its first timber lies out in front.)
+	var k: int = 3 if st == 0 and at.size() > 4 else 0
+	s.position = Vector2(float(port["x"]), float(port["y"])) + (Vector2(float(at[k]), float(at[k + 1])) / 100.0 - Vector2(0.5, 0.5)) * d
 	o._home_site = s
 	o._world.add_child(s)
 
@@ -214,6 +217,7 @@ static func refresh_home(o: Sea) -> void:
 	o._home_house.scale = Vector2(bs, bs / Chart.GROUND)
 	o._home_house.offset = Vector2(0, -o._home_house.texture.get_height() / 2.0)
 	o._home_house.position = c + Vector2(-r + float(bd["x"]) / 100.0 * d, -r + float(bd["y"]) / 100.0 * d)
+	HomeLights.place(o)
 
 
 ## The reef and the anchorage's wall, rock by rock (North), and the names

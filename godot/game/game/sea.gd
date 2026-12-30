@@ -932,6 +932,7 @@ func _bottle(b: Dictionary) -> void:
 ## from (a crewmate's load may bring it on).
 var _home_site: Sprite2D = null
 var _home_yards: Node2D = null
+var _home_lights: HomeLights = null
 var _home_was: String = ""
 
 

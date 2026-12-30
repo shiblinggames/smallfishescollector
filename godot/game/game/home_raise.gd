@@ -86,7 +86,7 @@ func fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	_settle()
 	var goods: Array = Js.obj(HomeWorks.plan(db, site).get("goods")).keys() if HomeWorks.shut(db, site) == "" else []
 	var perks: Array = _perks().filter(_ours).map(func(p: Dictionary) -> String: return "perk:" + str(p["id"]))
-	var pick: String = room._picked(["house", "feat", "home"] + goods + perks, "house")
+	var pick: String = room._picked(["house", "feat", "home"] + range(1, HomeWorks.feat_defs(db, site).size()).map(func(k: int) -> String: return "feat%d" % k) + goods + perks, "house")
 	var whole: bool = pick == "house" or pick.begins_with("perk:")
 	if not HomeWorks.plan(db).is_empty():
 		room._line(box, 104.0, whole and site == "", art(_house(), HomeWorks.share(db)), _name_of(""), "", "%d%%" % int(floor(HomeWorks.share(db) * 100.0)), func() -> void: _go(""))
@@ -99,9 +99,10 @@ func fill(box: VBoxContainer, v: VBoxContainer) -> void:
 		var d: Dictionary = HomeWorks.good_def(good)
 		var r: Side.Row = room._thing(g, 172.0, pick == good, tex(good), str(Js.nz(d.get("tile"), d["name"])), _sum(good), "", func() -> void: room._choose(good))
 		_bar(r, HomeWorks.part(db, good, site))
-	var f: Dictionary = HomeWorks.feat(db, site)
-	if not f.is_empty():
-		var fr: Side.Row = room._thing(g, 172.0, pick == "feat", _feat_tex(), str(Js.nz(f.get("tile"), f["text"])), "Done" if f["now"] >= f["of"] else ("Not sunk yet" if f.has("tile") else "%d of %d" % [f["now"], f["of"]]), "", func() -> void: room._choose("feat"))
+	for k: int in HomeWorks.feat_defs(db, site).size() if HomeWorks.shut(db, site) == "" else 0:
+		var f: Dictionary = HomeWorks.feat(db, site, k)
+		var id: String = "feat" if k == 0 else "feat%d" % k
+		var fr: Side.Row = room._thing(g, 172.0, pick == id, _feat_tex(k), str(Js.nz(f.get("tile"), f["text"])), "Done" if f["now"] >= f["of"] else (str(Js.nz(f.get("not"), "Not sunk yet")) if f["of"] == 1 else "%d of %d" % [f["now"], f["of"]]), "", func() -> void: room._choose(id))
 		_bar(fr, float(f["now"]) / float(f["of"]))
 	room._head(box, "Home now")
 	room._line(box, 96.0, pick == "home", Skipper.tex(Homestead.built(room._home)["seaArt"]), Homestead.name_of(room._home), str(Homestead.built(room._home)["name"]), "", func() -> void: room._choose("home"))
@@ -113,8 +114,8 @@ func fill(box: VBoxContainer, v: VBoxContainer) -> void:
 		_stands(v)
 	elif pick == "house":
 		_whole(v)
-	elif pick == "feat":
-		_feat(v, f)
+	elif pick.begins_with("feat"):
+		_feat(v, maxi(0, int(pick.trim_prefix("feat"))))
 	elif pick.begins_with("perk:"):
 		_perk(v, HomeWorks.perk(pick.trim_prefix("perk:")) if site == "" else _perks()[0])
 	else:
@@ -267,8 +268,8 @@ func tex(good: String) -> Texture2D:
 	return Skipper.fish_thumb(str(best.get("name", "")))
 
 
-func _feat_tex() -> Texture2D:
-	return Skipper.tex(str(Js.obj(HomeWorks.plan(_db(), site)["feat"])["image"]))
+func _feat_tex(k: int) -> Texture2D:
+	return Skipper.tex(str(HomeWorks.feat_defs(_db(), site)[k]["image"]))
 
 
 ## How far along, along the foot of a tile.
@@ -371,7 +372,7 @@ func _raise_it() -> void:
 		return
 	var r: Variant = await room._act("homesteadBuild", [], true)
 	if r is Dictionary and (r as Dictionary).has("built") and room.is_inside_tree():
-		room._say(("%s is up! Everyone who helped has a new bandana in their Locker." if HomeWorks.crewed(_db()) else "%s is up! There is a new bandana in your Locker.") % r["built"], SideMenu.GOOD)
+		room._say(("%s is up! Everyone who helped has a new %s in their Locker." if HomeWorks.crewed(_db()) else "%s is up! There is a new %s in your Locker.") % [r["built"], "crown" if Homestead.tier(room._home) >= 5 else "bandana"], SideMenu.GOOD)
 		room._paint()
 
 
@@ -524,8 +525,9 @@ func _bring(good: String, n: int, which: Variant) -> void:
 	room._paint()
 
 
-func _feat(v: VBoxContainer, f: Dictionary) -> void:
-	room._picture(v, _feat_tex(), 0.4)
+func _feat(v: VBoxContainer, k: int) -> void:
+	var f: Dictionary = HomeWorks.feat(_db(), site, k)
+	room._picture(v, _feat_tex(k), 0.4)
 	room._title(v, str(f["text"]))
 	if f["now"] >= f["of"]:
 		room._words(v, "Done.", 30, SideMenu.GOOD)

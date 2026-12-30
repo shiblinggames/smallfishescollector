@@ -72,6 +72,19 @@ func _init() -> void:
 		await _wait()
 		await _press(hr, "Raise it")
 	check(Homestead.tier(_home(s)) == 4, "every house built in turn (%d)" % Homestead.tier(_home(s)))
+	# The last one asks for something from every part of the game.
+	check(HomeWorks.feat_defs(s.store).size() == 5, "five feats for the Castle")
+	for w: String in ["What the Castle needs", "All six buildings", "0 of 18", "The story's end", "Depth 30", "30 bounties", "25 voyages"]:
+		check(_says(hr, w), "the Castle's page says %s" % w)
+	await _press(hr, "Depth 30")
+	check(_says(hr, "Reach depth 30 in a gauntlet"), "a feat opens")
+	var last: Dictionary = Homestead.of(s.store).duplicate(true)
+	last["house"] = 5.0
+	Homestead._write(s.store, last)
+	hr._picks["build"] = ""
+	hr._home = Homestead.of(s.store)
+	hr._paint()
+	await _wait()
 	# With every house up, the page goes on to the buildings round it.
 	check(_says(hr, "Around the house") and _says(hr, "What the Smokehouse needs"), "and then the buildings")
 	await _press(hr, Homestead.name_of(_home(s)))
@@ -116,6 +129,8 @@ func _init() -> void:
 	p["fishing_xp"] = float((Rules.data()["xpTable"] as Array)[99])
 	p["waters_kept"] = Hotspots.at_time(Clock.now_ms()).map(func(h: Dictionary) -> String: return str(h["zoneId"]))
 	tower.call(1)
+	# (Pinned, so one already in sight still counts: the time of day decides.)
+	sea._compass.pinned = "hotspot"
 	check(ridge.call() == (Hotspots.at_time(Clock.now_ms()).size() > 0) and spots.call() == now_n, "level 1 marks the nearest on the compass only")
 	tower.call(2)
 	check(spots.call() == now_n + Hotspots.coming(Clock.now_ms()).size() and Hotspots.coming(Clock.now_ms()).size() > 0, "level 2 charts the next ones")

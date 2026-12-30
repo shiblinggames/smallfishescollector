@@ -57,7 +57,7 @@ func _one(v: VBoxContainer, slot: String) -> void:
 	room._words(v, str(k["text"]), 26)
 	if n > 0.0:
 		Side.word(v, HomeBoosts.words(slot, n), 56, Paper.NIGHT_GOLD, true)
-		room._words(v, "for %d minutes at sea" % HomeBoosts.minutes(t), 27)
+		room._words(v, "for %d minutes at sea" % HomeBoosts.lasts(room.session.store), 27)
 	else:
 		room._words(v, _wants(slot) + ".", 28)
 	if t >= HomeBoosts.house_for(slot):
@@ -102,7 +102,7 @@ func _better(v: VBoxContainer, slot: String, t: int) -> void:
 		var at: int = opts.find(Homestead.in_slot(room._home, slot))
 		if at + 1 < opts.size():
 			say.append([Skipper.tex(opts[at + 1].get("art")), HomeBoosts.figure(HomeBoosts.of_item(opts[at + 1]["id"])), str(opts[at + 1]["name"])])
-	if t + 1 < 5:
+	if t + 1 < (Homestead.data()["house"] as Array).size():
 		var h: Dictionary = Homestead.data()["house"][t + 1]
 		say.append([Skipper.tex(h["seaArt"]), "%d min" % HomeBoosts.minutes(t + 1), str(h["name"])])
 	if say.is_empty():

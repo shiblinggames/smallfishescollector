@@ -76,6 +76,9 @@ static func buy_tier(db: CaptainStore, uid: String) -> Dictionary:
 ## Recall, the day halved with Quick Recall (port skills).
 static func recall_plan(prof: Dictionary) -> Dictionary:
 	var xp: float = Js.num(prof.get("fishing_xp"))
+	if prof.get("home_recall") == true:
+		# (The Castle's: as often as they like.)
+		return { "n": 99, "ms": 60000.0 }
 	return {
 		# (home_light: the Estate's lighthouse stands.)
 		"n": (2 if Rules.has_skill(xp, "second_recall") else 1) + (1 if prof.get("home_light") == true else 0),

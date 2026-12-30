@@ -115,20 +115,48 @@ static func share(db: CaptainStore, b: String = "") -> float:
 	return s / float(goods.size())
 
 
-## The crew's feat for this house: { text, now, of }.
-static func feat(db: CaptainStore, b: String = "") -> Dictionary:
-	var f: Dictionary = Js.obj(plan(db, b).get("feat"))
-	if f.is_empty():
+## The feats asked for: one for most houses, one from every part of the game
+## for the Castle ("feats").
+static func feat_defs(db: CaptainStore, b: String = "") -> Array:
+	var pl: Dictionary = plan(db, b)
+	return Js.list(pl.get("feats")) if pl.has("feats") else ([pl["feat"]] if not Js.obj(pl.get("feat")).is_empty() else [])
+
+
+## How far the crew is with one of them: { text, now, of, tile?, not? }.
+static func feat(db: CaptainStore, b: String = "", k: int = 0) -> Dictionary:
+	var all: Array = feat_defs(db, b)
+	if k >= all.size():
 		return {}
+	var f: Dictionary = all[k]
 	var now: int = 0
-	if f["kind"] == "isles":
-		now = Js.list(db.save.get("discoveries")).size()
-	elif f["kind"] == "raid":
-		# (Anyone's win, in a Charter.)
-		now = 1 if Js.list(view(db).get("cleared")).has(f["raid"]) or (not crewed(db) and Js.includes(db.save["clears"], f["raid"])) else 0
+	match str(f["kind"]):
+		"isles":
+			now = Js.list(db.save.get("discoveries")).size()
+		"raid":
+			# (Anyone's win, in a Charter.)
+			now = 1 if Js.list(view(db).get("cleared")).has(f["raid"]) or (not crewed(db) and Js.includes(db.save["clears"], f["raid"])) else 0
+		"yards":
+			for y: Dictionary in yards():
+				now += level(db, y["id"])
+		"crew":
+			var t: Dictionary = Js.obj(view(db).get("tally")) if crewed(db) else tally([db.save])
+			now = int(Js.num(t.get(f["stat"])))
 	var out: Dictionary = { "text": str(f["text"]), "now": mini(now, int(f["of"])), "of": int(f["of"]) }
-	if f.has("tile"):
-		out["tile"] = f["tile"]
+	for w: String in ["tile", "not"]:
+		if f.has(w):
+			out[w] = f[w]
+	return out
+
+
+## What these captains have done between them: the deepest dive of any, and
+## every bounty claimed and voyage brought home.
+static func tally(saves: Array) -> Dictionary:
+	var out: Dictionary = { "deepest": 0.0, "bounties": 0.0, "voyages": 0.0 }
+	for sv: Dictionary in saves:
+		var p: Dictionary = Js.obj(sv.get("profile"))
+		out["deepest"] = maxf(out["deepest"], maxf(Js.num(p.get("gauntlet_deepest")), Js.num(p.get("dons_gauntlet_deepest"))))
+		out["bounties"] += Js.num(p.get("bounties_claimed"))
+		out["voyages"] += float(Js.list(sv.get("voyages")).filter(func(v: Dictionary) -> bool: return v.get("status") == "revealed").size())
 	return out
 
 
@@ -139,9 +167,10 @@ static func missing(db: CaptainStore, b: String = "") -> String:
 			return "Someone's still working on it."
 		if got(db, g, b) < need(db, g, b):
 			return "The crew still has goods to bring." if crewed(db) else "There are still goods to bring."
-	var f: Dictionary = feat(db, b)
-	if not f.is_empty() and f["now"] < f["of"]:
-		return "%s first." % f["text"]
+	for k: int in feat_defs(db, b).size():
+		var f: Dictionary = feat(db, b, k)
+		if f["now"] < f["of"]:
+			return "%s first." % f["text"]
 	return ""
 
 
@@ -236,7 +265,7 @@ static func amount(db: CaptainStore, id: String) -> float:
 
 ## How many fish the hold takes: the captain's own, and the cottage's room.
 static func hold(db: CaptainStore, p: Dictionary) -> int:
-	return int(Rules.fish_hold(Js.num(p.get("fish_hold_tier")))["capacity"]) + int(amount(db, "hold")) + int(amount(db, "hold2")) + int(gives(db, "storehouse"))
+	return int(Rules.fish_hold(Js.num(p.get("fish_hold_tier")))["capacity"]) + int(amount(db, "hold")) + int(amount(db, "hold2")) + int(amount(db, "hold3")) + int(gives(db, "storehouse"))
 
 
 # ── Coming by timber and iron ─────────────────────────────────────────────────
@@ -421,6 +450,8 @@ static func bring(db: CaptainStore, uid: String, good: String, n: float, which: 
 	for p: Dictionary in perks(int(Js.num(w["house"]))) if b == "" else []:
 		if before < float(p["at"]) and float(p["at"]) < 1.0 and has(db, str(p["id"])):
 			opened.append(p["id"])
+	if opened.has("recall"):
+		free_recalls(db, uid)
 	var out: Dictionary = { "ok": true, "gave": float(give), "xp": xp, "skill": def.get("skill"), "opened": opened, "for": "the house" if b == "" else str(yard(b)["name"]).replace("The ", "the ") }
 	if good.begins_with("rare:") or good.begins_with("item:"):
 		var what: String = str(Armory.item(str(which)).get("name", "")) if good.begins_with("item:") else ""
@@ -443,6 +474,12 @@ static func keepsakes(db: CaptainStore, uid: String, w: Dictionary) -> void:
 			cdb.add_to_list(str(m[1]), "unlocked_hats", hat)
 
 
+## The Castle's recalls, for everyone aboard.
+static func free_recalls(db: CaptainStore, uid: String) -> void:
+	for m: Array in CrewRules.of(db, uid):
+		(m[0] as CaptainStore).update_profile(str(m[1]), { "home_recall": true })
+
+
 # ── The way home ──────────────────────────────────────────────────────────────
 
 ## This captain has something the house wants, and hasn't been home yet: the
@@ -457,6 +494,8 @@ static func saw(db: CaptainStore, uid: String) -> Dictionary:
 	db.update_profile(uid, { "home_seen": true })
 	if has(db, "light"):
 		db.update_profile(uid, { "home_light": true })
+	if has(db, "recall"):
+		db.update_profile(uid, { "home_recall": true })
 	return { "ok": true }
 
 
