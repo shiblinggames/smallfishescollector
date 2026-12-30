@@ -1,149 +1,164 @@
-# Cuts the trailer from the recorded clips (record.py, clips/marks.json):
-# each shot trimmed from its MARK, short crossfades between shots and longer
-# dips through black between sections, the game's own SFX under the score,
-# the score the game's own tracks: the main theme under the sea and the crew,
-# the deep track under the fights and the gauntlets, the main theme's quiet
-# opening again under the end card. Loudness to -14 LUFS (Steam, YouTube).
-# Out: trailer.mp4 (1920x1080, 60fps, H.264 + AAC) and trailer-poster.jpg.
-import json, subprocess, pathlib
+# Cuts the trailer from the recorded clips (record.py, clips/marks.json).
+#   python cut.py              -> roughcut.mp4 (quick, to look at)
+#   python cut.py trailer.mp4  -> the finished file, slow and clean, and its poster
+# Every cut falls ON A BEAT of the theme (86 bpm, clips/beats.json): a shot's
+# length is counted in beats. Hard cuts, but for a few dissolves where the
+# day or the place turns. The words are laid on here (CAPTIONS), so a line can
+# change without filming again. The game's own sounds play under the music.
+import json, pathlib, subprocess, sys
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-FF = r"C:\Users\Kong\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-8.0.1-full_build\bin\ffmpeg.exe"
 HERE = pathlib.Path(__file__).resolve().parent
-CLIPS = HERE / "clips"
-ART = HERE.parent / "game" / "art"
+CLIPS, ART = HERE / "clips", HERE.parent / "game" / "art"
+OUT = HERE / (sys.argv[1] if len(sys.argv) > 1 else "roughcut.mp4")
+FINAL = OUT.name == "trailer.mp4"
 marks = json.loads((CLIPS / "marks.json").read_text())
 
-# (shot, seconds used, the transition INTO the next: "x" crossfade, "b" via black)
-# (shot, seconds in from its MARK, seconds used, the way into the next: "x"
-# a dissolve, "b" a dip through black). Kong: no cutting away mid-popup; let
-# each moment land and settle before it dissolves.
+# (shot, seconds in from its MARK, beats it runs, dissolve INTO it, brighter)
 EDIT = [
-    ("flotilla", 0.0, 6.6, "x"),
-    ("charter", 0.0, 4.2, "x"),
-    ("fish", 0.0, 11.4, "x"),
-    ("log", 0.0, 3.6, "x"),
-    ("finn", 0.0, 6.0, "x"),
-    ("friends", 0.0, 6.0, "x"),
-    ("wardrobe", 0.0, 7.8, "x"),
-    ("badges", 0.0, 3.8, "b"),
-    ("ready", 0.0, 5.2, "x"),
-    ("coop", 0.6, 7.2, "x"),
-    ("recruit", 0.6, 6.8, "x"),
-    ("skins", 0.0, 6.4, "x"),
-    ("summon", 0.0, 4.4, "x"),
-    ("crewxp", 1.0, 4.8, "b"),
-    ("maelstrom", 0.0, 5.6, "x"),
-    ("coopdive", 0.6, 9.6, "x"),
-    ("draft", 0.0, 4.4, "x"),
-    ("don", 0.0, 4.4, "x"),
-    ("haul", 0.0, 6.2, "b"),
-    ("calm", 0.0, 5.8, "b"),
-    ("end", 0.0, 6.3, ""),
+    ("open", 0.0, None, 0, 1.08),       # runs from nought to the eighth beat
+    ("cast1", 0.15, 6, 0, 1.08),
+    ("q_deep", 0.0, 3, 0, 1.18),
+    ("q_storm", 0.80, 3, 0, 1.12),
+    ("q_abyss", 0.10, 3, 0, 1.35),
+    ("mates", 0.50, 6, 0, 1.08),
+    ("landlord", 0.20, 6, 0, 1.2),
+    ("landed", 0.90, 5, 0, 1.08),
+    ("home", 0.0, 13, 0.4, 1.06),       # its houses land on its own beats
+    ("forge2", 0.30, 6, 0.3, 1.1),
+    ("dusk", 0.0, 4, 0.5, 1.2),
+    ("line", 2.30, 5, 0, 1.3),
+    ("chase_galaxy", 0.10, 8, 0, 1.15),
+    ("xfire", 0.15, 7, 0, 1.3),
+    ("dive2", 1.00, 6, 0.3, 1.12),
+    ("fuse", 0.35, 6, 0, 1.12),
+    ("haul", 3.05, 4, 0.3, 1.15),
+    ("sunset", 0.45, 16, 0.9, 1.08),
 ]
-XF = 0.8      # a dissolve between shots
-BK = 1.0      # a dip through black between sections
-SFX_DB = -7.0 # the game's own sound, under the score
+FIRST = 7
+# (words, the shot they come up on, seconds into it, seconds they stay)
+CAPTIONS = [
+    ("Fish the open sea.", "cast1", 0.15, 3.6),
+    ("Sail a world with friends.", "mates", 0.5, 3.4),
+    ("Build a home worth sailing back to.", "home", 0.9, 5.2),
+    ("Take on raids solo or with friends.", "dusk", 0.2, 2.5),
+    ("Go as far as you can for the best treasure...", "dive2", 0.3, 3.7),
+    ("...or just go back to fishing.", "sunset", 0.9, 3.5),
+]
+TITLE = ("SEAS THE BOOTY", "WISHLIST ON STEAM")
+TITLE_AT = 5.2          # seconds into the last shot
+SFX_DB = -5.0
 
-edit = [e for e in EDIT if e[0] in marks]
-missing = [e[0] for e in EDIT if e[0] not in marks]
-OFF = {e[0]: e[1] for e in edit}
-edit = [(e[0], e[2], e[3]) for e in edit]
-if missing:
-    print("missing shots (left out):", missing)
+BEATS = json.loads((CLIPS / "beats.json").read_text())["beats"]
+cuts, k = [0.0], 0
+for s in EDIT:
+    k += FIRST if s[2] is None else s[2]
+    cuts.append(BEATS[k])
+TOTAL = cuts[-1]
+AT = {s[0]: cuts[i] for i, s in enumerate(EDIT)}
 
-# ON THE BEAT (beats.py): each cut's middle moved onto the nearest beat of the
-# theme (as it plays in the film, from M_IN), by stretching or trimming the
-# shot before it a little, never past what the clip holds.
-M_IN = 3.0
-BEATS = []
-if (CLIPS / "beats.json").exists():
-    BEATS = [b - M_IN for b in json.loads((CLIPS / "beats.json").read_text())["beats"] if b > M_IN]
-if BEATS:
-    t0 = 0.0
-    for i in range(len(edit) - 1):
-        name, dur, kind = edit[i]
-        room = marks[name]["dur"] - OFF.get(name, 0.0)
-        fd = BK if kind == "b" else XF
-        cut_mid = t0 + dur - fd / 2.0
-        near = min(BEATS, key=lambda b: abs(b - cut_mid))
-        if abs(near - cut_mid) <= 0.45:
-            nd = dur + (near - cut_mid)
-            if 2.0 <= nd <= room:
-                dur = nd
-        edit[i] = (name, dur, kind)
-        t0 += dur - fd
+# ── The words ────────────────────────────────────────────────────────────────
+CREAM = (248, 236, 210)
 
-# Slow push-ins on the shots that are a sheet of paper (Kong: menus that sit
-# still read as screenshots).
-PUSH = {"charter", "log", "finn", "friends", "badges", "ready", "recruit", "skins", "draft", "haul", "wardrobe"}
 
-inputs = []
-parts = []
-for i, (name, dur, _t) in enumerate(edit):
+def font(name, size):
+    return ImageFont.truetype(str(ART / "fonts" / name), size)
+
+
+def words(lines, y, path, shade):
+    im = Image.new("RGBA", (1920, 1080), (0, 0, 0, 0))
+    if shade == "foot":          # a soft dark band along the foot
+        a = Image.new("L", (1, 1080), 0)
+        for j in range(1080):
+            u = max(0.0, (j - 700) / 380)
+            a.putpixel((0, j), int(185 * min(1.0, u * 1.25) ** 1.4))
+        im.putalpha(a.resize((1920, 1080)))
+    else:                        # the whole picture down a little
+        im = Image.new("RGBA", (1920, 1080), (4, 14, 22, 120))
+    glow = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ink = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    dg, di = ImageDraw.Draw(glow), ImageDraw.Draw(ink)
+    for text, f, track in lines:
+        w = sum(f.getlength(c) + track for c in text) - track if track else f.getlength(text)
+        x = 960 - w / 2
+        for c in (text if track else [text]):
+            dg.text((x, y + 3), c, font=f, fill=(0, 0, 0, 200))
+            di.text((x, y), c, font=f, fill=CREAM + (255,))
+            x += f.getlength(c) + track
+        y += f.size * 1.45
+    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(7)))
+    im.alpha_composite(ink)
+    im.save(path)
+
+
+laid = []
+for i, (text, shot, at, stay) in enumerate(CAPTIONS):
+    words([(text, font("Sansita-ExtraBold.ttf", 62), 0)], 918, CLIPS / f"cap{i}.png", "foot")
+    laid.append((CLIPS / f"cap{i}.png", AT[shot] + at, stay))
+words([(TITLE[0], font("cinzel-latin-700-normal.woff2", 124), 12), (TITLE[1], font("AlegreyaSans-ExtraBold.ttf", 34), 8)], 96, CLIPS / "cap_title.png", "all")
+laid.append((CLIPS / "cap_title.png", AT["sunset"] + TITLE_AT, TOTAL - AT["sunset"] - TITLE_AT + 1.0))
+
+# ── The picture and the game's sounds ────────────────────────────────────────
+inputs, fc = [], ""
+for i, (name, off, _b, dis, g) in enumerate(EDIT):
     m = marks[name]
-    d = min(dur, m["dur"])
-    inputs += ["-i", str(CLIPS / f"{name}.avi")]
-    st0 = m["start"] + OFF.get(name, 0.0)
-    d = min(d, m["dur"] - OFF.get(name, 0.0))
-    push = ""
-    if name in PUSH:
-        nfr = max(1, int(d * 60))
-        push = (f",scale=3840:2160:flags=lanczos,zoompan=z='1+0.045*on/{nfr}':d=1:"
-                f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1920x1080:fps=60")
-    parts.append(f"[{i}:v]trim=start={st0:.4f}:duration={d:.4f},setpts=PTS-STARTPTS,fps=60,scale=1920:1080:flags=lanczos{push},format=yuv420p,settb=AVTB[v{i}];"
-                 f"[{i}:a]atrim=start={st0:.4f}:duration={d:.4f},asetpts=PTS-STARTPTS,aresample=48000[a{i}];")
-    edit[i] = (name, d, _t)
+    nxt = EDIT[i + 1][3] if i + 1 < len(EDIT) else 0
+    # A dissolve sits across its cut: half a dissolve borrowed on each side.
+    lead = min(dis / 2, m["start"] + off)
+    a = m["start"] + off - lead
+    n = round((cuts[i + 1] + nxt / 2) * 60) - round((cuts[i] - dis / 2) * 60)
+    room = m["start"] + m["dur"] - a
+    if n / 60 > room + 0.02:
+        print(f"  {name}: wants {n / 60:.2f}s, holds {room:.2f}s")
+    inputs += ["-ss", f"{a:.4f}", "-t", f"{n / 60 + 0.1:.4f}", "-i", str(CLIPS / f"{name}.avi")]
+    fc += (f"[{i}:v]fps=60,trim=end_frame={n},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=1,trim=end_frame={n},"
+           f"scale=1920:1080,eq=gamma={g}:contrast=1.05:saturation=1.1,format=yuv420p,settb=1/60[v{i}];"
+           f"[{i}:a]aresample=48000,atrim=end={n / 60:.4f},asetpts=PTS-STARTPTS,apad=whole_dur={n / 60:.4f},"
+           f"afade=t=in:d=0.04,afade=t=out:st={n / 60 - 0.06:.4f}:d=0.06,"
+           f"adelay={round((cuts[i] - dis / 2) * 1000) if i else 0}:all=1[a{i}];")
+cur, length = "v0", round((cuts[1] + EDIT[1][3] / 2) * 60)
+for i in range(1, len(EDIT)):
+    dis, nxt = EDIT[i][3], (EDIT[i + 1][3] if i + 1 < len(EDIT) else 0)
+    if dis:
+        fc += f"[{cur}][v{i}]xfade=transition=fade:duration={dis}:offset={length / 60 - dis:.4f},settb=1/60[x{i}];"
+    else:
+        fc += f"[{cur}][v{i}]concat=n=2:v=1:a=0,settb=1/60[x{i}];"
+    cur, length = f"x{i}", round((cuts[i + 1] + nxt / 2) * 60)
+n = len(EDIT)
+for j, (path, at, stay) in enumerate(laid):
+    inputs += ["-loop", "1", "-framerate", "60", "-t", f"{stay:.3f}", "-i", str(path)]
+    out = "" if path.name == "cap_title.png" else f",fade=t=out:st={stay - 0.45:.3f}:d=0.45:alpha=1"
+    fc += (f"[{n + j}:v]format=rgba,fade=t=in:d=0.45:alpha=1{out},setpts=PTS-STARTPTS+{at:.4f}/TB[c{j}];"
+           f"[{cur}][c{j}]overlay=eof_action=pass:format=auto[o{j}];")
+    cur = f"o{j}"
+fc += f"[{cur}]vignette=angle=PI/8,fade=t=in:d=0.5,fade=t=out:st={TOTAL - 0.9:.3f}:d=0.9,format=yuv420p[vout];"
 
-# Chain the transitions: offsets are where each fade starts on the joined line.
-fc = "".join(parts)
-cur_v, cur_a = "v0", "a0"
-length = edit[0][1]
-for i in range(1, len(edit)):
-    kind = edit[i - 1][2]
-    fd = BK if kind == "b" else XF
-    trans = "fadeblack" if kind == "b" else "fade"
-    off = length - fd
-    fc += f"[{cur_v}][v{i}]xfade=transition={trans}:duration={fd}:offset={off:.4f}[vx{i}];"
-    fc += f"[{cur_a}][a{i}]acrossfade=d={fd}[ax{i}];"
-    cur_v, cur_a = f"vx{i}", f"ax{i}"
-    length = off + edit[i][1]
-
-# Where the sections fall on the joined line (for the score).
-starts = []
-t = 0.0
-for i, (name, d, kind) in enumerate(edit):
-    starts.append(t)
-    fd = BK if kind == "b" else XF
-    t += d - fd
-fight_at = starts[[e[0] for e in edit].index("ready")] if "ready" in [e[0] for e in edit] else length * 0.35
-end_at = starts[-1]
-total = length
-
-# The score: the main theme, start to finish (Kong: one track, no switching).
+# ── The music ────────────────────────────────────────────────────────────────
+# The theme from its first note to the sunset; low as night falls, back in full
+# on the first broadside. Under the sunset, the theme's own last bars.
+q = n + len(laid)
 inputs += ["-i", str(ART / "fishingsoundtrack.ogg"), "-i", str(ART / "fishingperfect.mp3")]
-n = len(edit)
-m_in = max(0.0, min(M_IN, 122.6 - total))   # the theme is 122.8s: never run off its end
-fc += (f"[{n}:a]atrim=start={m_in:.2f}:duration={total:.3f},asetpts=PTS-STARTPTS,aresample=48000,"
-       f"afade=t=in:d=1.2,afade=t=out:st={total - 3.0:.3f}:d=3.0[score];"
-       f"[{cur_a}]volume={SFX_DB}dB,asplit=2[sfx][key];"
-       # The score ducks a touch under the game's big sounds.
-       f"[score][key]sidechaincompress=threshold=0.04:ratio=3:attack=15:release=350:makeup=1[ducked];"
-       # A sting as the name lands on the end card.
-       f"[{n + 1}:a]adelay={int((end_at + 0.6) * 1000)}|{int((end_at + 0.6) * 1000)},volume=-4dB,aresample=48000[sting];"
-       f"[ducked][sfx][sting]amix=inputs=3:normalize=0:duration=first,alimiter=limit=0.89,loudnorm=I=-14:TP=-1.5:LRA=11[aout];"
-       # One gentle grade over the whole film, and a soft vignette.
-       f"[{cur_v}]eq=contrast=1.04:saturation=1.07:gamma=0.98,vignette=angle=PI/5:mode=forward,"
-       f"fade=t=in:d=0.8,fade=t=out:st={total - 1.2:.3f}:d=1.2[vout]")
+night, raid, sun = AT["dusk"], AT["line"], AT["sunset"]
+last = min(BEATS, key=lambda b: abs(b - (BEATS[-1] - (TOTAL - sun))))
+fc += (f"[{q}:a]aresample=48000,asplit=2[m1][m2];"
+       f"[m1]atrim=end={sun + 0.5:.3f},volume='if(between(t,{night:.3f},{raid:.3f}),max(0.25,1-(t-{night:.3f})*1.6),1)':eval=frame,afade=t=out:st={sun - 0.5:.3f}:d=1[t1];"
+       f"[m2]atrim=start={last - 0.5:.3f},asetpts=PTS-STARTPTS,afade=t=in:d=1,volume=3dB,adelay={round((sun - 0.5) * 1000)}:all=1[t2];"
+       f"[t1][t2]amix=inputs=2:normalize=0:duration=longest[score];"
+       + "".join(f"[a{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0:duration=longest,volume={SFX_DB}dB,asplit=2[sfx][key];"
+       f"[score][key]sidechaincompress=threshold=0.05:ratio=3:attack=12:release=300[ducked];"
+       f"[{q + 1}:a]aresample=48000,volume=-5dB,adelay={round((sun + TITLE_AT + 0.1) * 1000)}:all=1[sting];"
+       f"[ducked][sfx][sting]amix=inputs=3:normalize=0:duration=longest,atrim=end={TOTAL:.3f},afade=t=out:st={TOTAL - 2.2:.3f}:d=2.2,"
+       f"alimiter=limit=0.89,loudnorm=I=-14:TP=-1.5:LRA=11[aout]")
 
-out = HERE / "trailer.mp4"
-cmd = [FF, "-y", "-v", "error", *inputs, "-filter_complex", fc, "-map", "[vout]", "-map", "[aout]",
-       "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", "60",
-       "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-movflags", "+faststart", str(out)]
-r = subprocess.run(cmd, capture_output=True, text=True)
-if r.returncode != 0:
+enc = ["-preset", "slow", "-crf", "16"] if FINAL else ["-preset", "veryfast", "-crf", "22"]
+r = subprocess.run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", fc, "-map", "[vout]", "-map", "[aout]", "-t", f"{TOTAL:.3f}",
+                    "-c:v", "libx264", *enc, "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", "60",
+                    "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-movflags", "+faststart", str(OUT)], capture_output=True, text=True)
+if r.returncode:
     print(r.stderr[-3000:])
     raise SystemExit(1)
-# The poster: a real frame (the crew under sail, the caption up).
-fl = starts[[e[0] for e in edit].index("wardrobe")] + 2.6 if "wardrobe" in [e[0] for e in edit] else 5.0
-subprocess.run([FF, "-y", "-v", "error", "-ss", f"{fl:.2f}", "-i", str(out), "-frames:v", "1", "-q:v", "2", str(HERE / "trailer-poster.jpg")])
-print(f"trailer.mp4  {total:.1f}s  ({len(edit)} shots)")
+if FINAL:
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{AT['open'] + 0.8:.2f}", "-i", str(OUT), "-frames:v", "1", "-q:v", "2", str(HERE / "trailer-poster.jpg")])
+print(f"{OUT.name}  {TOTAL:.1f}s")
+for s, c in zip(EDIT, cuts):
+    print(f"  {c:6.2f}  {s[0]}")

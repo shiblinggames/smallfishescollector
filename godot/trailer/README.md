@@ -1,28 +1,24 @@
 # The gameplay trailer
 
-A ~80 to 90 second Steam trailer, recorded from the real game and cut by script,
-so it can be shot again whenever the game changes.
+An 80 second Steam trailer, recorded from the real game and cut by script, so it can
+be shot again whenever the game changes.
 
-- `shots.py`: the shot list. Each shot is a `tests/shot.gd` mode and its settings,
-  plus how long it runs. The on-screen lines (`CAPTION`) live here too.
-- `record.py`: records every shot (or the ones named) with Godot's movie maker at
-  1920x1080, 60fps, with the game's music muted. Each clip lands in `clips/` and its
-  start goes in `clips/marks.json`.
-- `cut.py`: cuts `trailer.mp4` from the clips. It adds crossfades between shots and
-  dips to black between sections. The game's own sound sits under the score, which
-  is the game's own soundtrack: the main theme for the sea, the deep track for the
-  fights, then the main theme's opening for the end card. Loudness is normalised for
-  Steam and YouTube. It also writes `trailer-poster.jpg`.
-- `peek.py`: a contact sheet of clips (`clips/peek.png`), for checking a shot.
+- `shots.py`: the shot list. Each shot is a `tests/shot.gd` mode, its settings and how
+  long it runs. The shots are staged in `game/tests/trailer_film.gd` (the first
+  trailer's, some still used, in `trailer_shots.gd`).
+- `record.py`: records every shot (or the ones named), three at a time, at 1920x1080
+  and 60fps, silent on the speakers. Clips land in `clips/`; where each starts, and the
+  moments worth cutting on, go in `clips/marks.json`.
+- `sheet.py`: a contact sheet of a clip, for checking a shot.
+- `cut.py`: the film. The order, how many beats each shot runs, the words on screen
+  and the title all sit at the top of it. Every cut is on a beat of the theme.
 
-To run, from this folder (Godot and ffmpeg as installed on Kong's machine):
+To run, from this folder:
 
-    python record.py            # all shots, about 15 minutes
-    python record.py coop mega  # just these
-    python cut.py               # about a minute
+    python record.py              # all shots, about 5 minutes
+    python record.py xfire home   # just these
+    python sheet.py 0.5 xfire     # clips/sheet_xfire.jpg, a frame every half second
+    python cut.py                 # roughcut.mp4, under a minute
+    python cut.py trailer.mp4     # the finished file and its poster
 
-The trailer-only shots (sailing, the crew together, the co-op round, a crew summon,
-the Mega) are in `game/tests/trailer_shots.gd`. Everything else reuses the screenshot
-rig's own staging.
-
-`clips/` and the outputs are not committed (they are large).
+`clips/` and the films are not committed (they are large).
