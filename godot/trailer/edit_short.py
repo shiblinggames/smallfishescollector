@@ -6,14 +6,14 @@
 EDIT = [
     # One take: past an island, a catch, what it pays, what a level opens
     ("first", 0.3, None, 0, 1.25),
-    ("q_abyss", 0.1, 9, 0.35, 1.2),        # off the hook and onto its page, one take
+    ("q_abyss", 0.1, 10, 0.35, 1.2),        # off the hook and onto its page, one take
     # The fishing campaign: his two best lines, and a job done
-    ("finn", 0.25, 6, 0.35, 1.0),
+    ("finn", 0.15, 8, 0.45, 1.0),
     ("finn_done", 0.2, 5, 0.35, 1.0),
     ("world", 0.9, 7, 0.45, 1.1),
     ("mates", 0.8, 3, 0.45, 1.08),
     # Home, one take: paid for, raised to a Castle, along to your boat, the Locker
-    ("hearth90", 0.51, 15, 0.35, 1.04),
+    ("hearth90", 0.0, 17, 0.45, 1.04),
     # The expedition campaign
     ("north2", 1.2, 3, 0.45, 1.22),
     ("story", 0.8, 5, 0.45, 1.15),
@@ -24,15 +24,14 @@ EDIT = [
     ("fit", 0.75, 5, 0.35, 1.12),
     # Night, and the raid
     ("dusk", 0.3, 3, 0.5, 1.2),
-    ("line", 2.30, 4, 0.35, 1.3),
+    ("line", 1.15, 5, 0.35, 1.3),        # aimed, on the bar: it lands, and hits
     ("chase_mako", 0.2, 7, 0, 1.2),
-    ("xfire", 0.15, 4, 0, 1.3),
+    ("xfire", 0.8, 5, 0, 1.3),
     # The gauntlet, one run
     ("whirl", 1.6, 3, 0.4, 1.12),
-    ("g_run", 2.3, 3, 0.35, 1.12),
-    ("g_run#2", 7.25, 3, 0.3, 1.12),
-    ("dive2", 0.6, 6, 0.35, 1.12),
-    ("haul", 3.05, 4, 0.4, 1.15),
+    ("g_run", 7.25, 3, 0.35, 1.12),
+    ("dive2", 0.3, 5, 0.35, 1.12),
+    ("haul", 3.05, 3, 0.4, 1.15),
     ("sunset", 0.45, 9, 0.9, 1.08),
 ]
 FIRST = 12
@@ -40,23 +39,22 @@ CLOSER = {}
 # (words, the shot they come up on, seconds into it, seconds they stay)
 CAPTIONS = [
     ("Fish the open sea.", "first", 1.4, 3.2),
-    ("Fill the log.", "q_abyss", 3.55, 3.2),
-    ("Play through a fishing campaign.", "finn", 0.1, 4.6),
+    ("Fill the log.", "q_abyss", 3.5, 2.45, "menu"),
+    ("Play through a fishing campaign.", "finn", 1.05, 4.45, "menu"),
     ("Explore a massive world.", "world", 1.2, 3.4),
     ("Sail it with friends.", "mates", 0.1, 1.9),
-    ("Build a home worth sailing back to.", "hearth90", 0.0, 2.45, "menu"),
-    ("Build a home worth sailing back to.", "hearth90", 1.95, 2.9),     # (and on, as the menu lifts)
-    ("Collect boats, rods, hats and pets.", "hearth90", 7.65, 2.75, "menu"),
+    ("Build a home worth sailing back to.", "hearth90", 0.95, 2.95, "menu"),
+    ("Build a home worth sailing back to.", "hearth90", 3.4, 2.7),     # (and on, as the menu lifts)
+    ("Collect boats, rods, hats and pets.", "hearth90", 8.9, 2.8, "menu"),
     ("Fight through an expedition campaign.", "north2", 0.2, 1.9),
-    ("Post a notice and see who answers.", "recruits", 0.1, 2.3),
+    ("Recruit new crew.", "recruits", 0.1, 2.3),
     ("Arm your ship.", "forge2", 0.3, 3.2),
     ("Take on raids solo or with friends.", "dusk", 0.2, 1.9),
     ("Dive into the gauntlet.", "whirl", 0.1, 1.8),
-    ("Win a fight.", "g_run", 0.2, 1.8),
-    ("Take a power.", "g_run#2", 0.0, 2.0),
-    ("Go as far as you can for the best treasure...", "dive2", 1.3, 2.9),
+    ("Choose your powers.", "g_run", 0.0, 2.0),
+    ("Go as far as you can for the best treasure...", "dive2", 1.35, 2.3),
     ("...or just go back to fishing.", "sunset", 0.6, 2.3),
 ]
-MENUS = ["finn", "q_abyss", "forge2", "g_run#2"]
+MENUS = ["forge2", "g_run"]
 TOP = ["recruits"]
 TITLE_AT = 3.1          # seconds into the last shot

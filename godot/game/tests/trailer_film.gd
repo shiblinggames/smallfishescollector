@@ -193,6 +193,18 @@ func _finn_job(done: bool) -> void:
 				sv["lifetime"][k2] = { "n": had + 8.0, "last": "2026-10-01T00:00:00.000Z" }
 				break
 	await _wait_s(1.0)
+	if not done:
+		# Up alongside him first, and the talk opens on screen.
+		_clean()
+		var to: Vector2 = sea._boat.position
+		sea._boat.position = to + Vector2(-420.0, 30.0)
+		sea._boat.heading = 0.0
+		sea._boat.target = to
+		sea._zoom_to = 1.6
+		sea._camera.zoom = Vector2.ONE * 1.6
+		await _wait_s(0.5)
+		_mark()
+		await _wait_s(1.15)
 	sea._open_finn()
 	await _frames(4)
 	var sc: FinnScene = null
@@ -208,7 +220,7 @@ func _finn_job(done: bool) -> void:
 		return
 	sc._line.finish()
 	await _frames(2)
-	_mark()
+	print("TALK ", Engine.get_frames_drawn())
 	# He talks (Kong: more of what he says), each line typed out and left a breath.
 	# The chapter's card is kept out: his last line has none waiting on it.
 	sc._then = Callable()
@@ -518,6 +530,11 @@ func _into_log(id: float) -> void:
 	if is_instance_valid(big):
 		big.self_modulate.a = 1.0
 	layer.queue_free()
+	# And shut again, back on the water: the cut to the next shot is sea to sea.
+	await _wait_s(1.75)
+	print("SHUT ", Engine.get_frames_drawn())
+	sea._locker.close()
+	_clean()
 
 
 ## What stands on the HUD now stays hidden, but for keep; what comes later shows.
@@ -966,8 +983,12 @@ func _hearth(brief: bool = false) -> void:
 	cam.zoom = 0.98
 	tree.root.add_child(cam)
 	await _wait_s(0.8)
+	_mark()
+	for f: int in 48:                # in towards the island, then its menu opens
+		cam.zoom = lerpf(0.8, 0.98, smoothstep(0.0, 1.0, f / 47.0))
+		await tree.process_frame
 	sea._dock("home")
-	await _wait_s(0.2)
+	await _frames(2)
 	var m: HomesteadRoom = null
 	for n: Node in sea._room_layer.get_children():
 		if n is HomesteadRoom:
@@ -975,9 +996,7 @@ func _hearth(brief: bool = false) -> void:
 	m._raise.site = ""
 	m._picks["build"] = "house"
 	m._paint()
-	await _wait_s(0.8)
-	_mark()
-	await _wait_s(0.5)
+	await _wait_s(0.55)
 	for k: int in 2:
 		await m._raise._bring("fish:shallows", mini(10, HomeWorks.left(db, "fish:shallows")), float(small[k]["id"]))
 		await _wait_s(0.2)
@@ -1170,6 +1189,9 @@ func _line(kind: String) -> void:
 	bs._spoke = true
 	_near_fight(1.12)
 	await _wait_s(4.0)
+	for s0: Dictionary in kb["seats"]:
+		s0["charges"] = 3.0
+	kb["seats"][0]["speed"] = 99.0      # yours is the first shot away
 	push.call("plan", [])
 	var guard: int = 0
 	while (bs._pumping or bs._foe_nodes.is_empty() or bs._t < 6.0) and guard < 900:
@@ -1193,7 +1215,14 @@ func _line(kind: String) -> void:
 			fo["action"] = "reload"
 		bs._shown_hp["e%d" % j] = float(fo["hp"])
 	_mark()
-	await _wait_s(0.25)
+	# Aimed on screen (Kong: so players see the bar): Fire, the needle across, and
+	# the critical it lands is the one the round is played with.
+	await _wait_s(0.45)
+	bs._choose("fire")
+	OS.set_environment("QUICK_AIM", "1")
+	await _lock_true(bs)
+	print("LOCKED ", Engine.get_frames_drawn())
+	await _wait_s(0.55)
 	push.call("playing", Battle.resolve(kb, plans))
 	var ga: int = 0
 	while kind == "xfire" and bs._xfire_t <= 0.0 and ga < 600:

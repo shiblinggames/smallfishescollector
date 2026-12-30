@@ -101,8 +101,8 @@ for i, (name, off, _b, dis, g) in enumerate(EDIT):
     room = m["start"] + m["dur"] - a
     if n / 60 > room + 0.02:
         print(f"  {name}: wants {n / 60:.2f}s, holds {room:.2f}s")
-    k = CLOSER.get(name, 1)
-    near = f"crop=iw/{k}:ih/{k}:(iw-ow)/2:0," if k != 1 else ""
+    k, cx, cy = CLOSER.get(name, (1, 0.5, 0))      # how near, and which part
+    near = f"crop=iw/{k}:ih/{k}:(iw-ow)*{cx}:(ih-oh)*{cy}," if k != 1 else ""
     inputs += ["-ss", f"{a:.4f}", "-t", f"{n / 60 + 0.1:.4f}", "-i", str(CLIPS / f"{name}.avi")]
     fc += (f"[{i}:v]fps=60,trim=end_frame={n},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=1,trim=end_frame={n},"
            f"{near}scale=1920:1080:flags=lanczos,setsar=1,eq=gamma={g}:contrast=1.05:saturation=1.1,format=yuv420p,settb=1/60[v{i}];"

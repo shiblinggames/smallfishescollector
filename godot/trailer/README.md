@@ -21,7 +21,7 @@ To run, from this folder:
     python sheet.py 0.5 xfire     # clips/sheet_xfire.jpg, a frame every half second
     python cut.py                 # roughcut.mp4, under a minute
     python cut.py trailer.mp4     # the finished file and its poster
-    python cut.py long            # the two minute one, roughcut-long.mp4
+    python cut.py long            # the two minute one (no longer kept up); never run both at once
 
 `clips/` and the films are not committed (they are large).
 

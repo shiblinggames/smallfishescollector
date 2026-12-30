@@ -1782,6 +1782,11 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     THE 90 SECOND ONE (Kong, "is this too long?"): the main trailer. No badges, level guide,
     second catch or skins page. A burst of fighting at nine seconds was tried and thrown out (Kong:
     "feels really random"; fights may come late). No Man-o-War near the front (an endgame ship).
+    A menu never dissolves into a menu, nor a screen of boats into one (Kong: rough): the log shuts
+    back onto the water and you sail up to Finn before he talks; the Homestead opens on the island,
+    then its menu. The raid shows you aiming: the needle runs the bar and lands the critical, then
+    the guns ("line", "xfire"). The gauntlet is ten seconds: whirlpool, a power, one dive, the chest.
+    The two minute film is no longer kept up (Kong: a gameplay trailer may come later).
     "Build a home worth sailing back to." is a placeholder line, not Kong's. The notes just below
     are the FIRST trailer's.
   - THE GAMEPLAY TRAILER (godot/trailer/, Kong 2026-10-05: "a really professional, polished
