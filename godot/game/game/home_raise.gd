@@ -132,12 +132,13 @@ func _round(box: VBoxContainer, whole: bool) -> void:
 		var id: String = y["id"]
 		var lv: int = HomeWorks.level(db, id)
 		var share: float = HomeWorks.share(db, id)
-		var sub: String = "Level %d" % lv if lv > 0 else ("Not built" if share <= 0.0 else "Going up")
+		var sub: String = "Level %d" % lv if lv > 0 else ("" if share <= 0.0 else "Going up")
 		if share > 0.0:
 			sub += ", %d%%" % int(floor(share * 100.0))
 		var r: Side.Row = room._thing(g, 150.0, whole and site == id, Skipper.tex(str(y["levels"][maxi(0, lv - 1)]["image"])), str(y["name"]).trim_prefix("The "), sub, "", func() -> void: _go(id))
 		if lv <= 0:
 			(r.get_meta("pic") as Control).modulate.a = 0.4
+			r.tooltip_text = "Not built yet"
 		if share > 0.0:
 			_bar(r, share)
 
@@ -624,7 +625,7 @@ func wanted(box: VBoxContainer, v: VBoxContainer) -> void:
 	ids.sort_custom(func(a: String, b: String) -> bool:
 		var pa: bool = mine.has("item:" + a)
 		return pa if pa != mine.has("item:" + b) else SideMenu.item_name(a) < SideMenu.item_name(b))
-	room._says(box, "Pin up to three raid items you are after. The crew sees them here and on the chest.")
+	room._how_to(box, "Pin up to three raid items you are after. The crew sees them here and on the chest.")
 	var pick: String = str(room._picked(ids, ids[0]))
 	var g: GridContainer = room._shelf(box, 3)
 	for id: String in ids:

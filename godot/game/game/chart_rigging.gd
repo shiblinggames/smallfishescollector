@@ -74,7 +74,7 @@ func _ready() -> void:
 	_squares_l = ChartStudy.figure(ChartStudy.figures(side), "squares still bare", 46)
 	ChartStudy.space(side, 8)
 	_msg = ChartStudy.says(side, "", 24, ChartStudy.GOOD, true)
-	ChartStudy.says(side, "Drag a rope from each cleat to its match. Cover every square and cross none. Drawing over a rope cuts it. Lay them all for %d points." % int(_st["reward"]), 21, Side.soft(true), true)
+	ChartStudy.how(side, "rigging", "Drag a rope from each cleat to its match. Cover every square and cross none. Drawing over a rope cuts it. Lay them all for %d points." % int(_st["reward"]))
 	ChartStudy.space(side, 10)
 	var clear: Button = ChartStudy.second("Take up every rope")
 	clear.pressed.connect(func() -> void:

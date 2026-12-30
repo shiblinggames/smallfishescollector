@@ -356,7 +356,7 @@ func _recruit_room() -> void:
 	if _come_up:
 		_stand.come_up()
 		_come_up = false
-	_count_label.set_meta("lead", ["Nobody left looking for work.", "One hand looking for work.", "Two hands looking for work.", "Three hands looking for work."][clampi(open.size(), 0, 3)])
+	_count_label.set_meta("lead", "")
 	_tick_countdown()
 	_reveal(board)
 
@@ -473,8 +473,8 @@ func _tick_countdown() -> void:
 		return
 	var t: String = "New faces each day."
 	if _next_board_at > 0.0:
-		t = "New faces at sunrise, %s." % Pull.sea_left(_next_board_at - Clock.now_ms(), Js.num(Crew.port().get("boardEveryMs")))
-	_count_label.text = "%s %s" % [_count_label.get_meta("lead", ""), t]
+		t = "New faces %s." % Pull.sea_left(_next_board_at - Clock.now_ms(), Js.num(Crew.port().get("boardEveryMs")))
+	_count_label.text = "%s%s" % [_count_label.get_meta("lead", ""), t]
 
 
 func _process(delta: float) -> void:
@@ -1078,7 +1078,7 @@ func _show_pick() -> void:
 func _trait_words(v: VBoxContainer, c: Dictionary) -> void:
 	var tl: String = Crew.trait_label(Js.list(c.get("effects")))
 	if tl != "":
-		_words(v, "%s: %s to their stats." % [tl, Crew.trait_effect(Js.list(c.get("effects")))], 23)
+		Side.more(Side.word(v, tl, 24, Side.ink(true), true, "read"), "%s to their stats, already counted here." % Crew.trait_effect(Js.list(c.get("effects"))))
 
 
 ## The painting, whole, `tall` of the screen's height; skin: its effect with it.

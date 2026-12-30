@@ -246,10 +246,13 @@ func _head(v: Control, t: String) -> void:
 ## water is charted, and what the chart shows.
 func _glance() -> void:
 	var top: VBoxContainer = _in(0)
-	Side.word(top, "The Chart", 58, Side.ink(true))
+	var name_l: Label = Side.word(top, "The Chart", 58, Side.ink(true))
 	var how: String = "Click the water to set a course, or a mark to see what it is." if Rules.skill_block(_xp(), "set_course") == "" else "Click a mark to see what it is."
-	Side.word(top, how, 21, Side.soft(true), false, "read", true)
-	if _first:
+	# The first look says how; after that it is on the title's hover.
+	if not _first:
+		Side.more(name_l, how)
+	else:
+		Side.word(top, how, 21, Side.soft(true), false, "read", true)
 		Side.word(top, "The clouds cover sea you haven't sailed yet. Sail there to clear them.", 21, Kit.SEA_GOLD, false, "read", true)
 	_side.gap(6)
 	var v: VBoxContainer = _in(5, _side.list()["box"])
@@ -298,7 +301,7 @@ func _pair(v: Control, name_s: String, big: String, under: String = "") -> void:
 
 ## What a skill still wants, as a bar.
 func _wants(v: Control, id: String, what: String) -> void:
-	Side.word(v, "%s %s" % [Rules.skill(id)["name"], what], 21, Side.soft(true), false, "read", true)
+	Side.more(Side.word(v, str(Rules.skill(id)["name"]), 23, Side.soft(true), false, "read"), "%s %s" % [Rules.skill(id)["name"], what])
 	Side.climb(v, "Fishing", Rules.level_from_xp(_xp()), float(Rules.skill(id)["level"]), "", true, ROOM)
 
 
@@ -371,7 +374,7 @@ func _charted(v: Control) -> void:
 	if bays.is_empty():
 		return
 	_side.gap(8, v)
-	Side.word(v, "Chart a whole bay for its Navigation XP", 21, Side.soft(true), false, "read", true)
+	Side.more(Side.word(v, "Bays", 23, Side.soft(true), false, "read"), "Chart a whole bay and it pays its Navigation XP.")
 	for b: Dictionary in bays:
 		var sh: float = Charting.share(str(b["id"]), sea._xfog.bits)
 		var done: bool = sh >= Charting.DONE_AT

@@ -156,11 +156,12 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	for t: Array in TIERS:
 		var shut: String = str(Js.obj(_st.get("tiers")).get(t[0], ""))
 		var on: bool = tier == t[0]
-		var r: Side.Row = _line(box, 92.0, on, null, t[1], shut if shut != "" else t[2], "Beaten" if Js.obj(mine.get("clears")).get(t[0], false) == true else "", func() -> void: _tier(t[0]))
+		var r: Side.Row = _line(box, 92.0, on, null, t[1], str(t[2]) if on else (shut if Pad.on else ""), "Beaten" if Js.obj(mine.get("clears")).get(t[0], false) == true else "", func() -> void: _tier(t[0]))
 		if not on and (shut != "" or not caller):
 			r.disabled = true
 			r.mouse_default_cursor_shape = Control.CURSOR_ARROW
 			r.modulate.a = 0.55
+		r.tooltip_text = shut if shut != "" else str(t[2])
 		if shut.begins_with("Each"):
 			r.tooltip_text = "Every captain in the line must clear this raid on Co-op first."
 	_crate(box, RaidRun.crate_odds(raid, Js.num(mine.get("fortune")), HomeBoosts.lift(tc, 1.0 + HomeBoosts.on(sea.session.store, "trophy")), Js.list(mine.get("ownedSkins")), 2.0 if Gauntlet.owns(sea.session.profile(), "dg_kingpin_cut") else 1.0), tier, tc)

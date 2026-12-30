@@ -111,7 +111,7 @@ func _ready() -> void:
 	_result = VBoxContainer.new()
 	_result.add_theme_constant_override("separation", 4)
 	side.add_child(_result)
-	_how = ChartStudy.says(side, "Line up three or more. Four leaves a Compass that finishes any line; five clears that whole color. Your best run this month sets your points.", 21, Side.soft(true), true)
+	_how = ChartStudy.how(side, "match", "Line up three or more. Four leaves a Compass that finishes any line; five clears that whole color. Your best run this month sets your points.")
 	ChartStudy.space(side, 10)
 	_again = ChartStudy.second("Start a fresh run")
 	_again.pressed.connect(func() -> void:

@@ -260,7 +260,9 @@ static func build(o: Locker, box: VBoxContainer, v: VBoxContainer) -> void:
 		o._field.tabs(o._field.pad(0, box), LOOKS, o.slot, func(k: Variant) -> void: o.pick_slot(String(k)), 25)
 	else:
 		rig(o, box)
-		o._head(box, { "rod": "Your rods", "bait": "Your bait", "special": "Your specials" }.get(o.slot, "The next one"))
+		var hl: Label = o._head(box, { "rod": "Your rods", "bait": "Your bait", "special": "Your specials" }.get(o.slot, "The next one"))
+		if not o.slot in RUNGS:
+			Side.more(hl, HOW_TO_GET[o.slot])
 	o._field.gap(12, box)
 	if o.line_out() and o.slot in ["rod", "bait"]:
 		o._says(box, "Rods stay put while a line is in the water. Bring it in to change rods." if o.slot == "rod" else "Bait goes on before the cast. Bring the line in to change it.")
@@ -268,8 +270,8 @@ static func build(o: Locker, box: VBoxContainer, v: VBoxContainer) -> void:
 		next_rung(o, box)
 	else:
 		shelf(o, box, options(o.session, o.slot))
-		o._field.gap(12, box)
-		o._says(box, HOW_TO_GET[o.slot])
+		if o.tab == "looks":
+			o._how_to(box, HOW_TO_GET[o.slot])
 	name_plate(o, v)
 	o._does_box = VBoxContainer.new()
 	o._does_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -300,7 +302,9 @@ static func rig(o: Locker, box: VBoxContainer) -> void:
 		var r: Side.Row = o._thing(g, 150.0, s == o.slot, tex, name, "", "", func() -> void: o.pick_slot(s))
 		if s == "line":
 			dark(r)
-		tells(r, does if not does.is_empty() else (["Nothing in the slot"] if at == null else ["Plain, no bonus"]), 1)
+		tells(r, does, 1)
+		if does.is_empty():
+			r.tooltip_text = "Nothing in the slot" if at == null else "Plain, no bonus"
 		corner(r, k[1])
 
 
@@ -366,7 +370,7 @@ static func shelf(o: Locker, box: VBoxContainer, opts: Array) -> void:
 		var r: Side.Row = o._thing(g, 168.0 if fishes else 142.0, on, null if op[0] == null and o.slot == "special" else art_of(o.session, op), op[1], "" if fishes else op[4], "", func() -> void: choose(o, op[0]))
 		if fishes:
 			var does: Array = brief(o.session, o.slot, op[0])
-			tells(r, does if not does.is_empty() or op[0] == null else ["Plain, no bonus"], 2 if o.slot == "rod" else 1)
+			tells(r, does, 2 if o.slot == "rod" else 1)
 			if op[4] != "":
 				corner(r, op[4])
 		r.mouse_entered.connect(func() -> void: try_on(o, op))
@@ -497,7 +501,12 @@ static func says(o: Locker, op: Array) -> void:
 	for i: int in range(0, each.size(), 3):
 		Side.numbers(nums, each.slice(i, i + 3), 40)
 	if o.slot in ["rod", "bait"]:
-		streak_line(o, v)
+		# What a streak pays is not this rod's doing: it is on the dial's hover.
+		if Pad.on:
+			o._words(v, streak_line(o), 20, Side.soft(true))
+		else:
+			dial.mouse_filter = Control.MOUSE_FILTER_STOP
+			dial.tooltip_text = Side.folded(streak_line(o))
 
 
 ## One rod against another, number by number: what the new one does, and what
@@ -529,11 +538,10 @@ static func change(each: Array, label: String, was: float, now: float, fmt: Stri
 	each.append([fmt % now, label] + ([] if now == was else ["now " + fmt % was, SideMenu.GOOD if now > was else SideMenu.BAD]))
 
 
-static func streak_line(o: Locker, v: VBoxContainer) -> void:
+static func streak_line(o: Locker) -> String:
 	var n: int = int(Js.num(o.session.profile().get("current_perfect_streak")))
 	var lvl: int = o.session.level()
-	var t: String = ("Perfect streak running: %d, paying ×%.2f XP. It pays up to ×%.2f at 10." % [n, Rules.streak_mult(n, lvl), Rules.streak_mult(10, lvl)]) if n > 0 else ("No perfect streak running. Ten in a row pays ×%.2f XP at your level." % Rules.streak_mult(10, lvl))
-	o._words(v, t, 20, Side.soft(true))
+	return ("Perfect streak running: %d, paying ×%.2f XP. It pays up to ×%.2f at 10." % [n, Rules.streak_mult(n, lvl), Rules.streak_mult(10, lvl)]) if n > 0 else ("No perfect streak running. Ten in a row pays ×%.2f XP at your level." % Rules.streak_mult(10, lvl))
 
 
 static func zones_for(o: Locker, rod: Dictionary, bait_id: String, trying: String = "", tier: int = 0) -> Array:

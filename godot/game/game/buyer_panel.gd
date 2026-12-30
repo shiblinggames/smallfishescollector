@@ -15,14 +15,13 @@ var _offer: VBoxContainer
 func _ready() -> void:
 	_build(str(info["name"]), "Buyer", 0.2, 130.0)
 	_line.text = str(info["line"])
-	Side.word(_more, "The Market ashore pays full price, but the catch has to be aboard when you get there.", 24, Side.soft(false), false, "read", true)
 	Page.afloat(_stage, look(info), 400.0)
 	Page.gap(_stage, 14)
 	_offer = VBoxContainer.new()
 	_offer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.add_child(_offer)
 	var pays: float = offer_hold(_offer, session, float(info["rate"]))
-	_choice_line("Sell the hold", "Paid now, right here", "%s ⟡" % Js.thousands(pays), true, false, _do_sell)
+	_choice_line("Sell the hold", "", "%s ⟡" % Js.thousands(pays), true, false, _do_sell)
 	_choice_line("No thanks", "", "", false, false, close)
 	_grab_first.call_deferred()
 

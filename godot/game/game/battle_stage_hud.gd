@@ -301,7 +301,6 @@ static func _fight_track(bs: BattleStage, hb: float) -> void:
 			BattleLook.knot(bs, c, s + 2.0, BattleLook.FOE if boss else BattleLook.GOLD, rim)
 		else:
 			BattleLook.knot(bs, c, s, Color(0, 0, 0, 0.4), Color(BattleLook.FOE if boss else Color(1, 1, 1, 0.35), 0.8))
-	bs.draw_string(Kit.font("karla", 800), Vector2(36 + (of - 1) * 22.0 + 16.0, y + 6.0), "Fight %d of %d" % [cur + 1, of], HORIZONTAL_ALIGNMENT_LEFT, -1, 21, BattleLook.CREAM)
 
 
 ## The turn strip: who acts in what order this round, the one acting lit.

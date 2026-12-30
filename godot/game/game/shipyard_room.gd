@@ -202,7 +202,9 @@ func _refits(box: VBoxContainer, v: VBoxContainer) -> void:
 	for l: Array in LADDERS:
 		_refit(box, l)
 	_your_boat(v, 0.5)
-	_words(v, "A refit can't be undone or refunded.", 25)
+	# Said where it matters: once the plus is asking.
+	if _asking != "":
+		_words(v, "A refit can't be undone or refunded.", 25)
 
 
 ## One stat: its part of the boat, its steps, what it gives, and the next step.

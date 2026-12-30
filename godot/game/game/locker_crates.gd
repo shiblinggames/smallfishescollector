@@ -184,7 +184,6 @@ static func crate(o: Locker, v: VBoxContainer, tier: String, stowed: int, got: A
 	o._field.gap(12, v)
 	if stowed > 0:
 		o._button(v, "Open one", func() -> void: open_crate(o, tier))
-		o._words(v, "%d stowed" % stowed, 22)
 	else:
 		o._words(v, "None stowed.", 22)
 

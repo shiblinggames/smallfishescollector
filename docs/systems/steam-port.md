@@ -5414,3 +5414,13 @@ own name (the Captain's Log it opened is in the Esc menu), the water's blurb, "x
 hover), a streak of none, the chapter over Finn's job (on hover), what a boost does (on hover at sea, still said in a
 fight). On the strip a word with nothing worth saying under it stands alone (`_menu_say`). Hover words have the game's
 own look (`UiTheme`, TooltipPanel and TooltipLabel) and come after 0.2 s. Photos: HUD_CREW, HUD_TIP.
+
+**The same trim, every screen (2026-12-29).** Kong: "do a full sweep where this makes sense and utilize the hover
+description text". One mark, one meaning: a small "?" (`Side.more`, `Side.Ask`) after some words has more on hover;
+`SideMenu._how_to` puts a page's how-to sentence there, by its title. With a pad in hand (`Pad.on`) the same words are
+written out, as there is no pointer. Gone or on hover: how-to sentences over the Trawl Harbor, the Forge's items, the
+Gauntlet, the repair kits, Sightings, Stories, Pets, the Gallery and the chart; "Plain, no bonus", "Not built" and
+"Nothing in the slot"; lines that said a number twice; a trait's sums (the stats already count them); the streak's pay
+(on the Locker's dial); why a raid tier is shut. In a fight the log's words are two pictures (bars: the recap; lines: the
+whole log) and the knots say which fight it is. A puzzle's rules are written the first three times it is opened, then
+under "How it works" (`ChartStudy.how`). Prices, warnings that cost something, and anything a press needs stay written.

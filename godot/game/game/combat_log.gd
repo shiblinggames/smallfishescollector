@@ -159,13 +159,13 @@ func _build_mini() -> void:
 	var head: HBoxContainer = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 2)
 	mini.add_child(head)
-	var title: Label = Kit.text(head, "Log", "small", SYS)
-	title.add_theme_font_override("font", Kit.font("karla", 800))
-	title.add_theme_font_size_override("font_size", 22)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(_link_button("Recap", func() -> void: _show_recap()))
-	var full: Button = _link_button("Full log (L)", func() -> void: toggle())
-	full.tooltip_text = "The whole log down the right edge"
+	head.alignment = BoxContainer.ALIGNMENT_END
+	head.add_theme_constant_override("separation", 8)
+	var recap: FishingHud.SeaIcon = FishingHud.SeaIcon.new("bars", "Recap: who did what this fight")
+	recap.pressed.connect(func() -> void: _show_recap())
+	head.add_child(recap)
+	var full: FishingHud.SeaIcon = FishingHud.SeaIcon.new("lines", "The whole log  (L)")
+	full.pressed.connect(func() -> void: toggle())
 	head.add_child(full)
 	_mini_rows = VBoxContainer.new()
 	_mini_rows.add_theme_constant_override("separation", 2)

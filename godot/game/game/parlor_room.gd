@@ -242,10 +242,14 @@ func _paint_strip(animate: bool = true) -> void:
 	var cap: String = str(Skins.cfg().get("parlorCapstone", ""))
 	if nxt != null and str(nxt["title"]) == cap:
 		says.append("It brings a %s." % Skins.kind_def("captain").get("name", "Captain's Voucher"))
-	if float(_st["streak"]) > 0.0:
-		says.append("%d right in a row." % int(_st["streak"]))
-	says.append("%d of %d questions met." % [int(_st["seen"]), int(_st["bankSize"])])
+	# What is left to climb is written; the tallies are on hover.
+	var tally: String = ("%d right in a row. " % int(_st["streak"]) if float(_st["streak"]) > 0.0 else "") + "%d of %d questions met." % [int(_st["seen"]), int(_st["bankSize"])]
+	if Pad.on or says.is_empty():
+		says.append(tally)
 	_note_l.text = " ".join(says)
+	for l: Label in [_rank_l, _points_l, _note_l]:
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
+		l.tooltip_text = tally
 	var f: float = 1.0
 	if nxt != null:
 		f = clampf((float(_st["points"]) - float(rk["at"])) / maxf(1.0, float(nxt["at"]) - float(rk["at"])), 0.0, 1.0)
@@ -514,7 +518,7 @@ func _hand_page() -> void:
 	var t: Label = _words(_page, "Your hand", "hero", PP.CHALK)
 	_pin(t, [0, 0, 0.5, 0], [PAD, 6, 0, 66])
 	var next: float = float(b["nextIn"])
-	var nl: Label = _words(_page, ("Next card in %s" % _dur(next)) if next >= 0.0 else "Your hand is full. Play a card to be dealt another.", "body_strong", PP.CHALK)
+	var nl: Label = _words(_page, ("Next card in %s" % _dur(next)) if next >= 0.0 else "", "body_strong", PP.CHALK)
 	nl.add_theme_font_size_override("font_size", 22)
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_pin(nl, [0.5, 0, 1, 0], [-60, 26, -PAD, 56])

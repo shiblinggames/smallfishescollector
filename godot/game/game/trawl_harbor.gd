@@ -85,7 +85,7 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	var zones: Array = st["zones"]
 	var out: int = zones.filter(func(z: Dictionary) -> bool: return z["trawl"] != null).size()
 	var slots: int = int(st["unlockedSlots"])
-	_says(box, "Send a hand to fish a water for you. One hand to a water, and they stay out for the whole run.")
+	_how_to(box, "Send a hand to fish a water for you. One hand to a water, and they stay out for the whole run.")
 	var now: String = str(_picked(zones.map(func(z: Dictionary) -> String: return str(z["key"])), _first(zones)))
 	for z: Dictionary in zones:
 		var key: String = z["key"]

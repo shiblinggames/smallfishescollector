@@ -761,6 +761,12 @@ class SeaIcon:
 					for i: int in 13:
 						body.append(Vector2(x - 5.0 * cos(PI * i / 12.0), 8.0 - 7.5 * sin(PI * i / 12.0)))
 					_solid(o, body, col)
+			"bars":
+				for b: Array in [[-7.0, 6.0], [0.0, 16.0], [7.0, 11.0]]:
+					draw_rect(Rect2(o + Vector2(b[0] - 2.5, 8.0 - b[1]), Vector2(5.0, b[1])), col)
+			"lines":
+				for k: int in 4:
+					draw_rect(Rect2(o + Vector2(-9.0, -8.0 + k * 5.0), Vector2(18.0 if k % 2 == 0 else 12.0, 2.4)), col)
 			"cog":
 				var pts: Array = []
 				for i: int in 32:

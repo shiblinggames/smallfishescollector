@@ -45,7 +45,6 @@ var _said_tw: Tween
 var _pts_l: Label
 var _next_l: Label
 var _bar: Kit.Bar
-var _charted_l: Label
 var _body: Control
 var _view: Control = null
 var _points: float = 0.0
@@ -114,7 +113,6 @@ func _build() -> void:
 	_bar.custom_minimum_size = Vector2(0, 8)
 	_field.gap(8, v)
 	_next_l = Side.word(v, "", 21, Side.soft(false), false, "read", true)
-	_charted_l = Side.word(v, "", 21, Side.soft(false), false, "read")
 	Side.word(v, "New puzzles %s." % SeaClock.next_month(Clock.now_ms()), 21, Side.soft(false), false, "read")
 	_field.gap(34)
 	var bar: HBoxContainer = Side.top_bar(_right, close)
@@ -135,6 +133,16 @@ func _build() -> void:
 ## Words on the sea, never catching the mouse.
 static func says(parent: Node, t: String, px: int, c: Color = Paper.NIGHT_INK, wrap: bool = false, face: String = "read") -> Label:
 	return Side.word(parent, t, px, c, true, face, wrap)
+
+
+## How a puzzle is played: in full the first times it is opened, then "How it
+## works" with the rest on hover.
+static func how(parent: Node, id: String, t: String) -> Label:
+	var seen: int = int(Prefs.get_value("puzzle_how:" + id, 0))
+	if seen < 3 or Pad.on:
+		Prefs.set_value("puzzle_how:" + id, seen + 1)
+		return says(parent, t, 21, Side.soft(true), true)
+	return Side.more(says(parent, "How it works", 22, Side.soft(true)), t)
 
 
 ## The column of words beside a board, in its middle.
@@ -237,7 +245,6 @@ func refresh_strip(animate: bool = true) -> void:
 	else:
 		var pay: String = str(Skins.kind_def(ChartRoom.voucher_for(int(nxt["id"]))).get("name", "a skin voucher"))
 		_next_l.text = "%d more to uncover %s. It pays a %s." % [int(float(nxt["threshold"]) - _points), nxt["name"], pay]
-	_charted_l.text = "%d of %d landmarks charted." % [claimed.size(), ChartRoom.landmarks().size()]
 	var prev_at: float = 0.0
 	for l: Dictionary in ChartRoom.landmarks():
 		if not nxt.is_empty() and int(l["id"]) == int(nxt["id"]):
@@ -369,7 +376,7 @@ func fly(t: String, from: Vector2, to: Vector2, c: Color = Paper.NIGHT_GOLD, lan
 
 ## Where a flying voucher lands (the charted count).
 func charted_point() -> Vector2:
-	return _charted_l.get_global_rect().get_center()
+	return _next_l.get_global_rect().get_center()
 
 
 # ── Bits of ink and water (drawn in code) ─────────────────────────────────────

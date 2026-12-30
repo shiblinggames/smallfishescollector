@@ -98,8 +98,10 @@ func _heads() -> void:
 	add_child(v)
 	Side.word(v, "Crew Hall", 66, Side.ink(true), true).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	hall._room_words(v)
-	hall._count_label = Side.word(v, "", 23, Side.ink(true), true, "read")
+	# Over the notices: under the title it ran across whoever stands at the left.
+	hall._count_label = Side.word(self, "", 22, Side.ink(true), true, "read")
 	hall._count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	hall._count_label.position = Vector2(NOTICES, 98)
 
 
 # ── The line ──────────────────────────────────────────────────────────────────
@@ -129,8 +131,6 @@ func _line() -> void:
 		_hands[c.get("id")] = h
 		h.pressed.connect(func() -> void: _choose(c))
 		h.stand(hall._picked("board", "id", c.get("id")), true)
-	if board.is_empty() or _hands.is_empty():
-		_centre(Side.word(_names, "Everyone here has signed on.", 28, Side.ink(true), true, "read"), AT[1], RAIL - 120.0)
 
 
 static func face(c: Dictionary) -> Texture2D:
@@ -332,7 +332,7 @@ func _hand_ground(row: HBoxContainer) -> void:
 	Side.word(who, hall._kind_words(c), 25, Side.ink(true), false, "read")
 	var tl: String = Crew.trait_label(Js.list(c.get("effects")))
 	if tl != "":
-		Side.word(who, "%s: %s to their stats." % [tl, Crew.trait_effect(Js.list(c.get("effects")))], 22, Side.soft(true), false, "read", true)
+		Side.more(Side.word(who, tl, 23, Side.soft(true), false, "read"), "%s to their stats, already counted here." % Crew.trait_effect(Js.list(c.get("effects"))))
 	var mid: VBoxContainer = _part(row, 0)
 	hall._figures(mid, hall._stats_of(c), cmp if not best.is_empty() else {})
 	if not cmp.is_empty() and best.is_empty():
@@ -340,7 +340,6 @@ func _hand_ground(row: HBoxContainer) -> void:
 		first.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var act: VBoxContainer = _part(row, 340)
 	if c.get("recruited") == true:
-		Side.word(act, "Already aboard.", 26, Side.ink(true), false, "read").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		return
 	var b: Side.Tag = Side.Tag.new("Hire %s" % str(c.get("name", "")))
 	b.pressed.connect(func() -> void: hall._sign(c))

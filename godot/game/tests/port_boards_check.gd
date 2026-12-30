@@ -82,6 +82,29 @@ func _bounties() -> void:
 
 func _trawls() -> void:
 	var h: SideMenu = await _open(TrawlHarbor.new())
+	# How it works is on the "?" by the title: the mouse finds it, and with a
+	# pad in hand it is written out instead.
+	var asks: Array = h.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Side.Ask)
+	check(asks.size() == 1 and not _says(h, "Send a hand to fish"), "one ? by the title, and no sentence")
+	var mm: InputEventMouseMotion = InputEventMouseMotion.new()
+	mm.position = root.get_final_transform() * ((asks[0] as Control).get_global_transform_with_canvas() * ((asks[0] as Control).size / 2.0))
+	mm.global_position = mm.position
+	root.notification(Node.NOTIFICATION_WM_MOUSE_ENTER)
+	root.push_input(mm)
+	await process_frame
+	var under: Control = root.gui_get_hovered_control()
+	if OS.get_environment("ASK_SHOT") != "":
+		Input.warp_mouse(mm.position)
+		for f: int in 60:
+			await process_frame
+		under = root.gui_get_hovered_control()
+		root.get_texture().get_image().save_png(OS.get_environment("ASK_SHOT"))
+	check(under == asks[0] and under.tooltip_text.contains("Send a hand"), "pointing at it says how (%s)" % under)
+	Pad.on = true
+	h._paint()
+	check(_says(h, "Send a hand to fish"), "a pad reads it on the page")
+	Pad.on = false
+	h._paint()
 	check(_says(h, "first hand") and (_tag(h, "Send a hand") == null or _tag(h, "Send a hand").disabled), "nobody goes before Fishing %d" % Trawls.UNLOCK_LEVEL)
 	h.close()
 	p["fishing_xp"] = float((Rules.data()["xpTable"] as Array)[59])

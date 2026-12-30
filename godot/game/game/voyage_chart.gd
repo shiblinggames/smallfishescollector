@@ -295,7 +295,7 @@ func _edges(on: Control) -> MarginContainer:
 ## The crew's three numbers, each with what it is for. One held over writes
 ## what it would turn into: "32 → 44".
 func _totals(head: HBoxContainer) -> void:
-	for o: Array in [["power", "Power", "for better hauls"], ["dodge", "Dodge", "to be home sooner"], ["fortune", "Fortune", "for a fuller hold"]]:
+	for o: Array in [["power", "Power", "More of it brings better hauls."], ["dodge", "Dodge", "More of it gets them home sooner."], ["fortune", "Fortune", "More of it fills the hold."]]:
 		var one: VBoxContainer = VBoxContainer.new()
 		one.custom_minimum_size.x = 150
 		one.add_theme_constant_override("separation", -5)
@@ -307,7 +307,7 @@ func _totals(head: HBoxContainer) -> void:
 		one.add_child(pair)
 		var big: Label = Side.word(pair, str(int(_st["totals"][o[0]])), 34, Side.ink(true))
 		var next: Label = Side.word(pair, "", 34, Side.ink(true))
-		Side.word(one, str(o[1]) if board._seat >= 0 else "%s %s" % [o[1], o[2]], 20, Side.soft(true), false, "read")
+		Side.more(Side.word(one, str(o[1]), 21, Side.soft(true), false, "read"), str(o[2]))
 		_cells[o[0]] = [big, next]
 
 

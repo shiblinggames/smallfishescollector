@@ -124,6 +124,73 @@ static func fit(l: Label, w: float, px: int, least: int = 22) -> Label:
 	return l
 
 
+## MORE ON HOVER (Kong, 2026-12-29: "utilize the hover description text"): the
+## words `l` with a small "?" after them; pointing at either says `t`. A pad
+## has no pointer, so with one in hand it is written out under the words.
+static func more(l: Label, t: String) -> Label:
+	if Pad.on:
+		var w: Label = word(null, t, 21, l.get_theme_color("font_color"), l.has_theme_constant_override("shadow_outline_size"), "read", true)
+		w.horizontal_alignment = l.horizontal_alignment
+		w.modulate.a = 0.8
+		l.add_sibling(w)
+		return l
+	var tip: String = folded(t)
+	l.tooltip_text = tip
+	l.mouse_filter = Control.MOUSE_FILTER_PASS
+	var q: Ask = Ask.new()
+	q.tooltip_text = tip
+	l.add_child(q)
+	return l
+
+
+## A hover's words, broken into lines short enough to read.
+static func folded(t: String, most: int = 46) -> String:
+	var out: PackedStringArray = []
+	for para: String in t.split("\n"):
+		var line: String = ""
+		for w: String in para.split(" "):
+			if line != "" and line.length() + 1 + w.length() > most:
+				out.append(line)
+				line = w
+			else:
+				line = w if line == "" else line + " " + w
+		out.append(line)
+	return "\n".join(out)
+
+
+## The "?" itself, just past the end of its label's words.
+class Ask:
+	extends Control
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_HELP
+
+	func _ready() -> void:
+		(get_parent() as Label).resized.connect(_stand)
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+		_stand.call_deferred()
+
+	func _stand() -> void:
+		var l: Label = get_parent()
+		var px: int = l.get_theme_font_size("font_size")
+		var d: float = clampf(px * 0.62, 20.0, 28.0)
+		var w: float = l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		size = Vector2(d, d)
+		position = Vector2((l.size.x + w) / 2.0 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else w, (l.size.y - d) / 2.0) + Vector2(9, 1)
+		queue_redraw()
+
+	func _draw() -> void:
+		var hot: bool = Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position())
+		var c: Color = Color((get_parent() as Label).get_theme_color("font_color"), 0.95 if hot else 0.55)
+		var r: float = size.x / 2.0
+		draw_arc(size / 2.0, r - 1.0, 0.0, TAU, 28, c, 1.5, true)
+		var f: Font = Kit.font("read", 800)
+		var px: int = int(size.x * 0.72)
+		draw_string(f, Vector2(0, (size.y - f.get_height(px)) / 2.0 + f.get_ascent(px)), "?", HORIZONTAL_ALIGNMENT_CENTER, size.x, px, c)
+
+
 ## A label that gives way (with an ellipsis) instead of pushing its row wide.
 static func give(l: Label) -> Label:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

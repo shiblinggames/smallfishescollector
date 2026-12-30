@@ -18,6 +18,7 @@ const BAD: Color = Color(1.0, 0.64, 0.54)
 
 var session: Session
 var heading: String = ""
+var _title_l: Label
 ## Which side it is on, and how wide its field is (set in _init).
 var night: bool = true
 var wide: float = FIELD_W
@@ -113,7 +114,7 @@ func _paint() -> void:
 			c.queue_free()
 	_drawn = _place()
 	var top: VBoxContainer = _field.pad(0)
-	Side.fit(Side.word(top, heading, 66, Side.ink(night)), _inner(), 66, 36)
+	_title_l = Side.fit(Side.word(top, heading, 66, Side.ink(night)), _inner() - 40.0, 66, 36)
 	var t: Array = _tabs()
 	if not t.is_empty():
 		_field.gap(4, top)
@@ -187,10 +188,19 @@ func _says(box: VBoxContainer, t: String) -> void:
 	_field.gap(10, box)
 
 
-func _head(box: VBoxContainer, t: String) -> void:
+## How a page works, on hover beside its title (a pad reads it on the list).
+func _how_to(box: VBoxContainer, t: String) -> void:
+	if Pad.on:
+		_says(box, t)
+	else:
+		Side.more(_title_l, t)
+
+
+func _head(box: VBoxContainer, t: String) -> Label:
 	_field.gap(18, box)
-	Side.word(_field.pad(0, box), t, 30, Side.ink(night))
+	var l: Label = Side.word(_field.pad(0, box), t, 30, Side.ink(night))
 	_field.gap(6, box)
+	return l
 
 
 ## Pictures side by side, `cols` to a row.

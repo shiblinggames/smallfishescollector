@@ -307,7 +307,7 @@ func _kits(box: VBoxContainer, v: VBoxContainer) -> void:
 	var have: Array = RepairKits.owned(_p)
 	var nx: Dictionary = RepairKits.next_kit(_p)
 	var nav: int = Loadout.nav_level_from_xp(Js.num(_p.get("expedition_xp")))
-	_says(box, "Once a fight, it takes your turn and patches your hull.")
+	_how_to(box, "Once a fight, it takes your turn and patches your hull.")
 	var pick: String = _picked(RepairKits.all().map(func(k: Dictionary) -> String: return k["id"]), str(nx["id"]) if not nx.is_empty() else worn)
 	var kit: Dictionary = {}
 	for k: Dictionary in RepairKits.all():

@@ -52,7 +52,7 @@ static func build(o: Locker, box: VBoxContainer, v: VBoxContainer) -> void:
 	var res: Dictionary = Selling.resident(str(zone.get("id", "")))
 	var keys: Array = ["all"] + rows.map(func(r: Dictionary) -> String: return "%d" % int(r["id"]))
 	var now: String = o._picked(keys, "all")
-	o._line(box, 104.0, now == "all", Skipper.tex("refit_hold.png"), "The whole hold", "Full. Sell before you cast again" if count >= cap else "%d of %d aboard" % [count, cap], "", func() -> void: o._choose("all"))
+	o._line(box, 104.0, now == "all", Skipper.tex("refit_hold.png"), "The whole hold", "Full. Sell before you cast again" if count >= cap else "", "", func() -> void: o._choose("all"))
 	if now == "all":
 		whole(o, v, rows, count, cap, total, res, eye)
 	if rows.is_empty():
@@ -90,12 +90,11 @@ static func whole(o: Locker, v: VBoxContainer, rows: Array, count: int, cap: int
 				sum += float(r["base"]) * float(r["qty"])
 			each.append(["%s ⟡" % Js.thousands(floor(sum * float(res["rate"]) * Selling.more(o.session.store))), "from %s, here" % res["name"]])
 		Side.numbers(v, each)
-		if res.is_empty():
-			o._words(v, "Nobody buys in this water.", 22)
 		quick(o, v, rows)
 	var tiers: Array = Rules.data()["fishHoldTiers"]
 	var at: int = clampi(int(Js.num(p.get("fish_hold_tier"))), 0, tiers.size() - 1)
-	if at + 1 < tiers.size():
+	# (Only once it is filling up: with room to spare it is not news.)
+	if at + 1 < tiers.size() and count >= cap * 0.75:
 		var nxt: Dictionary = tiers[at + 1]
 		o._field.gap(8, v)
 		o._words(v, "The Shipyard makes room for %d, for %s ⟡." % [int(nxt["capacity"]), Js.thousands(float(nxt["cost"]))], 21, Side.soft(true))

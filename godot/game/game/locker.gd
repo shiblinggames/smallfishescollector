@@ -231,7 +231,6 @@ func _next_fit(l: Array, at: int, top: int) -> String:
 func _orders(box: VBoxContainer, v: VBoxContainer) -> void:
 	var st: Dictionary = RulesApi.run(session.store, session.uid, "ordersState", [])
 	var m: Dictionary = st["master"]
-	_says(box, "Board %d. Nothing here runs out of time." % int(st["board"]))
 	var rows: Array = []
 	for i: int in 3:
 		rows.append({ "key": str(i), "o": st["orders"][i], "got": float(st["progress"][i]), "claimed": st["claimed"][i] == true, "pays": "%s ⟡" % Js.thousands(float(st["orders"][i]["reward"])) })
