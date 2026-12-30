@@ -23,7 +23,20 @@ func _init() -> void:
 	await process_frame
 	var sea: Sea = main.get_child(main.get_child_count() - 1)
 	var boat: Boat = sea._boat
+	# A cast goes from rest straight into the throw: nothing in the water yet.
+	var rung: Array = [0]
+	boat.cast_landed.connect(func(_at: Vector2) -> void: rung[0] += 1)
+	boat.set_pose("cast")
+	sea._hud.fishing_changed.emit(true)
+	check(boat.skipper.frame == "cast" and rung[0] == 0, "no ring before the hook is thrown")
 	boat.set_pose("wait")
+	check(rung[0] == 0, "none while it flies")
+	await create_timer(Motion.CAST_FLY_S + 0.1).timeout
+	check(rung[0] == 1, "one ring as it lands")
+	# Every fish has a mouth to hang by.
+	for f: Dictionary in sea.session.save["species"]:
+		var stem: String = ResultCard.fish_art_path(f["name"]).get_file().get_basename()
+		check((Rules.data()["fishMouth"] as Dictionary).has(stem) or not ResourceLoader.exists("res://art/fish/%s.png" % stem), "%s: its mouth" % f["name"])
 	for i: int in 5:
 		await process_frame
 	var by_name: Dictionary = {}

@@ -737,7 +737,7 @@ func _line_landed() -> void:
 
 
 ## Where the line meets the water while she waits (the sheet's painted ring:
-## 155 x 760 of the 900 x 800 sheet), on the plane.
+## FishingLine.PTS, out past the rod's tip: a throw goes somewhere), on the plane.
 ## A nibble: the bobber dips, a small ring, a soft plip.
 func nibble() -> void:
 	skipper.line_dip_t = skipper.line_clock
@@ -747,8 +747,8 @@ func nibble() -> void:
 
 
 func hook_at() -> Vector2:
-	var x: float = -105.0 - 16.8 + 155.0 / 900.0 * 210.0 + skipper.pose_shift.x
-	var y: float = -93.3 - 48.5 + 760.0 / 800.0 * 186.7 + skipper.pose_shift.y
+	var x: float = -105.0 - 16.8 + FishingLine.PTS["wait"][1].x / 900.0 * 210.0 + skipper.pose_shift.x
+	var y: float = -93.3 - 48.5 + FishingLine.PTS["wait"][1].y / 800.0 * 186.7 + skipper.pose_shift.y
 	return position + Vector2(x * signf(skipper.scale.x), y / Chart.GROUND)
 
 

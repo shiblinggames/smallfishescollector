@@ -426,6 +426,10 @@ func _ready() -> void:
 	_hud.boat = _boat
 	_hud.fishing_changed.connect(func(active: bool) -> void:
 		_boat.locked = active
+		# (Mid-throw already: put to waiting here, the line was in the water,
+		# with its ring, before the hook had been thrown.)
+		if active and _boat.skipper.frame == "cast":
+			return
 		_boat.set_pose("wait" if active else "rest"))
 	_hud.menu_pressed.connect(func() -> void: menu_wanted.emit())
 	_hud.recall_pressed.connect(_press_recall)

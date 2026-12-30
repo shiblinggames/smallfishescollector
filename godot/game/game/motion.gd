@@ -107,8 +107,10 @@ const PULSE_CALL: float = 2.4
 const PULSE_BREATH: float = 2.0
 ## THE THROW, one clock for rod, line, sound and ring: the rod swings back,
 ## then whips forward and lets the hook go, which flies and lands.
-const CAST_BACK_S: float = 0.24
-const CAST_FLY_S: float = 0.36
+const CAST_BACK_S: float = 0.30
+const CAST_FLY_S: float = 0.46
+## Into the forward whip, when the hook is let go.
+const CAST_LET_GO_S: float = 0.09
 const CAST_LAND_S: float = CAST_BACK_S + CAST_FLY_S
 ## The golden catch's note holds this long before the choice.
 const GOLDEN_HOLD: float = 1.2

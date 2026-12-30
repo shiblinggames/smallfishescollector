@@ -16,8 +16,8 @@ extends Node2D
 
 const PTS: Dictionary = {
 	"rest": [Vector2(172, 337), Vector2(165, 670)],
-	"wait": [Vector2(158, 439), Vector2(153, 753)],
-	"cast": [Vector2(531, 104), Vector2(147, 173)],
+	"wait": [Vector2(158, 439), Vector2(-50, 772)],
+	"cast": [Vector2(172, 337), Vector2(165, 670)],
 }
 const INK: Color = Color(0.58, 0.61, 0.63, 0.6)
 const WIDTH: float = 0.55
@@ -58,16 +58,16 @@ func _sheet(p: Vector2) -> Vector2:
 
 ## The rod's tip, wherever the throw has swung it.
 func _tip() -> Vector2:
-	var grip: Vector2 = _sheet(Skipper.GRIP[skipper.frame])
+	var grip: Vector2 = _sheet(Skipper.GRIP[Skipper.drawn(skipper.frame)])
 	return grip + (_sheet(PTS[skipper.frame][0]) - grip).rotated(skipper.rod_swing)
 
 
 ## THE THROW: where the hook is, and the line after it. Back over her head,
 ## then a plain falling arc out to where the waiting line goes in, so it lands
 ## fast and lands where it stays. Sheet points, in the pose's own sheet.
-const BACK: Vector2 = Vector2(880, 320)
-const BACK_OVER: Vector2 = Vector2(380, -640)
-const FLY_OVER: Vector2 = Vector2(-160, -330)
+const BACK: Vector2 = Vector2(960, 330)
+const BACK_OVER: Vector2 = Vector2(260, -330)
+const FLY_OVER: Vector2 = Vector2(-90, -190)
 
 
 func _throw(tip: Vector2, dt: float) -> void:
@@ -76,19 +76,36 @@ func _throw(tip: Vector2, dt: float) -> void:
 	var u: float
 	var over: Vector2
 	var to: Vector2
+	# Still on the rod: the hook is dragged forward after the tip, and let go
+	# as the rod comes past upright.
+	if fly >= 0.0 and fly < Motion.CAST_LET_GO_S:
+		if skipper.line_tow == null:
+			skipper.line_tow = from - tip
+		var held: Vector2 = tip + (skipper.line_tow as Vector2) * lerpf(1.0, 0.45, fly / Motion.CAST_LET_GO_S)
+		_lay(tip, held, dt, 30.0)
+		skipper.line_from = from
+		skipper.line_off = held
+		return
+	skipper.line_tow = null
 	if fly >= 0.0:
-		u = fly / Motion.CAST_FLY_S
+		if skipper.line_off != null:
+			from = skipper.line_off
+		u = (fly - Motion.CAST_LET_GO_S) / (Motion.CAST_FLY_S - Motion.CAST_LET_GO_S)
 		over = to_global(skipper.sheet_point("wait", FLY_OVER))
 		to = skipper.line_spot if skipper.line_spot != null else to_global(_sheet(PTS["wait"][1]))
 	else:
 		u = smoothstep(0.0, Motion.CAST_BACK_S, skipper.line_clock - skipper.frame_at)
 		over = to_global(skipper.sheet_point("cast", BACK_OVER))
 		to = to_global(skipper.sheet_point("cast", BACK))
-	var hook: Vector2 = from.lerp(over, u).lerp(over.lerp(to, u), u)
+	_lay(tip, from.lerp(over, u).lerp(over.lerp(to, u), u), dt, 15.0 if fly >= 0.0 else 30.0)
+
+
+## The line from the tip to a hook in the air, its middle trailing after.
+func _lay(tip: Vector2, hook: Vector2, dt: float, quick: float) -> void:
 	var mid: Vector2 = tip.lerp(hook, 0.5)
 	if skipper.line_belly == null:
 		skipper.line_belly = mid
-	skipper.line_belly = (skipper.line_belly as Vector2).lerp(mid, 1.0 - exp(-dt * (15.0 if fly >= 0.0 else 30.0)))
+	skipper.line_belly = (skipper.line_belly as Vector2).lerp(mid, 1.0 - exp(-dt * quick))
 	var belly: Vector2 = skipper.line_belly
 	var pts: PackedVector2Array = PackedVector2Array()
 	pts.resize(NODES)

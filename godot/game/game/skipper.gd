@@ -248,6 +248,9 @@ func set_frame(f: String) -> void:
 	if f == frame:
 		return
 	thrown = f == "wait" and frame == "cast"
+	line_tow = null
+	line_off = null
+	rod_pull = 0.0
 	frame = f
 	frame_at = line_clock
 	# The line carries on from where its end was, so nothing jumps.
@@ -290,9 +293,26 @@ var line_from: Variant = null
 var thrown: bool = false
 var rod_swing: float = 0.0
 var line_belly: Variant = null
+## The hook on its way forward with the rod, off the tip, and where it was let go.
+var line_tow: Variant = null
+var line_off: Variant = null
 var hook_tilt: float = 0.0
 ## Where the rod is held, in each sheet's pixels.
-const GRIP: Dictionary = { "rest": Vector2(488, 509), "wait": Vector2(474, 611), "cast": Vector2(472, 418) }
+const GRIP: Dictionary = { "rest": Vector2(478, 636), "wait": Vector2(542, 610) }
+## THE THROW IS DRAWN ON THE RESTING PICTURE (Kong, 2026-12-30: the fishing
+## animation "still feels off"). The painted cast pose threw both arms in the
+## air in one frame and could not hold the rod; now she keeps it in her hands
+## and only the rod moves, back over her shoulder and forward.
+static func drawn(f: String) -> String:
+	return "rest" if f == "cast" else f
+
+
+## How far she lifts the rod against a fish (radians; game/reel_fight.gd).
+var rod_pull: float = 0.0
+## Degrees: how far back it goes, and the same place from the waiting rod
+## (which is held 19.6 lower), so nothing jumps as one becomes the other.
+const SWING_BACK: float = 80.0
+const REST_OVER_WAIT: float = 19.6
 ## What turns with the rod: [node, its place, its turn].
 var _swingers: Array = []
 
@@ -306,13 +326,13 @@ func flight() -> float:
 func _swing_at() -> float:
 	var t: float = line_clock - frame_at
 	if frame == "cast":
-		return deg_to_rad(lerpf(-38.0, 28.0, smoothstep(0.0, Motion.CAST_BACK_S * 0.85, t)))
-	if frame == "wait" and thrown:
-		if t < 0.13:
-			var u: float = 1.0 - t / 0.13
-			return deg_to_rad(lerpf(-10.0, 72.0, u * u))
-		return deg_to_rad(lerpf(-10.0, 0.0, smoothstep(0.13, 0.42, t)))
-	return 0.0
+		return deg_to_rad(SWING_BACK * smoothstep(0.0, Motion.CAST_BACK_S * 0.92, t))
+	if frame == "wait" and thrown and t < 0.62:
+		var top: float = SWING_BACK + REST_OVER_WAIT
+		if t < 0.16:
+			return deg_to_rad(lerpf(top, -13.0, smoothstep(0.0, 0.16, t)))
+		return deg_to_rad(lerpf(-13.0, 0.0, smoothstep(0.16, 0.6, t)))
+	return rod_pull if frame == "wait" else 0.0
 
 
 func _swing_rod() -> void:
@@ -320,7 +340,7 @@ func _swing_rod() -> void:
 	if a == rod_swing and a == 0.0:
 		return
 	rod_swing = a
-	var grip: Vector2 = sheet_point(frame, GRIP[frame])
+	var grip: Vector2 = sheet_point(frame, GRIP[drawn(frame)])
 	for s: Array in _swingers:
 		if is_instance_valid(s[0]):
 			(s[0] as Node2D).position = grip + ((s[1] as Vector2) - grip).rotated(a)
@@ -345,7 +365,7 @@ static var _shifts: Dictionary = {}
 
 ## How far a pose's sheet is moved to hold the hull still (as _build does).
 func shift_for(f: String) -> Vector2:
-	if f == "rest":
+	if drawn(f) == "rest":
 		return Vector2.ZERO
 	var w: float = W * box_scale
 	var h: float = H * box_scale
@@ -388,32 +408,33 @@ func _build() -> void:
 	# pose is moved by its own measured hull shift, and the parts placed on it
 	# move with it.
 	pose_shift = shift_for(frame)
+	var pic: String = drawn(frame)
 	origin += pose_shift
 	# The character, in their color (an unknown color is the default).
 	_roles = {}
 	_swingers = []
 	# A boat with nobody in it (look.empty): her hull alone, no captain's sheet.
 	if look.get("empty") != true:
-		_roles["skin"] = _part(body_tex(look.get("color", "default"), frame, look.get("hat")), origin, [0.0, 0.0, 100.0, 0.0], w, h, false)
+		_roles["skin"] = _part(body_tex(look.get("color", "default"), pic, look.get("hat")), origin, [0.0, 0.0, 100.0, 0.0], w, h, false)
 	var hat: Dictionary = _find("hats", look.get("hat"))
 	if not hat.is_empty():
-		_roles["hat"] = _part(tex(hat["castImageUrl"] if frame == "cast" else hat["restImageUrl"]), origin, _pos(hat["positions"][frame]), w, h, false)
+		_roles["hat"] = _part(tex(hat["restImageUrl"]), origin, _pos(hat["positions"][pic]), w, h, false)
 	_hull_sprite = null
 	var boat: Dictionary = _find("boats", look.get("boat"))
 	if not boat.is_empty():
-		var hull_url: String = boat["castImageUrl"] if frame == "cast" else boat["restImageUrl"]
+		var hull_url: String = boat["restImageUrl"]
 		# Her far rail, which a captain hides (only Finn's is ever empty).
 		if look.get("empty") == true:
 			hull_url = "boat_%s_empty.png" % look["boat"]
-		_hull_sprite = _part(tex(hull_url), origin, _pos(boat["positions"][frame]), w, h, false)
+		_hull_sprite = _part(tex(hull_url), origin, _pos(boat["positions"][pic]), w, h, false)
 	if look.get("rodSlug") != null:
-		_roles["rod"] = _part(tex("%s_%s.png" % [look["rodSlug"], frame]), origin, ROD[frame], w, h, true)
+		_roles["rod"] = _part(tex("%s_%s.png" % [look["rodSlug"], pic]), origin, ROD[pic], w, h, true)
 	if look.get("reel") != null:
-		_roles["reel"] = _part(tex(look["reel"]), origin, REEL[frame], w, h, false)
+		_roles["reel"] = _part(tex(look["reel"]), origin, REEL[pic], w, h, false)
 	for key: String in ["pet", "petBow"]:
 		var pet: Dictionary = _find("pets", look.get(key))
 		if not pet.is_empty():
-			var o: Dictionary = (Rules.data()["petOverlays"] as Dictionary)[pet["species"]][frame]
+			var o: Dictionary = (Rules.data()["petOverlays"] as Dictionary)[pet["species"]][pic]
 			_roles[key] = _part(tex(pet["restImageUrl"]), origin, _pos(o), w, h, false)
 	# The hook hangs on the end of the live line now (game/fishing_line.gd),
 	# so it moves with it; it is no longer placed here.
@@ -796,7 +817,7 @@ func sway(delta: float, rough: float, heel: float = 0.0, pitch: float = 0.0) -> 
 	_bob = lerpf(_bob, bob, k)
 	_rock = lerpf(_rock, roll + heel + pitch, k)
 	# (A throw rocks her a little, back and then forward.)
-	var rot: float = deg_to_rad(_rock) + rod_swing * 0.045 * signf(scale.x)
+	var rot: float = deg_to_rad(_rock) + rod_swing * 0.06 * signf(scale.x)
 	var pivot: Vector2 = Vector2(0, _waterline)
 	rotation = rot
 	position = Vector2(0, _bob) + pivot - pivot.rotated(rot)

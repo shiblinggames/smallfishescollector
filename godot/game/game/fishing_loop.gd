@@ -9,9 +9,9 @@ extends RefCounted
 ## game/fishing_hud.gd on 2026-10-10 for size; the HUD forwards what other
 ## files read of it (phase, _shot, _boss, cast(), ...).
 
-const HOLD_S: float = 0.62
+const HOLD_S: float = 0.85
 ## A perfect holds longer than a catch so the leap lands before the card.
-const HOLD_PERFECT_S: float = 1.15
+const HOLD_PERFECT_S: float = 1.3
 
 ## The HUD this loop plays on.
 var h: FishingHud
@@ -80,9 +80,9 @@ func cast() -> void:
 		# Good news, said at the hook, in the cast's teal.
 		Fx.pill(h, "Instant Bite", _hook_screen() + Vector2(0, -60.0), Kit.INK, Kit.a(Kit.CAST, 0.22), Kit.a(Kit.CAST, 0.6), 1.1)
 	_since_cast = 0.0
+	h.boat.set_pose("cast")
 	_set_phase("waiting")
 	Rumble.tap(12)
-	h.boat.set_pose("cast")
 	# ONE CLOCK for the throw (Motion.CAST_*): the swish as the rod comes
 	# forward, the hook let go with it, and the plop when it lands.
 	h.get_tree().create_timer(Motion.CAST_BACK_S - 0.08).timeout.connect(func() -> void:
