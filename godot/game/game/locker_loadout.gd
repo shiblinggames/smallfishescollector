@@ -204,8 +204,6 @@ static func missing(session: Session, s: String) -> Array:
 				add.call(h["id"], h["restImageUrl"], "You get this one for building up the Homestead." if h.get("earned") == true else ("Open crates and you might find it!" if h["crateOnly"] else "The Tackle Shop sells this one."))
 		"boat":
 			for b: Dictionary in Rules.data()["boats"]:
-				if b.get("gemPrice") != null:
-					continue
 				var how: String = "Open crates and you might find it!"
 				if b.get("gate") != null:
 					var g: Dictionary = b["gate"]

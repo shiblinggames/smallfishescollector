@@ -40,6 +40,17 @@ func _init() -> void:
 		s.save["collection"][Js.key(f["id"])] = { "catch_count": 2.0, "first_caught_at": Js.iso(now), "last_caught_at": Js.iso(now) }
 	s.save["hold"] = { Js.key(shallow[0]["id"]): 3.0 }
 
+	# ── Every boat can be had: from a crate that really gives it, or earned ──
+	var given: Dictionary = {}
+	for i: int in 40000:
+		var got: Dictionary = CrateLoot.roll(["wooden", "metal", "gold", "diamond", "ancient"][i % 5], { "skins": [], "boats": [], "hats": [] })["outcome"]
+		if got["kind"] == "cosmetic" and got["entry"]["kind"] == "boat":
+			given[got["entry"]["id"]] = true
+			check(Skipper.tex(got["entry"]["imageUrl"]) != null, "%s has its picture" % got["entry"]["name"])
+	for b: Dictionary in Rules.data()["boats"]:
+		check(given.has(b["id"]) != (b.get("gate") != null), "the %s boat can be had, one way" % b["name"])
+		check(b.get("gemPrice") == null, "the %s boat has no gem price" % b["name"])
+
 	# ── The Locker ──
 	sea._open_locker("loadout", "")
 	await _wait()

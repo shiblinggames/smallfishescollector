@@ -117,6 +117,8 @@
       "boat:taupe": "uncommon",
       "boat:periwinkle": "uncommon",
       "boat:golden": "rare",
+      "boat:jetblack": "rare",
+      "boat:fire": "epic",
       "boat:ethereal": "epic",
       "boat:chromium": "epic"
     },
@@ -289,6 +291,18 @@
         "id": "chromium",
         "name": "Chromium",
         "imageUrl": "/boat_chromium_rest.png"
+      },
+      {
+        "kind": "boat",
+        "id": "jetblack",
+        "name": "Jet Black",
+        "imageUrl": "/boat_jetblack_rest.png"
+      },
+      {
+        "kind": "boat",
+        "id": "fire",
+        "name": "Fire",
+        "imageUrl": "/boat_fire_rest.png"
       }
     ]
   },
@@ -972,8 +986,8 @@
       "id": "fire",
       "name": "Fire",
       "cost": 0,
-      "gemPrice": 1000,
-      "crateOnly": false,
+      "gemPrice": null,
+      "crateOnly": true,
       "gate": null,
       "restImageUrl": "/boat_fire_rest.png",
       "castImageUrl": "/boat_fire_cast.png",
@@ -1039,8 +1053,8 @@
       "id": "jetblack",
       "name": "Jet Black",
       "cost": 0,
-      "gemPrice": 750,
-      "crateOnly": false,
+      "gemPrice": null,
+      "crateOnly": true,
       "gate": null,
       "restImageUrl": "/boat_jetblack_rest.png",
       "castImageUrl": "/boat_jetblack_cast.png",

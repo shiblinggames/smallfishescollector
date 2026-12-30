@@ -5542,3 +5542,6 @@ Quartermaster far less than one alone on Normal; long raids (rounds in the sim: 
   Redone 2026-12-30 (Kong: "too 2d"): fx/drop_ripple.gdshader is now a raised surface (lift()), seen at
   the boat's angle (FLAT), lit on the backs of its swells and shaded on their faces. The line's end is
   pinned to where it went in (Skipper.line_spot), so the swell lifts the hull and not the hook.
+- FIRE AND JET BLACK COME FROM CRATES (Kong, 2026-12-30): sold for gems on the web, so nobody could have
+  them here, nor the every-boat badge (full_drydock). Jet Black is rare (gold crates up), Fire epic
+  (diamond and ancient). locker_and_almanac_check holds that every boat can be had, one way.
