@@ -12,8 +12,8 @@ middle: port_rules seaHall.)
 import json, os, re
 from PIL import Image
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-# The mouth of the inlet lies straight ahead of the arch (x -900).
-GROUND, WIDE, MID = 0.58, 2100.0, (-700.0, -4500.0)
+# Up and to the left of the arch, clear of it and of the way out.
+GROUND, WIDE, MID = 0.58, 2100.0, (-1900.0, -4900.0)
 W, H = Image.open(ROOT + '/port_art/sea/stronghold-land.webp').size
 TALL = WIDE * H / W / GROUND
 # shares of the picture: where it stands (its foot), how wide, and its quay

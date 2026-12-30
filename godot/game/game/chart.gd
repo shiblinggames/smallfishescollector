@@ -123,8 +123,8 @@ static var WATERS: Array[Dictionary] = [
 	{ "id": "ancient_deep", "name": "The Ancient Deep", "blurb": "Giants, and worse", "inner": 16000.0, "outer": 22600.0, "sea": ["#07101a", "#16202f", "#31363f"] },
 ]
 const OPEN_SEA: Array[String] = ["#0f3547", "#1f5b70", "#56949f"]
-## North of the reef: deeper and greener slate, the expedition side's water.
-const ANCHORAGE_SEA: Array[String] = ["#0a171b", "#1a3438", "#3f6262"]
+## North of the seam: cold and dark, the expedition side's water.
+const ANCHORAGE_SEA: Array[String] = ["#0c1a26", "#1d3040", "#4a6070"]
 static var LAST_OUTER: float = 22600.0
 static var SHELF: Vector2 = Vector2(1400.0, 22600.0)
 static var _widened: bool = false
@@ -167,17 +167,16 @@ static func water_at(p: Vector2) -> Dictionary:
 
 ## seaAt: the three stops (deep, middle, lit) for this position and this hour,
 ## blended across the bands so no edge is ever visible, and pulled toward cold
-## blue at night.
-static func sea_at(p: Vector2, darkness: float) -> Array[Color]:
+## blue at night. side: 0 the fishing sea's, 1 the north's, whichever side of the
+## seam p is; else blended across it as she nears it.
+static func sea_at(p: Vector2, darkness: float, side: int = -1) -> Array[Color]:
 	var w_sum: float = 0.18
 	var acc: Array[Color] = []
 	for k: int in 3:
 		acc.append(Color(OPEN_SEA[k]) * 0.18)
 	var r: float = minf(p.length(), LAST_OUTER)
-	# The fishing sea's colours run right up to the reef; through the arch's
-	# passage they give way to the anchorage's own slate (the crossing).
-	var past: float = clampf((North.reef_y(p.x) + 320.0 - p.y) / 640.0, 0.0, 1.0)
-	past = past * past * (3.0 - 2.0 * past)
+	var past: float = clampf((North.seam_y(p.x) + 420.0 - p.y) / 840.0, 0.0, 1.0)
+	past = past * past * (3.0 - 2.0 * past) if side < 0 else float(side)
 	var south: float = 1.0 - past
 	for w: Dictionary in WATERS:
 		var mid: float = (float(w["inner"]) + float(w["outer"])) / 2.0

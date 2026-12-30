@@ -10,7 +10,7 @@ extends Control
 ##
 ## JOIN, by where you are: in the Mainland's berth (the Den is one of its
 ## doors) Join opens the Den on that game, closing a room you are in there;
-## anywhere else south of the reef it reads "Set a course" and pins The
+## anywhere else south of the seam it reads "Set a course" and pins The
 ## Mainland on the compass, with the line "The Den is ashore at The
 ## Mainland." (in the port the Den is a Mainland door, not in the Tavern);
 ## a game still shut to you says when it opens instead. Nothing shows while

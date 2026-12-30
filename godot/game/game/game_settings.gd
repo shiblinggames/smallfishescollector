@@ -6,7 +6,7 @@ extends RefCounted
 ## is game/settings_sheet.gd.
 ##
 ## SOUND runs on its own buses: the effects on "SFX"; the music bus (Sound's
-## "Music", which muffles itself under the arch) and the sea's ambience
+## "Music", which muffles itself on the seam) and the sea's ambience
 ## (SeaSound's "SeaAmb", filtered by weather) each send through a bus of the
 ## player's own ("UserMusic", "UserAmb"), so a volume set here never fights
 ## the game's own fades.

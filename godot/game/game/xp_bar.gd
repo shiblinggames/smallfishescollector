@@ -5,7 +5,7 @@ extends Control
 ## not the wood-and-brass instrument): no box at all. Centred at the top of
 ## the screen and always there.
 ##
-## It is about the side of the reef she is on (as the web's spine panel is):
+## It is about the side of the seam she is on (as the web's spine panel is):
 ## FISHING in the fishing waters, NAVIGATION in the harbour waters north of
 ## the reef. Crossing over, it fades out and back in on the other skill.
 ## The skill's name, the level in Cinzel over a soft shadow, a thin line of
@@ -60,7 +60,7 @@ func set_values(lvl: int, frac: float, left: float, reward: String, is_milestone
 		skill = which
 		_apply(lvl, frac, left, reward, is_milestone, run)
 		return
-	# Crossing the reef: fade out, take the other skill, fade back in.
+	# Crossing the seam: fade out, take the other skill, fade back in.
 	if _swap != null and _swap.is_valid():
 		_swap.kill()
 	_swap = create_tween()

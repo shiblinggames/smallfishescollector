@@ -1,9 +1,9 @@
 extends RefCounted
 ## Part of Sea (game/sea.gd): THE PORTS AND THE NORTH. Each port drawn on the
-## water (its plate, its buildings, its berth), the reef and the arch, what
+## water (its plate, its buildings, its berth), the northern rocks, what
 ## tying up at each berth opens, the Mainland's doors, the expedition row, the
-## change of boat at the arch, the Sea Gate, and the crew hall's sunrise. The
-## state (the berths, the house, the arch) stays on the Sea.
+## change of boat at the seam, the Sea Gate, and the crew hall's sunrise. The
+## state (the berths, the house) stays on the Sea.
 ## Split out of game/sea.gd on 2026-10-10 for size.
 
 
@@ -294,8 +294,7 @@ static func refresh_home(o: Sea) -> void:
 	HomeLights.place(o)
 
 
-## The reef and the anchorage's wall, rock by rock (North), and the names
-## over the arch and the Sea Gate.
+## The rocks of the north (North), and the Sea Gate's name.
 static func draw_north(o: Sea) -> void:
 	# STANDING IN THE SEA (Kong: "the waterlines on the rocks don't look good
 	# or natural"): wet and dark along its own foot (fx/rock_foot.gdshader),
@@ -312,21 +311,16 @@ static func draw_north(o: Sea) -> void:
 		var sc: float = float(r[3]) / float(t.get_width())
 		s.scale = Vector2(sc, sc / Chart.GROUND)
 		var band: Vector2 = Skipper._band(t)
-		# Standing on the water: the picture's foot at its point (so the
-		# arch's span draws over a boat in the passage behind its front foot).
+		# Standing on the water: the picture's foot at its point.
 		s.offset = Vector2(0, -t.get_height() * (band.y - 0.5))
-		var arch: bool = r[0] == North.ARCH
-		var gap: Vector2 = North.ARCH_GAP if arch else Vector2.ZERO
 		var m: ShaderMaterial = ShaderMaterial.new()
 		m.shader = preload("res://game/fx/rock_foot.gdshader")
-		m.set_shader_parameter("foot", Shore.foot_of(t, gap)["strip"])
+		m.set_shader_parameter("foot", Shore.foot_of(t)["strip"])
 		m.set_shader_parameter("size", t.get_size() * sc)
 		m.set_shader_parameter("seed", randf() * 50.0)
 		s.material = m
-		Shore.trace_foot(s, gap)
+		Shore.trace_foot(s)
 		holder.add_child(s)
-		if arch:
-			o._arch = s
 	for sign: Array in [["The Sea Gate", North.SEA_GATE + Vector2(0, 520.0)]]:
 		var holder: Node2D = Node2D.new()
 		holder.position = sign[1]
@@ -456,7 +450,7 @@ static func enter_room(o: Sea, door: String) -> void:
 	o._hold(room, o._room_layer)
 
 
-## The expedition row (Crew, Recruits, Ship), north of the arch.
+## The expedition row (Crew, Recruits, Ship), north of the seam.
 static func open_expedition(o: Sea, what: String) -> void:
 	if o._hud.busy():
 		return
@@ -490,9 +484,12 @@ static func open_fit(o: Sea, item: String = "") -> void:
 	o._hold(g, o._room_layer)
 
 
-## THE CHANGE OF BOAT (North): past the sign in the arch, the ship.
+## THE CHANGE OF BOAT (North): over the seam, the ship. Never with a line in
+## the water: it waits until she has reeled in.
 static func ship_side(o: Sea) -> void:
-	var want: bool = North.ship_water(o._boat.position)
+	if o._sided and not (o._hud.phase == "idle" or o._hud.phase == "result"):
+		return
+	var want: bool = North.ship_water(o._boat.position, o._boat.on_ship)
 	if want == o._boat.on_ship:
 		o._sided = true
 		return
@@ -510,6 +507,7 @@ static func ship_side(o: Sea) -> void:
 		o.get_tree().create_timer(0.12 * k).timeout.connect(func() -> void:
 			if is_instance_valid(o._boat):
 				o._field.ring(o._boat.position, 120.0 + 70.0 * k, 1.6 + 0.3 * k, 0.6 - 0.15 * k))
+	o._seam_lights.flare(o._boat.position)
 	Rumble.buzz([0, 30, 30, 50])
 	if want:
 		Sound.horn()
@@ -538,7 +536,7 @@ static func crew_morning(o: Sea, now: float) -> void:
 		# A captain who has never been to the hall hears of it once they have.
 		return
 	o._hud.news("sea", "New hopefuls at the Crew Hall",
-		"A fresh board of hands is looking for a ship, north through the arch.",
+		"A fresh board of hands is looking for a ship, up north.",
 		Skipper.tex("crew/hall_%d.png" % Crew.clamp_hall(o.session.profile().get("crew_hall_tier"))))
 
 

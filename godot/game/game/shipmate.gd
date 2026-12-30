@@ -78,13 +78,13 @@ func set_look(look: Dictionary) -> void:
 var _look: Dictionary = {}
 ## In a fight: held facing this way (1 right, -1 left; 0 free).
 var face_lock: float = 0.0
-## North of the arch: their expedition ship, as yours becomes (Boat.set_ship).
+## North of the seam: their expedition ship, as yours becomes (Boat.set_ship).
 var _hull: HullRig = null
 var _on_ship: bool = false
 
 
 func _side() -> void:
-	var want: bool = North.ship_water(position)
+	var want: bool = North.ship_water(position, _on_ship)
 	if want == _on_ship:
 		return
 	_on_ship = want
@@ -159,7 +159,7 @@ func _process(delta: float) -> void:
 var _ang: float = 0.0
 
 
-## Where their wake starts: their ship's cutwater north of the arch, the
+## Where their wake starts: their ship's cutwater north of the seam, the
 ## fishing boat's otherwise.
 func wake_contact(id: String) -> Dictionary:
 	if _hull != null:

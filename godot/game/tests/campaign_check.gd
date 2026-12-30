@@ -37,7 +37,7 @@ func _init() -> void:
 			North.gate_open = crewed
 			for side: float in [-1.0, 1.0]:
 				var at: Vector2 = North.EXP_ORIGIN + way * (rim + side * 700.0)
-				if North.reef_y(at.x) - at.y < North.reef_half(at.x) + 200.0:
+				if North.seam_y(at.x) - at.y < 200.0:
 					continue
 				for k: int in 160:
 					at = North.hold(at, at - way * side * 9.0)["at"]
@@ -49,24 +49,44 @@ func _init() -> void:
 	North.gate_open = true
 	check(through == 0, "no way out without a crew (%d found)" % through)
 	check(barred == 0, "no wall for anyone else (%d met)" % barred)
-	# And the reef, all along it, but for the arch.
+	# The seam: open all along to a crew; to a ship without one, only where the
+	# anchorage lies behind it. Coming home is always open.
+	var stopped: int = 0
 	through = 0
-	for x: int in range(-22800, 22801, 150):
-		if absf(x - North.GATE_X) < North.GATE_HALF:
-			continue
-		for side: float in [-1.0, 1.0]:
-			var at: Vector2 = Vector2(x, North.reef_y(x) + side * 700.0)
-			for k: int in 200:
-				at = North.hold(at, at + Vector2(3.0, -side * 9.0))["at"]
-				if absf(at.x - North.GATE_X) < North.GATE_HALF:
-					break
-			if absf(at.x - North.GATE_X) >= North.GATE_HALF and North.is_north(at) != (side < 0.0):
-				through += 1
-	check(through == 0, "the reef holds all along (%d ways through)" % through)
-	# Nothing anybody sails to is under the rock.
+	for x: int in range(-20000, 20001, 250):
+		for crewed: bool in [false, true]:
+			North.gate_open = crewed
+			for side: float in [-1.0, 1.0]:
+				var at: Vector2 = Vector2(x, North.seam_y(x) + side * 700.0)
+				var clear: bool = crewed or side < 0.0 or at.distance_to(North.EXP_ORIGIN) < North.EXP_EDGE - 1500.0
+				var far: bool = at.distance_to(North.EXP_ORIGIN) > North.EXP_EDGE + 2500.0
+				for k: int in 100:
+					at = North.hold(at, at + Vector2(0.0, -side * 9.0))["at"]
+				var over: bool = North.is_north(at) != (side < 0.0)
+				if clear and not over:
+					stopped += 1
+				elif not clear and far and over:
+					through += 1
+	North.gate_open = true
+	check(stopped == 0, "the seam is open water (%d held)" % stopped)
+	check(through == 0, "no way over into the fog without a crew (%d found)" % through)
+	# The boat changes once each way, and not for drifting along the line.
+	var turns: int = 0
+	var ship: bool = false
+	for k: int in 400:
+		var p2: Vector2 = Vector2(600.0 + k * 4.0, 0.0)
+		p2.y = North.seam_y(p2.x) + sin(k * 0.4) * 100.0
+		if North.ship_water(p2, ship) != ship:
+			ship = not ship
+			turns += 1
+	check(turns == 0, "drifting along the seam never changes the boat")
+	var on: Vector2 = Vector2(600.0, North.seam_y(600.0))
+	check(North.ship_water(on - Vector2(0, 200), false) and not North.ship_water(on + Vector2(0, 200), true), "sailing over it does")
+	# Every port stands on its own side of it.
 	for p: Dictionary in Chart.ports() + (Rules.data()["isles"] as Array):
 		var pc: Vector2 = Vector2(float(p["x"]), float(p["y"]))
-		check(absf(pc.y - North.reef_y(pc.x)) > North.reef_half(pc.x) + float(p["r"]), "%s stands clear of the reef" % p["id"])
+		var tall: float = float(p["r"]) * (1.0 if not Js.obj(p.get("plate")).has("aspect") else float(p["plate"]["aspect"]) / Chart.GROUND)
+		check(absf(pc.y - North.seam_y(pc.x)) > tall, "%s stands clear of the seam" % p["id"])
 	for port: Dictionary in Chart.ports():
 		var be: Vector2 = Vector2(float(port["berth"]["x"]), float(port["berth"]["y"]))
 		check(not SeaRoute.plan(Vector2(400, 1200), be).is_empty(), "a course to %s" % port["id"])

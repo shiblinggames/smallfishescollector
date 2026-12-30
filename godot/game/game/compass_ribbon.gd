@@ -20,7 +20,7 @@ extends Control
 ##             or have a word (in amber); the next water out and in (their
 ##             nearest edge, dim with the Fishing level they need); the other
 ##             ports, as room allows
-##   north     in the anchorage: Fishing (the gap in the reef) and the
+##   north     in the anchorage: Fishing (over the seam) and the
 ##             northern ports; out in a bay: the campaign's next stop first,
 ##             and The Anchorage
 ## Up to SLOTS role marks. A time is at the hull's full speed, so it shortens
@@ -148,7 +148,8 @@ func _folk_rows(delta: float) -> void:
 
 func _gather() -> Array:
 	var at: Vector2 = sea._boat.position
-	var north: bool = North.is_north(at)
+	# (As her boat has it, so it turns over with the ship and never flickers.)
+	var north: bool = North.ship_water(at, sea._boat.on_ship)
 	var always: Array = []
 	var roles: Array = []
 	# The World Chart's track.
@@ -182,7 +183,7 @@ func _gather() -> Array:
 				roles.append(_mark("node:" + nid, str(Campaign.node(nid).get("label", "Next")), np, GOLD, "next stop"))
 			roles.append(_mark("anchorage", "The Anchorage", North.SEA_GATE, INK))
 		else:
-			roles.append(_mark("reef", "Fishing", Vector2(North.GATE_X, Explore.NORTH_WALL + 200.0), INK, "through the reef"))
+			roles.append(_mark("reef", "Fishing", Vector2(clampf(at.x, -3000.0, 3000.0), North.seam_y(clampf(at.x, -3000.0, 3000.0)) + 300.0), INK, "home waters"))
 			# With the Sea Gate shut, the port that opens it first, and why.
 			var need: Dictionary = {} if North.gate_open else NextStep.gate(sea.session.store, sea.session.uid)
 			for p: Dictionary in _ports(true, at):

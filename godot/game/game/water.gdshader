@@ -22,6 +22,14 @@ uniform vec2 u_res = vec2(1600.0, 900.0);
 uniform vec3 u_shallow;
 uniform vec3 u_mid;
 uniform vec3 u_deep;
+// THE NORTH'S three tones, and whether the seam where the two seas meet is on
+// the screen (SeaAtmos.two_seas); off, the first three are the water here.
+uniform vec3 u_n_shallow;
+uniform vec3 u_n_mid;
+uniform vec3 u_n_deep;
+uniform float u_seam = 0.0;
+uniform float u_wall = -1500.0; // mirrors Explore.NORTH_WALL
+#include "res://game/fx/seam_line.gdshaderinc"
 uniform float u_dark = 0.0;
 uniform float u_warm = 0.0;
 uniform vec2 u_light = vec2(-0.7, -0.7);
@@ -117,15 +125,33 @@ float wash3(vec2 p) {
 void fragment() {
 	vec2 uv = UV;
 
-	// The water's own three tones, and the pale one its foam is.
-	vec3 c_mid = mix(u_mid, u_shallow, 0.10);
-	vec3 c_deep = mix(u_deep, u_mid, 0.28);
-	vec3 c_lite = mix(u_mid, u_shallow, 0.62);
-	vec3 c_foam = mix(vec3(0.87, 0.90, 0.84), u_shallow * 1.5 + vec3(0.10), u_dark * 0.65);
-
 	// Screen to world, undoing the squash so a wave is as long across as along.
 	vec2 px = (uv - 0.5) * u_res;
 	vec2 world = u_cam + vec2(px.x, px.y / GROUND) / u_zoom;
+
+	// TWO SEAS: which one this water is, the warm and the cold running into each
+	// other in tongues along the seam. seam: how far north of the line it is.
+	vec3 t_shallow = u_shallow;
+	vec3 t_mid = u_mid;
+	vec3 t_deep = u_deep;
+	float seam = 1e6;
+	if (u_seam > 0.5) {
+		seam = seam_y(world.x, u_wall) - world.y;
+		if (abs(seam) < 900.0) {
+			seam += (vnoise(world * vec2(0.0021, 0.0030) + vec2(TIME * 0.012, 3.0)) - 0.5) * 210.0;
+			seam += (vnoise(world * vec2(0.0072, 0.0120) - vec2(TIME * 0.020, 0.0)) - 0.5) * 70.0;
+		}
+		float cold = smoothstep(-26.0, 26.0, seam) * 0.72 + smoothstep(-40.0, 420.0, seam) * 0.28;
+		t_shallow = mix(u_shallow, u_n_shallow, cold);
+		t_mid = mix(u_mid, u_n_mid, cold);
+		t_deep = mix(u_deep, u_n_deep, cold);
+	}
+
+	// The water's own three tones, and the pale one its foam is.
+	vec3 c_mid = mix(t_mid, t_shallow, 0.10);
+	vec3 c_deep = mix(t_deep, t_mid, 0.28);
+	vec3 c_lite = mix(t_mid, t_shallow, 0.62);
+	vec3 c_foam = mix(vec3(0.87, 0.90, 0.84), t_shallow * 1.5 + vec3(0.10), u_dark * 0.65);
 	float depth = 1.0 - uv.y;
 	float recede = depth * depth;
 	vec2 w = (world - u_cam) * (0.0016 * (1.0 + recede * 1.5)) + u_cam * 0.0016;
@@ -196,6 +222,33 @@ void fragment() {
 	if (near > 0.0) {
 		float small = vnoise(vec2(b.x * 0.036, b.y * 0.24 + vnoise(b * 0.03 + 11.0) * 2.0) - vec2(TIME * 0.06, 0.0)) + (grp - 0.5) * 0.3 + bris * 0.05;
 		col = mix(col, c_lite, smoothstep(0.88, 0.93, small) * 0.42 * near);
+	}
+	// THE SEAM'S FOAM AND WEED: a broken line where they meet, looser ones
+	// trailing off it on the warm side, and weed gathered along them.
+	if (abs(seam) < 330.0) {
+		float thick = max(1.0, 0.5 / u_zoom);
+		float s = seam * PAINT + bris * 7.0;
+		float along = vnoise(vec2(m.x * 0.021 + TIME * 0.03, 2.0 + m.y * 0.004));
+		float fleck = vnoise(m * vec2(0.055, 0.16) + vec2(TIME * 0.05, 0.0));
+		float line = clamp((2.0 + 6.5 * along - abs(s)) / thick / 1.4, 0.0, 1.0) * smoothstep(0.30, 0.40, along * 0.6 + fleck * 0.5);
+		float loose = 0.0;
+		for (int k = 0; k < 3; k++) {
+			float at = -22.0 - 26.0 * float(k) + (vnoise(vec2(m.x * 0.008 + float(k) * 9.1, TIME * 0.02)) - 0.5) * 34.0;
+			loose += clamp((1.7 - abs(s - at) / thick) / 1.2, 0.0, 1.0) * smoothstep(0.55, 0.64, vnoise(vec2(m.x * 0.024 + float(k) * 5.7 - TIME * 0.02, float(k)))) * (0.62 - 0.14 * float(k));
+		}
+		float trail = clamp((1.4 - abs(s - 17.0 - along * 14.0) / thick) / 1.2, 0.0, 1.0) * smoothstep(0.58, 0.68, fleck) * 0.5;
+		// Weed: short dark dabs lying along the line, in rafts.
+		vec2 wc = vec2(m.x * 0.030 - TIME * 0.006, s * 0.115);
+		vec2 wi = floor(wc);
+		float wh = hash(wi + 3.7);
+		vec2 wf = fract(wc) - vec2(0.3 + 0.4 * hash(wi + 9.1), 0.5);
+		wf.y += wf.x * (wh - 0.5) * 0.9;
+		float raft = smoothstep(0.52, 0.66, vnoise(vec2(m.x * 0.0085, 7.0))) * (1.0 - smoothstep(26.0, 62.0, abs(s + 12.0)));
+		float weed = (1.0 - smoothstep(0.75, 1.0, length(wf / vec2(0.36, 0.24)) + bris * 0.5)) * step(0.42, wh) * raft * smoothstep(0.16, 0.4, u_zoom);
+		col = mix(col, mix(vec3(0.24, 0.31, 0.15), vec3(0.36, 0.38, 0.18), step(0.7, wh)) * mix(1.0, 0.40, u_dark), weed * 0.85);
+		float white = clamp(line * 0.80 + loose + trail, 0.0, 1.0);
+		col = mix(col, c_foam, white * (1.0 - u_dark * 0.25));
+		col += white * GLOW_TEAL * u_dark * 0.05;
 	}
 	// The stirred water: its slope lit on one side and shaded on the other, in
 	// two tones like everything else.
@@ -356,7 +409,7 @@ void fragment() {
 		vec2 gn = gl > 0.0001 ? g / gl : vec2(1.0, 0.0);
 		// Farther out the plane's stretch eases to one number for every
 		// direction: between two shores the direction flips, and the shoal
-		// would crease along the line where it does (the reef's many rocks).
+		// would crease along the line where it does.
 		float zs = s0 / max(u_zoom, 0.01);
 		float sd = zs * mix(length(vec2(gn.x, gn.y / GROUND)), 1.3, smoothstep(30.0, 110.0, zs));
 		if (sd < 420.0) {

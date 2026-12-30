@@ -38,13 +38,13 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	# The day's paper on the fishing grounds, the night's north of the reef and
+	# The day's paper on the fishing grounds, the night's north of the seam and
 	# in a fight.
 	night = _night_side()
 	super()
 
 
-## Which side: given by the opener, or read off the sea (north of the reef, or
+## Which side: given by the opener, or read off the sea (north of the seam, or
 ## a fight on the water).
 func _night_side() -> bool:
 	if night_side != null:

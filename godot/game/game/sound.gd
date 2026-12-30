@@ -64,7 +64,7 @@ func _ready() -> void:
 	_sail.bus = "SFX"
 	add_child(_sail)
 	# The music on its own bus, through a low-pass that stays wide open
-	# except under the reef's arch (muffle).
+	# except on the seam (muffle).
 	if AudioServer.get_bus_index("Music") == -1:
 		AudioServer.add_bus()
 		var bi: int = AudioServer.bus_count - 1
@@ -322,7 +322,7 @@ static func streak(n: int) -> void:
 			return _render(v, 1.2), 1.0)
 
 
-## UNDER THE STONE: 0 is open air, 1 is right under the arch's span, where
+## UNDER THE STONE: 0 is open air, 1 is right on the seam, where
 ## the music closes in to a muffle and dips a little.
 static func muffle(k: float) -> void:
 	var bi: int = AudioServer.get_bus_index("Music")

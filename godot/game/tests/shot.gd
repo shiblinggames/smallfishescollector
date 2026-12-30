@@ -763,7 +763,7 @@ func _init() -> void:
 			for f: int in int(OS.get_environment("PARLOR_F")) if OS.get_environment("PARLOR_F") != "" else 30:
 				await process_frame
 		"crossing":
-			# North through the arch and back (run with --write-movie): the
+			# North over the seam and back (run with --write-movie): the
 			# boat changes, the row changes, the name over the water.
 			sea._boat.position = Vector2(North.GATE_X, Explore.NORTH_WALL + 520.0)
 			sea._boat.heading = -PI / 2.0

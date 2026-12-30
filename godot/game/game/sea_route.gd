@@ -10,10 +10,9 @@ extends RefCounted
 ##
 ## The water follows the same lines the hull is held by (North.hold,
 ## CampaignWater.hold): the fishing grounds out to Chart.LAST_OUTER (widened by
-## SeaScale), the reef crossed only in the arch, the anchorage left only with a
+## SeaScale), the seam open all along, the anchorage left only with a
 ## crew aboard (North.gate_open), and the campaign's water out to
-## North.RAID_EDGE. Built 2026-10-01 before the reef existed, it once treated
-## all of that as open sea and drove courses into the rock.
+## North.RAID_EDGE.
 
 const CELL: float = 160.0
 ## How far from a shore a course keeps (on top of the hull's own clearance).
@@ -51,22 +50,21 @@ static func _centre(c: Vector2i) -> Vector2:
 	return Vector2(_x0 + (c.x + 0.5) * CELL, _y0 + (c.y + 0.5) * CELL)
 
 
-## On the edge of the anchorage, north of the reef, where the fog lies while
-## there is no crew to sail with.
+## Where the fog turns her back while there is no crew to sail with: the edge
+## of the anchorage, and the seam itself beyond it.
 static func _on_wall(p: Vector2) -> bool:
-	return North.is_north(p) and absf(p.distance_to(North.EXP_ORIGIN) - North.edge_r(p)) < North.KEEP + CELL * 0.5
+	var past: float = p.distance_to(North.EXP_ORIGIN) - North.edge_r(p)
+	if North.is_north(p) and absf(past) < North.KEEP + CELL * 0.5:
+		return true
+	return past > -North.KEEP and absf(p.y - North.seam_y(p.x)) < CELL
 
 
 ## The sea before any island: inside the fishing water's rim south of the
-## reef, inside the campaign's edge north of it, and off the reef (but for the
-## arch). Kept half a
+## seam, inside the campaign's edge north of it. Kept half a
 ## cell in from every line so a course along cell centres clears it.
 static func _sea(p: Vector2) -> bool:
 	var m: float = CELL * 0.5
-	var nw: float = North.reef_y(p.x)
-	if absf(p.y - nw) < North.reef_half(p.x) + m and absf(p.x - North.GATE_X) > North.GATE_HALF - 60.0 - m:
-		return false
-	if p.y >= nw:
+	if not North.is_north(p):
 		return p.length() < Chart.LAST_OUTER - 100.0
 	return p.distance_to(North.RAID_ORIGIN) < North.RAID_EDGE - m
 
@@ -111,7 +109,7 @@ static func grid() -> AStarGrid2D:
 	_grid.update()
 	_gate_cells.clear()
 	_live.clear()
-	# The rim, the reef and the anchorage's wall: everything that is not sea.
+	# The rim: everything that is not sea.
 	for y: int in _grid.region.size.y:
 		for x: int in _grid.region.size.x:
 			var cell: Vector2i = Vector2i(x, y)

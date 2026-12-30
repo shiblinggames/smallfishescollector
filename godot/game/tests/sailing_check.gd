@@ -91,12 +91,25 @@ func _init() -> void:
 	check(Chart.door_at(Chart.port("mainland"), Vector2(1250, 200)).get("door") == "chart_room", "the Chart Room answers off the lighthouse")
 	# The stronghold's inlet: open to a ship from its mouth to the quay at its head.
 	var keep: Dictionary = Chart.port("gunwharf")
-	var inlet: Array = [Vector2(-900, -3300), Vector2(-880, -3700), Vector2(-850, -4000), Vector2(-820, -4180)]
+	# (Measured from the island's middle, so it may be moved.)
+	var mid: Vector2 = Vector2(float(keep["x"]), float(keep["y"]))
+	var inlet: Array = [mid + Vector2(-200, 1200), mid + Vector2(-180, 800), mid + Vector2(-150, 500), mid + Vector2(-120, 320)]
 	for k: int in inlet.size() - 1:
 		for t: int in 11:
 			var q: Vector2 = (inlet[k] as Vector2).lerp(inlet[k + 1], t / 10.0)
 			check(not Shore.inside(keep, q, Chart.HULL * 2.4), "a ship fits up the inlet at %s (room %d)" % [q, Shore.gap(keep, q)])
 	check(Chart.berth_at(inlet[3]).get("id") == "crew_hall", "the inlet's head is the Crew Hall's")
+	# THE LEVEL WALL holds from the north too, now the seam is open all along.
+	b.level_wall = { "r": 9000.0, "line": "x" }
+	for from_y: float in [-900.0, 900.0]:
+		b.target = null
+		b.velocity = Vector2.ZERO
+		b.heading = PI / 2.0 if from_y < 0.0 else PI
+		b.position = Vector2(-12000.0, North.seam_y(-12000.0) + from_y) if from_y < 0.0 else Vector2(-8700.0, 900.0)
+		for k: int in 400:
+			b.steer(Vector2.DOWN if from_y < 0.0 else Vector2.LEFT, 1.0 / 60.0)
+		check(North.is_north(b.position) or b.position.length() < 9000.0, "no way past the level wall from %s (%s)" % ["the north" if from_y < 0.0 else "home", b.position])
+	b.level_wall = { "r": INF, "line": "" }
 	var home: Dictionary = Chart.port("mainland")
 	b.target = null
 	b.velocity = Vector2.ZERO

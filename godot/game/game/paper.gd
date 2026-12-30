@@ -31,7 +31,7 @@ const EYEBROW: Color = Color(0.55, 0.3, 0.15)
 ## THE NIGHT PAPER (Kong, 2026-10-02: "everything in the anchorage and the
 ## expeditions should have a darker paper, to separate the two"). Fishing's
 ## menus keep the day's tea-stained sheet; the expedition side (the Crew Hall,
-## the recruits, everything north of the reef) is a tarred chart: dark,
+## the recruits, everything north of the seam) is a tarred chart: dark,
 ## warm-black paper, cream ink, CHOSEN for what is chosen.
 ##
 ## NIGHT HAS ONE SOURCE: the `night_root` meta on a screen's root (Paper.open
@@ -208,7 +208,7 @@ static func sheet(parent: Control, inset: float = 7.0, tint: Color = PAPER, seed
 	m.set_shader_parameter("u_seed", seed if seed >= 0.0 else _seed_of(parent))
 	r.material = m
 	r.resized.connect(func() -> void: m.set_shader_parameter("u_size", r.size))
-	# A sheet of the default paper follows its root's side of the reef.
+	# A sheet of the default paper follows its root's side of the seam.
 	if by_root:
 		r.tree_entered.connect(func() -> void:
 			var k: int = Paper._root(r)

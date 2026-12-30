@@ -16,7 +16,7 @@ extends Node2D
 ## This file builds the scene, drives it each frame, holds every piece of the
 ## sea's state, and takes the input. Its systems live in parts beside it
 ## (split out 2026-10-10 for size), each a set of static functions taking the
-## Sea: game/sea_camera.gd (the view, the zoom, the fight's stage, the arch),
+## Sea: game/sea_camera.gd (the view, the zoom, the fight's stage, the seam),
 ## game/sea_atmos.gd (light, grade, weather, the chapters' seas),
 ## game/sea_hunts.gd (isles, digs, bottles, treasure hunts),
 ## game/sea_ports.gd (ports, docking, rooms, the north, the Sea Gate),
@@ -173,10 +173,10 @@ var _great: GreatShadow = null
 ## The crew's great fish: its shape, and its fight on this screen.
 var _landlord: GreatShadow = null
 var _hunt: CrewHuntView = null
-## THROUGH THE ARCH (Kong, 2026-10-02: make the crossing feel great), by
+## OVER THE SEAM (Kong, 2026-10-02: make the crossing feel great), by
 ## where she is, not by a timer, so turning back runs it backward: the view
-## eases out as she enters the passage (the stone's scale), and under the span
-## the music closes in to a muffle and opens again beyond.
+## eases out as she nears it, and on the line the music closes in to a muffle
+## and opens again beyond.
 var _pass_k: float = 0.0
 ## THE WATER CLEARS FOR A FIGHT (Kong, 2026-10-09: other ships, NPCs, home
 ## portals, islands and the campaign's marks behind a fight were "weird"): while
@@ -207,9 +207,8 @@ var fight_zoom: float = 1.0
 var punch_at: Vector2 = Vector2.ZERO
 var _zoom_base: float = 1.0
 var _punch_was: float = 0.0
-## The arch's picture: thinned while she is behind its span, so the stone
-## never hides her (she shows through it).
-var _arch: Sprite2D
+## The lantern buoys where the two seas meet.
+var _seam_lights: SeamLights
 ## The Sea Gate's name on the water (lifted out of the night each frame).
 var _gate_sign: Label = null
 var _gate_note_t: float = -99.0
@@ -263,6 +262,9 @@ func _ready() -> void:
 	for port: Dictionary in Chart.ports():
 		SeaPorts.draw_port(self, port)
 	SeaPorts.draw_north(self)
+	_seam_lights = SeamLights.new()
+	add_child(_seam_lights)
+	_seam_lights.build(_world)
 	SeaHunts.build(self)
 	_fog = Explore.fog_decode(session.profile().get("sea_explored"))
 	for info: Dictionary in Chart.residents():
@@ -514,9 +516,7 @@ func _process(delta: float) -> void:
 	SeaCamera.zoom_step(self, delta)
 	_water.set_shader_parameter("u_zoom", _camera.zoom.x)
 	_water.set_shader_parameter("u_res", vp)
-	_water.set_shader_parameter("u_deep", stops[0])
-	_water.set_shader_parameter("u_mid", stops[1])
-	_water.set_shader_parameter("u_shallow", stops[2])
+	SeaAtmos.two_seas(self, cam_world, vp, dark)
 	var lit: Dictionary = SeaAtmos.light(self, delta, now, clock, cam_world)
 	var sky: Dictionary = lit["sky"]
 	var warm: float = lit["warm"]
@@ -529,6 +529,7 @@ func _process(delta: float) -> void:
 	_beasts.step(delta, now, half, cam_world, stops[1], lift)
 	_life.hush = _beasts.hush
 	_life.step(delta, cam_world, half, _boat.position, _boat.velocity.length(), dark, clock["warmth"], now)
+	_seam_lights.step(delta, cam_world, half, _boat.position, _boat.clear() + 62.0, dark)
 	_sky.step(delta, cam_world, _camera.zoom.x, vp, dark, warm, stops[2])
 	_weather(delta, now, cam_world, dark)
 	SeaPorts.ship_side(self)

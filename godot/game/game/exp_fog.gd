@@ -44,7 +44,7 @@ func _ready() -> void:
 	_quad = ColorRect.new()
 	_quad.position = box.position
 	var span: Vector2 = Vector2(w * Explore.XFOG_CELL, h * Explore.XFOG_CELL)
-	# (On past the grid's foot: the reef dips south of it.)
+	# (On past the grid's foot: the seam dips south of it.)
 	_quad.size = span + Vector2(0.0, 1600.0)
 	_quad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mat = ShaderMaterial.new()

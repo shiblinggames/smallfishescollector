@@ -26,7 +26,7 @@ const BOTTLE_REACH: float = 300.0
 const FOG_CELL: float = 700.0
 const FOG_REVEAL: int = 1
 const NORTH_WALL: float = -1500.0
-## HOME IS ONE CIRCLE (Kong, 2026-12-28), centred on the reef that cuts it in
+## HOME IS ONE CIRCLE (Kong, 2026-12-28), centred on the seam that cuts it in
 ## two: the anchorage its top half (game/north.gd's wall), the Mainland's home
 ## water its bottom half. The campaign's water runs out to RAID_EDGE, measured
 ## from RAID_ORIGIN as it always was.
@@ -232,7 +232,7 @@ static func fog_progress(bits: PackedByteArray) -> float:
 # ── The campaign's fog (lib/seaExploreExp) ────────────────────────────────────
 #
 # Its own grid of 700 cells, boxed off the bays themselves (padded a cell) and
-# running south to the reef; the anchorage, south of the reef and past
+# running south to the seam; the anchorage, south of the seam and past
 # RAID_EDGE are never fogged. Its own column, sea_explored_exp.
 
 const XFOG_CELL: float = 700.0
@@ -289,7 +289,7 @@ static func xfog_centre(i: int) -> Vector2:
 	return Vector2(b.position.x + (i % xfog_w() + 0.5) * XFOG_CELL, b.position.y + (i / xfog_w() + 0.5) * XFOG_CELL)
 
 
-## Never fogged: the anchorage (half a cell generous), south of the reef, past
+## Never fogged: the anchorage (half a cell generous), south of the seam, past
 ## the edge.
 static func xfog_free(i: int) -> bool:
 	if _xfree.is_empty():

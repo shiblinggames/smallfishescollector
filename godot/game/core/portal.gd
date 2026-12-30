@@ -8,7 +8,7 @@ extends RefCounted
 ## Shallows comes free, every rung after it costs doubloons and wants the stone
 ## from a cache chest already opened in that water. Sailing it is free. The
 ## recall takes you home to the portal's mouth once a sea day/night cycle (48
-## minutes), per side of the reef.
+## minutes), per side of the seam.
 
 const AT: Dictionary = { "x": 2650.0, "y": -620.0, "r": 230.0 }
 ## Where the recall sets the fishing side down (CROSS_TO.fish).

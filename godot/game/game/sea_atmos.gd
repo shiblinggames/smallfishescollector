@@ -205,6 +205,8 @@ static func night_water(o: Sea, dark: float, at: Vector2) -> void:
 			add_lamp.call(w.position + keel, 12.0, 0.18, Kit.LAMP)
 	if o._portal.live:
 		add_lamp.call(o._portal.position + Vector2(0, 120), 60.0, 0.22, Color(str(Portal.tier_def(o._portal.tier).get("accent", "#7fc8de"))))
+	for sl: Vector2 in o._seam_lights.on_water():
+		add_lamp.call(sl, 16.0, 0.34, Kit.LAMP)
 	if hl != null and is_instance_valid(hl):
 		for wp: Vector2 in HomeLights.on_water():
 			add_lamp.call(wp, 70.0, 0.3, Kit.LAMP)
@@ -383,3 +385,23 @@ static func grade(o: Sea, delta: float, at: Vector2, dark: float) -> void:
 	o._env.adjustment_saturation = lerpf(o._env.adjustment_saturation, gs * (1.0 - dark * 0.15), k)
 	# Night blooms more: the lights are what is left.
 	o._env.glow_intensity = lerpf(o._env.glow_intensity, 0.12 + dark * 0.7 + glow, k)
+
+
+## THE TWO SEAS in the water's own paint: each side of the seam in its own
+## colours, the line where they meet drawn while any of it is on the screen
+## (water.gdshader).
+static func two_seas(o: Sea, at: Vector2, vp: Vector2, dark: float) -> void:
+	var half: Vector2 = Vector2(vp.x, vp.y / Chart.GROUND) * 0.5 / o._camera.zoom.x
+	var seen: bool = false
+	for k: int in 9:
+		var x: float = at.x + half.x * (k / 4.0 - 1.0)
+		if absf(North.seam_y(x) - at.y) < half.y + 600.0:
+			seen = true
+	var here: int = 1 if North.is_north(at) else 0
+	var near: Array[Color] = Chart.sea_at(at, dark, 0 if seen else here)
+	var cold: Array[Color] = Chart.sea_at(at, dark, 1) if seen else near
+	o._water.set_shader_parameter("u_seam", 1.0 if seen else 0.0)
+	for i: int in 3:
+		var n: String = ["deep", "mid", "shallow"][i]
+		o._water.set_shader_parameter("u_" + n, near[i])
+		o._water.set_shader_parameter("u_n_" + n, cold[i])

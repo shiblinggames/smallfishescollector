@@ -100,6 +100,7 @@ func _ready() -> void:
 	_land = Control.new()
 	_land.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_land.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_land.draw.connect(_draw_lights)
 	add_child(_land)
 	for p: Dictionary in Chart.ports() + (Rules.data()["isles"] as Array):
 		var pl: Variant = p.get("plate")
@@ -166,7 +167,7 @@ func _ready() -> void:
 
 
 func _fit_scale() -> float:
-	# The whole world, centred on the crossing (the reef's arch): the fishing
+	# The whole world, centred on the crossing (where the two seas meet): the fishing
 	# sea below it, the anchorage and the campaign's water above.
 	var half: float = Chart.LAST_OUTER + 1500.0
 	return minf((size.x - WIDE) / (half * 2.0), size.y / (half * 2.0)) if size.x > 0.0 else 0.03
@@ -691,7 +692,6 @@ func _process(delta: float) -> void:
 	fm2.set_shader_parameter("u_wall", Explore.NORTH_WALL)
 	fm2.set_shader_parameter("u_home", Vector3(North.EXP_ORIGIN.x, North.EXP_ORIGIN.y, North.EXP_EDGE))
 	pm2.set_shader_parameter("u_wall", Explore.NORTH_WALL)
-	pm2.set_shader_parameter("u_gate", Vector2(North.GATE_X, North.GATE_HALF))
 	pm2.set_shader_parameter("u_anchor", Vector3(North.EXP_ORIGIN.x, North.EXP_ORIGIN.y, North.EXP_EDGE))
 	var dark: float = float(SeaClock.at(Clock.now_ms())["darkness"])
 	(_xcloud.material as ShaderMaterial).set_shader_parameter("u_wall", Explore.NORTH_WALL)
@@ -725,6 +725,19 @@ func _process(delta: float) -> void:
 		st.modulate = Color(1, 1, 1, 0.95).lerp(Color(0.55, 0.5, 0.5, 0.95), dark * 0.5)
 	_marks.queue_redraw()
 	_bays.queue_redraw()
+	_land.queue_redraw()
+
+
+## The lantern buoys where the two seas meet, under the land and the cloud.
+func _draw_lights() -> void:
+	var r: float = clampf(_scale * 46.0, 1.6, 4.5)
+	for b: Vector2 in North.buoys():
+		var at: Vector2 = to_screen(b)
+		if at.x < -10.0 or at.x > size.x + 10.0 or at.y < -10.0 or at.y > size.y + 10.0:
+			continue
+		_land.draw_circle(at, r * 2.6, Color(1.0, 0.76, 0.40, 0.28))
+		_land.draw_circle(at, r + 1.2, Color(0.20, 0.15, 0.12))
+		_land.draw_circle(at, r, Color(1.0, 0.80, 0.42))
 
 
 ## The buildings on the ports' land, as the captain has them. (The home harbor's

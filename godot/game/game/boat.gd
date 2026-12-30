@@ -137,7 +137,7 @@ func _ready() -> void:
 	add_child(lantern)
 
 
-## Under her, north of the arch: the expedition ship (North).
+## Under her, north of the seam: the expedition ship (North).
 var on_ship: bool = false
 
 
@@ -148,7 +148,7 @@ var _ship_phase: float = randf() * 6.28
 var _about_t: float = 0.0
 
 
-## THE CHANGE OF BOAT (North): past the sign in the arch, the ship you own
+## THE CHANGE OF BOAT (North): over the seam, the ship you own
 ## for expeditions; back through it, the fishing boat. Drawn as the web's
 ## Warship (SeaMap.tsx): the hull's sea art (lib/ships.ts seaImageUrl, or an
 ## equipped ship skin's hull) at her own size (HullViews). IN the water as the fishing boats are (Kong): the hull sinks below
@@ -424,7 +424,7 @@ func steer(input: Vector2, delta: float) -> void:
 	if off["hit"]:
 		_glance(next, off["at"], delta)
 		next = off["at"]
-	# The reef (through the arch only) and the anchorage's wall (North).
+	# The fog round the anchorage while she has no crew (North).
 	var held: Dictionary = North.hold(position, next)
 	if held["hit"]:
 		_glance(next, held["at"], delta)
@@ -441,7 +441,13 @@ func steer(input: Vector2, delta: float) -> void:
 		target = null
 		held_at_bay.emit(str(shut["line"]))
 	var wall_r: float = float(level_wall["r"])
-	if next.y > 0.0 and position.length() < wall_r and next.length() >= wall_r:
+	if next.length() >= wall_r and North.is_north(position) and not North.is_north(next):
+		# (Coming down over the seam onto water past the wall: held on the seam.)
+		next.y = North.seam_y(next.x) - 2.0
+		velocity.y = minf(velocity.y, 0.0)
+		target = null
+		held_at_bay.emit(str(level_wall["line"]))
+	elif position.length() < wall_r and next.length() >= wall_r and not North.is_north(next):
 		var out: Vector2 = next.normalized()
 		next = out * (wall_r - 2.0)
 		var outward: float = velocity.dot(out)

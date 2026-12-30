@@ -5570,6 +5570,18 @@ Kong: the home area "was all done in the past without much artistic thought", an
 Kong, after the home harbor: "Are you going to reorganize the northern side buildings". Five small islands in even rows became one rugged slate island with the Crew Hall, Gunwharf and Posting House round an inlet, the Forge on its lava rock just off it, and the Charterhouse on its green island further out.
 
 - **`tools/stronghold.py`** places the buildings and quays and writes the `stronghold` row of port_rules (laid over the ports with `harbor`, in `sea_scale.gd`). The Gunwharf holds the land; the other two stand on it (`on`). The hall, yard and stores still go by `seaHall`, round the hall's own middle.
-- **The inlet's mouth is straight ahead of the arch**, and a ship fits up it to the quay. `plate.nick` keeps it open: `Shore.coast` otherwise fills bights that narrow. `sailing_check` sails it.
+- **A ship fits up the inlet** to the quay. `plate.nick` keeps it open: `Shore.coast` otherwise fills bights that narrow. `sailing_check` sails it.
 - Land painted from the old Crew Hall and Gunwharf islands, not from a concept.
 - **The chart** (`world_map.gd`): the captain's own buildings stand on every port's land (`_stand_all`), places on a shared island are named beside it (`_sign`; `sign: under` where there is no room), and a place's card shows its own building.
+
+## The seam: no wall between the two seas (2026-12-30)
+
+Kong: "I never liked the separation between the two waters with the rocks", then "I don't think we need the arch. Maybe like lights or something to separate?" This replaces every earlier note here about the reef, the arch and its passage.
+
+- **The line** is `North.seam_y` (the old reef's line, curving more by home); `fx/seam_line.gdshaderinc` is the shaders' copy, change both or neither. The rocks and the arch are gone. The Sea Gate and the anchorage's loose stacks stay.
+- **The water** is painted per pixel in each side's own colours (`water.gdshader`, `SeaAtmos.two_seas`, `Chart.sea_at(p, dark, side)`), with foam and weed along the line.
+- **The lights** are lantern buoys (`North.buoys`, `game/seam_lights.gd`, art `sea/seam-buoy.png`): close together by home, sparse further out. A hull nudges them aside. They are never solid.
+- **The crossing** is anywhere (`North.ship_water`): 130 past the line either way, so drifting along it never flips the boat, and never with a line in the water. Everything the arch had (splash, horn or bell, name, buttons) plus the buoys flaring outward from her.
+- **What still holds her:** with no crew, the fog, at the anchorage's edge and at the seam beyond it (`North.hold`); and the level wall, now from the north too (`Boat`). Tests: campaign_check, sailing_check.
+- **Where things stand:** the stronghold up and left, the Forge near the way out, the Charterhouse lower right, the Homestead further off the Mainland (`portAt`, `tools/stronghold.py`).
+- **The chart** draws the foam line and a dot for each lantern, and its clouds end in round puffs at the line.

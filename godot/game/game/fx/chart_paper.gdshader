@@ -17,14 +17,13 @@ uniform float u_outer = 22600.0;
 uniform vec4 u_bands_a = vec4(1400.0, 3800.0, 6900.0, 10900.0);
 uniform vec2 u_bands_b = vec2(16000.0, 22600.0);
 uniform float u_wall = -1500.0;
-uniform vec2 u_gate = vec2(-900.0, 430.0);
-// HOME, one circle on the reef (x, y, radius): the anchorage its top half, the
+// HOME, one circle on the seam (x, y, radius): the anchorage its top half, the
 // Mainland's home water its bottom half.
 uniform vec3 u_anchor = vec3(0.0, -1500.0, 5100.0);
-#include "res://game/fx/reef_line.gdshaderinc"
+#include "res://game/fx/seam_line.gdshaderinc"
 const vec3 PAPER = vec3(0.91, 0.855, 0.73);
 const vec3 INK = vec3(0.16, 0.21, 0.24);
-const vec3 ROCK = vec3(0.60, 0.56, 0.50);
+const vec3 FOAM = vec3(0.89, 0.93, 0.88);
 
 float hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -80,9 +79,9 @@ void fragment() {
 
 	vec3 col = PAPER * (0.985 + 0.03 * smoothstep(0.47, 0.53, wash3(w * vec2(0.00010, 0.00042) + 4.0)));
 
-	// ONE CIRCLE (Kong, 2026-10-02), cut through by the reef: the fishing sea
+	// ONE CIRCLE (Kong, 2026-10-02), cut through by the seam: the fishing sea
 	// south of it, the anchorage and the campaign's water north.
-	float line_y = reef_y(w.x, u_wall);
+	float line_y = seam_y(w.x, u_wall);
 	bool south = w.y > line_y;
 	float wall_r = edge_r(w - u_anchor.xy, u_anchor.z);
 	float cut_r = sqrt(max(u_outer * u_outer - u_wall * u_wall, 0.0));
@@ -99,9 +98,9 @@ void fragment() {
 			}
 			sea = mix(sea, tone(0), 1.0 - smoothstep(-0.7 * aa, 0.7 * aa, north - u_anchor.z));
 		} else {
-			// Colder and greyer beyond the reef, the anchorage lighter.
+			// Colder and greyer beyond the seam, the anchorage a little lighter.
 			sea = mix(vec3(0.24, 0.38, 0.43), vec3(0.19, 0.31, 0.37), smoothstep(-0.7 * aa, 0.7 * aa, north_r + wob * 1.6 + fray - cut_r * 0.62));
-			sea = mix(sea, tone(0), 1.0 - smoothstep(-0.7 * aa, 0.7 * aa, north - wall_r));
+			sea = mix(sea, vec3(0.36, 0.50, 0.58), 1.0 - smoothstep(-0.7 * aa, 0.7 * aa, north - wall_r));
 		}
 		// A broad wash, one shade either way, and the waves.
 		sea *= 0.975 + 0.05 * smoothstep(0.47, 0.53, wash3(w * vec2(0.00016, 0.0006) + 9.0));
@@ -124,19 +123,17 @@ void fragment() {
 		col = mix(col, INK, (1.0 - smoothstep(press * 0.7, press * 0.7 + 1.0, low)) * 0.55);
 	}
 
-	// THE REEF: a wall of pale rock, lit above and dark at its foot, broken at
-	// the arch.
-	float thick = clamp(70.0 * u_scale, 2.2, 9.0);
-	float jag = (vnoise(w * 0.0045) - 0.5) * thick * 1.3;
-	// (As broad as the rock is there, and no hair line.)
-	float reef_thick = clamp((reef_half(w.x) + 40.0) * 1.3 * u_scale, 1.6, 40.0);
-	float reef = (w.y - line_y) * u_scale + jag * 0.5;
-	float open_arch = 1.0 - smoothstep(u_gate.y - 0.5 * aa, u_gate.y + 0.5 * aa, abs(w.x - u_gate.x));
-	float span = 1.0 - smoothstep(cut_r - aa, cut_r + aa, abs(w.x));
-	float a_reef = (1.0 - smoothstep(reef_thick * 0.5, reef_thick * 0.5 + 1.0, abs(reef))) * (1.0 - open_arch) * span * sea_in;
-	float a_rock = a_reef;
-	float shade = step(0.0, reef);
-	col = mix(col, mix(ROCK, ROCK * 0.62, shade), a_rock);
+	// THE SEAM: where the two seas meet, brushed in foam: one broken line and a
+	// thinner one either side.
+	float span = (1.0 - smoothstep(cut_r - aa, cut_r + aa, abs(w.x))) * sea_in;
+	float ripple = (vnoise(px * 0.045 + u_center * u_scale * 0.045) - 0.5) * 7.0;
+	float lie = (w.y - line_y) * u_scale + ripple;
+	float wide = clamp(60.0 * u_scale, 1.5, 6.0);
+	float gaps = vnoise(w * u_scale * vec2(0.05, 0.05));
+	float foam = (1.0 - smoothstep(wide * 0.5, wide * 0.5 + 1.0, abs(lie))) * smoothstep(0.24, 0.32, gaps);
+	foam += (1.0 - smoothstep(0.5, 1.5, abs(lie - wide * 1.6 - 2.5))) * smoothstep(0.52, 0.60, gaps) * 0.7;
+	foam += (1.0 - smoothstep(0.5, 1.5, abs(lie + wide * 1.5 + 2.0))) * (1.0 - smoothstep(0.40, 0.48, gaps)) * 0.7;
+	col = mix(col, FOAM, min(foam, 1.0) * span * 0.9);
 
 	// At night, by lamplight.
 	col = mix(col, col * vec3(0.60, 0.56, 0.56), u_dark * 0.55);

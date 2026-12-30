@@ -34,7 +34,7 @@ signal menu_pressed
 signal chart_pressed
 ## The Locker was asked for, on a tab (and a slot).
 signal locker_wanted(tab: String, slot: String)
-## North of the arch: "crew", "recruits" or "ship" (the Sea opens it).
+## North of the seam: "crew", "recruits" or "ship" (the Sea opens it).
 signal expedition_wanted(what: String)
 
 const INK: Color = Kit.INK
@@ -54,7 +54,7 @@ const TOAST_MAX: int = 3
 var session: Session
 var boat: Boat
 var water: Dictionary = {}
-## Past the arch's sign, on the expedition side (the Sea sets it with the
+## Over the seam, on the expedition side (the Sea sets it with the
 ## change of boat): the level bar reads Navigation and the bottom row is the
 ## expedition's, not fishing's.
 var expedition: bool = false
@@ -548,7 +548,7 @@ func _build_expedition_row() -> void:
 	_bottom_exp.visible = false
 
 
-## Which side of the arch she is on: the row and the level bar follow.
+## Which side of the seam she is on: the row and the level bar follow.
 ## With `animate` (a crossing, not opening the sea): the row she leaves sinks
 ## away, and the other rises in a button at a time.
 var _side_tw: Tween
@@ -558,7 +558,7 @@ func set_side(on_expedition: bool, animate: bool = false) -> void:
 	if expedition == on_expedition:
 		return
 	expedition = on_expedition
-	# North of the reef the whole HUD is on the night paper.
+	# North of the seam the whole HUD is on the night paper.
 	Pane.set_night(self, expedition)
 	set_story(_story_st)
 	var going: HBoxContainer = _bottom_exp if not expedition else _bottom_fish
@@ -861,7 +861,7 @@ func refresh() -> void:
 		frac = (xp - lo) / maxf(1.0, hi - lo)
 		left = hi - xp
 	if expedition:
-		# Through the arch, on the expedition side: the Navigation level.
+		# Over the seam, on the expedition side: the Navigation level.
 		var nxp: float = Js.num(p.get("expedition_xp"))
 		var nlv: int = Loadout.nav_level_from_xp(nxp)
 		var nt: Array = Rules.data()["navXpTable"]
@@ -928,7 +928,7 @@ func set_water(w: Dictionary) -> void:
 	if not w.is_empty():
 		toast(w["name"], "name")
 	_update_action()
-	# The level bar follows the side of the reef she is on.
+	# The level bar follows the side of the seam she is on.
 	refresh()
 
 

@@ -2,7 +2,7 @@ extends RefCounted
 ## Part of Sea (game/sea.gd): THE CAMERA. Where the view sits over her (the
 ## lead under way, the fight's stage), how far in it is (the wheel zoom, a
 ## fight's own framing, a critical's punch), the water clearing for a fight,
-## and the passage through the arch. The state (zoom, stage, punch, the eased
+## and the crossing of the seam. The state (zoom, stage, punch, the eased
 ## values) stays on the Sea; these read and write it there.
 ## Split out of game/sea.gd on 2026-10-10 for size.
 
@@ -10,7 +10,7 @@ extends RefCounted
 ## THE CAMERA UNDER WAY (Kong, 2026-10-09): it leads the way she is sailing,
 ## up to LEAD of the screen at full speed, and settles dead centre at anchor,
 ## with the rod out or a panel up (fishing stays locked in); it draws back
-## SAIL_OUT at full sail, and sits SHIP_OUT wider north of the arch for the
+## SAIL_OUT at full sail, and sits SHIP_OUT wider north of the seam for the
 ## bigger hulls. punch: a fight's critical, a small push in (BattleStage).
 const LEAD: float = 0.09
 
@@ -37,7 +37,7 @@ static func follow(o: Sea, delta: float) -> Vector2:
 
 
 ## The zoom this frame: the captain's (drawn back at full sail, wider on the
-## ship, out in the arch) or the fight's, eased, with a critical's push on top.
+## ship, out on the seam) or the fight's, eased, with a critical's push on top.
 static func zoom_step(o: Sea, delta: float) -> void:
 	var zt: float = (o._zoom_to * (1.0 - 0.04 * o._sail_k) * (1.0 - 0.1 * o._ship_k) if o.stage == null else float(o.stage["zoom"]) * o.fight_zoom) * (1.0 - 0.1 * o._pass_k)
 	# (Read back from the camera, less the last push, so a shot or a film that
@@ -102,22 +102,12 @@ static func cam_lead(o: Sea, delta: float) -> Vector2:
 	return o._lead
 
 
-## THROUGH THE ARCH: see Sea._pass_k.
+## OVER THE SEAM: see Sea._pass_k.
 static func passage(o: Sea, delta: float) -> void:
 	var p: Vector2 = o._boat.position
-	var lane: float = 1.0 - smoothstep(North.GATE_HALF + 150.0, North.GATE_HALF + 650.0, absf(p.x - North.GATE_X))
-	var dy: float = absf(p.y - (Explore.NORTH_WALL - 160.0))
-	var near: float = (1.0 - smoothstep(150.0, 900.0, dy)) * lane
-	o._pass_k = lerpf(o._pass_k, near, 1.0 - exp(-delta * 2.5))
-	var under: float = (1.0 - smoothstep(60.0, 420.0, dy)) * lane
-	Sound.muffle(under)
-	if o._arch != null:
-		# The span covers, on screen, the water from about 660 to 1,430 north
-		# of its near foot (the picture stands 895 / Chart.GROUND tall).
-		var foot: float = Explore.NORTH_WALL + 60.0
-		var behind: float = smoothstep(560.0, 760.0, foot - p.y) * (1.0 - smoothstep(1330.0, 1530.0, foot - p.y))
-		behind *= 1.0 - smoothstep(North.ARCH_WIDE * 0.4, North.ARCH_WIDE * 0.55, absf(p.x - North.GATE_X))
-		o._arch.modulate.a = lerpf(o._arch.modulate.a, 1.0 - 0.55 * behind, 1.0 - exp(-delta * 6.0))
+	var dy: float = absf(p.y - North.seam_y(p.x))
+	o._pass_k = lerpf(o._pass_k, 0.8 * (1.0 - smoothstep(150.0, 900.0, dy)), 1.0 - exp(-delta * 2.5))
+	Sound.muffle(0.55 * (1.0 - smoothstep(60.0, 420.0, dy)))
 
 
 ## Zoom by the wheel, a trackpad pinch, or - and = on the keyboard: the sea's

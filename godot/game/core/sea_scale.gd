@@ -7,7 +7,7 @@ extends RefCounted
 ## widths and the calm water round the Mainland grows. Applied once, when the
 ## port's rules load (Rules.data), to the tables (isles, sites, regulars,
 ## buyers, currents, kelp, the traders' reach) and to the waters' rings; the
-## parity run (web tables alone) never sees it. North of the reef nothing moves.
+## parity run (web tables alone) never sees it. North of the seam nothing moves.
 
 const HARBOUR: float = 1400.0
 static var d: float = 0.0
@@ -91,7 +91,7 @@ static func apply(data: Dictionary) -> void:
 	if tr.has("outerEdge"):
 		tr["outerEdge"] = float(tr["outerEdge"]) + d
 	# The traders sail round the isles where they are now, and keep off the
-	# reef, which wanders south of its old line (North.reef_y).
+	# reef, which wanders south of its old line (North.seam_y).
 	for s: Array in Js.list(tr.get("solids")):
 		var old: Vector2 = Vector2(float(s[0]), float(s[1]))
 		if was.has(old):

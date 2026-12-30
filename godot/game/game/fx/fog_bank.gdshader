@@ -9,7 +9,7 @@ uniform float u_dark;
 uniform float u_shut = 0.0;
 uniform vec2 u_from;
 uniform vec3 u_home = vec3(0.0, -1500.0, 5100.0);
-#include "res://game/fx/reef_line.gdshaderinc"
+#include "res://game/fx/seam_line.gdshaderinc"
 const float CELL = 520.0;
 
 varying vec2 v_w;
@@ -37,7 +37,7 @@ float cover(vec2 w) {
 		vec2 d = p - u_home.xy;
 		float out_by = length(d) - edge_r(d, u_home.z);
 		float lie = smoothstep(-60.0, 620.0, out_by + (vnoise(p * 0.0021) - 0.5) * 420.0);
-		lie *= 1.0 - smoothstep(-900.0, -380.0, p.y - reef_y(p.x, u_home.y));
+		lie *= 1.0 - smoothstep(-620.0, -200.0, p.y - seam_y(p.x, u_home.y));
 		// It parts from the near edge out.
 		c = max(c, lie * smoothstep(0.0, 1.0, u_shut * 2.2 - 1.2 + min(out_by, 6000.0) / 5000.0));
 	}
