@@ -26,6 +26,10 @@ var _on: Array = [null, null]
 ## What lay in each place when it was last drawn.
 var _lay: Array = ["", ""]
 var _things: Control
+## The guide: threads from what lies here to what it can become.
+var web: ForgeWeb
+var _tiles: Dictionary = {}
+var _scroll: ScrollContainer
 var _hammer: TextureRect
 var _sparks: Sparks
 var _tray: FitOut.Tray
@@ -46,6 +50,8 @@ func _ready() -> void:
 	_anvil = Side.picture(self, a, 0.0)
 	_anvil.size = a.get_size() * SCALE
 	_anvil.position = FACE - FACE_IN * SCALE
+	web = ForgeWeb.new()
+	add_child(web)
 	_things = _layer()
 	_hammer = Side.picture(self, Skipper.tex("forge_hammer.png"), 0.0)
 	_hammer.size = _hammer.texture.get_size() * 0.42
@@ -117,6 +123,41 @@ func refresh() -> void:
 				l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lay = bench._slots.duplicate()
 	_fill_tray()
+
+
+## Where a thread leaves the item in place k (-1: what was just made).
+func top_of(k: int) -> Vector2:
+	return FACE + Vector2(APART * (k * 2 - 1) if k >= 0 else 0.0, -ITEM * 0.5)
+
+
+## A lead pointed at: its other part lifts in the tray.
+func point(id: String, on: bool) -> void:
+	if not _tiles.has(id) or not is_instance_valid(_tiles[id]):
+		return
+	var r: Side.Row = _tiles[id]
+	var p: Control = r.get_meta("pic")
+	p.pivot_offset = p.size / 2.0
+	Motion.ease_pop(p.create_tween(), p, "scale", Vector2.ONE * (1.22 if on else 1.0), 0.2)
+	if on and _scroll != null:
+		_scroll.ensure_control_visible(r)
+
+
+## A recipe found: what they make comes up white-hot out of the threads and
+## cools into its own colours.
+func bloom(pic: TextureRect) -> void:
+	pic.self_modulate = Color(HOT, 0.0)
+	pic.scale = Vector2(0.3, 0.3)
+	await get_tree().create_timer(0.34).timeout
+	if not is_instance_valid(pic) or not pic.is_inside_tree():
+		return
+	pic.pivot_offset = pic.size / 2.0
+	Sound.chest(true)
+	Rumble.buzz([0, 60])
+	_sparks.burst(pic.global_position - global_position + pic.size / 2.0, 46, 1.2)
+	var tw: Tween = pic.create_tween().set_parallel()
+	Motion.ease_pop(tw, pic, "scale", Vector2.ONE, 0.45)
+	tw.tween_property(pic, "self_modulate", HOT, 0.08)
+	tw.chain().tween_property(pic, "self_modulate", Color.WHITE, 0.6)
 
 
 ## The two will not take: they jump apart and settle.
@@ -229,6 +270,8 @@ func _fill_tray() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	_edges(sc).add_child(row)
+	_scroll = sc
+	_tiles = {}
 	var held: Array = bench._shelved()
 	if held.is_empty():
 		Side.word(row, "You hold no raid items yet. They come out of raid crates and gauntlet chests.", 24, Side.soft(true), false, "read").size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -237,8 +280,13 @@ func _fill_tray() -> void:
 		var on: bool = bench._slots.has(id)
 		var r: Side.Row = Side.tile(bench._field, row, 184.0, 178.0, on, SideMenu.item_tex(id), SideMenu.item_name(id), o["sub"])
 		Side.shine(r.get_meta("pic") as Control, SideMenu.item_shine(id), on)
+		_tiles[id] = r
 		if o["no"]:
 			(r.get_meta("pic") as Control).modulate.a = 0.4
+		if o["much"] != "":
+			# How many you hold, on its corner.
+			var m: Label = Side.word(r, o["much"], 20, r.ink())
+			m.position = Vector2(9, 3)
 		r.pressed.connect(func() -> void:
 			if striking:
 				return

@@ -300,6 +300,28 @@ static func salvage(db: CaptainStore, uid: String, id: String) -> Dictionary:
 
 # ── The bench, read ──────────────────────────────────────────────────────────
 
+## THE GUIDE: everything an item can become. Each: { result, with (the other
+## part), found, hinted, have (the other part is held), locked ("" or what it
+## waits for: "abyssal", "accel"), two (it takes a second copy) }. A screen
+## must not name a result or a part that is neither found nor hinted.
+static func leads(db: CaptainStore, uid: String, id: String) -> Array:
+	var p: Dictionary = db.me(uid)
+	var held: Array = Js.list(p.get("raid_items"))
+	var out: Array = []
+	for r: Dictionary in recipes():
+		var c: Array = r["components"]
+		if not c.has(id):
+			continue
+		var other: String = str(c[1]) if str(c[0]) == id else str(c[0])
+		out.append({ "result": str(r["result"]), "with": other, "two": false,
+			"found": Js.list(p.get("forge_recipes_learned")).has(r["result"]), "hinted": Js.obj(p.get("forge_notes")).has(r["result"]),
+			"have": held.has(other), "locked": "abyssal" if int(Js.nz(r.get("tier"), 2.0)) == 3 and not has_abyssal(p) else "" })
+	if EPIC_TO_LEGENDARY.has(id):
+		out.append({ "result": str(EPIC_TO_LEGENDARY[id]), "with": id, "two": true, "found": true, "hinted": false,
+			"have": held.count(id) >= 2, "locked": "" if has_transmute(p) else "accel" })
+	return out
+
+
 static func state(db: CaptainStore, uid: String) -> Dictionary:
 	var p: Dictionary = db.me(uid)
 	var held: Dictionary = counts(Js.list(p.get("raid_items")))

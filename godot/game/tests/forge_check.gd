@@ -68,6 +68,17 @@ func _init() -> void:
 	check(float(Forge.tempered_effects([{ "type": "start_charge_chance", "value": 1.0 }], 2)[0]["value"]) == 1.0, "a chance never past 1")
 	var seat: Dictionary = Battle.seat_for(db, uid)
 	check(Js.obj(seat.get("grades")).get("corsair_prime_cannon") == 1.0, "the grade rides into battle")
+	# The guide: what an item can become.
+	db.update_profile(uid, { "raid_items": ["reinforced_hull", "gunners_sight", "quartermasters_anchor", "war_drum"], "forge_recipes_learned": ["heavy_gunners_sight"], "forge_notes": {} })
+	var by: Dictionary = {}
+	for x: Dictionary in Forge.leads(db, uid, "reinforced_hull"):
+		by[x["result"]] = x
+	check(by.size() == 3 and by["heavy_gunners_sight"]["found"] and by["heavy_gunners_sight"]["with"] == "gunners_sight", "the hull's three, the found one marked (%s)" % str(by.keys()))
+	check(by["last_bastion"]["have"] and not by["last_bastion"]["found"] and not by["ironclad_bulwark"]["have"], "whether the other part is held")
+	check(Forge.leads(db, uid, "last_bastion").all(func(x: Dictionary) -> bool: return x["locked"] == "abyssal"), "the Abyssal ones say what they wait for")
+	var two: Dictionary = Forge.leads(db, uid, "war_drum")[0]
+	check(two["two"] and not two["have"] and two["locked"] == "accel", "a drum wants a second drum and the Accelerator")
+	db.update_profile(uid, { "raid_items": ["war_drum", "war_drum"] })
 	# Transmuting.
 	check(Forge.try_pair(db, uid, "war_drum", "war_drum").get("kind") == "transmute_locked", "transmuting locked without the Accelerator")
 	p = db.me(uid)

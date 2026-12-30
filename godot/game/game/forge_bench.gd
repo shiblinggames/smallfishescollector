@@ -2,6 +2,8 @@ class_name ForgeBench
 extends SideMenu
 ## THE FORGE ISLAND (Godot port, the redesigned forge; core/forge.gd). A menu
 ## with no panel (game/side_menu.gd; Kong, 2026-12-28).
+##            One alone shows everything it can become, by threads of fire
+##            (game/forge_web.gd); an empty anvil shows what is ready to forge.
 ##   ANVIL    no list (game/forge_anvil.gd): press two things you hold and they
 ##            lie on the anvil. They take to each other (what comes out, large,
 ##            and Forge it, which the hammer does) or they do not (remembered:
@@ -165,18 +167,40 @@ func _shelved() -> Array:
 	var beside: String = ""
 	if _slots[0] == "" or _slots[1] == "":
 		beside = str(_slots[0]) + str(_slots[1])
+	# Nothing held fits what is still to find: no need to try the rest.
+	var worth: bool = beside != "" and _leads(beside).any(func(x: Dictionary) -> bool: return not x["found"] and x["have"])
 	return ids.map(func(id: String) -> Dictionary:
 		var key: String = Forge.pair_key(beside, id)
 		if beside != "" and beside != id:
 			if known.has(key):
-				return { "id": id, "sub": "These two fuse", "no": false }
+				return { "id": id, "sub": "These two fuse", "no": false, "much": _much(id) }
 			if Js.list(_st["tried"]).has(key):
-				return { "id": id, "sub": "Tried, no good", "no": true }
-		return { "id": id, "sub": _count(id), "no": false })
+				return { "id": id, "sub": "Tried, no good", "no": true, "much": _much(id) }
+			return { "id": id, "sub": "Not tried yet" if worth else "Won't fuse", "no": not worth, "much": _much(id) }
+		return { "id": id, "sub": _progress(id), "no": false, "much": _much(id) })
+
+
+## "x2 +1": how many are held, and their grade ("" for a plain single one).
+func _much(id: String) -> String:
+	return " ".join(PackedStringArray((["x%d" % _held(id)] if _held(id) > 1 else []) + (["+%d" % _grade(id)] if _grade(id) > 0 else [])))
+
+
+func _leads(id: String) -> Array:
+	return Forge.leads(session.store, session.uid, id)
+
+
+## How far an item's recipes are found: "1 of 3 found".
+func _progress(id: String) -> String:
+	var l: Array = _leads(id).filter(func(x: Dictionary) -> bool: return not x["two"])
+	if l.is_empty():
+		return "Two make a better one" if Forge.EPIC_TO_LEGENDARY.has(id) else "Nothing to fuse"
+	var n: int = l.filter(func(x: Dictionary) -> bool: return x["found"]).size()
+	return "All %d found" % n if n == l.size() and n > 1 else ("Found" if n == l.size() else "%d of %d found" % [n, l.size()])
 
 
 ## Beside the anvil: what was just made, what the two would make, or what to do.
 func _beside(v: VBoxContainer) -> void:
+	_work.web.show_links("", [])
 	if _made != "":
 		_title(v, item_name(_made))
 		_does(v, _made, _grade(_made))
@@ -186,12 +210,100 @@ func _beside(v: VBoxContainer) -> void:
 	if _slots[0] != "" and _slots[1] != "" and _outcome.get("result") != null:
 		_outcome_side(v)
 		return
-	var t: String = "Put two raid items on the anvil and see if they fuse."
+	if _slots[0] == "" and _slots[1] == "":
+		_ready_now(v)
+		return
 	if _slots[0] != "" and _slots[1] != "":
-		t = "They would fuse, but only at the Abyssal Forge, from the Don's Locker." if _outcome.get("kind") == "abyssal_locked" else "These two won't fuse."
-	elif _slots[0] != "" or _slots[1] != "":
-		t = "Now one more."
-	_words(v, t, 30)
+		_over(v, "They would fuse, but only at the Abyssal Forge, from the Don's Locker." if _outcome.get("kind") == "abyssal_locked" else "These two won't fuse.", 27, BAD)
+	_becomes(v, 0 if _slots[0] != "" else 1)
+
+
+## How wide a lead may be, and how far the middle ones stand out, so they fan.
+const LEAD_W: float = 620.0
+
+
+## A line over the leads, in line with their words.
+func _over(v: VBoxContainer, t: String, px: int = 27, col: Color = Side.ink(true)) -> void:
+	var m: MarginContainer = MarginContainer.new()
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_theme_constant_override("margin_left", 164)
+	v.add_child(m)
+	Side.word(m, t, px, col, true, "read", true).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+
+func _lead(v: VBoxContainer, i: int, n: int, l: ForgeWeb.Lead) -> void:
+	var m: MarginContainer = MarginContainer.new()
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_theme_constant_override("margin_left", 30 + int(54.0 * sin((i + 0.5) / n * PI)))
+	v.add_child(m)
+	m.add_child(l)
+
+
+## THE GUIDE: everything the item in place k can become, each at the end of its
+## thread. What is not found is not named; it only says whether you hold what
+## it needs.
+func _becomes(v: VBoxContainer, k: int) -> void:
+	var id: String = _slots[k]
+	var all: Array = _leads(id)
+	if all.is_empty():
+		_words(v, "%s doesn't fuse with anything." % item_name(id), 30)
+		_words(v, "Make it stronger, or break it down for scrap, under Your items.", 23)
+		return
+	v.add_theme_constant_override("separation", 4)
+	_over(v, "%s can become" % item_name(id))
+	# Found first, then what can be found now, then the rest.
+	var rank: Callable = func(x: Dictionary) -> int: return (0 if x["found"] else 4) + (0 if x["have"] else 1) + (0 if x["locked"] == "" else 2)
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rank.call(a) < rank.call(b))
+	var links: Array = []
+	for i: int in all.size():
+		var x: Dictionary = all[i]
+		var hot: bool = x["have"] and x["locked"] == ""
+		var col: Color = ForgeWeb.ABYSS if int(Js.nz(Forge.recipe(x["result"]).get("tier"), 2.0)) == 3 or x["two"] else ForgeWeb.EMBER
+		var told: bool = x["found"] or x["hinted"]
+		var sub: String
+		if x["locked"] != "":
+			sub = "Needs the Abyssal %s, from the Don's Locker." % ("Forge" if x["locked"] == "abyssal" else "Accelerator")
+		elif x["two"]:
+			sub = "With a second one." if hot else "With a second one. You hold one."
+		elif x["found"]:
+			sub = ("With %s." if hot else "With %s, which you don't have.") % item_name(x["with"])
+		elif x["hinted"]:
+			sub = ("Your hint: try %s." if hot else "Your hint: %s, which you don't have.") % item_name(x["with"])
+		else:
+			sub = "Something you hold fits. Try a few." if hot else "You don't hold the other part yet."
+		var w: String = x["with"]
+		var go: Callable = (func() -> void: _to_anvil(id, w)) if told and hot else Callable()
+		var l: ForgeWeb.Lead = ForgeWeb.Lead.new(item_tex(x["result"]) if x["found"] else null, item_shine(x["result"]) if x["found"] else "", item_name(x["result"]) if x["found"] else "Not found yet", sub, hot, col, go, LEAD_W)
+		if x["found"]:
+			l.tooltip_text = item_tip(x["result"], 0)
+		if told:
+			l.pointed.connect(func(on: bool) -> void: _work.point(w, on))
+		_lead(v, i, all.size(), l)
+		links.append({ "from": _work.top_of(k), "to": l.dot, "col": col if hot else ForgeWeb.COLD, "heat": 0.75 if hot else 0.12, "wait": 0.1 + 0.07 * i })
+	_work.web.show_links(id, links)
+
+
+## Nothing on the anvil: what could be forged this minute, pressed to lay its
+## two parts there.
+func _ready_now(v: VBoxContainer) -> void:
+	var go: Array = []
+	for e: Dictionary in Js.list(_st["book"]):
+		if e["ready"]:
+			go.append([str(e["result"]), str(e["parts"][0]["id"]), str(e["parts"][1]["id"])])
+	if _st["transmute"]:
+		for id: String in Forge.EPIC_TO_LEGENDARY:
+			if _held(id) >= 2 and float(_st["scrap"]) >= Forge.scrap_cost(session.store, Forge.TRANSMUTE_SCRAP):
+				go.append([Forge.EPIC_TO_LEGENDARY[id], id, id])
+	if go.is_empty():
+		_words(v, "Put a raid item on the anvil to see what it can become.", 30)
+		return
+	v.add_theme_constant_override("separation", 4)
+	_over(v, "You can forge %s now" % ("this" if go.size() == 1 else "these"))
+	var n: int = mini(go.size(), 4 if go.size() <= 4 else 3)
+	for i: int in n:
+		var x: Array = go[i]
+		_lead(v, i, n, ForgeWeb.Lead.new(item_tex(x[0]), item_shine(x[0]), item_name(x[0]), "Two %ss." % item_name(x[1]) if x[1] == x[2] else "%s and %s." % [item_name(x[1]), item_name(x[2])], true, ForgeWeb.EMBER, func() -> void: _to_anvil(x[1], x[2]), LEAD_W))
+	_over(v, "And %d more in the recipe book." % (go.size() - n) if go.size() > n else "Or put any item on the anvil to see what it can become.", 22, Side.soft(true))
 
 
 func _take_off(k: int) -> void:
@@ -223,10 +335,7 @@ func _try() -> void:
 		session.persist()
 		if r is Dictionary:
 			_outcome = r
-			if r.get("discovered", false):
-				Sound.chest(true)
-				_say("A new recipe!", GOOD)
-			elif r.has("error"):
+			if r.has("error"):
 				_say(str(r["error"]))
 	_paint()
 	if _work != null and _slots[0] != "" and _slots[1] != "":
@@ -241,7 +350,18 @@ func _outcome_side(v: VBoxContainer) -> void:
 	var a: String = _slots[0]
 	var b: String = _slots[1]
 	var res: String = str(_outcome["result"])
-	_picture(v, item_tex(res), 0.22, item_shine(res))
+	# (Told once: a repaint does not find it again.)
+	var fresh: bool = _outcome.get("discovered", false)
+	_outcome.erase("discovered")
+	if fresh or _outcome.get("new", false):
+		_outcome["new"] = true
+		_words(v, "New recipe found!", 27, GOOD)
+	var pic: TextureRect = _picture(v, item_tex(res), 0.18, item_shine(res))
+	v.add_theme_constant_override("separation", 5)
+	var col: Color = ForgeWeb.ABYSS if int(Js.nz(Forge.recipe(res).get("tier"), 2.0)) == 3 or _outcome.get("kind") != "recipe" else ForgeWeb.EMBER
+	_work.web.show_links("%s+%s" % [a, b], [0, 1].map(func(k: int) -> Dictionary: return { "from": _work.top_of(k), "to": pic, "mid": true, "col": col, "heat": 0.8, "wait": 0.0 }))
+	if fresh:
+		_work.bloom(pic)
 	_title(v, item_name(res))
 	_does(v, res, _grade(res))
 	_field.gap(10, v)
@@ -262,7 +382,38 @@ func _outcome_side(v: VBoxContainer) -> void:
 			for id: String in need:
 				if _held(id) == int(need[id]) and (_grade(id) > 0 or Js.list(_st["mounted"]).has(id)):
 					warn.append("%s is your last%s%s." % [item_name(id), ", and its +%d goes with it" % _grade(id) if _grade(id) > 0 else "", ", and comes off your ship" if Js.list(_st["mounted"]).has(id) else ""])
-			_words(v, "It uses up one of each." if warn.is_empty() else " ".join(warn), 21, Side.ink(true) if warn.is_empty() else BAD)
+			if not warn.is_empty():
+				_words(v, " ".join(warn), 21, BAD)
+			if not _gives_up(v, need, res) and warn.is_empty():
+				_words(v, "It uses up one of each.", 21)
+
+
+## WHAT FORGING THIS CLOSES OFF: a last copy spent here is gone from everything
+## else it could have made. Found ones by picture, the rest by number.
+func _gives_up(v: VBoxContainer, need: Dictionary, res: String) -> bool:
+	var seen: Array = []
+	var more: int = 0
+	for id: String in need:
+		if _held(id) > int(need[id]):
+			continue
+		for x: Dictionary in _leads(id):
+			if x["result"] == res or seen.has(x["result"]):
+				continue
+			if x["found"]:
+				seen.append(x["result"])
+			else:
+				more += 1
+	if seen.is_empty() and more == 0:
+		return false
+	_words(v, "It uses up your last ones, which could also make", 21, Side.soft(true))
+	var row: HBoxContainer = _row(v, 10)
+	for r: String in seen:
+		var p: TextureRect = Side.picture(row, item_tex(r), 46.0, 46.0)
+		p.mouse_filter = Control.MOUSE_FILTER_PASS
+		p.tooltip_text = item_tip(r, 0)
+	if more > 0:
+		Side.word(row, ("and " if not seen.is_empty() else "") + "%d you haven't found" % more, 21, Side.soft(true), true, "read").size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return true
 
 
 ## Every base drop behind a result (forgeBaseLeaves).

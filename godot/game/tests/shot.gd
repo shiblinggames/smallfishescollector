@@ -2741,8 +2741,10 @@ func _init() -> void:
 						n._slots = [pr[0], pr[1]]
 						n._try()
 					elif OS.get_environment("FORGE_PICK") != "":
-						n._slots = ["corsair_prime_cannon", ""]
+						n._slots = [OS.get_environment("FORGE_PICK"), ""]
 						n._picking = 1
+						if OS.get_environment("FORGE_SPARE") != "":
+							p["dons_gauntlet_upgrades"] = []
 					n._paint()
 					# FORGE_STRIKE=n: Forge it pressed, shot n frames on.
 					if OS.get_environment("FORGE_STRIKE") != "":
