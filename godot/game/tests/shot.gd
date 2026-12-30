@@ -2250,6 +2250,9 @@ func _init() -> void:
 							if i["id"] == isl["isle"]:
 								where = Vector2(float(i["x"]), float(i["y"])) + Vector2(-float(i["r"]) - 120.0, 120.0)
 			sea._boat.position = where
+			# CAMP_CLEAR: no fog over it, to see the water and its islands.
+			if OS.get_environment("CAMP_CLEAR") != "":
+				process_frame.connect(func() -> void: sea._xfog.visible = false)
 			# CAMP_SAIL: under way that way (x,y), to see her turned.
 			if OS.get_environment("CAMP_SAIL") != "":
 				var sl: PackedStringArray = OS.get_environment("CAMP_SAIL").split(",")
