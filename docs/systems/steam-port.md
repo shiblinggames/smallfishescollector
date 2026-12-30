@@ -5539,3 +5539,6 @@ Quartermaster far less than one alone on Normal; long raids (rounds in the sim: 
   (SeaRoute._open_near). tests/campaign_check.gd sails at every bit of rock from both sides.
 - THE HOOK'S RIPPLE (Kong, 2026-12-30: "an old effect"): a line landing, a nibble, a fish on the line and
   a catch use DropRipple (SeaField.drop), painted like the ripples round a resting hull.
+  Redone 2026-12-30 (Kong: "too 2d"): fx/drop_ripple.gdshader is now a raised surface (lift()), seen at
+  the boat's angle (FLAT), lit on the backs of its swells and shaded on their faces. The line's end is
+  pinned to where it went in (Skipper.line_spot), so the swell lifts the hull and not the hook.
