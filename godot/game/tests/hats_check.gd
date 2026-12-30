@@ -49,7 +49,7 @@ func _init() -> void:
 		check(not Js.includes(Js.list(db.me(s.uid)["unlocked_hats"]), h["id"]), "%s not yet" % h["id"])
 		db.grant_badge(s.uid, h["badge"])
 		check(Achievements.sweep(db, s.uid).has("hat:%s" % h["id"]), "%s with its feat" % h["id"])
-	check(won == 7, "seven by feats")
+	check(won == 9, "nine by feats")
 	# The dropped (hatDrops): in the raid's crate and the gauntlet's chest until owned.
 	var hd: Dictionary = Rules.data()["hatDrops"]
 	for id: String in (hd["raids"] as Dictionary):

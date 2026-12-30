@@ -3,9 +3,10 @@ from their own pictures, light and shade kept.
 
     python tools/hat_colors.py        (from godot/game; needs Pillow, numpy)
 
-Reads port_art/hat_santa.png, hat_tricorn.png, hat_rain.png and hat_horned.png, writes hat_<id>.png beside
+Reads port_art/hat_santa.png, hat_tricorn.png, hat_rain.png, hat_horned.png and
+hat_straw_base.png (the straw as painted, red band), writes hat_<id>.png beside
 them. Then node tools/setup.mjs. The legendary ones (santa_aurora,
-santa_jolly, santa_glacier, tricorn_ghost, rain_storm, horned_dragon) are paintings of their own.
+santa_jolly, santa_glacier, tricorn_ghost, rain_storm, horned_dragon, straw_gold) are paintings of their own.
 """
 import numpy as np
 from PIL import Image
@@ -97,3 +98,21 @@ for name, k, t, q in [
     ("horned_black", ["0f0f14", "23232c", "3c3c48"], ["5a0f12", "9c1f22", "c93a34"], ["17171c", "34343e", "5a5a66"]),
 ]:
     put(a, [(steel, ramp(vs, k)), (brass, ramp(vb, t)), (horn, ramp(vh, q))], name)
+
+# The straw hat was painted with a red band, and a straw hat with a red band on
+# a pirate is somebody else's famous hat: no colour here has one.
+a, l = load("straw_base")
+r, g = a[..., 0], a[..., 1]
+seen = a[..., 3] > 200
+band = np.clip((r / np.maximum(g, 1) - 2.1) / 0.8, 0, 1)
+straw = 1 - band
+vs, vb = norm(l, straw * seen), norm(l, band * seen)
+NATURAL = ["7a5320", "cf9a45", "eec473"]
+for name, k, t in [
+    ("straw", NATURAL, ["173a66", "2b609c", "4684bd"]),
+    ("straw_palm", NATURAL, ["1c4a2b", "2f7a45", "4f9d5c"]),
+    ("straw_bleached", ["9a8f7c", "d9d0bb", "f5efdf"], ["a8432f", "dc6a4c", "f08e6c"]),
+    ("straw_plum", ["4a2f1c", "805630", "ab7c49"], ["45204f", "713a80", "9458a3"]),
+    ("straw_castaway", ["17181d", "33353d", "555862"], ["b3a88f", "e6ddc6", "f8f2e2"]),
+]:
+    put(a, [(straw, ramp(vs, k)), (band, ramp(vb, t))], name)
