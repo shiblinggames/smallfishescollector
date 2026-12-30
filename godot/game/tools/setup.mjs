@@ -289,7 +289,8 @@ const LANDS = [
   'sea/posting-house-v3.webp', 'sea/port-forge.webp', 'sea/forge-1.png', 'sea/forge-2.png', 'sea/forge-3.png', 'sea/port-gunwharf.webp', 'sea/gunwharf-v3.webp',
   'sea/port-charterhouse.webp', 'sea/charterhouse-v2.webp', 'sea/port-trawl-harbor.webp', 'sea/trawl-harbor-v3.webp',
   'sea/port-shipyard.webp', 'sea/shipyard-v3.webp', 'sea/isle-plate-1.webp', 'sea/isle-shallows.webp', 'sea/isle-open.webp',
-  'sea/isle-deep.webp', 'sea/isle-abyss.webp', 'sea/isle-ancient.webp',
+  'sea/isle-deep.webp', 'sea/isle-abyss.webp', 'sea/isle-ancient.webp', ...['shallows', 'open', 'deep', 'abyss', 'ancient'].map(b => `sea/isle-${b}-big.webp`),
+  ...['thread-big', 'thread-ring', 'hand-big', 'hand-spine', 'coffers-big', 'coffers-ring', 'fathom-big', 'fathom-split', 'ride-big', 'ride-wrecks'].map(b => `sea/bay-${b}.webp`),
   ...['thread', 'hand', 'coffers', 'fathom', 'ride'].flatMap(b => ['', '-2', '-3', '-4'].map(n => `sea/bay-${b}${n}.webp`)),
 ]
 const NORMALS = path.join(HERE, 'art', '.normals.json')
