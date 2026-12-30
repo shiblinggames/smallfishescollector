@@ -8,7 +8,7 @@
 # and thrown out (Kong, 2026-12-30: distracting). The words are laid on here (CAPTIONS), so a line can
 # change without filming again. The game's own sounds play under the music.
 import json, pathlib, subprocess, sys
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 HERE = pathlib.Path(__file__).resolve().parent
 CLIPS, ART = HERE / "clips", HERE.parent / "game" / "art"
@@ -46,6 +46,10 @@ CREAM = (248, 236, 210)
 
 def font(name, size):
     return ImageFont.truetype(str(ART / "fonts" / name), size)
+
+
+def max_of(r, g, b):
+    return ImageChops.lighter(ImageChops.lighter(r, g), b)
 
 
 def words(lines, y, path, shade):
@@ -87,6 +91,17 @@ for i, (text, shot, at, stay, *own) in enumerate(CAPTIONS):
         stay = cuts[last + 1] - AT[shot] - at
     laid.append((CLIPS / f"cap{i}.png", AT[shot] + at, stay, bool(own) or shot in MENUS))
 words([(TITLE[0], font("cinzel-latin-700-normal.woff2", 124), 12), (TITLE[1], font("AlegreyaSans-ExtraBold.ttf", 34), 8)], 96, CLIPS / "cap_title.png", "all")
+# The studio's mark, small, at the foot of the last screen: the last frame of the game's own
+# opening card (white and amber on near black), its dark ground taken out.
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "2.5", "-i", str(ART / "studio" / "studio-mark.ogv"), "-frames:v", "1", str(CLIPS / "studio.png")], check=True)
+mark = Image.open(CLIPS / "studio.png").convert("RGB")
+alpha = max_of(*mark.split()).point(lambda v: max(0, min(255, round((v - 40) * 255 / 200))))
+mark.putalpha(alpha)
+mark = mark.crop(alpha.getbbox())
+mark = mark.resize((round(mark.width * 104 / mark.height), 104), Image.LANCZOS)
+card = Image.open(CLIPS / "cap_title.png")
+card.alpha_composite(mark, ((1920 - mark.width) // 2, 922))
+card.save(CLIPS / "cap_title.png")
 laid.append((CLIPS / "cap_title.png", AT["sunset"] + TITLE_AT, TOTAL - AT["sunset"] - TITLE_AT + 1.0, False))
 
 # ── The picture and the game's sounds ────────────────────────────────────────

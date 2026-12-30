@@ -1799,6 +1799,8 @@ build passes it. Weighed and accepted: the rewrite is months before multiplayer 
     night (it took the place of "recruits", "forge2", "fit" and "dusk"). Doby's scene lifts off the
     green bay itself ("story" is staged by _bay). "g_run" goes from the power straight into the dive,
     no second page. joins.py lays every join out to look at.
+    The studio's mark is on the last screen only, small at the foot (cut.py takes it from the last
+    frame of studio-mark.ogv); never at the start, where the first seconds belong to the game.
     The two minute film is no longer kept up (Kong: a gameplay trailer may come later).
     "Build a home worth sailing back to." is a placeholder line, not Kong's. The notes just below
     are the FIRST trailer's.
