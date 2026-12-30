@@ -72,7 +72,7 @@ static func open_crate(db: CaptainStore, uid: String, raid: Dictionary, fortune:
 	tier = HomeBoosts.lift(tier, HomeBoosts.run_mult(db, uid, "trophy"))
 	var rolls: int = 1 + int(Js.num(tier.get("extraRolls")))
 	var items: Array = []
-	var owned: Array = Js.list(prof.get("owned_ship_skins"))
+	var owned: Array = Rules.looks_owned(prof)
 	var spec: Dictionary = Rules.data()["specialOwnedColumn"]
 	# A crate that pays one of its items, or none (the Quartermaster's Ghost:
 	# uniqueShare, the web's rule; the port had rolled every item apart).
@@ -108,6 +108,8 @@ static func open_crate(db: CaptainStore, uid: String, raid: Dictionary, fortune:
 	for row: Dictionary in items:
 		if row.get("shipSkinId") != null:
 			db.add_to_list(uid, "owned_ship_skins", row["shipSkinId"])
+		elif str(row["id"]).begins_with("hat:"):
+			db.add_to_list(uid, "unlocked_hats", str(row["id"]).trim_prefix("hat:"))
 		elif not Rules.web_only and (Rules.data()["specialOwnedColumn"] as Dictionary).has(row["id"]):
 			# A special item (the Primeval Eye off the Sunken Hand) is owned by
 			# its flag, as the web's ITEM_GRANTS does, not held as raid gear.
@@ -138,6 +140,8 @@ static func rollable(row: Dictionary, owned_skins: Array) -> bool:
 	var rid: String = str(row["id"])
 	if rid.begins_with("doubloons") or rid.begins_with("gems") or rid.begins_with("pack"):
 		return false
+	if rid.begins_with("hat:"):
+		return not Rules.web_only and not owned_skins.has(rid)
 	return not (row.get("shipSkinId") != null and owned_skins.has(row["shipSkinId"]))
 
 
@@ -154,7 +158,9 @@ static func item_chance(raid: Dictionary, row: Dictionary, fortune: float, tier:
 	# the web had it, the ancients).
 	var rar: String = str(row.get("rarity", ""))
 	var lm: float = legend_mult if rar == "legendary" or (rar == "ancient" and not Rules.web_only) else 1.0
-	return minf(0.95, float(rarity.get(str(row.get("rarity", "")), 0.0)) * flm * float(Js.nz(tier.get("rarityMult"), 1.0)) * lm)
+	# (A hat has its own chance: port_rules hatDrops.)
+	var base: float = float(row["chance"]) * (2.0 if challenge else 1.0) if row.has("chance") else float(rarity.get(rar, 0.0))
+	return minf(0.95, base * flm * float(Js.nz(tier.get("rarityMult"), 1.0)) * lm)
 
 
 ## The crate as the entry screen shows it: each item it can pay and the chance

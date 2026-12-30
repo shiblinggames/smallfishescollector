@@ -762,5 +762,5 @@ static func card_of(s: Session, raid_id: String) -> Dictionary:
 		"hull": seat.get("max"), "nav": Loadout.nav_level_from_xp(Js.num(p.get("expedition_xp"))), "fortune": seat.get("fortune"),
 		"crew": crew, "clears": RaidRun.tier_clears(s.store, s.uid, raid_id),
 		"coopClear": s.store.clear_count(s.uid, raid_id + "@coop") > 0,
-		"ownedSkins": Js.list(p.get("owned_ship_skins")),
+		"ownedSkins": Rules.looks_owned(p),
 	}

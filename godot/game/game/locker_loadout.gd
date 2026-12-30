@@ -25,7 +25,7 @@ const HOW_TO_GET: Dictionary = {
 	"rod": "You can find new rods at the Tackle Shop...but the strongest ones need to be discovered!",
 	"bait": "Buy it at the Tackle Shop or from traders at sea. You'll find some in crates too!",
 	"skin": "Earn achievements to unlock more!",
-	"hat": "Buy them with doubloons or find them in crates...but the best ones have to be earned!",
+	"hat": "Buy them with doubloons or find them in crates...but the best ones have to be won or earned!",
 	"boat": "Open fishing crates to find new ones!",
 	"pet": "Open crates and you might find a new friend!",
 	"special": "You can only bring one, so pick your favorite!",

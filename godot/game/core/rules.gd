@@ -76,9 +76,39 @@ static func data() -> Dictionary:
 			_retire_nodes(_d)
 			# The port's own hats, and those nobody sells: what a crew's captains keep from a house raised.
 			_d["hats"] = Js.list(_d.get("hats")) + Js.list(_d.get("portHats")) + Js.list(Js.obj(_d.get("homeWorks")).get("hats"))
+			_hat_drops(_d)
 			SeaScale.apply(_d)
 			Words.lay(_d)
 	return _d
+
+
+## The hats a raid's boss may leave (port_rules hatDrops): one more row in each
+## raid's crate, the Challenge's too. The gauntlets' are Gauntlet.hat_drop.
+static func _hat_drops(d: Dictionary) -> void:
+	var hd: Dictionary = Js.obj(d.get("hatDrops"))
+	for id: String in Js.obj(hd.get("raids")):
+		var row: Dictionary = {}
+		for h: Dictionary in d["hats"]:
+			if h["id"] == id:
+				row = { "id": "hat:" + id, "label": h["name"], "rarity": "cosmetic", "image": h["restImageUrl"], "chance": hd["raidChance"] }
+		for raid: String in hd["raids"][id]:
+			for key: String in [raid, raid + "_challenge"]:
+				if Js.obj(d["raids"]).has(key):
+					d["raids"][key]["loot"] = Js.list(d["raids"][key].get("loot")) + [row]
+
+
+## A hat by its drop id ("hat:<id>"), or {}.
+static func hat_drop(id: String) -> Dictionary:
+	if id.begins_with("hat:"):
+		for h: Dictionary in data()["hats"]:
+			if h["id"] == id.trim_prefix("hat:"):
+				return h
+	return {}
+
+
+## The looks a captain can no longer be dropped: ship skins, and hats as "hat:<id>".
+static func looks_owned(p: Dictionary) -> Array:
+	return Js.list(p.get("owned_ship_skins")) + Js.list(p.get("unlocked_hats")).map(func(h: Variant) -> String: return "hat:%s" % h)
 
 
 ## THE DON, CAPITALISED (2026-10-16: Kong's scenes write "the Don"; the older

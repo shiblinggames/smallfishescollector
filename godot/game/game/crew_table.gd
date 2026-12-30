@@ -197,6 +197,9 @@ func _seen(key: String) -> Dictionary:
 ## none) and the chase's rarity; a raid item without a rarity takes its own.
 static func spoils_row(id: String, nm: String, rarity: String, image: Variant, skin: String = "") -> Dictionary:
 	var img: String = str(image) if image != null else ""
+	var hat: Dictionary = Rules.hat_drop(id)
+	if not hat.is_empty():
+		return { "id": id, "name": str(hat["name"]), "rarity": "chase", "image": str(hat["restImageUrl"]) }
 	if skin != "":
 		for sk: Variant in Js.list(Rules.data().get("shipSkins")):
 			if sk is Dictionary and str((sk as Dictionary).get("id", "")) == skin:

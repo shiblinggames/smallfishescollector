@@ -244,6 +244,7 @@ static func chest_odds(depth: int, variant: String, hardcore: bool, pressure: fl
 			out.append({ "id": "dons_palisade", "name": DROP_NAMES["dons_palisade"], "kind": "item", "chance": cannon })
 		if not hardcore and not Rules.web_only and tier >= 3:
 			out.append({ "id": "dons_palisade", "name": DROP_NAMES["dons_palisade"], "kind": "item", "chance": m.call(cannon_drop_chance(cd) * RARE_FIND) })
+		_hat_odds(out, variant, tier, owned_skins, m.call(hat_chance(cd)))
 		return out
 	for id: String in DAVY_CANNONS:
 		if not owned_items.has(id):
@@ -269,7 +270,26 @@ static func chest_odds(depth: int, variant: String, hardcore: bool, pressure: fl
 			out.append({ "id": BLOOD_HULL, "name": DROP_NAMES[BLOOD_HULL], "kind": "skin", "chance": m.call(skin_drop_chance(cd) * RARE_FIND) })
 		if tier >= 5 and not owned_skins.has(PRESSURE_SKIN):
 			out.append({ "id": PRESSURE_SKIN, "name": DROP_NAMES[PRESSURE_SKIN], "kind": "skin", "chance": m.call(skin_drop_chance(cd) * RARE_FIND * 0.5) })
+	_hat_odds(out, variant, tier, owned_skins, m.call(hat_chance(cd)))
 	return out
+
+
+## THE HAT IN A GAUNTLET'S CHEST (port_rules hatDrops): "hat:<id>", or "" where
+## the chest is too shallow or the captain has it. It goes with the skins.
+static func hat_drop(variant: String, tier: int, owned: Array) -> String:
+	var hd: Dictionary = Js.obj(Rules.data().get("hatDrops"))
+	var id: String = "hat:" + str(Js.obj(hd.get("gauntlets")).get(variant, ""))
+	return "" if Rules.web_only or id == "hat:" or tier < int(hd["gauntletTier"]) or owned.has(id) else id
+
+
+static func hat_chance(depth: int) -> float:
+	return skin_drop_chance(depth) * Js.num(Js.obj(Rules.data().get("hatDrops")).get("gauntletMult"))
+
+
+static func _hat_odds(out: Array, variant: String, tier: int, owned: Array, chance: float) -> void:
+	var id: String = hat_drop(variant, tier, owned)
+	if id != "":
+		out.append({ "id": id, "name": Rules.hat_drop(id)["name"], "kind": "skin", "chance": chance })
 
 
 ## The bank at a cash-out (cashOutHaul): the pot through the chest, the XP,
@@ -309,6 +329,9 @@ static func haul(rd: int, cd: int, variant: String, pot: float, hardcore: bool, 
 			skins.append(BLOOD_HULL)
 		if tier >= 5 and not owned_skins.has(PRESSURE_SKIN) and Dice.next() < float(drop.call(skin_drop_chance(cd) * RARE_FIND * 0.5)):
 			skins.append(PRESSURE_SKIN)
+	var hat: String = hat_drop(variant, tier, owned_skins)
+	if hat != "" and Dice.next() < float(drop.call(hat_chance(cd))):
+		skins.append(hat)
 	var gem_mult: float = pressure_gem_mult(pressure if hardcore else 0.0, pay)
 	var base_blood: float = blood_gems_for_depth(pay, Dice.next()) if hardcore else 0.0
 	return {

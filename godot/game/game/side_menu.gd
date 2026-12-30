@@ -367,7 +367,7 @@ func _prize_shown(v: VBoxContainer, tall: float, back: String) -> bool:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(v)
 	if Armory.item(_prize).is_empty():
-		_words(v, PAINT, 23)
+		_words(v, _paint_says(_prize), 23)
 	else:
 		_does(v, _prize, 0)
 		if back == "":
@@ -384,18 +384,24 @@ func _prize_shown(v: VBoxContainer, tall: float, back: String) -> bool:
 
 const PRIZE_WORDS: float = 150.0
 const PAINT: String = "Paint for your ship. It changes how she looks, not how she fights."
+const HAT: String = "A hat for your captain. Put it on in your Locker!"
+
+
+static func _paint_says(id: String) -> String:
+	return HAT if id.begins_with("hat:") else PAINT
 
 
 static func prize_name(id: String) -> String:
 	for sk: Dictionary in Js.list(Rules.data().get("shipSkins")):
 		if sk["id"] == id:
 			return str(sk.get("name", id))
-	return item_name(id)
+	var hat: Dictionary = Rules.hat_drop(id)
+	return str(hat["name"]) if not hat.is_empty() else item_name(id)
 
 
 ## What a prize says when held over.
 static func prize_tip(id: String) -> String:
-	return "%s\n%s" % [prize_name(id), PAINT] if Armory.item(id).is_empty() else item_tip(id, 0)
+	return "%s\n%s" % [prize_name(id), _paint_says(id)] if Armory.item(id).is_empty() else item_tip(id, 0)
 
 
 # ── Raid items ────────────────────────────────────────────────────────────────

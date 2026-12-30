@@ -44,7 +44,7 @@ static func pay(t: GauntletTable, key: String, s: Session, cleared: int, offer: 
 		"crewXp": (1.0 + maxf(0.0, floor(Js.num(ren.get("command")))) * 0.02) * HomeBoosts.run_mult(s.store, s.uid, "gallery"),
 		"fortune": t._fortune(key) * HomeBoosts.run_mult(s.store, s.uid, "trophy"),
 	}
-	var h: Dictionary = Gauntlet.haul(cleared, cd, v, float(run["pot"]), false, 0.0, Js.list(p.get("owned_ship_skins")), mults, offer, float(c["fenceSpent"]))
+	var h: Dictionary = Gauntlet.haul(cleared, cd, v, float(run["pot"]), false, 0.0, Rules.looks_owned(p), mults, offer, float(c["fenceSpent"]))
 	var db: CaptainStore = s.store
 	if str(run.get("mode", "solo")) == "coop":
 		coop_rewards(t, key, s, h, cd)
@@ -61,7 +61,10 @@ static func pay(t: GauntletTable, key: String, s: Session, cleared: int, offer: 
 		held += h["items"]
 		db.update_profile(s.uid, { "raid_items": held })
 	for sk: Variant in h["skins"]:
-		db.add_to_list(s.uid, "owned_ship_skins", sk)
+		if str(sk).begins_with("hat:"):
+			db.add_to_list(s.uid, "unlocked_hats", str(sk).trim_prefix("hat:"))
+		else:
+			db.add_to_list(s.uid, "owned_ship_skins", sk)
 	if t.charter != null:
 		t.charter.found_wanted(s, Js.list(h["items"]))
 	h["iron"] = HomeWorks.iron_of(db, s.uid, "depth", float(cleared))

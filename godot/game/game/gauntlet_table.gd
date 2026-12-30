@@ -831,7 +831,7 @@ func _bank_view(key: String) -> Dictionary:
 	# passed empty); the live offer's chest and the combat depth count, as the
 	# haul rolls them (the loot audit, 2026-10-06).
 	var odds: Array = Gauntlet.chest_odds(cleared, str(run["variant"]), false, 0.0,
-		[], Js.list(p.get("owned_ship_skins")), Gauntlet.offer_chest_mult(Js.obj(run.get("offer"))), _fortune(key), cleared + int(run["skip"]))
+		[], Rules.looks_owned(p), Gauntlet.offer_chest_mult(Js.obj(run.get("offer"))), _fortune(key), cleared + int(run["skip"]))
 	return {
 		"chest": chest, "chestLabel": Gauntlet.chest_label(chest, str(run["variant"]), false),
 		"doubloons": float(Js.round(floor(float(run["pot"])) * float(chest["potMult"]) * Gauntlet.haul_mult(c["ups"]))),

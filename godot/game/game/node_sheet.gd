@@ -399,7 +399,8 @@ static func loot(id: String) -> Array:
 	for sk: Dictionary in Js.list(Rules.data().get("shipSkins")):
 		if sk["id"] == id:
 			return [Skipper.tex(str(Js.obj(sk.get("imageByTier")).get("6", sk.get("image", ""))).trim_prefix("/")), "rare"]
-	return [null, ""]
+	var hat: Dictionary = Rules.hat_drop(id)
+	return [Skipper.tex(hat["restImageUrl"]), "rare"] if not hat.is_empty() else [null, ""]
 
 
 ## Who waits, who sails with them, what the crate can hold, how you have done,
@@ -427,7 +428,7 @@ func _raid(box: VBoxContainer, v: VBoxContainer) -> void:
 		var g2: GridContainer = _shelf(box, 4)
 		for o: Dictionary in got:
 			var it: Dictionary = Armory.item(str(o["id"]))
-			_prize_tile(g2, 152.0, 100.0, str(o["id"]), str(o.get("label", it.get("name", ""))), str(it.get("rarity", "")).capitalize() if not it.is_empty() else "Ship paint")
+			_prize_tile(g2, 152.0, 100.0, str(o["id"]), str(o.get("label", it.get("name", ""))), str(it.get("rarity", "")).capitalize() if not it.is_empty() else "Hat" if str(o["id"]).begins_with("hat:") else "Ship paint")
 	# On the sea: the boss.
 	var boss: Dictionary = Js.obj(foes.get(raid.get("bossId")))
 	var who: String = str(boss.get("name", _n["label"]))

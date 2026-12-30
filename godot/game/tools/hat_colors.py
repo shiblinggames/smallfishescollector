@@ -1,11 +1,11 @@
 """HAT COLOURS (Kong, 2026-12-30): the Santa hat and the tricorn, repainted
-from their own two pictures, light and shade kept.
+from their own pictures, light and shade kept.
 
     python tools/hat_colors.py        (from godot/game; needs Pillow, numpy)
 
-Reads port_art/hat_santa.png and hat_tricorn.png, writes hat_<id>.png beside
-them. Then node tools/setup.mjs. The two legendary ones (santa_aurora,
-tricorn_ghost) are paintings of their own.
+Reads port_art/hat_santa.png, hat_tricorn.png, hat_rain.png and hat_horned.png, writes hat_<id>.png beside
+them. Then node tools/setup.mjs. The legendary ones (santa_aurora,
+santa_jolly, santa_glacier, tricorn_ghost, rain_storm, horned_dragon) are paintings of their own.
 """
 import numpy as np
 from PIL import Image
@@ -72,3 +72,28 @@ for name, k, t, q in [
     ("tricorn_ivory", ["a8987c", "dccfb4", "f5edda"], GOLD, ["6d1219", "b8262d"]),
 ]:
     put(a, [(felt, ramp(vk, k)), (trim, ramp(vt, t)), (feather, ramp(vq, q))], name)
+
+a, l = load("rain")
+v = norm(l, (a[..., 3] > 200).astype(float))
+for name, k in [
+    ("rain_navy", ["12233f", "24457a", "3d68a3"]),
+    ("rain_red", ["6e1512", "b52a22", "d9483a"]),
+    ("rain_moss", ["263317", "4b6229", "70893f"]),
+]:
+    put(a, [(np.ones_like(l), ramp(v, k))], name)
+
+a, l = load("horned")
+r, b = a[..., 0], a[..., 2]
+seen = a[..., 3] > 200
+warm = np.clip((r - b - 18) / 14, 0, 1)
+horn = warm * np.clip((b - 78) / 28, 0, 1)
+brass = np.clip(warm - horn, 0, 1)
+steel = np.clip(1 - horn - brass, 0, 1)
+vh, vb, vs = norm(l, horn * seen), norm(l, brass * seen), norm(l, steel * seen)
+BONE = ["9c8a62", "dccfa6", "f3ead0"]
+for name, k, t, q in [
+    ("horned_bronze", ["3d1f10", "7d4422", "a9683a"], ["1f4a44", "3a7c70", "62a896"], BONE),
+    ("horned_frost", ["2b4b68", "5a8cb0", "93c0d8"], ["76808c", "b9c3cd", "e6ecf0"], ["8fb4c9", "d3e8f0", "f6fbfc"]),
+    ("horned_black", ["0f0f14", "23232c", "3c3c48"], ["5a0f12", "9c1f22", "c93a34"], ["17171c", "34343e", "5a5a66"]),
+]:
+    put(a, [(steel, ramp(vs, k)), (brass, ramp(vb, t)), (horn, ramp(vh, q))], name)
