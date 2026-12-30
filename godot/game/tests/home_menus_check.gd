@@ -117,7 +117,7 @@ func _init() -> void:
 	# ── The island grows with the Castle, and shrinks back for another captain ──
 	var land: Dictionary = Chart.port("home")
 	var grown: Dictionary = Homestead.of(s.store).duplicate(true)
-	sea._boat.position = Vector2(1891, 76)
+	sea._boat.position = Vector2(float(Chart.port("home")["berth"]["x"]), float(Chart.port("home")["berth"]["y"]))
 	for hv: float in [5.0, 0.0, 5.0]:
 		grown["house"] = hv
 		Homestead._write(s.store, grown)

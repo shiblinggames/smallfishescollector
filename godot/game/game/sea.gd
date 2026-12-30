@@ -305,7 +305,7 @@ func _ready() -> void:
 	_wfx.sea = self
 	add_child(_wfx)
 	_squall.struck.connect(_wfx.strike)
-	for port: Dictionary in Chart.ports():
+	for port: Dictionary in Chart.lands():
 		_sound.add_surf(_world, Vector2(float(port["x"]), float(port["y"])), float(port["r"]))
 	for i: Dictionary in Rules.data()["isles"]:
 		_sound.add_surf(_world, Vector2(float(i["x"]), float(i["y"])), float(i["r"]))
@@ -662,7 +662,13 @@ func _reach(at: Vector2) -> void:
 		return
 	# A shore last: it is long, and whoever lies off it is met first.
 	if not docked.is_empty():
-		_hud.set_reach(Chart.dock_label(docked), _tie_up.bind(docked, _dock.bind(docked["id"])))
+		var door: Dictionary = Chart.door_at(docked, at)
+		if door.is_empty():
+			_hud.set_reach(Chart.dock_label(docked), _tie_up.bind(docked, _dock.bind(docked["id"])))
+		else:
+			_hud.set_reach("Go up to %s" % door["name"], _tie_up.bind(docked, func() -> void:
+				SeaPorts.dock_bell()
+				_enter_room(str(door["door"]))))
 		return
 	_hud.set_reach("", Callable())
 

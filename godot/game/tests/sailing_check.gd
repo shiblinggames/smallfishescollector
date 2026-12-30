@@ -73,16 +73,22 @@ func _init() -> void:
 
 	# TYING UP (Kong, 2026-12-30): from any side of every port, whoever she sails
 	# in, and she ends clear of the land with its menu opened. The helm lets go.
-	for port: Dictionary in Chart.ports():
+	for port: Dictionary in Chart.lands():
 		var mid: Vector2 = Vector2(float(port["x"]), float(port["y"]))
 		var sides: int = 0
 		for k: int in 16:
 			var off: Vector2 = Shore.nearest(port, mid + Vector2.from_angle(k * TAU / 16.0) * 3000.0, 200.0)
 			if Chart.off_shore(off)["hit"]:
 				continue
-			if Chart.berth_at(off).get("id") == port["id"]:
+			var got: Dictionary = Chart.berth_at(off)
+			if got.get("on", got.get("id")) == port["id"]:
 				sides += 1
 		check(sides >= 13, "%s: tie up from any side (%d of 16)" % [port["name"], sides])
+	# On the home harbor each building answers off its own stretch.
+	for port: Dictionary in Chart.ports():
+		var quay: Vector2 = Vector2(float(port["berth"]["x"]), float(port["berth"]["y"]))
+		check(Chart.berth_at(quay).get("id") == port["id"] and not Chart.off_shore(quay)["hit"] or port["id"] == "home" or North.is_north(quay), "%s answers at its quay" % port["name"])
+	check(Chart.door_at(Chart.port("mainland"), Vector2(1250, 200)).get("door") == "chart_room", "the Chart Room answers off the lighthouse")
 	var home: Dictionary = Chart.port("mainland")
 	b.target = null
 	b.velocity = Vector2.ZERO

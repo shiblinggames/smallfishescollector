@@ -53,6 +53,13 @@ static func apply(data: Dictionary) -> void:
 		if strewn.has(ci["id"]):
 			ci["x"] = float(strewn[ci["id"]][0])
 			ci["y"] = float(strewn[ci["id"]][1])
+	# The home harbor: one island with every home building on it (port_rules
+	# harbor, tools/harbor.py).
+	var harbor: Dictionary = Js.obj(data.get("harbor"))
+	for hp: Dictionary in Js.list(data.get("ports")):
+		if harbor.has(hp["id"]):
+			was[Vector2(float(hp["x"]), float(hp["y"]))] = hp
+			hp.merge(harbor[hp["id"]], true)
 	# The anchorage's own islands, out of their mirrored rows (portAt; a berth
 	# goes with its island).
 	var ports: Dictionary = Js.obj(data.get("portAt"))

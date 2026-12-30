@@ -104,7 +104,7 @@ func _ready() -> void:
 		if pl == null:
 			continue
 		var tr: TextureRect = TextureRect.new()
-		tr.texture = Lit.diffuse(Skipper.tex(String((pl as Dictionary)["art"])))
+		tr.texture = Lit.diffuse(Skipper.tex(String((pl as Dictionary).get("map", (pl as Dictionary)["art"]))))
 		if tr.texture == null:
 			continue
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -435,7 +435,7 @@ func _about(m: Dictionary) -> void:
 	_side.gap(6, v)
 	# What is worth knowing, as numbers.
 	var figs: Array = []
-	var dist: float = SeaRoute.length_of(SeaRoute.plan(sea._boat.position, m["at"]))
+	var dist: float = SeaRoute.length_of(SeaRoute.plan(sea._boat.position, _goal(m)))
 	if dist > 0.0:
 		figs.append([Course.eta_text(dist / maxf(1.0, Boat.SPEED * sea._boat.hull * sea._boat.boat_speed * 0.92)), "to sail there"])
 	if m["kind"] in ["buyer", "salter"]:
@@ -459,11 +459,11 @@ func _about(m: Dictionary) -> void:
 		var sails: bool = Rules.skill_block(_xp(), "autopilot") == ""
 		if sails:
 			_do(v, "Set course and sail", func() -> void:
-				_set_course(m["at"], title, true)
+				_set_course(_goal(m), title, true)
 				close())
 		_do(v, "Set course", func() -> void:
 			_shown = {}
-			_set_course(m["at"], title, false), sails)
+			_set_course(_goal(m), title, false), sails)
 	if m["kind"] == "pin":
 		_do(v, "Remove the pin", func() -> void:
 			_pins.remove_at(int(d["i"]))
@@ -943,13 +943,27 @@ func _marks_this_frame() -> Array:
 	return _marks_now
 
 
+## Where a course to a mark goes.
+static func _goal(m: Dictionary) -> Vector2:
+	return m.get("go", m["at"])
+
+
 ## Every mark, as { kind, at (world), name, color, data }.
 func _all_marks() -> Array:
 	var out: Array = []
 	var now: float = Clock.now_ms()
 	if _layers["ports"]:
 		for p: Dictionary in Chart.ports():
-			out.append({ "kind": "port", "at": Vector2(float(p["x"]), float(p["y"])), "name": p["name"], "color": Color(0.72, 0.5, 0.18), "data": p })
+			var pat: Vector2 = Vector2(float(p["x"]), float(p["y"]))
+			var row: Dictionary = { "kind": "port", "at": pat, "name": p["name"], "color": Color(0.72, 0.5, 0.18), "data": p }
+			# On the home harbor's land: over its own building in the picture
+			# (drawn as it looks at sea, not as deep as the plane), and a
+			# course goes to its quay.
+			if p.has("on"):
+				var mid: float = float(Chart.port(str(p["on"]))["y"])
+				row["at"] = Vector2(pat.x, mid + (pat.y - mid) * Chart.GROUND)
+			row["go"] = Vector2(float(p["berth"]["x"]), float(p["berth"]["y"]))
+			out.append(row)
 		for i: Dictionary in Rules.data()["isles"]:
 			var c: Vector2 = Vector2(float(i["x"]), float(i["y"]))
 			if not _seen(c) and not Js.includes(sea.session.save.get("discoveries", []), i["id"]):

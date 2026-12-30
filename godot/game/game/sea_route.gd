@@ -78,7 +78,7 @@ static func open_at(p: Vector2) -> bool:
 		return false
 	if not North.gate_open and _on_wall(p):
 		return false
-	for isl: Dictionary in Chart.ports() + (Rules.data()["isles"] as Array) + CampaignWater.solid:
+	for isl: Dictionary in Chart.lands() + (Rules.data()["isles"] as Array) + CampaignWater.solid:
 		if Shore.inside(isl, p, Chart.HULL + KEEP_OFF):
 			return false
 	for st: Dictionary in North.stacks():
@@ -121,7 +121,7 @@ static func grid() -> AStarGrid2D:
 			elif _on_wall(at):
 				_gate_cells.append(cell)
 	# Each island stamps out its own shore; each kelp bed weighs its cells.
-	for isl: Dictionary in Chart.ports() + (Rules.data()["isles"] as Array):
+	for isl: Dictionary in Chart.lands() + (Rules.data()["isles"] as Array):
 		_stamp_land(isl)
 	for st: Dictionary in North.stacks():
 		_stamp(Vector2(float(st["x"]), float(st["y"])), float(st["r"]) + Chart.HULL + KEEP_OFF, -1.0)
@@ -187,12 +187,15 @@ static func _stamp(c: Vector2, r: float, weight: float, live: bool = false) -> v
 ## an isle nearest where she comes from (she can tie up anywhere along it), or
 ## open water nearest the point.
 static func landfall(p: Vector2, from: Vector2) -> Vector2:
-	for land: Dictionary in Chart.ports() + (Rules.data()["isles"] as Array) + CampaignWater.solid:
-		if p.distance_to(Vector2(float(land["x"]), float(land["y"]))) < float(land["r"]) * 1.1:
+	for land: Dictionary in Chart.lands() + (Rules.data()["isles"] as Array) + CampaignWater.solid:
+		# (On the big island, the shore by what was asked for; its bay is water.)
+		var big: bool = float(land["r"]) > 900.0
+		if Shore.inside(land, p, Chart.HULL) if big else p.distance_to(Vector2(float(land["x"]), float(land["y"]))) < float(land["r"]) * 1.1:
+			var aim: Vector2 = p if big else from
 			var best: Vector2 = Vector2.INF
 			for ring: PackedVector2Array in Shore.coast(land, Chart.HULL + KEEP_OFF + 25.0)["rings"]:
 				for v: Vector2 in ring:
-					if v.distance_squared_to(from) < best.distance_squared_to(from) and open_at(v):
+					if v.distance_squared_to(aim) < best.distance_squared_to(aim) and open_at(v):
 						best = v
 			if best != Vector2.INF:
 				return best

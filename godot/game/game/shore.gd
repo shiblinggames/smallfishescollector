@@ -71,6 +71,8 @@ static var _coasts: Dictionary = {}
 
 ## { rings: [PackedVector2Array], box: Rect2 } of the land let out by `clear`.
 static func coast(land: Dictionary, clear: float) -> Dictionary:
+	if land.has("on"):
+		return coast(Chart.port(str(land["on"])), clear)
 	var key: String = "%s %s %s %s %s" % [land.get("id", ""), land["x"], land["y"], land["r"], clear]
 	if _coasts.has(key):
 		return _coasts[key]
@@ -90,7 +92,7 @@ static func coast(land: Dictionary, clear: float) -> Dictionary:
 				ring.append(mid + (v - size / 2.0) * Vector2(sc, sc / Chart.GROUND))
 			# (Specks of loose rock are not land.)
 			var b: Rect2 = _box(ring)
-			if b.size.x > r * 0.3:
+			if b.size.x > minf(r * 0.3, 60.0):
 				out.append(ring)
 	if out.is_empty():
 		var round_: PackedVector2Array = PackedVector2Array()

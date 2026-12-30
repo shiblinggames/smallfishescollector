@@ -8,7 +8,7 @@ extends RefCounted
 ## across, and anything with height is counter-squashed.
 
 const GROUND: float = 0.58
-const HOME: Vector2 = Vector2(260, 560)
+const HOME: Vector2 = Vector2(130, 480)
 ## Every port's plate, town and berth come from the rules (ports(), exported
 ## from chart.ts).
 ## The hull stops HULL short of an island's painted shore (Shore.coast); SHORE x
@@ -31,6 +31,11 @@ static func ports() -> Array:
 	return Rules.data()["ports"]
 
 
+## Every port with land of its own (three stand on the Mainland: "on").
+static func lands() -> Array:
+	return ports().filter(func(p: Dictionary) -> bool: return not p.has("on"))
+
+
 static func port(id: String) -> Dictionary:
 	for p: Dictionary in ports():
 		if p["id"] == id:
@@ -46,12 +51,31 @@ const MOOR: float = 380.0
 static func berth_at(at: Vector2) -> Dictionary:
 	var best: Dictionary = {}
 	var bd: float = MOOR
-	for p: Dictionary in ports():
+	for p: Dictionary in lands():
 		var d: float = Shore.gap_within(p, at, MOOR)
 		if d < bd:
 			bd = d
 			best = p
+	if best.is_empty():
+		return best
+	# On a shared island: whose stretch of shore this is, by the nearest quay.
+	var id: String = best["id"]
+	bd = INF
+	for p: Dictionary in ports():
+		if p["id"] == id or p.get("on") == id:
+			var q: float = at.distance_squared_to(Vector2(float(p["berth"]["x"]), float(p["berth"]["y"])))
+			if q < bd:
+				bd = q
+				best = p
 	return best
+
+
+## A room with a stretch of the port's shore to itself: { door, name } or {}.
+static func door_at(p: Dictionary, at: Vector2) -> Dictionary:
+	for d: Dictionary in Js.list(p.get("doors")):
+		if at.distance_to(Vector2(float(d["x"]), float(d["y"]))) < at.distance_to(Vector2(float(p["berth"]["x"]), float(p["berth"]["y"]))):
+			return d
+	return {}
 
 
 static func in_berth(at: Vector2) -> bool:
@@ -65,7 +89,7 @@ static func dock_label(p: Dictionary) -> String:
 ## Push a point out of every island's shore (the hull's collision): the ports
 ## and the fishing isles.
 static func off_shore(at: Vector2, clear: float = HULL) -> Dictionary:
-	for p: Dictionary in ports() + (Rules.data()["isles"] as Array) + CampaignWater.solid:
+	for p: Dictionary in lands() + (Rules.data()["isles"] as Array) + CampaignWater.solid:
 		if absf(at.x - float(p["x"])) > float(p["r"]) * 1.6 + clear or absf(at.y - float(p["y"])) > float(p["r"]) * 2.2 + clear:
 			continue
 		if Shore.inside(p, at, clear):

@@ -42,6 +42,9 @@ static func _home_k(d: float) -> float:
 
 ## A boat where there is land now is put at the dock.
 static func off_the_land(o: Sea) -> void:
+	# (The harbor was redrawn 2026-12-30: a save may lie where there is land now.)
+	if o._boat != null:
+		o._boat.position = Chart.off_shore(o._boat.position, o._boat.clear() + 20.0).get("at", o._boat.position)
 	var port: Dictionary = Chart.port("home")
 	if o._boat != null and Shore.inside(port, o._boat.position, o._boat.clear()):
 		o._boat.position = Shore.nearest(port, Vector2(float(port["berth"]["x"]), float(port["berth"]["y"])), o._boat.clear() + 20.0)

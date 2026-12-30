@@ -498,7 +498,7 @@ static func line_from(anchor: Vector2) -> Vector2:
 ## side, with the line at `at`.
 static func room_at(at: Vector2) -> float:
 	var room: float = INF
-	for p: Dictionary in Chart.ports() + (Rules.data()["isles"] as Array) + (Campaign.water()["isles"] as Array):
+	for p: Dictionary in Chart.lands() + (Rules.data()["isles"] as Array) + (Campaign.water()["isles"] as Array):
 		for i: int in 4:
 			room = minf(room, Shore.gap_within(p, at + _offset(i), 400.0) - Chart.HULL)
 			room = minf(room, Shore.gap_within(p, at + Vector2(GAP, 60) + _foe_offset(i), 400.0) - Chart.HULL)

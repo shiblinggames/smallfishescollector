@@ -50,7 +50,11 @@ func _init() -> void:
 
 	# Ashore, then the Market.
 	hud._press_reach()
-	await process_frame
+	# (She drifts in to the shore first.)
+	for f: int in 240:
+		await process_frame
+		if _find(sea, Ashore) != null:
+			break
 	var ashore: Ashore = _find(sea, Ashore)
 	check(ashore != null, "going ashore opens the picker")
 	check(hud.busy(), "the HUD holds still while ashore")

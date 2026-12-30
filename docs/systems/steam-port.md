@@ -5555,3 +5555,12 @@ Kong: docking "feels very rigid", and in the north it is "rigid to have to slide
 - **Who is met first:** a find or stop, a person in hail range, then the shore, since a shore is long.
 - **Northern stops:** a ship can be taken on from any side (`SHIP_ROOM` + `ENCOUNTER_REACH`), an island from anywhere on its shore. The rings on the water are gone. If she starts on the enemy's far side, `BattleStage.way_round` sails her round it to her place.
 - Courses end at the near side of a port or isle, not at a fixed berth.
+
+## The home harbor is one crescent island (2026-12-30)
+
+Kong: the home area "was all done in the past without much artistic thought", and buildings stood on the edge of a small island. One uneven crescent round a bay now holds the town, the Trawl Harbor, the Tally House, the Shipyard and the Chart Room's lighthouse. The Homestead keeps its own island.
+
+- **`tools/harbor.py` places everything**: each building's foot and width in shares of the land's picture, and each place's quay. It writes the `harbor` row of port_rules (merged in `sea_scale.gd` before `portAt`), `harbor-ground.webp` (the land with each building's shadow, what the sea draws) and `harbor-town.webp` (with the buildings on, for the title and the chart). Never edit those three by hand. Then `node tools/setup.mjs` and an import.
+- **A port can stand on another's land** (`"on": "mainland"`): `Chart.lands()` is the islands, `Chart.ports()` every place. On a shared shore the nearest quay answers, and `doors` gives a stretch its own door ("Go up to the Chart Room").
+- **All nine buildings were repainted as one sheet from the approved concept** (Kong: the concept's buildings matched better than the old ones set on it): fine line, small tiles, muted colour, one camera, light from the upper left. New buildings are painted from that sheet, several at once, never one at a time.
+- A captain saved where land now lies is put back in the water (`SeaPorts.off_the_land`).

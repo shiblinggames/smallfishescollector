@@ -20,7 +20,7 @@ signal rejoin(charter_id: String)
 
 const STARTING: Array = ["default", "gray", "blue", "pink"]
 const ROW_H: float = 96.0
-const TOWN: Array = [["sea/port-mainland.webp", Vector2(0, 0)], ["sea/mainland-town.png", Vector2(0, -0.075)]]
+const TOWN: Array = [["sea/harbor-town.webp", Vector2(0, 0)]]
 
 ## The sea in the Shallows at noon.
 const DAY: Array = [Color(0.14, 0.43, 0.52), Color(0.24, 0.58, 0.65), Color(0.38, 0.73, 0.74)]
@@ -93,7 +93,7 @@ static func daylight(layer: Control, left: float) -> void:
 		p.stretch_mode = TextureRect.STRETCH_SCALE
 		pics.append([p, o[1]])
 	var put: Callable = func() -> void:
-		var w: float = minf(620.0, (far.size.x - left) * 0.56)
+		var w: float = minf(1150.0, (far.size.x - left) * 0.92)
 		for o: Array in pics:
 			var p: TextureRect = o[0]
 			p.size = Vector2(w, w * p.texture.get_height() / p.texture.get_width())
