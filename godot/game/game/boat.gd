@@ -683,6 +683,9 @@ func hook_at() -> Vector2:
 
 
 func _process(delta: float) -> void:
+	# The line stays in the water where its rings are, whatever the swell does
+	# to the hull.
+	skipper.line_spot = (get_parent() as Node2D).to_global(hook_at()) if skipper.frame == "wait" and get_parent() is Node2D else null
 	# The bobber, twitching now and then while she waits.
 	# Where the line goes in: small rings, steadily, on the sea's own
 	# perspective (the sheet's painted ripple is gone; it was flatter).

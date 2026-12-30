@@ -175,6 +175,9 @@ func set_frame(f: String) -> void:
 ## and when it snapped (seconds, or -1). Cleared when the pose changes.
 var line_target: Variant = null
 var line_slack: float = 0.0
+## Where it goes into the water while she waits (global, set by the boat): the
+## hull rides the swell and the spot does not. Null: the pose's own end.
+var line_spot: Variant = null
 var line_snap_t: float = -1.0
 var frame_at: float = 0.0
 ## The line's own clock: game time (process deltas), so its motion keeps pace

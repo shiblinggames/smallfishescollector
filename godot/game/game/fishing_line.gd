@@ -79,7 +79,7 @@ func _throw(tip: Vector2, dt: float) -> void:
 	if fly >= 0.0:
 		u = fly / Motion.CAST_FLY_S
 		over = to_global(skipper.sheet_point("wait", FLY_OVER))
-		to = to_global(_sheet(PTS["wait"][1]))
+		to = skipper.line_spot if skipper.line_spot != null else to_global(_sheet(PTS["wait"][1]))
 	else:
 		u = smoothstep(0.0, Motion.CAST_BACK_S, skipper.line_clock - skipper.frame_at)
 		over = to_global(skipper.sheet_point("cast", BACK_OVER))
@@ -126,7 +126,7 @@ func _ends() -> Dictionary:
 			if skipper.line_target != null:
 				var to: Vector2 = skipper.line_target
 				return { "tip": tip, "len": tip.distance_to(to) * (1.01 + 0.4 * skipper.line_slack), "held": to }
-			var end: Vector2 = to_global(_sheet(PTS["wait"][1]))
+			var end: Vector2 = skipper.line_spot if skipper.line_spot != null else to_global(_sheet(PTS["wait"][1]))
 			if skipper.line_dip_t >= 0.0:
 				var d: float = (now - skipper.line_dip_t) / 0.24
 				if d >= 0.0 and d < 1.0:

@@ -3,8 +3,8 @@ extends MultiMeshInstance2D
 ## WHAT A SMALL THING DOES TO THE WATER (Kong, 2026-12-30: the hook's ripple
 ## "doesn't fit", an old effect): rings from the one point where a line, a
 ## nibble or a caught fish broke the surface, painted as the water round a hull
-## at rest is (RestRipple): broad and bright on the near side, thin on the far
-## one, a dark dip behind each, broken into strokes (fx/drop_ripple.gdshader).
+## at rest is (RestRipple), and standing up off it: swells with a height, seen
+## from the boat's low angle, lit behind and shaded before (fx/drop_ripple.gdshader).
 ## One layer for the whole sea, under the boats; SeaField.drop() adds to it.
 
 const CAP: int = 64
