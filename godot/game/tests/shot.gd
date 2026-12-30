@@ -770,11 +770,17 @@ func _init() -> void:
 			for f: int in 20:
 				await process_frame
 			sea._boat.target = Vector2(North.GATE_X, Explore.NORTH_WALL - 900.0)
-			# CROSS_STOP=1: held as she is over it, her first time.
+			# CROSS_STOP=1: held as she is over it, her first time (2: on the way back).
 			if OS.get_environment("CROSS_STOP") != "":
 				sea.session.profile()["crossed_seam"] = null
+				sea.session.profile()["crossed_back"] = null
 				while not sea._boat.on_ship:
 					await process_frame
+				if OS.get_environment("CROSS_STOP") == "2":
+					await create_timer(0.5).timeout
+					sea._boat.target = Vector2(North.GATE_X, Explore.NORTH_WALL + 900.0)
+					while sea._boat.on_ship:
+						await process_frame
 				await create_timer(2.2).timeout
 			else:
 				for f: int in 170:

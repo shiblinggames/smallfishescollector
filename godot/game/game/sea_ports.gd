@@ -513,15 +513,17 @@ static func ship_side(o: Sea) -> void:
 		Sound.horn()
 	else:
 		Sound.bell()
+	# WHY, THE FIRST TIME EACH WAY (Kong, 2026-12-30: "so people aren't super
+	# confused"; the words are Kong's).
+	var why: String = ""
+	var once: String = "crossed_seam" if want else "crossed_back"
+	if o.session.profile().get(once) != true:
+		o.session.store.update_profile(o.session.uid, { once: true })
+		why = "The northern seas need a bigger boat and a crew." if want else "The southern seas need your fishing boat."
 	if want:
-		# WHY, THE FIRST TIME (Kong, 2026-12-30: "so people aren't super confused").
-		var why: String = ""
-		if o.session.profile().get("crossed_seam") != true:
-			o.session.store.update_profile(o.session.uid, { "crossed_seam": true })
-			why = "There's fighting up here, so you sail your ship.\nYour fishing boat's waiting when you cross back."
-		o._hud.side_banner("The Anchorage", "Your %s is under you" % str((sa["def"] as Dictionary).get("name", "ship")), why)
+		o._hud.side_banner("The Anchorage", "Aboard your %s" % str((sa["def"] as Dictionary).get("name", "ship")), why)
 	else:
-		o._hud.side_banner("The Fishing Grounds", "Back on your boat")
+		o._hud.side_banner("The Fishing Grounds", "Back on your boat", why)
 
 
 ## SUNRISE AT THE CREW HALL (Kong, 2026-10-02): a fresh board of hopefuls comes

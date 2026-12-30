@@ -44,14 +44,18 @@ func _init() -> void:
 	var hud: FishingHud = sea._hud
 	var save: Dictionary = sea.session.store.save
 	var p: Dictionary = sea.session.profile()
-	# The first crossing says why the boat changed; no later one does.
+	# The first crossing each way says why the boat changed; no later one does.
+	sea._boat.position = Vector2(North.GATE_X, North.seam_y(North.GATE_X) + 600.0)
+	for i: int in 4:
+		await process_frame
 	for go: int in 2:
-		for y: float in [600.0, -600.0]:
+		for y: float in [-600.0, 600.0]:
 			sea._boat.position = Vector2(North.GATE_X, North.seam_y(North.GATE_X) + y)
 			for i: int in 4:
 				await process_frame
-		var told: bool = hud._side_banner.get_children().any(func(c: Node) -> bool: return c is Label and "fighting up here" in (c as Label).text)
-		check(sea._boat.on_ship and told == (go == 0), "crossing %d: %s" % [go + 1, "says why" if go == 0 else "says no more"])
+			var said: String = "northern seas need" if y < 0.0 else "southern seas need"
+			var told: bool = hud._side_banner.get_children().any(func(c: Node) -> bool: return c is Label and said in (c as Label).text)
+			check(sea._boat.on_ship == (y < 0.0) and told == (go == 0), "crossing %d %s: %s" % [go + 1, "north" if y < 0.0 else "south", "says why" if go == 0 else "says no more"])
 	# Every water has a buyer to name.
 	for w: Dictionary in Chart.WATERS:
 		check(" buys fish out here" in NextStep.full_hold(str(w["id"])), "%s has a buyer to name" % w["id"])
