@@ -17,12 +17,13 @@ from PIL import Image, ImageFilter
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 GROUND, WIDE, MID = 0.58, 2200.0, (0.0, 142.0)
 # picture, foot of it (shares of the land's width and height), width (share)
-TOWN = [('den.png', .440, .222, .080), ('parlor.png', .590, .250, .074), ('tavern.png', .355, .405, .108),
-        ('tackle.png', .715, .440, .068), ('market.png', .492, .325, .076), ('charting.png', .905, .520, .056)]
-# port: the same, then its quay (where she is towed or steered to)
-PLACES = {'trawl_fleet': ('trawl-harbor-v3.webp', .115, .745, .104, (.285, .78)),
-          'trawl_docks': ('tally-house-v2.webp', .200, .560, .092, (.345, .60)),
-          'shipyard': ('shipyard-v3.webp', .806, .708, .140, (.67, .745))}
+TOWN = [('den.png', .440, .222, .088), ('parlor.png', .590, .250, .080), ('tavern.png', .350, .405, .125),
+        ('tackle.png', .725, .440, .070), ('market.png', .492, .335, .085), ('charting.png', .905, .535, .062)]
+# port: the same, then its quay (where she is towed or steered to). These three
+# are painted with their own shadow; the town's get theirs below.
+PLACES = {'trawl_fleet': ('trawl-harbor-v3.webp', .133, .735, .130, (.300, .78)),
+          'trawl_docks': ('tally-house-v2.webp', .205, .560, .100, (.345, .60)),
+          'shipyard': ('shipyard-v3.webp', .815, .705, .165, (.67, .745))}
 QUAY = (.545, .60)
 land = Image.open(ROOT + '/port_art/sea/harbor-land.webp').convert('RGBA')
 W, H = land.size
@@ -44,7 +45,7 @@ ALL = sorted(TOWN + [x[:4] for x in PLACES.values()], key=lambda b: b[2])
 # Each building's shadow, thrown down and to the right (the light is from the
 # upper left): its own shape laid flat, kept to the land.
 dark = Image.new('L', land.size, 0)
-for a, u, v, w in ALL:
+for a, u, v, w in TOWN:
     i = Image.open(ROOT + '/port_art/sea/' + a).convert('RGBA').getchannel('A')
     iw = round(w * W); ih = round(i.height * w * W / i.width)
     i = i.resize((iw, ih), Image.LANCZOS)
