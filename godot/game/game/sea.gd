@@ -577,6 +577,7 @@ func _process(delta: float) -> void:
 		SeaPorts.rack_morning(self)
 		SeaPorts.bunk_line(self)
 		SeaPorts.savings_done(self)
+		SeaPorts.timber_back(self)
 		SeaPorts.steward(self)
 		SeaPorts.top_up(self, true)
 		var in_water: Dictionary = Chart.water_at(_boat.position)

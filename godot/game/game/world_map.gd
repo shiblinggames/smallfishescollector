@@ -505,6 +505,8 @@ func _about(m: Dictionary) -> void:
 		figs.append([Course.eta_text(way["secs"]), "to sail there"])
 		if way["saved"] > 0.0:
 			figs.append([Course.eta_text(way["saved"]), "saved by the currents"])
+	if m["kind"] == "isle" and _timber().has(d["id"]):
+		figs.append([str(int(_timber()[d["id"]])), "timber to gather"])
 	if m["kind"] in ["buyer", "salter"]:
 		figs.append(["%d%%" % int(round(float(d.get("rate", 0.8)) * 100.0)), "of market value"])
 	if m["kind"] == "hotspot":
@@ -609,7 +611,7 @@ func _card_lines(m: Dictionary) -> Array:
 			return [] if Chart.dock_label(d).begins_with("Go ashore at") else [Chart.dock_label(d) + "."]
 		"isle":
 			var been: bool = Js.includes(sea.session.save.get("discoveries", []), d["id"])
-			return ["You have been ashore." if been else ("A note post waits ashore." if d["kind"] == "note" else "A chest waits ashore.")]
+			return ["You have been ashore." if been else ("A note post waits ashore." if d["kind"] == "note" else "A chest waits ashore.")] + (["More timber washes up %s." % SeaClock.next_month(Clock.now_ms())] if been and HomeWorks.level(sea.session.store, "watchtower") >= 1 and not _timber().has(d["id"]) else [])
 		"portal":
 			return ["Reaches %s." % Portal.tier_def(sea._portal.tier).get("name", "the Shallows") if sea._portal.live else "Dead water. It wants a portal stone."]
 		"regular":
@@ -1210,6 +1212,17 @@ func _pick(s: Vector2) -> Dictionary:
 	return best
 
 
+## Timber lying on the isles, by isle (the Watchtower's; worked out once an opening:
+## none can be gathered with the chart up).
+func _timber() -> Dictionary:
+	if _timber_on == null:
+		_timber_on = HomeWorks.isles_marked(sea.session.store, sea.session.uid)
+	return _timber_on
+
+
+var _timber_on: Variant = null
+
+
 func _draw_marks() -> void:
 	var font: Font = Kit.font("title", 800)
 	var small: Font = Kit.font("read", 800)
@@ -1310,6 +1323,10 @@ func _draw_marks() -> void:
 					_name(font, at - Vector2(0, float(m["data"]["r"]) * _scale * 0.45 + 8.0), str(m["name"]), 20, ink, true)
 			"isle":
 				var been: bool = Js.includes(sea.session.save.get("discoveries", []), m["data"]["id"])
+				if _timber().has(m["data"]["id"]):
+					var logs: Texture2D = Skipper.tex("goods_timber.png")
+					var ls: Vector2 = logs.get_size() * ((30.0 if _scale > 0.045 else 19.0) / logs.get_width())
+					_marks.draw_texture_rect(logs, Rect2(at - Vector2(ls.x / 2.0, ls.y + 6.0), ls), false)
 				if _scale > 0.045 or hot:
 					_name(small, at + Vector2(0, 24), ("\u2713 " if been else "") + str(m["name"]), 17, Color(ink, 0.85), true, hot)
 			"portal":

@@ -235,6 +235,7 @@ static func _run(db: CaptainStore, uid: String, op: String, a: Array) -> Variant
 		"spendRecall": return Portal.spend_recall(db, uid, a[0], a[1] if a.size() > 1 else null)
 		"goBack": return Portal.go_back(db, uid)
 		"goAshore": return Explore.go_ashore(db, uid, a[0])
+		"timberTold": return HomeWorks.timber_told(db, uid)
 		"gatherTimber": return Explore.gather(db, uid, str(a[0]), float(a[1]))
 		"digHere": return Explore.dig_here(db, uid, a[0])
 		"seeSighting": return Sightings.see(db, uid, str(a[0]))

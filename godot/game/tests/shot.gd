@@ -554,6 +554,11 @@ func _init() -> void:
 			# CHART_TOWER: the Watchtower's level. CHART_TO="x,y": bound for.
 			if OS.get_environment("CHART_TOWER") != "":
 				sea.session.save["homestead"] = { "house": 3.0, "yards": { "watchtower": { "level": float(OS.get_environment("CHART_TOWER")) } } }
+				for ci: Dictionary in Rules.data()["isles"]:
+					if ci["band"] != "ancient_deep":
+						(sea.session.save["discoveries"] as Array).append(ci["id"])
+				p["isle_timber"] = { str(Rules.data()["isles"][0]["id"]): float(SeaClock.month(Clock.now_ms())) }
+				sea._fog.fill(255)
 			var bound: Vector2 = Vector2(9000, 9000)
 			if OS.get_environment("CHART_TO") != "":
 				bound = Vector2(float(OS.get_environment("CHART_TO").get_slice(",", 0)), float(OS.get_environment("CHART_TO").get_slice(",", 1)))

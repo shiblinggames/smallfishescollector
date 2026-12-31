@@ -5743,3 +5743,15 @@ most. Nothing here touches the dial, a fish's price or the odds.
   casket keys (one from each treasure hunt). They come only until there are enough.
   With room for two it is always one for fishing and one for sailing.
 - `HomeBoosts.fish_spoils` / `hunt_spoils` / `isle_spoils`; tests in `home_boosts_check`.
+
+**Hold to gather (2026-12-31, Kong).** Timber on an isle is no longer one press.
+- First visit is still a press ("Go ashore"), for its chest or note. After that, while
+  timber lies there, the button reads "Hold to gather timber": a ring over the boat runs
+  down as logs come aboard (`game/gather.gd`), about 3 to 7 seconds for a whole pile.
+  Let go and the rest stays for that captain. No timing, no failing. Key, mouse or pad.
+- How much is by distance, rolled for each isle each sea month and the same for everyone
+  (`homestead.timber.isle`): 2-3 / 3-4 / 5-7 / 7-11 / 10-15.
+- It all comes back at the turn of the sea month (30 sea days, 24 real hours).
+- The WATCHTOWER, level 1: the chart marks each isle you have been to that has timber on
+  it, and one line of news says when a new month has brought more (only if you had taken
+  some). `HomeWorks.isles_marked` / `timber_back`. Tests: `gather_check`, `home_works_check`.

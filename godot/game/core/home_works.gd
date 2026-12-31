@@ -355,6 +355,38 @@ static func isle_left(db: CaptainStore, uid: String, isle: Dictionary) -> float:
 	return maxf(0.0, n - _isle_taken(db.me(uid), id))
 
 
+## THE WATCHTOWER KEEPS AN EYE ON THE ISLES (Kong, 2026-12-31): the chart marks
+## the ones with timber lying on them (those been ashore on), and it is said when
+## a new sea month has brought more to an isle this captain had taken from.
+static func isles_marked(db: CaptainStore, uid: String) -> Dictionary:
+	var out: Dictionary = {}
+	if level(db, "watchtower") < 1:
+		return out
+	var been: Array = Js.list(db.save.get("discoveries"))
+	for i: Dictionary in Rules.data()["isles"]:
+		var n: float = isle_left(db, uid, i) if been.has(i["id"]) else 0.0
+		if n > 0.0:
+			out[i["id"]] = n
+	return out
+
+
+static func timber_back(db: CaptainStore, uid: String) -> bool:
+	var month: int = SeaClock.month(Clock.now_ms())
+	var p: Dictionary = db.me(uid)
+	var told: int = int(Js.num(p.get("timber_told")))
+	if told >= month or level(db, "watchtower") < 1:
+		return false
+	var cut: Dictionary = Js.obj(p.get("isle_timber"))
+	var some: Dictionary = Js.obj(p.get("isle_taken"))
+	return cut.values().any(func(m: Variant) -> bool: return int(Js.num(m)) >= told and int(Js.num(m)) < month) \
+		or some.values().any(func(t: Variant) -> bool: return int(Js.num(Js.list(t)[0])) >= told and int(Js.num(Js.list(t)[0])) < month)
+
+
+static func timber_told(db: CaptainStore, uid: String) -> Dictionary:
+	db.update_profile(uid, { "timber_told": float(SeaClock.month(Clock.now_ms())) })
+	return { "ok": true }
+
+
 static func _isle_taken(p: Dictionary, id: String) -> float:
 	var t: Array = Js.list(Js.obj(p.get("isle_taken")).get(id))
 	return Js.num(t[1]) if t.size() == 2 and int(Js.num(t[0])) == SeaClock.month(Clock.now_ms()) else 0.0

@@ -253,7 +253,7 @@ func _one_press(hr: HomesteadRoom, s: Session) -> void:
 	hr._picks["build"] = "house"
 	hr._paint()
 	await _wait()
-	for w: String in ["Keep your fish", "Hotspots on the compass", "Can build", "Level 2. A runner to the Market", "Needs the great hall"]:
+	for w: String in ["Keep your fish", "Points out hotspots and timber", "Can build", "Level 2. A runner to the Market", "Needs the great hall"]:
 		check(_says(hr, w), "the buildings say %s" % w)
 	for id: String in ["watchtower", "smokehouse", "bunkhouse", "watchtower"]:
 		hr._raise._go(id)

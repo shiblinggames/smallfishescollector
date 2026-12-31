@@ -591,6 +591,20 @@ static func rack_morning(o: Sea) -> void:
 		"The Market paid your price.", Skipper.fish_thumb(fish))
 
 
+## The Watchtower: a new sea month has washed more timber up. Said once a month.
+static func timber_back(o: Sea) -> void:
+	if o.has_meta("timber_back") or not HomeWorks.timber_back(o.session.store, o.session.uid):
+		return
+	o.set_meta("timber_back", true)
+	await o.session.act("timberTold", [])
+	if not is_instance_valid(o):
+		return
+	o.remove_meta("timber_back")
+	o.session.persist()
+	var n: int = HomeWorks.isles_marked(o.session.store, o.session.uid).size()
+	o._hud.news("sea", "Timber's washed up again", "%s on your map." % ("It's marked" if n == 1 else "%d islands are marked" % n), Skipper.tex("goods_timber.png"))
+
+
 ## SAVINGS (core/savings.gd): their time is up. Said once for each deposit.
 static func savings_done(o: Sea) -> void:
 	if not Savings.done(o.session.store):

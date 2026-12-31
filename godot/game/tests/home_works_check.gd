@@ -123,6 +123,23 @@ func _init() -> void:
 	check(Explore.gather(b.store, b.uid, rock["id"], 1.0).has("error") and not HomeWorks.grown(b.profile(), rock["id"]), "once a month")
 	clock[0] += SeaClock.CYCLE_MS * 30.0
 	check(HomeWorks.isle_left(b.store, b.uid, rock) in [2.0, 3.0], "and again a sea month on")
+	# The Watchtower marks it, and says once when a new month brings more.
+	check(HomeWorks.isles_marked(b.store, b.uid).is_empty() and not HomeWorks.timber_back(b.store, b.uid), "nothing marked without the tower")
+	var home_was: Variant = b.store.save.get("homestead")
+	var towered: Dictionary = Js.obj(home_was).duplicate(true)
+	towered["yards"] = { "watchtower": { "level": 1.0 } }
+	b.store.save["homestead"] = towered
+	check(HomeWorks.isles_marked(b.store, b.uid).has(rock["id"]) and not HomeWorks.isles_marked(b.store, b.uid).has("nowhere"), "the tower marks an isle with timber")
+	check(HomeWorks.timber_back(b.store, b.uid), "and tells of last month's come back")
+	HomeWorks.timber_told(b.store, b.uid)
+	check(not HomeWorks.timber_back(b.store, b.uid), "once")
+	clock[0] += SeaClock.CYCLE_MS * 30.0
+	check(not HomeWorks.timber_back(b.store, b.uid), "not when none was taken")
+	Explore.gather(b.store, b.uid, rock["id"], 99.0)
+	check(not HomeWorks.isles_marked(b.store, b.uid).has(rock["id"]) and not HomeWorks.timber_back(b.store, b.uid), "emptied, the mark goes")
+	clock[0] += SeaClock.CYCLE_MS * 30.0
+	check(HomeWorks.timber_back(b.store, b.uid), "and the month after it is back")
+	b.store.save["homestead"] = home_was
 	var mean: Dictionary = {}
 	for far: Dictionary in Rules.data()["isles"]:
 		var sum: float = 0.0
