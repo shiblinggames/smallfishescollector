@@ -55,6 +55,30 @@ static func serialize(save: Dictionary, carried: Dictionary = {}, saved_at: Stri
 	return '{"format":%s,"version":%d,"savedAt":%s,"save":%s,"carried":%s}' % [JSON.stringify(FORMAT), VERSION, JSON.stringify(saved_at), JSON.stringify(state, "", false, true), _kept["text"]]
 
 
+static var _rescued: Dictionary = {}
+
+
+## A SAVE CAUGHT BETWEEN TWO NAMES (2026-12-31). Windows takes the old file away
+## before the new one gets its name, so a game that dies in that instant leaves
+## only <id>.json.tmp, whole, and the captain was gone from the title. Looked
+## for once a run, before anything is listed: a lone .tmp that reads is given
+## its name back. One standing beside its save is a write that never finished,
+## and goes (or it would bring a retired captain back).
+static func rescue(dir: String) -> void:
+	if _rescued.has(dir):
+		return
+	_rescued[dir] = true
+	for f: String in DirAccess.get_files_at(dir):
+		if not f.ends_with(".json.tmp"):
+			continue
+		var from: String = ProjectSettings.globalize_path("%s/%s" % [dir, f])
+		var to: String = from.trim_suffix(".tmp")
+		if FileAccess.file_exists(to):
+			DirAccess.remove_absolute(from)
+		elif JSON.new().parse(FileAccess.get_file_as_string(from)) == OK:
+			DirAccess.rename_absolute(from, to)
+
+
 ## Write atomically: the whole text to a temp file, then renamed over the save,
 ## so a crash mid-write leaves the old save whole. A write that fails part way
 ## (a full disk, a locked file) is thrown away and never renamed over the save.

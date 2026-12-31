@@ -35,6 +35,7 @@ static func _path(id: String) -> String:
 ## Every captain id here, the most recently written first.
 static func list() -> Array:
 	DirAccess.make_dir_recursive_absolute(_dir())
+	SaveFile.rescue(_dir())
 	var out: Array = []
 	for f: String in DirAccess.get_files_at(_dir()):
 		if f.ends_with(".json"):
