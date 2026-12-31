@@ -132,6 +132,13 @@ func _load() -> void:
 			if m["id"] == _pick.get("id"):
 				_pick = m
 	_draw_room()
+	# Whoever a bunk trained by itself may have earned a promotion.
+	if at_hall and Bunks.fills(session.store) and not has_meta("promos"):
+		set_meta("promos", true)
+		var promos: Variant = await session.act("checkPromotions")
+		session.persist()
+		if is_inside_tree() and not Motion.closing(self):
+			HallBunks._promote(self, Js.list(promos))
 
 
 ## A crew action: the new state, or its refusal as a toast; then redraw.
@@ -634,7 +641,7 @@ func _end_ask() -> void:
 	_pick = was.get("c", {})
 	_pick_kind = "board" if was.has("c") else ""
 	if was.get("kind") == "train":
-		_pick = { "slot": was["slot"] }
+		_pick = { "slot": maxi(0, int(was["slot"])) }
 		_pick_kind = "bunk"
 	_draw_room()
 

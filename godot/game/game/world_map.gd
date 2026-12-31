@@ -278,7 +278,7 @@ func _glance() -> void:
 	var v: VBoxContainer = _in(5, _side.list()["box"])
 	if sea._course != null and sea._course.active():
 		_head(v, "On course")
-		_pair(v, sea._course.label, Course.eta_text(sea._course.eta()))
+		_pair(v, sea._course.label, Course.eta_text(sea._course.eta()), "Riding the currents, %s sooner." % Course.eta_text(sea._course.saved) if sea._course.saved > 0.0 else "")
 		var stop: Side.Say = Side.Say.new("Clear the course", 21, Side.soft(true), Side.ink(true))
 		stop.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		stop.pressed.connect(func() -> void:
@@ -375,7 +375,7 @@ func _weather(v: Control) -> void:
 	var now: float = Clock.now_ms()
 	var at: Vector2 = sea._boat.position
 	var f: Dictionary = Weather.current(now)
-	var glass: bool = Rules.skill("storm_glass").is_empty() or Rules.has_skill(_xp(), "storm_glass") or HomeWorks.level(sea.session.store, "watchtower") >= 3
+	var glass: bool = Rules.skill("storm_glass").is_empty() or Rules.has_skill(_xp(), "storm_glass") or HomeWorks.level(sea.session.store, "watchtower") >= 2
 	if not glass:
 		_pair(v, str(f["name"]) if Weather.depth(f, at, now) > 0.0 else "Fair weather", "Now")
 		_wants(v, "storm_glass", "See the weather before it hits!")
@@ -387,7 +387,7 @@ func _weather(v: Control) -> void:
 		_pair(v, "Fair weather", "Now")
 		if now < when.x:
 			_pair(v, str(f["name"]), "in %s" % Weather.mins(when.x - now), _stirs(f))
-	for nf: Dictionary in Weather.ahead(now, (2 if Rules.has_skill(_xp(), "sky_reader") else 1) + (1 if HomeWorks.level(sea.session.store, "watchtower") >= 3 else 0)):
+	for nf: Dictionary in Weather.ahead(now, (2 if Rules.has_skill(_xp(), "sky_reader") else 1) + (1 if HomeWorks.level(sea.session.store, "watchtower") >= 2 else 0)):
 		_pair(v, str(nf["name"]), "in %s" % Weather.mins(Weather.passage(nf, at).x - now), _stirs(nf))
 
 
@@ -500,9 +500,11 @@ func _about(m: Dictionary) -> void:
 	_side.gap(6, v)
 	# What is worth knowing, as numbers.
 	var figs: Array = []
-	var dist: float = SeaRoute.length_of(SeaRoute.plan(sea._boat.position, _goal(m)))
-	if dist > 0.0:
-		figs.append([Course.eta_text(dist / maxf(1.0, Boat.SPEED * sea._boat.hull * sea._boat.boat_speed * 0.92)), "to sail there"])
+	var way: Dictionary = sea._course.way(sea._boat.position, _goal(m))
+	if (way["path"] as PackedVector2Array).size() > 1:
+		figs.append([Course.eta_text(way["secs"]), "to sail there"])
+		if way["saved"] > 0.0:
+			figs.append([Course.eta_text(way["saved"]), "saved by the currents"])
 	if m["kind"] in ["buyer", "salter"]:
 		figs.append(["%d%%" % int(round(float(d.get("rate", 0.8)) * 100.0)), "of market value"])
 	if m["kind"] == "hotspot":
@@ -667,7 +669,7 @@ const FRONT_INK: Dictionary = { "squall": Color(0.3, 0.34, 0.42), "gale": Color(
 ## inked; with Sky Reader, the next two drawn as the road each will take.
 func _draw_weather(now: float, small: Font) -> void:
 	var xp: float = _xp()
-	if not Rules.has_skill(xp, "storm_glass") and HomeWorks.level(sea.session.store, "watchtower") < 3 and Rules.skill("storm_glass").size() > 0:
+	if not Rules.has_skill(xp, "storm_glass") and HomeWorks.level(sea.session.store, "watchtower") < 2 and Rules.skill("storm_glass").size() > 0:
 		return
 	var f: Dictionary = Weather.current(now)
 	if not f.is_empty():

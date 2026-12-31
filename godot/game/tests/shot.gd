@@ -208,6 +208,10 @@ func _init() -> void:
 		save["market"] = Market.fresh(at - 30.0 * Market.HOUR)
 		Market.current(save)
 		sea._boat.position = Chart.HOME
+		# HKEEP: the Storehouse at that level, and a bait kept.
+		if OS.get_environment("HKEEP") != "":
+			save["homestead"] = { "house": 3.0, "yards": { "storehouse": { "level": float(OS.get_environment("HKEEP")) } } }
+			save["bait_keep"] = { "worm": 50.0 }
 		hud.refresh()
 	if OS.get_environment("BOOST") != "":
 		sea.session.save["homestead"] = Js.obj(sea.session.save.get("homestead")).merged({ "house": 3.0 }, false)
@@ -538,7 +542,14 @@ func _init() -> void:
 				await process_frame
 		"chart", "chartzoom", "course":
 			sea._boat.position = Vector2(-1500, 2600)
-			sea._course.set_to(Vector2(9000, 9000), "Abyss edge", what == "course")
+			# CHART_TOWER: the Watchtower's level. CHART_TO="x,y": bound for.
+			if OS.get_environment("CHART_TOWER") != "":
+				sea.session.save["homestead"] = { "house": 3.0, "yards": { "watchtower": { "level": float(OS.get_environment("CHART_TOWER")) } } }
+			var bound: Vector2 = Vector2(9000, 9000)
+			if OS.get_environment("CHART_TO") != "":
+				bound = Vector2(float(OS.get_environment("CHART_TO").get_slice(",", 0)), float(OS.get_environment("CHART_TO").get_slice(",", 1)))
+			sea._course.set_to(bound, "Abyss edge", what == "course")
+			print("course: %d s, %d s sooner" % [int(sea._course.eta()), int(sea._course.saved)])
 			# CHART_HUNT: the Smithy at 3 and two things pinned.
 			if OS.get_environment("CHART_HUNT") != "":
 				sea.session.save["homestead"] = { "house": 3.0, "yards": { "smithy": { "level": 3.0 } } }
@@ -1023,6 +1034,8 @@ func _init() -> void:
 			sea._boat.position = Vector2(0, 2600)
 			if sk == "full":
 				sea.session.store.save["hold"] = { "1": 9999.0 }
+				if OS.get_environment("HYARD") != "":
+					sea.session.save["homestead"] = { "house": 3.0, "yards": { "storehouse": { "level": float(OS.get_environment("HYARD")) } } }
 				hud.refresh()
 			elif sk == "gate":
 				sea.session.store.save["crew"] = []
@@ -2487,6 +2500,8 @@ func _init() -> void:
 			# The scratch captain is kept between runs: last run's bunks go, and
 			# HTIER sets the hall.
 			sdb.save["bunks"] = []
+			sdb.save["bunk_line"] = []
+			sdb.save["homestead"] = { "house": 3.0, "yards": { "bunkhouse": { "level": float(OS.get_environment("HYARD")) } } } if OS.get_environment("HYARD") != "" else {}
 			for old: Dictionary in Crew.live(sdb):
 				old["pending_trait"] = null
 			p["crew_hall_tier"] = 1.0
@@ -2517,6 +2532,9 @@ func _init() -> void:
 			Clock.install(func() -> float: return t0 + 3600000.0 * on)
 			RulesApi.run(sdb, su, "bunkCrew", [ids[3], 3.0, null])
 			RulesApi.run(sdb, su, "checkPromotions", [])
+			# BUNK_LINE: how many wait in line.
+			for k: int in int(OS.get_environment("BUNK_LINE")):
+				RulesApi.run(sdb, su, "lineUp", [ids[8 + k]])
 			if OS.get_environment("BUNK_OFFER") != "":
 				for c: Dictionary in Crew.live(sdb):
 					if float(c["id"]) in [ids[6], ids[7]]:
@@ -2524,10 +2542,14 @@ func _init() -> void:
 			var ch: CrewHall = CrewHall.new()
 			ch.session = sea.session
 			ch.room = "bunks"
+			ch.set_meta("promos", true)
 			sea._room_layer.add_child(ch)
 			for f: int in 30:
 				await process_frame
 			var show: String = OS.get_environment("BUNK_SHOW")
+			if OS.get_environment("BUNK_LINE") != "" and show != "pick":
+				ch._keep["bunks"] = 9999
+				ch._scroll.scroll_vertical = 9999
 			if show == "wake":
 				var hb: HallBunks = ch.find_children("", "HallBunks", true, false)[0]
 				for t: Dictionary in hb.bunks():
@@ -2539,7 +2561,7 @@ func _init() -> void:
 			elif show != "" and show != "promo":
 				# "bunk:0", "ladder:drill": that one on the sea.
 				ch._pick_kind = show.get_slice(":", 0)
-				ch._pick = { "slot": int(show.get_slice(":", 1)) } if ch._pick_kind == "bunk" else { "kind": show.get_slice(":", 1) }
+				ch._pick = { "slot": int(show.get_slice(":", 1)) } if ch._pick_kind == "bunk" else { "id": ids[8 + int(show.get_slice(":", 1))] } if ch._pick_kind == "line" else { "kind": show.get_slice(":", 1) }
 				ch._draw_room()
 			elif show == "promo":
 				var pc: PromotionCard = PromotionCard.new()

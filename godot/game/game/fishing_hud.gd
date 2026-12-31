@@ -1255,10 +1255,15 @@ func _update_action() -> void:
 					_blocked.text = lock
 					_action.text = ("Needs Fishing %d" % int(need)) if session.level() < need else "Finn's story first"
 				elif session.store.hold_count(session.uid) >= float(HomeWorks.hold(session.store, p)):
-					_action.disabled = true
-					_action.text = "Hold full"
 					_blocked.add_theme_color_override("font_color", Kit.DANGER_INK)
-					_blocked.text = NextStep.full_hold(str(water["id"]))
+					if Harbour.runner_ready(session.store, session.uid):
+						# The Storehouse's runner: asked twice, for Space is Cast.
+						_action.text = "Send it all? Press again" if _send_armed else "Send it to the Market"
+						_blocked.text = "Your hold is full. The runner can take it, once a day."
+					else:
+						_action.disabled = true
+						_action.text = "Hold full"
+						_blocked.text = NextStep.full_hold(str(water["id"]))
 				elif session.baits().is_empty():
 					_action.disabled = true
 					_action.text = "No bait"
@@ -1613,7 +1618,43 @@ func _act() -> void:
 # ── The loop (game/fishing_loop.gd), as other files reach it ──────────────────
 
 func cast() -> void:
+	if phase in ["idle", "result"] and not water.is_empty() and not _action.disabled and Harbour.runner_ready(session.store, session.uid):
+		_send()
+		return
+	_send_armed = false
 	await _loop.cast()
+
+
+## THE STOREHOUSE'S RUNNER (core/harbour.gd): a full hold off to the Market.
+var _send_armed: bool = false
+var _sending: bool = false
+
+
+func _send() -> void:
+	if _sending:
+		return
+	if not _send_armed:
+		_send_armed = true
+		refresh()
+		get_tree().create_timer(4.0).timeout.connect(func() -> void:
+			if _send_armed and not _sending:
+				_send_armed = false
+				refresh())
+		return
+	_sending = true
+	var r: Variant = await session.act("sendRunner", [])
+	_sending = false
+	_send_armed = false
+	if not is_inside_tree():
+		return
+	if r is Dictionary and not (r as Dictionary).has("error"):
+		session.persist()
+		Sound.chest(true)
+		Rumble.buzz([0, 30, 40, 60])
+		toast("The runner sold %d fish for %s ⟡" % [int(r["fishSold"]), Js.thousands(float(r["earned"]))])
+	else:
+		toast(str(Js.obj(r).get("error", "The runner couldn't go.")))
+	refresh()
 
 
 func _set_phase(p: String) -> void:

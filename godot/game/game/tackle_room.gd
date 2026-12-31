@@ -757,6 +757,20 @@ func _bait(box: VBoxContainer, v: VBoxContainer) -> void:
 		b2.disabled = _busy != "" or _dbl() < cost * q
 		b2.pressed.connect(func() -> void: _do("bait%d" % q, "buyBait", [pick, float(q)]))
 		row.add_child(b2)
+	if Harbour.keeps_bait(session.store):
+		# The Storehouse at home: how many of these are always aboard.
+		_field.gap(16, v)
+		_words(v, "Always keep", 24)
+		var keep: HBoxContainer = HBoxContainer.new()
+		keep.alignment = BoxContainer.ALIGNMENT_CENTER
+		keep.add_theme_constant_override("separation", 8)
+		v.add_child(keep)
+		var now: int = Harbour.bait_kept(session.store, pick)
+		for n: int in [0] + Harbour.KEEPS:
+			var k: Side.Tag = Side.Tag.new("None" if n == 0 else str(n), true, true, n != now)
+			k.pressed.connect(func() -> void: _do("keep%d" % n, "keepBait", [pick, float(n)]))
+			keep.add_child(k)
+		_words(v, "Bought at this price when you dock%s." % (", or run low at sea" if HomeWorks.level(session.store, "storehouse") >= 2 else ""), 24)
 	if _dbl() < cost * BUNDLES[0]:
 		Side.climb(v, "Your purse", _dbl(), cost * BUNDLES[0], " ⟡")
 

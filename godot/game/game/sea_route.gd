@@ -92,6 +92,7 @@ static func open_at(p: Vector2) -> bool:
 ## The land has changed (the home island grown): laid out afresh when next asked.
 static func again() -> void:
 	_grid = null
+	_stops.clear()
 
 
 static func grid() -> AStarGrid2D:
@@ -273,3 +274,125 @@ static func length_of(path: PackedVector2Array) -> float:
 	for k: int in range(1, path.size()):
 		n += path[k - 1].distance_to(path[k])
 	return n
+
+
+# ── The quickest way ──────────────────────────────────────────────────────────
+# THE WATCHTOWER AT LEVEL 3 (Kong, 2026-12-31: "the quickest route to get
+# somewhere"): plan() is the shortest way; this one also rides the currents
+# (game/sea_flow.gd) wherever that gets her there sooner. The lanes are sampled
+# as points; the way between any two of them is open water at her own speed, or
+# down the lane with the water's push on top; the best chain of those is then
+# laid properly round the land by plan(), timed, and only kept if it wins.
+
+## The lanes' points a course may join or leave at: [{ at, lane, i }].
+static var _stops: Array = []
+
+
+## Seconds over the ground from a to b at v, with the water's push and the kelp
+## as they are along it (Boat._flow).
+static func secs_over(a: Vector2, b: Vector2, v: float) -> float:
+	var long: float = a.distance_to(b)
+	if long < 1.0:
+		return 0.0
+	var n: int = maxi(1, int(ceil(long / 240.0)))
+	var d: Vector2 = (b - a) / long
+	var push: float = float(SeaFlow.flow()["push"]) * Boat.SPEED
+	var drag: float = 1.0 - float(SeaFlow.flow()["keep"])
+	var t: float = 0.0
+	for i: int in n:
+		var at: Vector2 = a + d * long * ((i + 0.5) / n)
+		var own: float = v * (1.0 - drag * SeaFlow.kelp_at(at.x, at.y))
+		var cur: Dictionary = SeaFlow.current_at(at.x, at.y)
+		var c: Vector2 = (cur["u"] as Vector2) * float(cur["k"]) * push
+		# She points up into a cross current to hold her line.
+		var across: float = c.cross(d)
+		var over: float = c.dot(d) + sqrt(maxf(0.0, own * own - across * across))
+		t += long / n / maxf(over, v * 0.15)
+	return t
+
+
+static func secs_of(path: PackedVector2Array, v: float) -> float:
+	var t: float = 0.0
+	for k: int in range(1, path.size()):
+		t += secs_over(path[k - 1], path[k], v)
+	return t
+
+
+static func _lay_stops() -> void:
+	var lanes: Array = SeaFlow.flow()["currents"]
+	for li: int in lanes.size():
+		var pts: Array = lanes[li]["pts"]
+		for i: int in pts.size():
+			var at: Vector2 = Vector2(float(pts[i][0]), float(pts[i][1]))
+			if open_at(at):
+				_stops.append({ "at": at, "lane": li, "i": i })
+
+
+## { path, secs, saved }: the quickest course, how long it takes, and how much
+## sooner that is than the shortest one (0 where that is the quickest too).
+static func quickest(from: Vector2, to: Vector2, v: float) -> Dictionary:
+	var plain: PackedVector2Array = plan(from, to)
+	if plain.size() < 2:
+		return { "path": plain, "secs": 0.0, "saved": 0.0 }
+	var slow: float = secs_of(plain, v)
+	if _stops.is_empty():
+		_lay_stops()
+	# Dijkstra over the stops: 0 is her, 1 the end, then every stop.
+	var at: PackedVector2Array = PackedVector2Array([from, plain[plain.size() - 1]])
+	for s: Dictionary in _stops:
+		at.append(s["at"])
+	var n: int = at.size()
+	var best: PackedFloat64Array = PackedFloat64Array()
+	best.resize(n)
+	best.fill(INF)
+	best[0] = 0.0
+	var by: PackedInt32Array = PackedInt32Array()
+	by.resize(n)
+	by.fill(-1)
+	var done: PackedByteArray = PackedByteArray()
+	done.resize(n)
+	while true:
+		var u: int = -1
+		for k: int in n:
+			if done[k] == 0 and (u < 0 or best[k] < best[u]):
+				u = k
+		if u < 0 or u == 1 or best[u] >= slow:
+			break
+		done[u] = 1
+		var here: Vector2 = at[u]
+		var b: float = best[u]
+		for k: int in n:
+			if done[k] == 0:
+				var t: float = b + here.distance_to(at[k]) / v
+				if t < best[k]:
+					best[k] = t
+					by[k] = u
+		if u >= 2 and u + 1 < n:
+			var s0: Dictionary = _stops[u - 2]
+			var s1: Dictionary = _stops[u - 1]
+			if s0["lane"] == s1["lane"] and int(s1["i"]) == int(s0["i"]) + 1:
+				var ride: float = b + secs_over(here, at[u + 1], v)
+				if ride < best[u + 1]:
+					best[u + 1] = ride
+					by[u + 1] = u
+	if by[1] <= 0:
+		return { "path": plain, "secs": slow, "saved": 0.0 }
+	var chain: Array[int] = [1]
+	while chain[0] != 0:
+		chain.push_front(by[chain[0]])
+	var path: PackedVector2Array = PackedVector2Array([from])
+	for k: int in range(1, chain.size()):
+		var a: int = chain[k - 1]
+		var c: int = chain[k]
+		if a >= 2 and c == a + 1 and _stops[a - 2]["lane"] == _stops[c - 2]["lane"]:
+			path.append(at[c])
+			continue
+		var leg: PackedVector2Array = plan(at[a], at[c])
+		if leg.size() < 2:
+			return { "path": plain, "secs": slow, "saved": 0.0 }
+		path.append_array(leg.slice(1))
+	var quick: float = secs_of(path, v)
+	# (A second or two isn't worth a longer line on the water.)
+	if quick > slow - 3.0:
+		return { "path": plain, "secs": slow, "saved": 0.0 }
+	return { "path": path, "secs": quick, "saved": slow - quick }

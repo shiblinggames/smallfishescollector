@@ -36,6 +36,99 @@ static func buy_bait(db: CaptainStore, uid: String, bait_type: String, qty: floa
 	return { "doubloons": now, "newQty": new_qty }
 
 
+# ── The Storehouse at home (Kong, 2026-12-31: not "boring +x% stuff") ─────────
+#   level 1  bait you want kept is topped up, at the usual price, whenever you
+#            tie up at a port
+#         2  and out at sea, before it runs out
+#         3  a runner: once a sea day, with the hold full, the catch goes to
+#            the Market from where you are
+# (Each level's bigger hold stays: HomeWorks.hold.) db.save["bait_keep"]:
+# { type: how many }.
+
+const KEEPS: Array[int] = [25, 50, 100]
+## At sea it is topped up once it is down to this much of what is kept.
+const LOW: float = 0.25
+
+
+static func keeps_bait(db: CaptainStore) -> bool:
+	return HomeWorks.level(db, "storehouse") >= 1
+
+
+static func bait_kept(db: CaptainStore, bait_type: String) -> int:
+	return int(Js.num(Js.obj(db.save.get("bait_keep")).get(bait_type))) if keeps_bait(db) else 0
+
+
+static func keep_bait(db: CaptainStore, bait_type: String, n: float) -> Dictionary:
+	if not keeps_bait(db):
+		return { "error": "That needs the Storehouse." }
+	if n != 0.0 and not KEEPS.has(int(n)):
+		return { "error": "Invalid quantity" }
+	var all: Dictionary = Js.obj(db.save.get("bait_keep")).duplicate()
+	if n > 0.0:
+		all[bait_type] = n
+	else:
+		all.erase(bait_type)
+	db.save["bait_keep"] = all
+	return { "ok": true }
+
+
+## What a top-up would buy now: [[type, how many]], as far as the purse goes.
+static func _short(db: CaptainStore, uid: String, at_sea: bool) -> Array:
+	var out: Array = []
+	if not keeps_bait(db) or (at_sea and HomeWorks.level(db, "storehouse") < 2):
+		return out
+	var p: Dictionary = db.profile(uid, "doubloons, fishing_xp")
+	var purse: float = Js.num(p.get("doubloons"))
+	for b: Dictionary in Rules.data()["baits"]:
+		var want: int = bait_kept(db, b["type"])
+		var cost: float = float(b["shopCost"])
+		var have: float = Js.num(Js.obj(db.save.get("bait")).get(b["type"]))
+		if want <= 0 or cost <= 0.0 or have >= want or (at_sea and have > floor(want * LOW)) or Rules.gate_block("bait", b["type"], Js.num(p.get("fishing_xp"))) != "":
+			continue
+		var n: float = minf(want - have, floor(purse / cost))
+		if n >= 1.0:
+			purse -= n * cost
+			out.append([b["type"], n])
+	return out
+
+
+static func top_up_due(db: CaptainStore, uid: String, at_sea: bool) -> bool:
+	return not _short(db, uid, at_sea).is_empty()
+
+
+static func top_up(db: CaptainStore, uid: String, at_sea: bool) -> Dictionary:
+	var got: Array = []
+	var spent: float = 0.0
+	var was: float = Js.num(db.profile(uid, "doubloons").get("doubloons"))
+	for o: Array in _short(db, uid, at_sea):
+		var r: Dictionary = buy_bait(db, uid, o[0], o[1])
+		if not r.has("error"):
+			got.append(o)
+			spent = was - Js.num(r["doubloons"])
+	return { "got": got, "spent": spent }
+
+
+static func has_runner(db: CaptainStore) -> bool:
+	return HomeWorks.level(db, "storehouse") >= 3
+
+
+## The runner is in, the hold is full, and something in it is for sale.
+static func runner_ready(db: CaptainStore, uid: String) -> bool:
+	return has_runner(db) and db.me(uid).get("runner_day") != "sea-%d" % _worm_day(Clock.now_ms()) \
+		and db.hold_count(uid) >= float(HomeWorks.hold(db, db.me(uid))) and not Rack.loose(db, uid).is_empty()
+
+
+static func send_runner(db: CaptainStore, uid: String) -> Dictionary:
+	if not has_runner(db):
+		return { "error": "That needs a bigger Storehouse." }
+	if not runner_ready(db, uid):
+		return { "error": "The runner goes once a day, with a full hold." }
+	var r: Dictionary = Selling.sell_entire_hold(db, uid)
+	if not r.has("error"):
+		db.update_profile(uid, { "runner_day": "sea-%d" % _worm_day(Clock.now_ms()) })
+	return r
+
+
 ## THE DAY'S FREE WORMS (Kong, 2026-12-29: "free worms you can claim each day
 ## at the tackle shop, since we have a day night cycle"): twenty over the
 ## counter, once between one sunrise at sea and the next (the Crew Hall's board

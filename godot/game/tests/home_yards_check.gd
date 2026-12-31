@@ -85,7 +85,8 @@ func _init() -> void:
 	home.call(1)
 	check(HomeWorks.hold(db, p) == hold0 + 50, "room for 50 more")
 	check(HomeWorks.can_want(db) and HomeWorks.gives(db, "smithy") == 0.0, "pins, and no percent off scrap")
-	check(Bunks.rate_at(db, 1.0) == floor(Bunks.rate_per_hour(1.0) * 1.3 + 0.001), "30%% more in the bunks")
+	check(Bunks.fills(db) and HomeWorks.gives(db, "bunkhouse") == 0.0, "bunks that fill themselves, and no percent on the XP")
+	check(Harbour.keeps_bait(db) and Harbour.has_runner(db), "bait kept, and a runner")
 	check(Rack.keeps(db) and Rack.prices(db) and Rack.room(db) == 80, "keeping, a rack for 80, and prices")
 	var f: Dictionary = (db.save["species"] as Array)[0]
 	db.save["hold"] = { Js.key(f["id"]): 10.0 }

@@ -575,6 +575,8 @@ func _process(delta: float) -> void:
 		SeaPorts.crew_morning(self, now)
 		SeaPorts.home_calls(self)
 		SeaPorts.rack_morning(self)
+		SeaPorts.bunk_line(self)
+		SeaPorts.top_up(self, true)
 		var in_water: Dictionary = Chart.water_at(_boat.position)
 		_hud.set_stir(FishBias.stirring(session.save.get("species", []), str(in_water.get("id", "")), _boat.position, now) if not in_water.is_empty() else "")
 		# A stone opened (or a crewmate built a rung): the well catches up.

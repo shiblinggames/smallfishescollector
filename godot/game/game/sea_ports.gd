@@ -360,6 +360,7 @@ static func tie_up(o: Sea, land: Dictionary, then: Callable) -> void:
 
 
 static func dock(o: Sea, id: String) -> void:
+	top_up(o, false)
 	match id:
 		"home":
 			dock_bell()
@@ -576,6 +577,55 @@ static func rack_morning(o: Sea) -> void:
 	var fish: String = str((o.session.store.species(float(first["id"])) as Dictionary)["name"])
 	o._hud.news("sea", "The rack sold %s for %s ⟡" % ["%d fish" % int(r["fishSold"]) if (r["what"] as Array).size() > 1 else "your %s" % fish, Js.thousands(float(r["earned"]))],
 		"The Market paid your price.", Skipper.fish_thumb(fish))
+
+
+## THE BUNKHOUSE'S LINE (core/bunks.gd): whoever finished is up, and the next in
+## line is in.
+static func bunk_line(o: Sea) -> void:
+	if o.has_meta("bunking") or not Bunks.settle_due(o.session.store, o.session.uid):
+		return
+	o.set_meta("bunking", true)
+	var r: Variant = await o.session.act("bunkLine", [])
+	if not is_instance_valid(o):
+		return
+	o.remove_meta("bunking")
+	if not (r is Dictionary) or Js.list(r.get("went")).is_empty():
+		return
+	o.session.persist()
+	var woke: Array = Js.list(r.get("woke"))
+	var said: String = "%s got into a bunk" % r["went"][0] if (r["went"] as Array).size() == 1 else "%d of your crew got into bunks" % (r["went"] as Array).size()
+	var line: String = "They were next in line."
+	if woke.size() == 1:
+		var g: Dictionary = woke[0]
+		said = "%s finished training" % g["name"]
+		line = "%s XP%s. %s is in the bunk now." % ["+" + Js.thousands(float(g["newXP"]) - float(g["oldXP"])), ", now level %d" % int(g["newLevel"]) if g["newLevel"] > g["oldLevel"] else "", r["went"][0]]
+	elif woke.size() > 1:
+		said = "%d stints of training finished" % woke.size()
+		line = "The next in line got in each time."
+	o._hud.news("sea", said, line, Skipper.tex("sea/yard-bunkhouse-3.png"))
+
+
+## THE STOREHOUSE'S BAIT (core/harbour.gd): topped up on docking, or out here.
+static func top_up(o: Sea, at_sea: bool) -> void:
+	if o.has_meta("topping") or not Harbour.top_up_due(o.session.store, o.session.uid, at_sea):
+		return
+	o.set_meta("topping", true)
+	var r: Variant = await o.session.act("topUpBait", [at_sea])
+	if not is_instance_valid(o):
+		return
+	o.remove_meta("topping")
+	if not (r is Dictionary) or Js.list(r.get("got")).is_empty():
+		return
+	o.session.persist()
+	o._hud.refresh()
+	var bits: PackedStringArray = []
+	var art: String = ""
+	for g: Array in r["got"]:
+		for b: Dictionary in Rules.data()["baits"]:
+			if b["type"] == g[0]:
+				bits.append("%d %s" % [int(g[1]), b["name"]])
+				art = b["imageUrl"] if art == "" else art
+	o._hud.news("sea", "Bait topped up for %s ⟡" % Js.thousands(float(r["spent"])), ", ".join(bits), Skipper.tex(art.trim_prefix("/")))
 
 
 static func held_at_gate(o: Sea) -> void:

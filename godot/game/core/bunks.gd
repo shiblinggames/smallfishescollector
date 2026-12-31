@@ -27,11 +27,6 @@ static func rate_per_hour(drill: Variant) -> float:
 	return float(b()["ratePerHour"][clampi(int(floor(Js.num(Js.nz(drill, 1.0)))), 1, 6) - 1])
 
 
-## The yard's rate with the Bunkhouse at home on top.
-static func rate_at(db: CaptainStore, drill: Variant) -> float:
-	return floor(rate_per_hour(drill) * (1.0 + HomeWorks.gives(db, "bunkhouse")) + 0.001)
-
-
 static func cap_hours(stores: Variant) -> float:
 	return float(b()["capHours"][clampi(int(floor(Js.num(Js.nz(stores, 1.0)))), 1, 6) - 1])
 
@@ -107,7 +102,7 @@ static func slots_of(db: CaptainStore, prof: Dictionary) -> Array:
 
 ## The state's bunk fields (getCrewState).
 static func state_fields(db: CaptainStore, prof: Dictionary) -> Dictionary:
-	var live_rate: float = rate_at(db, prof.get("crew_drill_level"))
+	var live_rate: float = rate_per_hour(prof.get("crew_drill_level"))
 	var live_cap: float = cap_hours(prof.get("crew_stores_level"))
 	var bunked: Array = []
 	var locked: Array = []
@@ -140,7 +135,8 @@ static func hold_error(db: CaptainStore, prof: Dictionary, crew_id: float) -> St
 
 # ── bunkCrew ──────────────────────────────────────────────────────────────────
 
-static func bunk(db: CaptainStore, uid: String, crew_id: float, slot: float, hours: Variant) -> Dictionary:
+## since: when they got in, where that was earlier than now (the line, below).
+static func bunk(db: CaptainStore, uid: String, crew_id: float, slot: float, hours: Variant, since: float = -1.0) -> Dictionary:
 	var c: Dictionary = {}
 	for x: Dictionary in Crew.live(db):
 		if float(x["id"]) == crew_id:
@@ -176,7 +172,8 @@ static func bunk(db: CaptainStore, uid: String, crew_id: float, slot: float, hou
 		stint = maxf(1.0, minf(cap, floor(Js.num(hours))))
 	if not db.save.has("bunks"):
 		db.save["bunks"] = []
-	(db.save["bunks"] as Array).append({ "id": db.next_id(), "since": Js.iso(Clock.now_ms()), "crew_id": crew_id, "slot": float(want), "rate_per_hour": rate_at(db, prof.get("crew_drill_level")), "cap_hours": stint })
+	(db.save["bunks"] as Array).append({ "id": db.next_id(), "since": Js.iso(since if since >= 0.0 else Clock.now_ms()), "crew_id": crew_id, "slot": float(want), "rate_per_hour": rate_per_hour(prof.get("crew_drill_level")), "cap_hours": stint })
+	_leave_line(db, crew_id)
 	return Crew._after(db, uid)
 
 
@@ -184,12 +181,13 @@ static func bunk(db: CaptainStore, uid: String, crew_id: float, slot: float, hou
 
 ## Collect ONE hand's finished stint (nothing while it runs): the XP, the
 ## bunk back, and the Leviathan's offer if it was the deep bunk.
-static func collect(db: CaptainStore, uid: String, crew_id: float) -> Dictionary:
+## With the Bunkhouse, the next in line takes the bunk (out["next"]: who).
+static func collect(db: CaptainStore, uid: String, crew_id: float, call_next: bool = true) -> Dictionary:
 	var out: Dictionary = { "grants": [], "freed": [], "upgrades": [] }
 	var row: Dictionary = bunk_of(db, crew_id)
 	if not row.is_empty():
 		var prof: Dictionary = db.me(uid)
-		var t: Dictionary = terms(row, rate_at(db, prof.get("crew_drill_level")), cap_hours(prof.get("crew_stores_level")))
+		var t: Dictionary = terms(row, rate_per_hour(prof.get("crew_drill_level")), cap_hours(prof.get("crew_stores_level")))
 		if stint_done(row["since"], Clock.now_ms(), t["cap"]):
 			(db.save["bunks"] as Array).erase(row)
 			var c: Dictionary = {}
@@ -209,8 +207,158 @@ static func collect(db: CaptainStore, uid: String, crew_id: float) -> Dictionary
 				if not offer.is_empty() and c.get("pending_trait") == null:
 					c["pending_trait"] = offer["parked"]
 					out["upgrades"] = [offer["upgrade"]]
+			if call_next and lines_up(db) and not is_leviathan(row.get("slot")):
+				var nxt: float = _first_ready(db)
+				if nxt >= 0.0 and not bunk(db, uid, nxt, Js.num(row.get("slot")), null).has("error"):
+					out["next"] = _name(db, nxt)
 	out["state"] = Crew.state(db, uid)
 	return out
+
+
+# ── The Bunkhouse at home (Kong, 2026-12-31: not "boring +x% stuff") ──────────
+#   level 1  "Train again": collect, and straight back into the same bunk
+#         2  a line: whoever is next takes a bunk as it is collected
+#         3  the next in line wakes a finished sleeper and gets in by
+#            themselves, even while the game is closed (settled from the clock)
+# The Leviathan's bunk stays out of all three: its draw wants an answer.
+# db.save["bunk_line"]: [{ crew_id, at }], first in first out.
+
+static func again(db: CaptainStore) -> bool:
+	return HomeWorks.level(db, "bunkhouse") >= 1
+
+
+static func lines_up(db: CaptainStore) -> bool:
+	return HomeWorks.level(db, "bunkhouse") >= 2
+
+
+static func fills(db: CaptainStore) -> bool:
+	return HomeWorks.level(db, "bunkhouse") >= 3
+
+
+static func _member(db: CaptainStore, crew_id: float) -> Dictionary:
+	for c: Dictionary in Crew.live(db):
+		if float(c["id"]) == crew_id:
+			return c
+	return {}
+
+
+static func _name(db: CaptainStore, crew_id: float) -> String:
+	var c: Dictionary = _member(db, crew_id)
+	if c.is_empty():
+		return ""
+	var card: Dictionary = Crew.card(float(c["card_id"]))
+	return str(c["nickname"]) if c.get("nickname") != null else Crew.display_name(str(card.get("slug", "")), str(card.get("name", "Crew")))
+
+
+## Who is waiting for a bunk, in order. (Anyone gone or fully trained since is
+## not in it.)
+static func line(db: CaptainStore) -> Array:
+	if not lines_up(db):
+		return []
+	return Js.list(db.save.get("bunk_line")).filter(func(e: Dictionary) -> bool:
+		var c: Dictionary = _member(db, float(e["crew_id"]))
+		return not c.is_empty() and can_bunk(Js.num(c.get("xp"))))
+
+
+static func _leave_line(db: CaptainStore, crew_id: float) -> void:
+	if db.save.has("bunk_line"):
+		db.save["bunk_line"] = Js.list(db.save["bunk_line"]).filter(func(e: Dictionary) -> bool: return float(e["crew_id"]) != crew_id)
+
+
+## Can they get into a bunk right now, but for a bunk being free?
+static func _free_to_train(db: CaptainStore, crew_id: float) -> bool:
+	var c: Dictionary = _member(db, crew_id)
+	return not c.is_empty() and c.get("pending_trait") == null and c.get("voyage_slot") == null and c.get("raid_slot") == null \
+		and can_bunk(Js.num(c.get("xp"))) and HomeWorks.hand_error(db, crew_id) == "" and bunk_of(db, crew_id).is_empty() \
+		and not Js.list(db.save.get("trawls")).any(func(tr: Dictionary) -> bool: return float(tr["crew_id"]) == crew_id)
+
+
+## The first in line who isn't busy elsewhere (-1: nobody). A busy one keeps
+## their place.
+static func _first_ready(db: CaptainStore) -> float:
+	for e: Dictionary in line(db):
+		if _free_to_train(db, float(e["crew_id"])):
+			return float(e["crew_id"])
+	return -1.0
+
+
+## lineUp: into the line, or out of it.
+static func line_up(db: CaptainStore, uid: String, crew_id: float) -> Dictionary:
+	if not lines_up(db):
+		return { "error": "That needs a bigger Bunkhouse." }
+	if line(db).any(func(e: Dictionary) -> bool: return float(e["crew_id"]) == crew_id):
+		_leave_line(db, crew_id)
+		return Crew._after(db, uid)
+	if not _free_to_train(db, crew_id):
+		return { "error": "They're busy, or fully trained." }
+	# What is over already is settled first: they weren't in line for it.
+	settle(db, uid)
+	var l: Array = line(db)
+	l.append({ "crew_id": crew_id, "at": Clock.now_ms() })
+	db.save["bunk_line"] = l
+	return Crew._after(db, uid)
+
+
+## trainAgain: collect them, and back in they get.
+static func train_again(db: CaptainStore, uid: String, crew_id: float) -> Dictionary:
+	if not again(db):
+		return { "error": "That needs the Bunkhouse." }
+	var row: Dictionary = bunk_of(db, crew_id)
+	if row.is_empty() or is_leviathan(row.get("slot")):
+		return { "error": "They aren't in one of those bunks." }
+	var out: Dictionary = collect(db, uid, crew_id, false)
+	if not (out["freed"] as Array).is_empty():
+		var r: Dictionary = bunk(db, uid, crew_id, Js.num(row.get("slot")), null)
+		if not r.has("error"):
+			out["again"] = true
+			out["state"] = Crew.state(db, uid)
+	return out
+
+
+## The ordinary bunk that came free first: [slot, when, who sleeps in it (-1)].
+static func _open_bunk(db: CaptainStore, uid: String) -> Array:
+	var prof: Dictionary = db.me(uid)
+	var cap: float = cap_hours(prof.get("crew_stores_level"))
+	var now: float = Clock.now_ms()
+	var best: Array = []
+	for slot: int in slots_of(db, prof):
+		if is_leviathan(float(slot)):
+			continue
+		var o: Array = [slot, now, -1.0]
+		for r: Dictionary in _rows(db):
+			if int(Js.num(r.get("slot"))) == slot:
+				var hrs: float = Js.num(r["cap_hours"]) if r.get("cap_hours") != null else cap
+				o = [slot, Js.parse_ms(r["since"]) + hrs * 3600000.0, float(r["crew_id"])] if stint_done(r["since"], now, hrs) else []
+		if not o.is_empty() and (best.is_empty() or float(o[1]) < float(best[1])):
+			best = o
+	return best
+
+
+static func settle_due(db: CaptainStore, uid: String) -> bool:
+	return fills(db) and _first_ready(db) >= 0.0 and not _open_bunk(db, uid).is_empty()
+
+
+## bunkLine: everything the line has done by itself since last asked. The next
+## in line gets in at the moment the bunk came free (or they joined the line).
+## { woke: the XP grants, went: names now in a bunk }.
+static func settle(db: CaptainStore, uid: String) -> Dictionary:
+	var woke: Array = []
+	var went: Array = []
+	for guard: int in 500:
+		if not settle_due(db, uid):
+			break
+		var o: Array = _open_bunk(db, uid)
+		var nxt: float = _first_ready(db)
+		var at: float = 0.0
+		for e: Dictionary in line(db):
+			if float(e["crew_id"]) == nxt:
+				at = Js.num(e.get("at"))
+		if float(o[2]) >= 0.0:
+			woke.append_array(collect(db, uid, float(o[2]), false)["grants"])
+		if bunk(db, uid, nxt, float(o[0]), null, maxf(float(o[1]), at)).has("error"):
+			break
+		went.append(_name(db, nxt))
+	return { "woke": woke, "went": went }
 
 
 ## THE LEVIATHAN RE-CUT: a whole trait drawn flat from the deep table and

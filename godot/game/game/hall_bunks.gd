@@ -11,6 +11,7 @@ extends VBoxContainer
 ##   THE DEEP   the Leviathan bunk's new trait, offered beside the one they
 ##              have: keep or take. One offer at a time.
 ##   UPGRADES   faster training (drills) and longer training (stores).
+##   THE LINE   with the Bunkhouse at home, who trains next (core/bunks.gd).
 
 const LEVIATHAN: Color = Color("#3fd6c4")
 const GOLD: Color = Paper.NIGHT_GOLD
@@ -83,7 +84,7 @@ func build() -> void:
 	if hall._pick_kind == "offer":
 		hall._pick = {}
 	if not waiting.is_empty():
-		hall._pick_first(["offer", "bunk", "ladder"], "offer", waiting[0])
+		hall._pick_first(["offer", "bunk", "ladder", "line"], "offer", waiting[0])
 		hall._line(76.0, "offer", waiting[0], hall._pick_kind == "offer", hall._thumb(str(waiting[0].get("filename", ""))), "%s has a new trait to choose" % str(waiting[0].get("name", "")), "", "", hall._shine_of(waiting[0]))
 		hall._field.gap(10, hall._list)
 	var first: Dictionary = { "slot": 0 }
@@ -91,7 +92,10 @@ func build() -> void:
 		if done(b):
 			first = { "slot": b["slot"] }
 			break
-	hall._pick_first(["offer", "bunk", "ladder"], "bunk", first)
+	# Whoever was picked in the line may have got into a bunk since.
+	if hall._pick_kind == "line" and _lined(hall._pick.get("id")).is_empty():
+		hall._pick = {}
+	hall._pick_first(["offer", "bunk", "ladder", "line"], "bunk", first)
 	# THE BEDS, side by side: whoever is training stands over theirs.
 	var beds: GridContainer = _grid(3)
 	for b: Dictionary in all:
@@ -106,12 +110,72 @@ func build() -> void:
 			who.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			Side.shine(who, hall._shine_of(b["member"]), on)
 		_press(r, "bunk", { "slot": slot }, on)
+	_the_line()
 	hall._field.gap(22, hall._list)
 	var two: GridContainer = _grid(2)
 	for kind: String in ["drill", "stores"]:
 		var lv: int = _level(kind)
 		var on: bool = hall._picked("ladder", "kind", kind)
 		_press(Side.tile(hall._field, two, 288.0, 176.0, on, _ladder_art(kind, lv), "Train faster" if kind == "drill" else "Train longer", "%s %s" % _gives(kind, lv)), "ladder", { "kind": kind }, on)
+
+
+## Whoever is waiting for a bunk, first to last, and one more place.
+func _the_line() -> void:
+	var db: CaptainStore = hall.session.store
+	if not Bunks.lines_up(db):
+		return
+	hall._heading("Next in line")
+	var row: GridContainer = _grid(3)
+	var n: int = 0
+	for e: Dictionary in Bunks.line(db):
+		var m: Dictionary = _roster(float(e["crew_id"]))
+		if m.is_empty():
+			continue
+		n += 1
+		var on: bool = hall._picked("line", "id", m["id"])
+		_press(Side.tile(hall._field, row, 188.0, 150.0, on, hall._thumb(str(m.get("filename", ""))), str(m.get("name", "")), _place(n)), "line", { "id": m["id"] }, on)
+	hall._field.gap(8, hall._list)
+	var add: Side.Tag = Side.Tag.new("Line someone up", true, true, true)
+	add.pressed.connect(func() -> void: pick_for(-1))
+	var at: HBoxContainer = HBoxContainer.new()
+	hall._field.pad(0, hall._list).add_child(at)
+	at.add_child(add)
+
+
+static func _place(n: int) -> String:
+	return "Next" if n == 1 else "%d%s" % [n, "th" if n % 100 in [11, 12, 13] else (["th", "st", "nd", "rd"][n % 10] if n % 10 < 4 else "th")]
+
+
+func _roster(id: float) -> Dictionary:
+	for m: Dictionary in Js.list(st().get("roster")):
+		if float(m["id"]) == id:
+			return m
+	return {}
+
+
+func _lined(id: Variant) -> Dictionary:
+	if id != null and Bunks.line(hall.session.store).any(func(e: Dictionary) -> bool: return float(e["crew_id"]) == float(id)):
+		return _roster(float(id))
+	return {}
+
+
+func _line_side(v: VBoxContainer) -> void:
+	var m: Dictionary = _lined(hall._pick.get("id"))
+	if m.is_empty():
+		return
+	hall._picture(v, str(m.get("filename", "")), 0.44, hall._worn(m), null, hall._shine_of(m))
+	hall._title(v, str(m.get("name", "")))
+	var busy: bool = m.get("raidSlot") != null or m.get("voyageSlot") != null
+	hall._words(v, "Busy right now. The next one goes first." if busy else ("Gets in as soon as a bunk is free." if Bunks.fills(hall.session.store) else "Gets in when you collect the next one who's done."), 26)
+	hall._field.gap(14, v)
+	var out: Side.Tag = Side.Tag.new("Take out of the line")
+	out.pressed.connect(func() -> void:
+		var h: CrewHall = hall
+		if (await h._act("lineUp", [m["id"]])).has("state"):
+			Sound.slack()
+			h._pick = {}
+			h._draw_room())
+	v.add_child(out)
 
 
 func _grid(cols: int) -> GridContainer:
@@ -144,6 +208,8 @@ func side(v: VBoxContainer) -> void:
 			_ladder_side(v)
 		"train":
 			_train_side(v)
+		"line":
+			_line_side(v)
 		"bunk":
 			_bunk_side(v)
 
@@ -178,9 +244,18 @@ func _bunk_side(v: VBoxContainer) -> void:
 		Side.numbers(v, [[left(b), "Left to train"]])
 		return
 	hall._field.gap(14, v)
+	var db: CaptainStore = hall.session.store
 	var c: Side.Tag = Side.Tag.new("Collect the XP")
 	c.pressed.connect(func() -> void: collect(b))
 	v.add_child(c)
+	if slot == 5 or not Bunks.again(db):
+		return
+	var more: Side.Tag = Side.Tag.new("Collect and train again")
+	more.pressed.connect(func() -> void: collect(b, "trainAgain"))
+	v.add_child(more)
+	var nxt: float = Bunks._first_ready(db)
+	if nxt >= 0.0:
+		hall._words(v, "Collect, and %s gets in next." % str(_roster(nxt).get("name", "")), 24)
 
 
 # ── The two upgrades ──────────────────────────────────────────────────────────
@@ -280,12 +355,13 @@ func pick_for(slot: int) -> void:
 
 func train_list() -> void:
 	var slot: int = int(hall._ask["slot"])
-	hall._says("Who trains in the Leviathan bunk?" if slot == 5 else "Who trains?")
+	hall._says("Who trains in the Leviathan bunk?" if slot == 5 else ("Who trains next?" if slot < 0 else "Who trains?"))
+	var lined: Array = Bunks.line(hall.session.store).map(func(e: Dictionary) -> float: return float(e["crew_id"])) if slot < 0 else []
 	var bunked: Array = Js.list(st().get("bunkedCrewIds")).map(func(x: Variant) -> float: return float(x))
 	var out: int = 0
 	var any: bool = false
 	for mem: Dictionary in Js.list(st().get("roster")):
-		if bunked.has(float(mem["id"])) or mem.get("pendingTrait") != null or mem.get("raidSlot") != null or mem.get("voyageSlot") != null or not Bunks.can_bunk(Js.num(mem.get("xp")), float(slot)):
+		if bunked.has(float(mem["id"])) or lined.has(float(mem["id"])) or mem.get("pendingTrait") != null or mem.get("raidSlot") != null or mem.get("voyageSlot") != null or not Bunks.can_bunk(Js.num(mem.get("xp")), float(slot)):
 			out += 1
 			continue
 		any = true
@@ -293,7 +369,7 @@ func train_list() -> void:
 		hall._hand_line(mem, "train")
 	if out > 0:
 		hall._field.gap(12, hall._list)
-		hall._says("%s busy or fully trained." % ("Everyone is" if not any else "1 other is" if out == 1 else "%d others are" % out))
+		hall._says(("%s busy, in line already or fully trained." if slot < 0 else "%s busy or fully trained.") % ("Everyone is" if not any else "1 other is" if out == 1 else "%d others are" % out))
 	hall._ask_foot("Back to the bunks")
 
 
@@ -304,7 +380,7 @@ func _train_side(v: VBoxContainer) -> void:
 	hall._picture(v, str(m.get("filename", "")), 0.42, hall._worn(m), null, hall._shine_of(m))
 	hall._title(v, str(m.get("name", "")))
 	hall._words(v, "%s, level %d" % [hall._kind_words(m), Crew.level(Js.num(m.get("xp")))], 26)
-	Side.numbers(v, [["+%s" % Js.thousands(floor(Bunks.rate_at(hall.session.store, st().get("drillLevel")) * hours)), "XP"], [hours, "Hour" if hours == 1 else "Hours"]])
+	Side.numbers(v, [["+%s" % Js.thousands(floor(Bunks.rate_per_hour(st().get("drillLevel")) * hours)), "XP"], [hours, "Hour" if hours == 1 else "Hours"]])
 	if slot == 5:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -318,14 +394,14 @@ func _train_side(v: VBoxContainer) -> void:
 				hall._draw_room())
 			row.add_child(b)
 	hall._field.gap(14, v)
-	var go: Side.Tag = Side.Tag.new("Train %s" % str(m.get("name", "")))
+	var go: Side.Tag = Side.Tag.new(("Line %s up" if slot < 0 else "Train %s") % str(m.get("name", "")))
 	go.pressed.connect(func() -> void: _put_in(slot, float(m["id"]), hours))
 	v.add_child(go)
 
 
 func _put_in(slot: int, crew_id: float, hours: int) -> void:
 	var h: CrewHall = hall
-	var r: Dictionary = await h._act("bunkCrew", [crew_id, float(slot), float(hours)])
+	var r: Dictionary = await h._act("lineUp" if slot < 0 else "bunkCrew", [crew_id] if slot < 0 else [crew_id, float(slot), float(hours)])
 	if not r.has("state"):
 		return
 	Sound.seal(false)
@@ -335,13 +411,13 @@ func _put_in(slot: int, crew_id: float, hours: int) -> void:
 
 ## A finished stint collected: the hand rises, the XP counts in, the levels
 ## tick up, then any draw from the deep and any promotion.
-func collect(b: Dictionary) -> void:
+func collect(b: Dictionary, op: String = "collectBunk") -> void:
 	var before: Dictionary = (b["member"] as Dictionary).duplicate()
 	var h: CrewHall = hall
 	if h._busy:
 		return
 	h._busy = true
-	var r: Variant = await h.session.act("collectBunk", [float(before.get("id", -1))])
+	var r: Variant = await h.session.act(op, [float(before.get("id", -1))])
 	var promos: Variant = await h.session.act("checkPromotions")
 	h.session.persist()
 	h._busy = false
@@ -361,6 +437,10 @@ func collect(b: Dictionary) -> void:
 		return
 	h._state = res["state"]
 	h._draw_room()
+	if res.has("next"):
+		h._note("%s is in the bunk now." % res["next"], true)
+	elif res.get("again") == true:
+		h._note("%s is training again." % str(before.get("name", "")), true)
 	_promote(h, Js.list(promos))
 
 
