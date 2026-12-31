@@ -84,9 +84,9 @@ SHOTS = [
     # (one run, in the ship the raid was fought in)
     T("whirl", 0.5, "0.27", FILM_TIER="5"),
     T("g_run", 0.5, FILM_TIER="5"),
-    named("g_5", T("g_deep", 0.5, FILM_TIER="5", DEPTH="5", PAY="2.9", LEAD="0.32", STAY="0.24", FOE="captain_krust:brute")),
-    named("g_15", T("g_deep", 0.5, FILM_TIER="5", DEPTH="15", PAY="4.3", LEAD="0.32", STAY="0.24", FOE="cartographer:elite")),
-    named("g_25", T("g_deep", 0.5, FILM_TIER="5", DEPTH="25", PAY="6.5", LEAD="0.07", STAY="0.02", FOE="tollmasters_cut:elite", LAST="1")),
+    named("g_5", T("g_deep", 0.5, FILM_TIER="5", DEPTH="5", PAY="2.9", LEAD="0.32", FOE="captain_krust:brute")),
+    named("g_15", T("g_deep", 0.5, FILM_TIER="5", DEPTH="15", PAY="4.3", LEAD="0.32", FOE="cartographer:elite")),
+    named("g_25", T("g_deep", 0.5, FILM_TIER="5", DEPTH="25", PAY="6.5", LEAD="0.07", FOE="tollmasters_cut:elite", LAST="1")),
     T("dive2", 8, SHIP_SKIN="golden_gauntlet_hull"),
     dive("g_krust", 3, ENTRY="krust", DIVE_DEPTH="15", SHIP_SKIN="golden_gauntlet_hull"),
     dive("g_spet", 3, ENTRY="spet", DIVE_DEPTH="35", SHIP_SKIN="golden_gauntlet_hull"),

@@ -32,14 +32,14 @@ EDIT = [
     ("xfire", 0.8, 5, 0, 1.3),
     # The gauntlet, one run going down (Kong: the old clips felt "kinda random"): in with
     # the raid's own ship, a power picked, that power at work, then deeper and deeper. The
-    # whirlpool is every join: a clip ends fully shut in it and the next opens out of it on
-    # the same picture, so these cut hard on SHUT and OPEN (clips/*.log). What a run pays
-    # is left to be found: no chest, no words on treasure (Kong).
+    # whirlpool covers the way in only, slowly (at every depth it was nauseating, Kong): that
+    # cut is hard, on SHUT and OPEN (clips/*.log). Then the ship keeps its place and one
+    # water dissolves into the next. What a run pays is left to be found: no chest, no words on treasure (Kong).
     ("whirl", 2.29, 3, 0, 1.12),
     ("g_run", 0.0, 5, 0, 1.12),
-    ("g_5", 0.0, 1.5, 0, 1.12),
-    ("g_15", 0.0, 1.5, 0, 1.12),
-    ("g_25", 0.0, 2, 0, 1.12),
+    ("g_5", 0.0, 1.5, 0.35, 1.12),
+    ("g_15", 0.0, 1.5, 0.35, 1.12),
+    ("g_25", 0.0, 3, 0.35, 1.12),
     ("sunset", 0.45, 10, 0.5, 1.08),
 ]
 FIRST = 13
@@ -61,7 +61,7 @@ CAPTIONS = [
     ("...or with friends.", "xfire", 0.9, 2.3),
     ("Dive into the gauntlet.", "whirl", 0.1, 1.8),
     ("Choose your powers.", "g_run", 0.3, 1.4, "menu"),
-    ("See how deep you can go.", "g_5", 0.15, 2.9),
+    ("See how deep you can go.", "g_5", 0.15, 3.1),
     ("Or just go back to fishing.", "sunset", 0.6, 2.3),
 ]
 MENUS = []

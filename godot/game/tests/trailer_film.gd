@@ -1800,8 +1800,9 @@ func _dive2() -> void:
 
 
 ## THE GAUNTLET, ONE RUN GOING DOWN (Kong: the old clips felt "kinda random"): the
-## power picked, and the very next shot sets a ship alight. The whirlpool is every
-## join: each clip opens out of it and ends shut in it, the same picture both sides.
+## power picked, and the very next shot sets a ship alight. The whirlpool is the
+## way in and only that, turning slowly (Kong: one at every depth was "a bit
+## nauseating"); between depths the ship keeps its place and the water changes.
 func _g_run() -> void:
 	tree.root.gui_disable_input = true
 	var g: Gulf = _gulf(1.0)
@@ -1822,7 +1823,7 @@ func _g_run() -> void:
 	g.spin(0.0)
 	_mark()
 	print("OPEN ", Engine.get_frames_drawn())
-	g.open(0.42)
+	g.open(0.5)
 	await _wait_s(1.15)
 	var picks: Array = bs._ov._picks
 	var at: int = maxi(0, ids.find("wildfire"))
@@ -1836,8 +1837,7 @@ func _g_run() -> void:
 	preload("res://game/battle_stage_dive.gd")._sheet_aside(bs)
 	_strike(bs, true)
 	await _until_hit(bs)
-	await _wait_s(0.67)
-	await g.shut(0.42)
+	await _wait_s(1.3)
 	await _hold()
 
 
@@ -1845,7 +1845,6 @@ func _g_run() -> void:
 func _g_deep() -> void:
 	tree.root.gui_disable_input = true
 	var d: int = int(OS.get_environment("DEPTH"))
-	var g: Gulf = _gulf(1.0)
 	var gt: GauntletTable = await _down("davy")
 	var bs: BattleStage = _stage()
 	while bs._busy:
@@ -1867,6 +1866,8 @@ func _g_deep() -> void:
 		guard += 1
 		await tree.process_frame
 	await _wait_s(1.0)
+	bs._clear_deck()      # (gone before the picture fades in)
+	await _wait_s(0.6)
 	print("FOE ", Battle.foes(bs.b)[0]["name"], " ", Battle.foes(bs.b)[0]["max"])
 	var dc: Control = preload("res://game/battle_stage_hud.gd").DepthCall.new()
 	dc.depth = d
@@ -1878,17 +1879,25 @@ func _g_deep() -> void:
 	Battle.foes(bs.b)[0]["armor"] = 0.0
 	_strike(bs, false)
 	await _wait_s(float(OS.get_environment("LEAD")) if OS.get_environment("LEAD") != "" else 0.1)
-	g.spin(0.0)
 	_mark()
-	print("OPEN ", Engine.get_frames_drawn())
-	g.open(0.36)
 	await _until_hit(bs)
-	var last: bool = OS.get_environment("LAST") != ""
-	await _wait_s(float(OS.get_environment("STAY")) if OS.get_environment("STAY") != "" else 0.3)
-	if last:
-		bs._moments.descent(preload("res://game/battle_stage_dive.gd")._party_center(bs), d, Color(str(dc.band.get("accent"))))
-		await _wait_s(0.2)
-	await g.shut(0.48 if last else 0.36)
+	if OS.get_environment("LAST") == "":
+		# (Its name gone before the next depth's comes up in the same place.)
+		await _wait_s(0.25)
+		dc.leave()
+		await _wait_s(1.0)
+	else:
+		# The deepest goes dark, so no ship ever fades over the boats that follow.
+		await _wait_s(0.5)
+		var l: CanvasLayer = CanvasLayer.new()
+		l.layer = 90
+		tree.root.add_child(l)
+		var v: ColorRect = ColorRect.new()
+		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		v.color = Color(0.01, 0.05, 0.075, 0.0)
+		l.add_child(v)
+		v.create_tween().tween_property(v, "color:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		await _wait_s(1.2)
 	await _hold()
 
 
@@ -1930,7 +1939,7 @@ class Gulf:
 	extends Control
 	var k: float = 1.0
 	var turn: float = 0.0
-	const SPIN: float = 4.2
+	const SPIN: float = 1.1
 
 	func _process(d: float) -> void:
 		turn += d * SPIN
@@ -1955,8 +1964,8 @@ class Gulf:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.045, 0.2, 0.215, smoothstep(0.1, 0.85, k)))
 		draw_set_transform(c, 0.0, Vector2(1.0, 0.72))
 		var open_by: float = 1.0 - k
-		var rad: float = 1350.0 * (1.0 + open_by * 1.1)
-		var eye: float = 620.0 * (1.0 + open_by * 1.6)
+		var rad: float = 1350.0 * (1.0 + open_by * 0.3)
+		var eye: float = 620.0 * (1.0 + open_by * 0.5)
 		draw_texture_rect(FxSheet.glow(), Rect2(-Vector2(eye, eye), Vector2(eye, eye) * 2.0), false, Color(0.0, 0.015, 0.03, k))
 		# The broad bands of the maelstrom's own water, under its foam.
 		for band: int in 7:
@@ -1986,7 +1995,7 @@ class Gulf:
 						var s: float = lerpf(s0, s1, q)
 						pts.append(Vector2.from_angle(a0 + s * 3.4) * rad * (1.0 - s * 0.9))
 						ws.append(lerpf(58.0, 8.0, s) * (1.0 if ring == 0 else 0.4) * pow(sin(q * PI), 0.6) * (0.75 + 0.25 * gap))
-					FxSheet.ribbon(self, pts, ws, Color(0.66, 0.85, 0.86, smoothstep(0.0, 0.55, k) * (0.62 - s0 * 0.4) * (1.0 if ring == 0 else 0.6)))
+					FxSheet.ribbon(self, pts, ws, Color(0.66, 0.85, 0.86, smoothstep(0.0, 0.55, k) * 0.6 * (0.62 - s0 * 0.4) * (1.0 if ring == 0 else 0.6)))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
