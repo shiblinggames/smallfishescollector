@@ -525,7 +525,9 @@ func _draw() -> void:
 			var c0: Vector2 = q["p"]
 			var ax: Vector2 = Vector2.from_angle(rot) * r1 * 1.6
 			var ay: Vector2 = Vector2.from_angle(rot + PI / 2.0) * r1 * 0.5
-			draw_colored_polygon(PackedVector2Array([c0 + ax, c0 + ay, c0 - ax, c0 - ay]), col)
+			# (Four points as they are: a polygon is cut up first, and a small
+			# shard far out on the water could not be.)
+			draw_primitive(PackedVector2Array([c0 + ax, c0 + ay, c0 - ax, c0 - ay]), PackedColorArray([col, col, col, col]), PackedVector2Array())
 		elif q.get("ember", false):
 			continue
 		else:
