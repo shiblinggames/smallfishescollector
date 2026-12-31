@@ -1658,6 +1658,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif phase == "hooked":
 			_dial.strike()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("fish_back"):
+	elif event.is_action_pressed("fish_back") and not phase in ["idle", ""]:
+		# (With no line out it goes on up: Esc is the menu then, Main. It was
+		# swallowed here, and only the gear opened the menu.)
 		_loop.walk_away()
 		get_viewport().set_input_as_handled()

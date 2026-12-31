@@ -153,11 +153,19 @@ func _log() -> void:
 	on_log.call()
 
 
+var _set: SettingsSheet
+
+
 func _settings() -> void:
+	# One at a time: "Settings" keeps the focus behind it, so Enter pressed
+	# again put a second page on the first, and a third on that.
+	if is_instance_valid(_set) and not Motion.closing(_set):
+		return
 	Sound.plip()
 	var s: SettingsSheet = SettingsSheet.new()
 	s.session = session
 	s.night = night
+	_set = s
 	add_child(s)
 
 

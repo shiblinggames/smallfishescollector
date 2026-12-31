@@ -469,6 +469,9 @@ func _open_menu() -> void:
 		add_child(_menu_layer)
 	if _menu_layer.get_child_count() > 0:
 		return
+	# After the sea in the tree, so Esc reaches the menu first. (Back at the
+	# title and out again, the new sea stood after it and took every Esc.)
+	move_child(_menu_layer, -1)
 	var sea: Sea = _screen
 	var pm: PauseMenu = PauseMenu.new()
 	pm.session = sea.session
