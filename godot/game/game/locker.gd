@@ -62,9 +62,10 @@ func _ready() -> void:
 	vm.shader = preload("res://game/fx/locker_veil.gdshader")
 	_veil.material = vm
 	add_child(_veil)
+	# (Opened straight on the looks, the slot is still a rod until this.)
+	_opened()
 	super()
 	_soft = get_child(1)
-	_opened()
 	_stand()
 
 
