@@ -2935,6 +2935,13 @@ func _init() -> void:
 			for n: Node in sea._room_layer.get_children():
 				if n is HomesteadRoom:
 					n._raise.site = OS.get_environment("HSITE")
+					# HSAVE: hours a day's deposit has been in.
+					if OS.get_environment("HSAVE") != "":
+						n.session.profile()["doubloons"] = 400000.0
+						RulesApi.run(n.session.store, n.session.uid, "savingsIn", [100000.0, float(OS.get_environment("HTERM"))])
+						var sv: Dictionary = n.session.save["homestead"]["savings"]
+						sv["from"] -= float(OS.get_environment("HSAVE")) * 3600000.0
+						sv["until"] -= float(OS.get_environment("HSAVE")) * 3600000.0
 					if OS.get_environment("HROOM") != "":
 						n._tab = OS.get_environment("HROOM")
 					if OS.get_environment("HPICK") != "":

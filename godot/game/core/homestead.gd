@@ -35,8 +35,8 @@ static func of(db: CaptainStore) -> Dictionary:
 	# What a crew has brought to the next house (core/home_works.gd).
 	if h.get("works") is Dictionary:
 		out["works"] = h["works"]
-	# The boosts set going here (core/home_boosts.gd).
-	for k: String in ["boosts", "boostSeen", "yards"]:
+	# The boosts set going here, the buildings and the savings (core/savings.gd).
+	for k: String in ["boosts", "boostSeen", "yards", "savings"]:
 		if h.has(k):
 			out[k] = h[k]
 	return out

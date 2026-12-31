@@ -579,6 +579,17 @@ static func rack_morning(o: Sea) -> void:
 		"The Market paid your price.", Skipper.fish_thumb(fish))
 
 
+## SAVINGS (core/savings.gd): their time is up. Said once for each deposit.
+static func savings_done(o: Sea) -> void:
+	if not Savings.done(o.session.store):
+		return
+	var s: Dictionary = Savings.of(o.session.store)
+	if o.get_meta("saved_told", 0.0) == float(s["until"]):
+		return
+	o.set_meta("saved_told", float(s["until"]))
+	o._hud.news("sea", "Your savings are done", "%s ⟡ is waiting for you at home, %s of it interest." % [Js.thousands(float(s["back"])), Js.thousands(float(s["back"]) - float(s["n"]))], Skipper.tex("home_coin.png"))
+
+
 ## THE BUNKHOUSE'S LINE (core/bunks.gd): whoever finished is up, and the next in
 ## line is in.
 static func bunk_line(o: Sea) -> void:

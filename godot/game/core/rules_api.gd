@@ -132,6 +132,8 @@ static func _run(db: CaptainStore, uid: String, op: String, a: Array) -> Variant
 		"homesteadRaise": return HomeWorks.raise(db, uid, str(a[0]))
 		"homesteadSeen": return HomeWorks.saw(db, uid)
 		"homeBoost": return HomeBoosts.light(db, uid, str(a[0]))
+		"savingsIn": return Savings.deposit(db, uid, float(a[0]), int(a[1]))
+		"savingsOut": return Savings.withdraw(db, uid, bool(a[0]))
 		"homesteadGarden": return HomeWorks.pick_garden(db, uid)
 		"wantItem": return HomeWorks.want(db, uid, str(a[0]))
 		"homesteadRename": return Homestead.rename(db, uid, str(a[0]))
