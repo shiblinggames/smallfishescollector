@@ -548,23 +548,41 @@ func _muster() -> void:
 	sea._room_layer.move_child(bed, 0)
 	Side.sea(bed)
 	(ch.get_child(0) as CanvasItem).visible = false
+	var reel: Faces = Faces.new()
+	sea._room_layer.add_child(reel)
 	await _wait_s(0.3)
 	_mark()
+	var m0: int = Engine.get_frames_drawn()
 	ch._pull("harbor_bill", func() -> void:
 		var recs: Array = Js.list(sea.session.save.get("recruits"))
+		# (The three who are in none of the faces that follow, but Kat, who changes clothes.)
+		var first: Array = [["pufferfish", 1.0], ["catfish", 4.0], ["swordfish", 2.0]]
 		for c: Dictionary in Crew.cards():
-			if str(c.get("slug", "")).to_lower() == "catfish" and not recs.is_empty():
-				recs[1]["card_id"] = c["id"]
-				recs[1]["rarity"] = 4.0)
+			for n0: int in mini(3, recs.size()):
+				if str(c.get("slug", "")).to_lower() == first[n0][0]:
+					recs[n0]["card_id"] = c["id"]
+					recs[n0]["rarity"] = first[n0][1])
 	# (The cards come up one by one on the bare water, sealed, and are turned.)
 	while not is_instance_valid(ch._stage):
 		await tree.process_frame
 	print("CARDS ", Engine.get_frames_drawn())
 	ch.modulate.a = 1.0
-	while ch._stage.revealing:
-		await tree.process_frame
+	# (Turned quicker than the game does it: the faces after them do the showing.)
+	await _beat(m0, 1.3)
+	var cs: Array = ch._stage.cards
+	ch._stage._tw.kill()
+	for cd: Control in cs:
+		cd.modulate.a = 1.0
+		cd.speak = false
+	cs[0].flip(true)
+	cs[1].tell_to(1.0, 0.4)
+	await _beat(m0, 1.6)
+	cs[2].flip(true)
+	await _beat(m0, 2.0)
+	cs[1].flip(false, true)
 	print("TURNED ", Engine.get_frames_drawn())
-	await _wait_s(0.35)
+	await _beat(m0, 3.5)
+	await reel.play(self, m0, cs, ch)
 	print("FORGE ", Engine.get_frames_drawn())
 	_show(ch, false)
 	await _wait_s(0.1)
@@ -603,6 +621,113 @@ func _muster() -> void:
 	print("SAIL ", Engine.get_frames_drawn())
 	await _wait_s(1.6)
 	print("END ", Engine.get_frames_drawn())
+
+
+## Until this many beats of the trailer's music (86 to the minute) into the shot, as
+## the edit starts it (0.2 s after the mark).
+func _beat(m0: int, b: float) -> void:
+	var to: int = m0 + roundi((0.2 + b * 60.0 / 86.0) * 60.0)
+	while Engine.get_frames_drawn() < to:
+		await tree.process_frame
+
+
+## EVERYONE THERE IS TO SIGN, AND WHAT THEY CAN WEAR (Kong: the Locker's fast montage,
+## for the crew). The three cards' own places keep their places and only who stands in
+## them changes; then the middle one steps forward and changes clothes. In place, never
+## sliding or spinning (Kong: nauseating). Left out: Dole, Laz and Mira (the story's to
+## give away), the lava looks, and Mako's Tempest (the raid's own moment).
+class Faces:
+	extends Control
+	const CREW: Array = [
+		["bass", "flounder", "goldfish"], ["krill", "clownfish", "tuna"],
+		["eel", "koi", "piranha"], ["salmon", "sardine", "red_snapper"],
+		["minnow", "blobfish", "beluga_whale"], ["anglerfish", "blue_marlin", "lionfish"],
+		["nurse_shark", "oarfish", "sailfish"], ["hammerhead_shark", "manta_ray", "whale_shark"],
+		["goblin_shark", "giant_squid", "tiger_shark"], ["blue_whale", "angelfish", "orca"],
+		["humpback_whale", "jellyfish", "great_white_shark"], ["doby_mick", "catfish", "mako"],
+	]
+	const WORN: Array = ["catfish_ancient", "catfish_cursed", "catfish_prismatic",
+		"swordfish_punkrock", "great_white_shark_iceborn", "blobfish_partyblob", "goblin_shark_eldritch",
+		"angelfish_archangel", "sailfish_overdrive", "doby_spectral", "jellyfish_arcanist", "catfish_galaxy"]
+	var faces: Array = []
+	var tints: Array = [Color.WHITE, Color.WHITE, Color.WHITE]
+	var art: Dictionary = {}
+
+	func _init() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func _ready() -> void:
+		var fade: Shader = Shader.new()
+		# (Painted to the waist: the foot goes into the dark, not off a ruled edge.)
+		fade.code = "shader_type canvas_item; uniform float foot = 0.0; void fragment() { COLOR.a *= mix(1.0, smoothstep(1.0, 0.84, UV.y), foot); }"
+		for i: int in 3:
+			var t: TextureRect = TextureRect.new()
+			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			t.material = ShaderMaterial.new()
+			(t.material as ShaderMaterial).shader = fade
+			add_child(t)
+			faces.append(t)
+		for row: Array in CREW:
+			for slug: String in row:
+				for cd: Dictionary in Crew.cards():
+					if str(cd.get("slug", "")).to_lower() == slug and not art.has(slug):
+						art[slug] = Skipper.tex("card-arts/%s.webp" % str(cd["filename"]).get_basename())
+				if art.get(slug) == null:
+					print("NO ART ", slug)
+		for id: String in WORN:
+			art[id] = Skipper.tex("card-arts/%s.webp" % str(Skins.by_id(id)["filename"]).get_basename())
+			if art[id] == null:
+				print("NO ART ", id)
+
+	func _draw() -> void:
+		for i: int in 3:
+			var f: TextureRect = faces[i]
+			if f.visible:
+				var r: Rect2 = Rect2(f.position, f.size)
+				draw_texture_rect(FxSheet.glow(), r.grow_individual(r.size.x * 0.2, r.size.y * 0.1, r.size.x * 0.2, r.size.y * 0.1), false, Color(tints[i], 0.26))
+
+	func _wear(i: int, id: String, rar: int) -> void:
+		var f: TextureRect = faces[i]
+		f.texture = art[id]
+		(f.material as ShaderMaterial).set_shader_parameter("foot", 0.0 if id.begins_with("catfish") else 1.0)
+		tints[i] = CrewHall.rarity_color(rar)
+		queue_redraw()
+
+	func play(film: Object, m0: int, cards: Array, hall: Control) -> void:
+		for i: int in 3:
+			var at: float = (cards[i].pic as Control).get_global_rect().get_center().x
+			faces[i].size = Vector2(590, 476)
+			faces[i].position = Vector2(size.x / 2.0 + (at - size.x / 2.0) * 1.3 - 295.0, 300)
+		var b: float = 3.5
+		for n: int in CREW.size():
+			await film._beat(m0, b)
+			for i: int in 3:
+				_wear(i, CREW[n][i], Crew.group_for(CREW[n][i]))
+			visible = true
+			hall.visible = false
+			b += 0.5 if n < 2 else 0.25
+		await film._beat(m0, b)
+		print("SKINS ", Engine.get_frames_drawn())
+		faces[0].visible = false
+		faces[2].visible = false
+		var big: Vector2 = Vector2(860, 694)
+		faces[1].position = Vector2((size.x - big.x) / 2.0, 250)
+		faces[1].size = big
+		for id: String in WORN:
+			await film._beat(m0, b)
+			var k: Dictionary = Skins.by_id(id)
+			_wear(1, id, Crew.group_for(str(k["slug"])))
+			b += 0.5 if id == WORN[0] else 0.25
+		print("LAST ", Engine.get_frames_drawn())
+		ChaseFx.over(faces[1], Skins.by_id(WORN.back()), true)
+		await film._beat(m0, 11.4)
+		var tw: Tween = create_tween()
+		tw.tween_property(self, "modulate:a", 0.0, 0.25)
+		tw.tween_callback(queue_free)
 
 
 ## A menu eased in or out over whatever is under it.
