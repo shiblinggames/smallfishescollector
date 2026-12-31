@@ -143,6 +143,20 @@ static func more(l: Label, t: String) -> Label:
 	return l
 
 
+## Words that wait for the pointer: `c` says `t` on hover, and what is returned
+## is what to write out, "" unless a pad is in hand (it has no pointer). Added to
+## what the hover said already.
+static func hush(c: Control, t: String) -> String:
+	if t == "":
+		return ""
+	if Pad.on:
+		return t
+	c.tooltip_text = folded(t) if c.tooltip_text == "" else folded(t) + "\n" + c.tooltip_text
+	if c.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+		c.mouse_filter = Control.MOUSE_FILTER_PASS
+	return ""
+
+
 ## A hover's words, broken into lines short enough to read.
 static func folded(t: String, most: int = 46) -> String:
 	var out: PackedStringArray = []

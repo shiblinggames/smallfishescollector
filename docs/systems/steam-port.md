@@ -5698,3 +5698,17 @@ Tests: `home_boosts_check`, `gauntlet_check` (the lungs), `raid_table_check`.
   much space"): pictures and one time for a set, everywhere, the words on hover. In a
   fight and before one, a boost that does nothing there is dimmed and its hover says
   why (`HomeBoosts.idle`); the boss hunter lights up for the boss.
+
+**Words on hover (2026-12-31).** Kong, after the boosts: "audit where else this might
+make more sense ... so we're not clogging everything with words". Moved to hover: what
+each thing on the Homestead's Build page does and where a material comes from; how the
+catch card's XP adds up and the bait kept; a bounty's full terms; the gauntlet entry's
+two lines on chests and finds; which fish are feeding ("Storm fish are feeding" stays)
+and what a storm does; a forge lead's two items; the Shipyard's small labels and when a
+refit comes free (said again when it asks you to pay); the line under a raid's or a
+dive's mode. LEFT WRITTEN OUT: anything you compare (powers, odds, crew stats), prices,
+what unlocks something, and warnings about losing something.
+- `Side.hush(control, words)`: puts the words on the hover, or hands them back to be
+  written out when a pad is in hand. `Side.more` for a heading's "?".
+- `shot.gd`: `TIPS="words|words"` puts the mouse on what says them and prints whether
+  the hover comes up; `PAD=1` is the same screen for a controller.

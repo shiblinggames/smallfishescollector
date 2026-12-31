@@ -306,7 +306,11 @@ func _ready_now(v: VBoxContainer) -> void:
 	var n: int = mini(go.size(), 4 if go.size() <= 4 else 3)
 	for i: int in n:
 		var x: Array = go[i]
-		_lead(v, i, n, ForgeWeb.Lead.new(item_tex(x[0]), item_shine(x[0]), item_name(x[0]), "Two %ss." % item_name(x[1]) if x[1] == x[2] else "%s and %s." % [item_name(x[1]), item_name(x[2])], true, ForgeWeb.EMBER, func() -> void: _to_anvil(x[1], x[2]), LEAD_W))
+		# What it takes is on hover, and on the anvil once pressed.
+		var of: String = "Two %ss." % item_name(x[1]) if x[1] == x[2] else "%s and %s." % [item_name(x[1]), item_name(x[2])]
+		var l: ForgeWeb.Lead = ForgeWeb.Lead.new(item_tex(x[0]), item_shine(x[0]), item_name(x[0]), of if Pad.on else "", true, ForgeWeb.EMBER, func() -> void: _to_anvil(x[1], x[2]), LEAD_W)
+		l.tooltip_text = of
+		_lead(v, i, n, l)
 	_over(v, "And %d more in the recipe book." % (go.size() - n) if go.size() > n else "Or put any item on the anvil to see what it can become.", 22, Side.soft(true))
 
 

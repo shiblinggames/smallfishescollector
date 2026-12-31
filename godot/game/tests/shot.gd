@@ -3365,6 +3365,23 @@ func _init() -> void:
 		print("LAYOUT-RAN ", what)
 		for line: String in la.audit(root, snap, what):
 			print(line)
+	# TIPS "words|words": the mouse on whatever says that on hover, and what comes up.
+	for tw: String in OS.get_environment("TIPS").split("|", false):
+		for tn: Node in root.find_children("*", "Control", true, false):
+			var tc_: Control = tn
+			if tc_.is_visible_in_tree() and tc_.tooltip_text.contains(tw):
+				for k: int in 2:
+					var te: InputEventMouseMotion = InputEventMouseMotion.new()
+					te.position = root.get_final_transform() * (tc_.get_global_rect().get_center() + Vector2(k, 0))
+					te.global_position = te.position
+					te.relative = Vector2(1, 0)
+					root.push_input(te)
+					await process_frame
+				var over: Control = root.gui_get_hovered_control()
+				while over != null and over.tooltip_text == "" and over.get_parent() is Control and over.mouse_filter == Control.MOUSE_FILTER_PASS:
+					over = over.get_parent()
+				print("  TIP %s: %s" % [tw, "ok" if over != null and over.tooltip_text.contains(tw) else "MISSED (%s at %s, over %s)" % [tc_, tc_.get_global_rect(), over.get_parent().get_path() if over != null else ""]])
+				break
 	var img: Image = root.get_texture().get_image()
 	img.save_png(out)
 	print("  saved ", out)

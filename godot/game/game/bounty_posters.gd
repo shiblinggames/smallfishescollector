@@ -110,13 +110,17 @@ func _write(p: Poster, o: Dictionary) -> void:
 	# Five to a wall (a crew's own order) are narrow, and written smaller.
 	var slim: bool = p.size.x < 290.0
 	_mid(Side.word(v, BountyBoard.TIER_NAME[o["tier"]], 20, Side.soft(false), false, "read"))
-	Side.picture(v, BountyBoard.art_of(id), 128.0 if slim else 150.0, w - 10.0).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	Side.picture(v, BountyBoard.art_of(id), (128.0 if slim else 150.0) + (0.0 if Pad.on else 46.0), w - 10.0).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var nm: Label = _mid(Side.word(v, str(o["name"]), 25 if slim else 30, ink, false, "title", true))
 	nm.add_theme_constant_override("line_spacing", -6)
 	nm.custom_minimum_size = Vector2(w, 72)
 	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var d: Label = _mid(Side.word(v, str(o["desc"]), 19 if slim else 20, ink, false, "read", true))
-	d.custom_minimum_size = Vector2(w, 76)
+	# Exactly what counts is on the poster's hover.
+	var full: String = Side.hush(p, str(o["desc"]))
+	if full != "":
+		_mid(Side.word(v, full, 19 if slim else 20, ink, false, "read", true)).custom_minimum_size = Vector2(w, 76)
+	else:
+		menu._field.gap(12, v)
 	_mid(Side.word(v, Js.thousands(float(o["pay"])) + " ⟡", 42, Paper.MONEY))
 	_mid(Side.word(v, "and %d bounty point%s" % [int(o["points"]), "" if int(o["points"]) == 1 else "s"], 19, Side.soft(false), false, "read"))
 	var gap: Control = Control.new()

@@ -146,8 +146,9 @@ class Lead:
 		h.add_child(v)
 		var n: Label = Side.fit(Side.word(v, name, 31, Side.ink(true), true), wide - HIGH - 30.0, 31, 22)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var s: Label = Side.word(v, sub, 22, Side.ink(true) if hot else Side.soft(true), true, "read", true)
-		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var s: Label = null if sub == "" else Side.word(v, sub, 22, Side.ink(true) if hot else Side.soft(true), true, "read", true)
+		if s != null:
+			s.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if press.is_valid():
 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			pressed.connect(press)

@@ -204,7 +204,11 @@ func _refits(box: VBoxContainer, v: VBoxContainer) -> void:
 	_your_boat(v, 0.5)
 	# Said where it matters: once the plus is asking.
 	if _asking != "":
-		_words(v, "A refit can't be undone or refunded.", 25)
+		var wait: int = 0
+		for l: Array in LADDERS:
+			if l[0] == _asking:
+				wait = _free_at(l, int(_tier(_asking)) + 1)
+		_words(v, "A refit can't be undone or refunded." + (" It's free at Fishing %d if you'd rather wait." % wait if wait > 0 else ""), 25)
 
 
 ## One stat: its part of the boat, its steps, what it gives, and the next step.
@@ -216,7 +220,9 @@ func _refit(box: VBoxContainer, l: Array) -> void:
 	h.add_theme_constant_override("separation", 16)
 	h.custom_minimum_size = Vector2(0, 128)
 	h.mouse_filter = Control.MOUSE_FILTER_STOP
-	h.tooltip_text = str(EXPLAIN[key])
+	# What the number is, and when the next one comes free, are on the hover.
+	var later: int = _free_at(l, t + 1) if t < mx else 0
+	h.tooltip_text = "%s\n%s %s%s" % [EXPLAIN[key], _value(key, t), l[4], "\nThe next one is free at Fishing %d." % later if later > 0 else ""]
 	_field.pad(0, box).add_child(h)
 	Side.picture(h, Skipper.tex(l[1]), 84.0, 80.0).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var a: VBoxContainer = _col_in(h, 0.0)
@@ -232,7 +238,8 @@ func _refit(box: VBoxContainer, l: Array) -> void:
 	var b: VBoxContainer = _col_in(h, 170.0)
 	b.add_theme_constant_override("separation", -5)
 	_nums[key] = Side.word(b, _value(key, t), 40, Side.ink(night))
-	Side.word(b, l[4], 22, Side.soft(night), false, "read")
+	if Pad.on:
+		Side.word(b, l[4], 22, Side.soft(night), false, "read")
 	for w: Node in b.get_children():
 		(w as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var c: VBoxContainer = _col_in(h, 250.0)
@@ -255,7 +262,7 @@ func _refit(box: VBoxContainer, l: Array) -> void:
 	if shut:
 		_beside(c, "Opens at Fishing %d" % need, 24, Side.ink(night))
 		_beside(c, "%s ⟡ for %s" % [Js.thousands(cost), _value(key, t + 1)], 21, Side.soft(night))
-		if _free_at(l, t + 1) > 0:
+		if later > 0 and Pad.on:
 			_beside(c, "Free at Fishing %d" % _free_at(l, t + 1), 21, Side.soft(night))
 		return
 	var tag: Side.Tag = _plus(c, key, "+  %s ⟡" % Js.thousands(cost), short or _busy, func() -> void:
@@ -265,10 +272,9 @@ func _refit(box: VBoxContainer, l: Array) -> void:
 	if _at == key and not tag.disabled:
 		_at = ""
 		tag.grab_focus.call_deferred()
-	var free: int = _free_at(l, t + 1)
 	_beside(c, "for %s" % _value(key, t + 1), 24, Side.ink(night))
-	if free > 0:
-		_beside(c, "Free at Fishing %d" % free, 21, Side.soft(night))
+	if later > 0 and Pad.on:
+		_beside(c, "Free at Fishing %d" % later, 21, Side.soft(night))
 
 
 func _col_in(h: Control, w: float) -> VBoxContainer:

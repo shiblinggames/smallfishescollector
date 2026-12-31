@@ -941,7 +941,18 @@ func _paint_hold() -> void:
 
 
 ## What is stirring in this water now ("Night: ... are feeding."), or "".
-func set_stir(text: String) -> void:
+## Short on the water, the fish themselves on hover (a pad has them in full).
+func set_stir(full: String) -> void:
+	var text: String = full
+	if full != "" and not Pad.on:
+		var when: PackedStringArray = []
+		for part: String in full.split("  "):
+			when.append(part.get_slice(":", 0).to_lower())
+		text = " and ".join(when) + " fish are feeding"
+		text = text.left(1).to_upper() + text.substr(1)
+	if _stir != null:
+		_stir.tooltip_text = Side.folded(full.replace("  ", "\n")) if text != full else ""
+		_stir.mouse_filter = Control.MOUSE_FILTER_PASS if text != full else Control.MOUSE_FILTER_IGNORE
 	if _stir != null and _stir.text != text:
 		_stir.text = text
 		if text != "":
@@ -1108,7 +1119,12 @@ func set_cues(c: Dictionary) -> void:
 ## A cue is lettering on the water, not a panel (Kong, 2026-10-01): the words
 ## in their tint, in the one recipe for lettering on the water.
 func _cue_chip(text: String, col: Color) -> Label:
-	var l: Label = Side.word(_cues, text, 26, col, true, "read")
+	# "Tempest: 25% slower": the name on the water, what it does on hover.
+	var cut: bool = text.contains(": ") and not Pad.on
+	var l: Label = Side.word(_cues, text.get_slice(": ", 0) if cut else text, 26, col, true, "read")
+	if cut:
+		l.tooltip_text = text.get_slice(": ", 1)
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
 	Motion.rise_word(l)
 	return l
 

@@ -97,7 +97,7 @@ func show_fish(r: Dictionary, perfect: bool, shot: Dictionary) -> void:
 	_beats.append(row)
 	if not ancient:
 		_number(row, Js.num(fish.get("sell_value")), "%s ⟡", "what it sells for", Paper.NIGHT_GOLD)
-	_number(row, float(r.get("xpGained", 0.0)), "+%s", "XP", Side.ink(true))
+	var xp: Control = _number(row, float(r.get("xpGained", 0.0)), "+%s", "XP", Side.ink(true))
 	if jackpot > 1.0:
 		_number(row, jackpot, "×%s", "Jackpot", Side.ink(true))
 	elif shot.get("doubleCatch") == true:
@@ -112,15 +112,18 @@ func show_fish(r: Dictionary, perfect: bool, shot: Dictionary) -> void:
 	if Js.num(r.get("xpStreak")) > 0.0:
 		more.append("+%s for a streak of %d" % [Js.thousands(Js.round(float(r["xpStreak"]))), int(r.get("perfectStreak", 1.0))])
 	var notes: Array[String] = []
-	if not more.is_empty():
-		notes.append(", ".join(PackedStringArray(more)) + ".")
+	# How the XP adds up, and the bait kept, are on the XP's hover.
+	var small: String = ", ".join(PackedStringArray(more)) + "." if not more.is_empty() else ""
+	if r.get("baitSaved") == true:
+		small += ("\n" if small != "" else "") + "The bait survived."
+	small = Side.hush(xp, small)
+	if small != "":
+		notes.append(small)
 	if golden:
 		var msgs: Array = Rules.data()["shinyMessages"]
 		notes.append(String(msgs[randi() % msgs.size()]).replace("{fish}", fish["name"]))
 	elif r.get("isNewSpecies") == true:
 		notes.append("New species. Logged.")
-	if r.get("baitSaved") == true:
-		notes.append("The bait survived.")
 	if ancient and r.get("isNewSpecies") == true:
 		notes.append("Ancient %d of 6 revealed." % int(r.get("ancientCount", 0)))
 	if r.get("vigilRankUp") != null:
@@ -145,7 +148,7 @@ func _space(h: float) -> void:
 	add_child(g)
 
 
-func _number(row: Control, n: float, how: String, what: String, col: Color) -> void:
+func _number(row: Control, n: float, how: String, what: String, col: Color) -> Control:
 	var v: VBoxContainer = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 1)
 	v.alignment = BoxContainer.ALIGNMENT_END
@@ -154,6 +157,7 @@ func _number(row: Control, n: float, how: String, what: String, col: Color) -> v
 	var l: Label = Side.bare(Side.word(v, how % Js.thousands(Js.round(n)), 46, col, true))
 	Side.bare(Side.word(v, what, 24, Side.ink(true), true, "read"))
 	Motion.count(l, 0.0, n, func(x: float) -> void: l.text = how % Js.thousands(Js.round(x)))
+	return v
 
 
 ## The wormhole's answer, under the catch (which itself stays as it was).

@@ -161,11 +161,12 @@ func _dive(box: VBoxContainer, v: VBoxContainer) -> void:
 		var id: String = t[0]
 		var on: bool = resume if id == "held" else (not resume and id == mode)
 		var shut: bool = id == "coop" and table.solo != null
-		var r: Side.Row = _line(box, 84.0, on, null, t[1], t[2], "%s ⟡" % Js.thousands(Js.num(held.get("pot"))) if id == "held" else "", func() -> void:
+		var r: Side.Row = _line(box, 84.0, on, null, t[1], t[2] if Pad.on or id == "held" or shut else "", "%s ⟡" % Js.thousands(Js.num(held.get("pot"))) if id == "held" else "", func() -> void:
 			if on or shut or not caller:
 				return
 			Sound.plip()
 			_act(["resume", true] if id == "held" else ["mode", id]))
+		r.tooltip_text = t[2]
 		if not on and (shut or not caller):
 			r.disabled = true
 			r.mouse_default_cursor_shape = Control.CURSOR_ARROW
@@ -211,7 +212,7 @@ func _chests(box: VBoxContainer, members: Array) -> void:
 	var deepest: float = 0.0
 	for m: Dictionary in members:
 		deepest = maxf(deepest, Js.num(Js.obj(m.get("card")).get("deepest")))
-	_head(box, "The chest grows with depth")
+	Side.more(_head(box, "The chest grows with depth"), "The pot is multiplied by the chest you bank it in.")
 	var tex: Texture2D = Skipper.tex("donschestclosed.png" if _variant() == "don" else "davychestclosed.png")
 	var all: Array = Js.list(Gauntlet.t().get("chests"))
 	var g: GridContainer = _shelf(box, all.size())
@@ -235,13 +236,10 @@ func _chests(box: VBoxContainer, members: Array) -> void:
 			Side.word(c, o[0], o[1], o[2], false, o[3]).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if deepest < float(ch["minDepth"]):
 			c.modulate.a = 0.5
-	_field.gap(8, box)
-	Side.word(_field.pad(0, box), "The pot is multiplied by the chest you bank it in.", 21, Side.soft(true), false, "read", true)
 
 
 func _finds(box: VBoxContainer) -> void:
-	_head(box, "The rarest finds")
-	Side.word(_field.pad(0, box), "The odds climb with depth, to 10% at depth 50.", 21, Side.soft(true), false, "read", true)
+	Side.more(_head(box, "The rarest finds"), "The odds climb with depth, to 10% at depth 50.")
 	_field.gap(12, box)
 	var ids: Array = ["opening_statement", "made_man", "the_shakedown", "galaxy_hull", "dons_ghost_hull"] if _variant() == "don" else ["davys_heavy_cannon", "davys_hand_cannon", "golden_gauntlet_hull"]
 	var g: GridContainer = _shelf(box, 3)

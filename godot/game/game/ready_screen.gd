@@ -157,7 +157,7 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	for t: Array in TIERS:
 		var shut: String = str(Js.obj(_st.get("tiers")).get(t[0], ""))
 		var on: bool = tier == t[0]
-		var r: Side.Row = _line(box, 92.0, on, null, t[1], str(t[2]) if on else (shut if Pad.on else ""), "Beaten" if Js.obj(mine.get("clears")).get(t[0], false) == true else "", func() -> void: _tier(t[0]))
+		var r: Side.Row = _line(box, 92.0, on, null, t[1], (str(t[2]) if on else shut) if Pad.on else "", "Beaten" if Js.obj(mine.get("clears")).get(t[0], false) == true else "", func() -> void: _tier(t[0]))
 		if not on and (shut != "" or not caller):
 			r.disabled = true
 			r.mouse_default_cursor_shape = Control.CURSOR_ARROW
@@ -252,13 +252,20 @@ static func boost(m: SideMenu, v: VBoxContainer, friends: bool = false) -> void:
 	if HomeBoosts.cfg().is_empty():
 		return
 	if HomeBoosts.active(m.session.store, "raid").is_empty():
-		m._words(v, "No boost on. You can set one going at the Homestead.", 23)
+		Side.more(Side.word(v, "No boost on", 23, Side.ink(true), true, "read"), "You can set one going at the Homestead.").size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		return
 	var b: BoostRow = BoostRow.new(m.session, "raid")
 	b.alignment = BoxContainer.ALIGNMENT_CENTER
 	b.at = { "dive": m is GauntletEntry, "friends": friends, "seat": Battle.seat_for(m.session.store, m.session.uid),
 		"practice": m is ReadyScreen and (m as ReadyScreen)._st.get("nodeId") == Practice.NODE }
 	v.add_child(b)
+	# (A pad has no pointer to ask the pictures with.)
+	if Pad.on:
+		var each: PackedStringArray = []
+		for on: Dictionary in HomeBoosts.active(m.session.store, "raid"):
+			var why: String = HomeBoosts.idle(on["slot"], b.at)
+			each.append(str(HomeBoosts.kinds()[on["slot"]]["name"]) + ": " + (why if why != "" else HomeBoosts.words(on["slot"], on["n"])))
+		m._words(v, ". ".join(each) + ".", 21)
 
 
 ## In a Charter (the raid's line and the dive's): everyone in it side by side,

@@ -181,25 +181,26 @@ func _needs(box: VBoxContainer, pick: String) -> void:
 	for good: String in asks:
 		var d: Dictionary = HomeWorks.good_def(good)
 		var right: String = _sum(good) if live else (Js.thousands(float(asks[good])) + (" ⟡" if good == "coin" else ""))
-		var r: Side.Row = room._line(box, 66.0, live and pick == good, tex(good), str(d["name"]), str(d["where"]), right, func() -> void: room._choose(good))
+		var r: Side.Row = room._line(box, 66.0, live and pick == good, tex(good), str(d["name"]), str(d["where"]) if Pad.on else "", right, func() -> void: room._choose(good))
 		_open_end = r
 		if live:
 			_bar(r, HomeWorks.part(db, good, site))
 			_on_you(r, good, pick == good)
 		else:
 			_still(r)
+		Side.hush(r, str(d["where"]) + ".")
 	var defs: Array = HomeWorks.feat_defs(db, site) if live else (HomeWorks.asks_feats(_shown()) if site == "" else [])
 	for k: int in defs.size():
 		var id: String = "feat" if k == 0 else "feat%d" % k
 		if not live:
 			# (A captain up north they have not met yet is not given away.)
 			var hid: bool = str(defs[k]["kind"]) == "raid" and not _met(str(defs[k]["raid"]))
-			var r2: Side.Row = room._line(box, 66.0, false, Skipper.tex("boost_chart.png" if hid else str(defs[k]["image"])), "Get further up north" if hid else str(defs[k]["text"]), "Part of the story" if hid else "Something to do", "", func() -> void: pass)
+			var r2: Side.Row = room._line(box, 66.0, false, Skipper.tex("boost_chart.png" if hid else str(defs[k]["image"])), "Get further up north" if hid else str(defs[k]["text"]), "", "", func() -> void: pass)
 			_still(r2)
 			_open_end = r2
 			continue
 		var f: Dictionary = HomeWorks.feat(db, site, k)
-		var fr: Side.Row = room._line(box, 66.0, pick == id, _feat_tex(k), str(f["text"]), "Something to do", "Done" if f["now"] >= f["of"] else (str(Js.nz(f.get("not"), "Not sunk yet")) if f["of"] == 1 else "%d of %d" % [f["now"], f["of"]]), func() -> void: room._choose(id))
+		var fr: Side.Row = room._line(box, 66.0, pick == id, _feat_tex(k), str(f["text"]), "", "Done" if f["now"] >= f["of"] else (str(Js.nz(f.get("not"), "Not sunk yet")) if f["of"] == 1 else "%d of %d" % [f["now"], f["of"]]), func() -> void: room._choose(id))
 		_bar(fr, float(f["now"]) / float(f["of"]))
 		_open_end = fr
 
@@ -208,6 +209,7 @@ func _needs(box: VBoxContainer, pick: String) -> void:
 func _still(r: Side.Row) -> void:
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.focus_mode = Control.FOCUS_NONE
+	r.mouse_default_cursor_shape = Control.CURSOR_ARROW
 
 
 func _met(raid: String) -> bool:
@@ -469,14 +471,18 @@ func _gives(v: VBoxContainer) -> void:
 		for k: int in all.size():
 			each.append([str(all[k]["image"]), "Level %d: %s" % [k + 1, all[k]["gives"]], str(all[k]["text"]), k < lv])
 	room._field.gap(6, v)
-	Side.word(v, "What you get" if not each.all(func(o: Array) -> bool: return o[3]) else "What it gives you", 30, Side.ink(true), true)
+	# What each one does is on its hover (Kong, 2026-12-31: "clogging everything
+	# with words").
+	var head: Label = Side.word(v, "What you get" if not each.all(func(o: Array) -> bool: return o[3]) else "What it gives you", 30, Side.ink(true), true)
+	if not Pad.on:
+		Side.more(head, "Point at any of these to see what it does.")
 	var cols: int = 2 if site == "" else 1
 	var g: GridContainer = GridContainer.new()
 	g.columns = cols
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.add_theme_constant_override("h_separation", 26)
-	g.add_theme_constant_override("v_separation", 6)
+	g.add_theme_constant_override("v_separation", 6 if Pad.on else 14)
 	v.add_child(g)
 	var w: float = floorf((minf(_wide(), 900.0) - 26.0 * (cols - 1)) / cols)
 	for o: Array in each:
@@ -486,14 +492,17 @@ func _gives(v: VBoxContainer) -> void:
 		row.add_theme_constant_override("separation", 12)
 		g.add_child(row)
 		var pic: TextureRect = Side.picture(row, Skipper.tex(o[0]), 56.0, 64.0)
-		pic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		pic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if Pad.on else Control.SIZE_SHRINK_CENTER
 		var t: VBoxContainer = VBoxContainer.new()
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		t.add_theme_constant_override("separation", -2)
 		row.add_child(t)
-		for l: Label in [Side.fit(Side.word(t, o[1], 25, SideMenu.GOOD if o[3] else Paper.NIGHT_GOLD, true), row.custom_minimum_size.x - 78.0, 25, 20), Side.word(t, o[2], 21, Side.ink(true), true, "read", true)]:
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		t.alignment = BoxContainer.ALIGNMENT_CENTER
+		Side.fit(Side.word(t, o[1], 25, SideMenu.GOOD if o[3] else Paper.NIGHT_GOLD, true), row.custom_minimum_size.x - 78.0, 25, 20).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var does: String = Side.hush(row, o[2])
+		if does != "":
+			Side.word(t, does, 21, Side.ink(true), true, "read", true).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 ## The plain goods go in at one press: timber, iron, and the common and uncommon
