@@ -3675,7 +3675,7 @@
     0.8,
     1.0
    ],
-   "houses": {"5": {"goods": {"coin": 4000000, "fish:abyss": 150, "rare:shallows": 2, "rare:open_waters": 2, "rare:deep": 3, "rare:abyss": 3, "timber": 500, "iron": 600, "scrap": 100, "hand:4": 3}, "feats": [{"kind": "yards", "of": 18, "text": "Raise all six buildings to level 3", "tile": "All six buildings", "image": "sea/yard-boathouse-3.png"}, {"kind": "raid", "raid": "the_sunken_hand", "of": 1, "text": "See the story to its end", "tile": "The story's end", "image": "boost_chart.png", "not": "Not over yet"}, {"kind": "crew", "stat": "deepest", "of": 30, "text": "Reach depth 30 in a gauntlet", "tile": "Depth 30", "image": "davychestclosed.png"}, {"kind": "crew", "stat": "bounties", "of": 30, "text": "Claim 30 bounties", "tile": "30 bounties", "image": "bty_blades.png"}, {"kind": "crew", "stat": "voyages", "of": 25, "text": "Bring home 25 voyages", "tile": "25 voyages", "image": "refit_speed.png"}]}, 
+   "houses": {"5": {"goods": {"coin": 4000000, "fish:abyss": 150, "rare:shallows": 2, "rare:open_waters": 2, "rare:deep": 3, "rare:abyss": 3, "timber": 500, "iron": 600, "scrap": 200, "hand:4": 3}, "feats": [{"kind": "yards", "of": 18, "text": "Raise all six buildings to level 3", "tile": "All six buildings", "image": "sea/yard-boathouse-3.png"}, {"kind": "raid", "raid": "the_sunken_hand", "of": 1, "text": "See the story to its end", "tile": "The story's end", "image": "boost_chart.png", "not": "Not over yet"}, {"kind": "crew", "stat": "deepest", "of": 30, "text": "Reach depth 30 in a gauntlet", "tile": "Depth 30", "image": "davychestclosed.png"}, {"kind": "crew", "stat": "bounties", "of": 30, "text": "Claim 30 bounties", "tile": "30 bounties", "image": "bty_blades.png"}, {"kind": "crew", "stat": "voyages", "of": 25, "text": "Bring home 25 voyages", "tile": "25 voyages", "image": "refit_speed.png"}]}, 
     "1": {
      "goods": {
       "coin": 30000,
@@ -3712,7 +3712,7 @@
      "keepsake": "hall"
     },
     "4": {
-     "goods": { "coin": 1500000, "fish:abyss": 100, "rare:abyss": 4, "timber": 300, "iron": 360, "scrap": 50, "hand:4": 2 },
+     "goods": { "coin": 1500000, "fish:abyss": 100, "rare:abyss": 4, "timber": 300, "iron": 360, "scrap": 75, "hand:4": 2 },
      "feat": { "kind": "raid", "raid": "the_quartermaster", "of": 1, "text": "Sink the Quartermaster", "tile": "The Quartermaster", "image": "raid6_thequartermaster.png" },
      "keepsake": "estate"
     }
