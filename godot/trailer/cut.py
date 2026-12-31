@@ -32,7 +32,8 @@ BEATS = json.loads((CLIPS / "beats.json").read_text())["beats"]
 cuts, k = [0.0], 0
 for s in EDIT:
     k += FIRST if s[2] is None else s[2]
-    cuts.append(BEATS[k])
+    # (a half beat is halfway between two)
+    cuts.append(BEATS[int(k)] + (BEATS[int(k) + 1] - BEATS[int(k)]) * (k % 1) if k % 1 else BEATS[int(k)])
 TOTAL = cuts[-1]
 AT = {s[0]: cuts[i] for i, s in enumerate(EDIT)}
 

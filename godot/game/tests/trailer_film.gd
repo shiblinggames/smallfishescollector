@@ -58,6 +58,7 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 		"fuse": await _fuse()
 		"dive2": await _dive2()
 		"g_run": await _g_run()
+		"g_deep": await _g_deep()
 		"whirl": await _whirl()
 		"raise": await _raise()
 		_: await super.run(t, s, h, prof, clip)
@@ -1798,95 +1799,207 @@ func _dive2() -> void:
 	await _hold()
 
 
-## ONE FIGHT OF A DIVE, WON: the shot aimed and landed, the ship sunk, and the
-## power it earns chosen.
+## THE GAUNTLET, ONE RUN GOING DOWN (Kong: the old clips felt "kinda random"): the
+## power picked, and the very next shot sets a ship alight. The whirlpool is every
+## join: each clip opens out of it and ends shut in it, the same picture both sides.
 func _g_run() -> void:
-	# (Whatever mouse is over the window lights nothing up.)
 	tree.root.gui_disable_input = true
+	var g: Gulf = _gulf(1.0)
 	var gt: GauntletTable = await _down("davy")
 	var bs: BattleStage = _stage()
 	while bs._busy:
 		await tree.process_frame
-	bs.b["seats"][0]["charges"] = 3.0
-	for fo: Dictionary in Battle.foes(bs.b):
-		fo["hp"] = 1.0
+	var want: Array = ["ghostward", "wildfire", "powder_and_shot"]
+	gt._r["run"]["banned"] = Js.list(Gauntlet.t().get("boons")).map(func(x: Dictionary) -> String: return str(x["id"])).filter(func(x: String) -> bool: return not want.has(x))
+	var foe: Dictionary = Battle.foes(bs.b)[0]
+	foe["max"] = 140.0
+	foe["hp"] = 140.0
 	gt._r["b"] = bs.b
-	bs._paint_actions()
-	await _wait_s(0.3)
+	gt._open_draft("", 1)
+	var ids: Array = Js.list(Js.obj(gt._r.get("draft")).get("cards")).map(func(x: Dictionary) -> String: return str(x.get("id")))
+	print("DRAFT ", ids)
+	await _wait_s(2.6)
+	g.spin(0.0)
 	_mark()
-	await _wait_s(0.3)
-	bs._choose("fire")
-	OS.set_environment("QUICK_AIM", "1")
-	await _lock_true(bs)
-	for fo: Dictionary in Battle.foes(bs.b):
-		fo["speed"] = -20.0
-	var guard: int = 0
-	while str(gt._r.get("phase", "")) != "draft" and guard < 1200:
-		guard += 1
-		await tree.process_frame
-	print("DRAFT ", gt._r.get("phase"), " ", Engine.get_frames_drawn(), " ", Js.list(Js.obj(gt._r.get("draft")).get("cards")).map(func(c: Dictionary) -> String: return str(c.get("id"))))
-	await _wait_s(2.3)
-	# THE JOINS ARE THE DARK (Kong: the gauntlet's were odd): the power picked, down
-	# into the black; and up out of it nineteen deep, where the chest opens over her.
-	gt.handle("me", sea.session, ["pick", { "card": 0.0 }])
-	await _wait_s(0.3)
-	var v: ColorRect = _veil()
-	_dark(v, 1.0, 0.45)
+	print("OPEN ", Engine.get_frames_drawn())
+	g.open(0.42)
+	await _wait_s(1.15)
+	var picks: Array = bs._ov._picks
+	var at: int = maxi(0, ids.find("wildfire"))
+	for n: int in picks.size():
+		if n != at:
+			(picks[n] as Control).create_tween().tween_property(picks[n], "modulate:a", 0.25, 0.2)
+	var card: Control = picks[at]
+	card.pivot_offset = card.size / 2.0
+	Motion.ease_rise(card.create_tween(), card, "scale", Vector2(1.12, 1.12), 0.22)
 	await _wait_s(0.5)
-	print("BLACK ", Engine.get_frames_drawn())
-	guard = 0
-	while (str(gt._r.get("phase", "")) != "breather" or bs._busy) and guard < 900:
-		guard += 1
-		await tree.process_frame
-	var dive: Script = preload("res://game/battle_stage_dive.gd")
-	dive._sheet_aside(bs)
-	dive._hush(bs, true)
-	dive._frame_party(bs)
-	# The depth called by hand, so the view stays put for the chest.
-	var dn: Dictionary = { "depth": 19.0, "band": Gauntlet.band(19, "davy"), "ships": 1.0 }
-	sea.water_theme = dive._water_theme(bs, dn)
-	var dc: Control = preload("res://game/battle_stage_hud.gd").DepthCall.new()
-	dc.depth = 19
-	dc.band = dn["band"]
-	bs.add_child(dc)
-	await _wait_s(0.3)
-	print("UP ", Engine.get_frames_drawn())
-	_dark(v, 0.0, 0.5)
-	await _wait_s(1.3)
-	dc.leave()
-	await _wait_s(0.2)
-	gt._r["run"]["pot"] = 9240.0
-	gt._r["run"]["roll"] = { "cleared": 19.0, "prevWasBoss": true, "roundsSinceBoss": 0.0 }
-	for d0: int in 25:
-		bs._staged["haul:%d" % d0] = true
-	gt._bank()
-	gt._r["pays"]["me"]["items"] = ["davys_hand_cannon", "captains_carapace"]
-	gt._r["pays"]["me"]["vouchers"] = ["captain"]
-	gt._enter("haul")
-	print("HAUL ", Engine.get_frames_drawn())
-	await _wait_s(4.25)
-	_dark(v, 1.0, 0.45)
-	await _wait_s(0.5)
-	print("BLACK2 ", Engine.get_frames_drawn())
+	preload("res://game/battle_stage_dive.gd")._sheet_aside(bs)
+	_strike(bs, true)
+	await _until_hit(bs)
+	await _wait_s(0.67)
+	await g.shut(0.42)
 	await _hold()
 
 
-## The dark between one depth and the next: the whole picture, down and up.
-func _veil() -> ColorRect:
+## A DEEPER WATER, one big hit in it: DEPTH, and PAY how hard the guns hit by then.
+func _g_deep() -> void:
+	tree.root.gui_disable_input = true
+	var d: int = int(OS.get_environment("DEPTH"))
+	var g: Gulf = _gulf(1.0)
+	var gt: GauntletTable = await _down("davy")
+	var bs: BattleStage = _stage()
+	while bs._busy:
+		await tree.process_frame
+	var run: Dictionary = gt._r["run"]
+	run["roll"]["cleared"] = float(d - 1)
+	run["roll"]["prevWasBoss"] = true
+	Dice.install(Dice.Mulberry32.new(int(OS.get_environment("DSEED")) if OS.get_environment("DSEED") != "" else 3))
+	for n: int in 400:
+		run["peek"] = gt._roll_field(1)
+		if "%s:%s" % [run["peek"]["enemy"].get("raidId"), run["peek"]["enemy"].get("key")] == OS.get_environment("FOE") and not run["peek"]["isElite"]:
+			break
+	gt._r["b"] = bs.b
+	bs.b["seats"][0]["dmgMult"] = float(bs.b["seats"][0]["dmgMult"]) * float(OS.get_environment("PAY"))
+	gt._descend()
+	await _wait_s(1.0)
+	var guard: int = 0
+	while (bs._pumping or bs._busy) and guard < 1200:
+		guard += 1
+		await tree.process_frame
+	await _wait_s(1.0)
+	print("FOE ", Battle.foes(bs.b)[0]["name"], " ", Battle.foes(bs.b)[0]["max"])
+	var dc: Control = preload("res://game/battle_stage_hud.gd").DepthCall.new()
+	dc.depth = d
+	dc.band = Gauntlet.band(d, "davy")
+	bs.add_child(dc)
+	if bs._deck_log != null:      # (the trailer's own words stand there)
+		bs._deck_log.visible = false
+	# (Whole when the ball leaves, gone when it lands.)
+	Battle.foes(bs.b)[0]["armor"] = 0.0
+	_strike(bs, false)
+	await _wait_s(float(OS.get_environment("LEAD")) if OS.get_environment("LEAD") != "" else 0.1)
+	g.spin(0.0)
+	_mark()
+	print("OPEN ", Engine.get_frames_drawn())
+	g.open(0.36)
+	await _until_hit(bs)
+	var last: bool = OS.get_environment("LAST") != ""
+	await _wait_s(float(OS.get_environment("STAY")) if OS.get_environment("STAY") != "" else 0.3)
+	if last:
+		bs._moments.descent(preload("res://game/battle_stage_dive.gd")._party_center(bs), d, Color(str(dc.band.get("accent"))))
+		await _wait_s(0.2)
+	await g.shut(0.48 if last else 0.36)
+	await _hold()
+
+
+## Your shot, by the rules: a critical, and alight with it when it leaves them afloat.
+func _strike(bs: BattleStage, burn: bool) -> void:
+	bs._busy = true
+	bs._clear_deck()
+	var foe: Dictionary = Battle.foes(bs.b)[0]
+	foe["speed"] = -90.0
+	foe["dr"] = 0.0
+	foe["affix"] = {}
+	foe["action"] = "reload"
+	bs._shown_hp["e0"] = float(foe["hp"])
+	bs.b["seats"][0]["charges"] = 3.0
+	var ev: Array = Battle.resolve(bs.b, [{ "action": "fire", "aim": "critical", "target": 0 }]).filter(func(x: Dictionary) -> bool: return x["t"] in ["shot", "eAblaze", "sunkEnemy"])
+	if burn:
+		foe.erase("burn")
+		ev = ev.filter(func(x: Dictionary) -> bool: return x["t"] != "eAblaze") + [{ "t": "eAblaze", "seat": 0, "dmg": 12.0, "turns": 3.0 }]
+	print("GUN ", Engine.get_frames_drawn(), " ", ev.map(func(x: Dictionary) -> String: return "%s %s" % [x["t"], x.get("dmg", x.get("raw", ""))]))
+	for x: Dictionary in ev:
+		if x["t"] == "eAblaze":      # (alight from the ball that lights it, not before)
+			foe["burn"] = { "turns": 3.0, "dmg": 12.0, "by": 0.0 }
+		await bs._one(x)
+
+
+func _until_hit(bs: BattleStage) -> void:
+	var h0: float = float(bs._shown_hp["e0"])
+	var guard: int = 0
+	while float(bs._shown_hp.get("e0", h0)) == h0 and guard < 400:
+		guard += 1
+		await tree.process_frame
+	print("HIT ", Engine.get_frames_drawn())
+
+
+## INSIDE THE WHIRLPOOL: the arms sweeping in over the whole picture and the dark
+## with them (shut), or out past it (open). Turned to the same place whenever it is
+## fully shut, so one clip ends on the very picture the next begins with.
+class Gulf:
+	extends Control
+	var k: float = 1.0
+	var turn: float = 0.0
+	const SPIN: float = 4.2
+
+	func _process(d: float) -> void:
+		turn += d * SPIN
+		visible = k > 0.001
+		queue_redraw()
+
+	func spin(to: float) -> void:
+		turn = to
+
+	func open(secs: float) -> void:
+		create_tween().tween_property(self, "k", 0.0, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	func shut(secs: float) -> void:
+		turn = -secs * SPIN
+		var tw: Tween = create_tween()
+		tw.tween_property(self, "k", 1.0, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		await tw.finished
+		print("SHUT ", Engine.get_frames_drawn())
+
+	func _draw() -> void:
+		var c: Vector2 = size / 2.0
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.045, 0.2, 0.215, smoothstep(0.1, 0.85, k)))
+		draw_set_transform(c, 0.0, Vector2(1.0, 0.72))
+		var open_by: float = 1.0 - k
+		var rad: float = 1350.0 * (1.0 + open_by * 1.1)
+		var eye: float = 620.0 * (1.0 + open_by * 1.6)
+		draw_texture_rect(FxSheet.glow(), Rect2(-Vector2(eye, eye), Vector2(eye, eye) * 2.0), false, Color(0.0, 0.015, 0.03, k))
+		# The broad bands of the maelstrom's own water, under its foam.
+		for band: int in 7:
+			var bp: PackedVector2Array = PackedVector2Array()
+			var bw: PackedFloat32Array = PackedFloat32Array()
+			for j0: int in 26:
+				var s2: float = j0 / 25.0
+				bp.append(Vector2.from_angle(TAU * band / 7.0 + 0.35 + turn + s2 * 3.4) * rad * (1.0 - s2 * 0.88))
+				bw.append(lerpf(230.0, 14.0, sqrt(s2)))
+			FxSheet.ribbon(self, bp, bw, Color(0.1, 0.33, 0.34, 0.55 * smoothstep(0.1, 0.8, k)) if band % 2 == 0 else Color(0.015, 0.11, 0.13, 0.6 * smoothstep(0.1, 0.8, k)))
+		for ring: int in 2:
+			var arms: int = 7 if ring == 0 else 11
+			for arm: int in arms:
+				var a0: float = TAU * arm / arms + turn * (1.0 if ring == 0 else 1.35) + ring * 0.3
+				var seed0: float = float(arm * 13 + ring * 71)
+				var torn: int = 5 if ring == 0 else 8
+				for i: int in torn:
+					var gap: float = sin(seed0 * 0.7 + i * 1.9)
+					if ring == 1 and gap < -0.2:
+						continue
+					var s0: float = float(i) / torn
+					var s1: float = s0 + (0.94 + 0.14 * gap if ring == 0 else 0.5 + 0.2 * gap) / torn
+					var pts: PackedVector2Array = PackedVector2Array()
+					var ws: PackedFloat32Array = PackedFloat32Array()
+					for j: int in 12:
+						var q: float = j / 11.0
+						var s: float = lerpf(s0, s1, q)
+						pts.append(Vector2.from_angle(a0 + s * 3.4) * rad * (1.0 - s * 0.9))
+						ws.append(lerpf(58.0, 8.0, s) * (1.0 if ring == 0 else 0.4) * pow(sin(q * PI), 0.6) * (0.75 + 0.25 * gap))
+					FxSheet.ribbon(self, pts, ws, Color(0.66, 0.85, 0.86, smoothstep(0.0, 0.55, k) * (0.62 - s0 * 0.4) * (1.0 if ring == 0 else 0.6)))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _gulf(k: float) -> Gulf:
 	var l: CanvasLayer = CanvasLayer.new()
 	l.layer = 90
 	tree.root.add_child(l)
-	var v: ColorRect = ColorRect.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.color = Color(0.0, 0.012, 0.03)
-	v.modulate.a = 0.0
-	l.add_child(v)
-	return v
-
-
-func _dark(v: ColorRect, a: float, secs: float) -> void:
-	v.create_tween().tween_property(v, "modulate:a", a, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var g: Gulf = Gulf.new()
+	g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.k = k
+	l.add_child(g)
+	return g
 
 
 ## THE MAELSTROM: her ship standing in to it, alone.
@@ -1902,7 +2015,7 @@ func _whirl() -> void:
 	sea._boat.target = at + Vector2(-60, 60)
 	await _wait_s(0.7)
 	_mark()
-	# In after her: the view closes on the eye as she goes over the edge, to black.
+	# In after her: the view closes on the eye as the ship goes over the edge, until there is only the whirlpool.
 	for nm: Node in sea._world.find_children("", "Label", true, false):
 		(nm as Label).visible = false
 	await _wait_s(2.6)
@@ -1913,14 +2026,14 @@ func _whirl() -> void:
 	tree.root.add_child(cam)
 	var c0: Vector2 = cam.at
 	var z0: float = cam.zoom
-	var v: ColorRect = _veil()
+	var g: Gulf = _gulf(0.0)
 	var b0: Vector2 = sea._boat.position
 	for f: int in 110:
 		var u: float = f / 109.0
 		cam.at = c0.lerp(at, smoothstep(0.0, 0.8, u))
 		cam.zoom = z0 * pow(3.2, u * u)
 		sea._boat.scale = Vector2.ONE * lerpf(1.0, 0.45, smoothstep(0.35, 1.0, u))
-		v.modulate.a = smoothstep(0.55, 0.97, u)
+		if f == 72:
+			g.shut(0.6)
 		await tree.process_frame
-	print("BLACK ", Engine.get_frames_drawn())
 	await _hold()

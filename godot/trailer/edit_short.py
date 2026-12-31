@@ -30,11 +30,16 @@ EDIT = [
     ("duel", 1.0, 9, 0.45, 1.2),
     ("chase_mako", 0.1, 2, 0, 1.2),   # Mako alone: not the strike close up (Kong)
     ("xfire", 0.8, 5, 0, 1.3),
-    # The gauntlet, one run
-    # (joined through the dark, going down and coming home: never one ship over another, Kong)
-    ("whirl", 2.42, 3, 0, 1.12),
-    ("g_run", 7.08, 5, 0.3, 1.12),
-    # (what a run pays is left to be found: no chest, no words on treasure, Kong)
+    # The gauntlet, one run going down (Kong: the old clips felt "kinda random"): in with
+    # the raid's own ship, a power picked, that power at work, then deeper and deeper. The
+    # whirlpool is every join: a clip ends fully shut in it and the next opens out of it on
+    # the same picture, so these cut hard on SHUT and OPEN (clips/*.log). What a run pays
+    # is left to be found: no chest, no words on treasure (Kong).
+    ("whirl", 2.29, 3, 0, 1.12),
+    ("g_run", 0.0, 5, 0, 1.12),
+    ("g_5", 0.0, 1.5, 0, 1.12),
+    ("g_15", 0.0, 1.5, 0, 1.12),
+    ("g_25", 0.0, 2, 0, 1.12),
     ("sunset", 0.45, 10, 0.5, 1.08),
 ]
 FIRST = 13
@@ -55,7 +60,8 @@ CAPTIONS = [
     ("Take on raids solo...", "duel", 2.3, 3.3),
     ("...or with friends.", "xfire", 0.9, 2.3),
     ("Dive into the gauntlet.", "whirl", 0.1, 1.8),
-    ("Choose your powers.", "g_run", 0.4, 2.1, "menu"),
+    ("Choose your powers.", "g_run", 0.3, 1.4, "menu"),
+    ("See how deep you can go.", "g_5", 0.15, 2.9),
     ("Or just go back to fishing.", "sunset", 0.6, 2.3),
 ]
 MENUS = []
