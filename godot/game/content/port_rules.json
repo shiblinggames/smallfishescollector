@@ -3665,7 +3665,7 @@
      "image": "goods_iron.png",
      "xp": 80,
      "skill": "navigation",
-     "from": "Ships sunk in raids, and dives into the gauntlets."
+     "from": "Raids and gauntlet dives bring it home."
     }
    },
    "sites": {"5": [44.5, 42, 0.173, 40, 62], "1": [27, 71, 0.24], "2": [27.5, 71, 0.27], "3": [28.5, 70, 0.235], "4": [29, 69.5, 0.235]},

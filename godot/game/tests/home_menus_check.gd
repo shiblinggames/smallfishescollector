@@ -40,7 +40,7 @@ func _init() -> void:
 	check(_says(hr, "Make this place yours") and s.profile().get("home_seen") == true, "the first visit says what it is for")
 	await _press(hr, "Let's build")
 	check(not _says(hr, "Make this place yours") and _says(hr, "26%") == false and _says(hr, "0% built"), "and then the house to build")
-	await _press(hr, "House")
+	await _press(hr, "Furniture")
 	await _press(hr, "Iron brazier")
 	check(Homestead.in_slot(_home(s), "hearth")["id"] == "hearth-stone", "a piece picked is only tried in the room")
 	await _press(hr, "Buy for")
@@ -68,6 +68,7 @@ func _init() -> void:
 	hr._picks["build"] = "house"
 	hr._paint()
 	await _wait()
+	await _one_press(hr, s)
 	# Each is raised with goods (tests/home_works_check.gd brings them).
 	for k: int in 4:
 		check(not _has(hr, "Raise it"), "house %d wants its goods first" % (k + 1))
@@ -215,6 +216,57 @@ func _init() -> void:
 	main.queue_free()
 	await _wait(3)
 	quit(1 if bad > 0 else 0)
+
+
+## One press drops off the plain goods and leaves the rare fish aboard; and the
+## buildings round the house open in place, all they need in view.
+func _one_press(hr: HomesteadRoom, s: Session) -> void:
+	var was: Dictionary = s.store.save["homestead"].duplicate(true) if s.store.save.get("homestead") is Dictionary else {}
+	var p: Dictionary = s.profile()
+	var hold0: Variant = s.store.save.get("hold")
+	var plain: float = 0.0
+	var legend: float = 0.0
+	for f: Dictionary in s.store.save["species"]:
+		if f["habitat"] == "shallows":
+			if int(Js.num(f["bite_rarity"])) <= 2 and plain == 0.0:
+				plain = float(f["id"])
+			elif int(Js.num(f["bite_rarity"])) >= 5:
+				legend = float(f["id"])
+	s.store.save["hold"] = { Js.key(plain): 3.0, Js.key(legend): 2.0 }
+	p["timber"] = 4.0
+	p["iron"] = 1.0
+	hr._paint()
+	await _wait()
+	check(_says(hr, "+4") and _says(hr, "+5"), "what you can bring is marked")
+	await _press(hr, "Drop off 3 fish, 4 timber and 1 iron")
+	await _wait(8)
+	check(Js.num(p["timber"]) == 0.0 and Js.num(p["iron"]) == 0.0 and HomeWorks.got(s.store, "fish:shallows") == 3, "one press brings the plain goods")
+	check(HomeWorks.mine(s.store, s.uid, "fish:shallows") == 2, "and leaves the rare fish")
+	check(_says(hr, "3 fish, 4 timber and 1 iron in"), "one line says what went in")
+	check(not _has(hr, "Drop off"), "nothing plain is left to drop off")
+	# A longhouse, so the buildings have two levels to go.
+	var h: Dictionary = Homestead.of(s.store).duplicate(true)
+	h["house"] = 2.0
+	h["yards"] = { "storehouse": { "level": 2.0 } }
+	Homestead._write(s.store, h)
+	hr._picks["build"] = "house"
+	hr._paint()
+	await _wait()
+	for w: String in ["Better prices", "Hotspots on the compass", "Can build", "Level 2. A bigger hold", "Needs the great hall"]:
+		check(_says(hr, w), "the buildings say %s" % w)
+	for id: String in ["watchtower", "smokehouse", "bunkhouse", "watchtower"]:
+		hr._raise._go(id)
+		await _wait()
+		var view: Rect2 = hr._scroll.get_global_rect().grow(2.0)
+		var line: Rect2 = (hr._raise._lines[id] as Control).get_global_rect()
+		var last: Rect2 = hr._raise._open_end.get_global_rect()
+		check(line.position.y >= view.position.y and last.end.y <= view.end.y, "%s opens in view with all it needs (%s to %s in %s)" % [id, line.position.y, last.end.y, view])
+	s.store.save["homestead"] = was
+	s.store.save["hold"] = hold0 if hold0 != null else {}
+	hr._raise.site = ""
+	hr._picks["build"] = "house"
+	hr._paint()
+	await _wait()
 
 
 func _home(s: Session) -> Dictionary:

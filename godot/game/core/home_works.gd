@@ -305,7 +305,7 @@ static func fish_for(db: CaptainStore, uid: String, good: String) -> Array:
 	for st: Dictionary in db.hold_stacks(uid):
 		for f: Dictionary in db.save["species"]:
 			if float(f["id"]) == float(st["fish_id"]) and str(f["habitat"]) == water_of(good) and (not good.begins_with("rare:") or int(Js.num(f.get("bite_rarity"))) >= 5):
-				out.append({ "fish_id": float(st["fish_id"]), "name": str(f["name"]), "n": int(st["quantity"]), "worth": Js.num(f.get("sell_value")) })
+				out.append({ "fish_id": float(st["fish_id"]), "name": str(f["name"]), "n": int(st["quantity"]), "rarity": int(Js.num(f.get("bite_rarity"))), "worth": Js.num(f.get("sell_value")) })
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["worth"] < b["worth"])
 	return out
 

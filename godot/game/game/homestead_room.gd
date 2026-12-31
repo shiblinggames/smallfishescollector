@@ -5,7 +5,7 @@ extends SideMenu
 ## (game/side_menu.gd; Kong, 2026-12-28), on the day's cream: a narrow field at
 ## the left, and the room you are in, painted, large on the sea with everything
 ## you have put in it standing where it stands.
-##   HOUSE      its furniture as pictures; one picked is tried in the room
+##   FURNITURE  what stands in the house as pictures; one picked is tried in the room
 ##              before it is bought or put there
 ##   GALLERY    badges to hang on the rail, and the Almanac's count
 ##   MENAGERIE  every pet you took in
@@ -68,7 +68,7 @@ func _tabs() -> Array:
 	_rw = get_viewport_rect().size.x - wide - Side.Field.WANDER - 70.0
 	_rh = _rw * 720.0 / 1280.0
 	_k = _rw / 1280.0
-	var out: Array = [["main", "House"]]
+	var out: Array = [["main", "Furniture"]]
 	for r: Array in [["gallery", "Gallery"], ["menagerie", "Menagerie"], ["trophy", "Trophies"]]:
 		if _open(r[0]):
 			out.append(r)

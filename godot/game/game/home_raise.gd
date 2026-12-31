@@ -36,6 +36,10 @@ func _settle() -> void:
 
 
 func _go(id: String) -> void:
+	# (Where it is now in the list, so that it is still there once it has opened.)
+	var l: Side.Row = _lines.get(id)
+	if l != null and is_instance_valid(l) and l.is_inside_tree():
+		_hold = [id, l.position.y - room._scroll.scroll_vertical, room._scroll.size.y]
 	site = id
 	_was = -1.0
 	_since = -10000
@@ -83,8 +87,9 @@ static func art(house: int, share: float) -> Texture2D:
 ## much is said under it, it stands in the same place at the same size, with its
 ## name on the same line. The words run down from there.
 const TALL: float = 232.0
-## With a crew there is a row of them under the house, so it is less on every page.
-const TALL_CREW: float = 198.0
+## With a crew there is a row of them under the house, and a load to drop off over
+## that, so it is less on every page (at 198 it gave way whenever there was a load).
+const TALL_CREW: float = 176.0
 
 
 func _stand(v: VBoxContainer, tex: Texture2D, name: String, shine: String = "") -> void:
@@ -105,22 +110,15 @@ func fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	var perks: Array = _perks().filter(_ours).map(func(p: Dictionary) -> String: return "perk:" + str(p["id"]))
 	var pick: String = room._picked(["house", "feat", "home"] + range(1, HomeWorks.feat_defs(db, site).size()).map(func(k: int) -> String: return "feat%d" % k) + goods + perks, "house")
 	var whole: bool = pick == "house" or pick.begins_with("perk:")
+	_lines = {}
+	_open_end = null
 	if not HomeWorks.plan(db).is_empty():
-		room._line(box, 104.0, whole and site == "", art(_house(), HomeWorks.share(db)), _name_of(""), "", "%d%%" % int(floor(HomeWorks.share(db) * 100.0)), func() -> void: _go(""))
+		_lines[""] = room._line(box, 104.0, whole and site == "", art(_house(), HomeWorks.share(db)), _name_of(""), "", "%d%%" % int(floor(HomeWorks.share(db) * 100.0)), func() -> void: _go(""))
+		if site == "":
+			_needs(box, goods, pick)
 	if Homestead.tier(room._home) >= 1:
-		_round(box, whole)
-	if not goods.is_empty():
-		room._head(box, "What %s needs" % (("the" + _built_name().trim_prefix("The")) if _built_name().begins_with("The ") else "it"))
-	var g: GridContainer = room._shelf(box, 3)
-	for good: String in goods:
-		var d: Dictionary = HomeWorks.good_def(good)
-		var r: Side.Row = room._thing(g, 172.0, pick == good, tex(good), str(Js.nz(d.get("tile"), d["name"])), _sum(good), "", func() -> void: room._choose(good))
-		_bar(r, HomeWorks.part(db, good, site))
-	for k: int in HomeWorks.feat_defs(db, site).size() if HomeWorks.shut(db, site) == "" else 0:
-		var f: Dictionary = HomeWorks.feat(db, site, k)
-		var id: String = "feat" if k == 0 else "feat%d" % k
-		var fr: Side.Row = room._thing(g, 172.0, pick == id, _feat_tex(k), str(Js.nz(f.get("tile"), f["text"])), "Done" if f["now"] >= f["of"] else (str(Js.nz(f.get("not"), "Not sunk yet")) if f["of"] == 1 else "%d of %d" % [f["now"], f["of"]]), "", func() -> void: room._choose(id))
-		_bar(fr, float(f["now"]) / float(f["of"]))
+		_round(box, whole, goods, pick)
+	_held(box)
 	room._head(box, "Home now")
 	room._line(box, 96.0, pick == "home", Skipper.tex(Homestead.built(room._home)["seaArt"]), Homestead.name_of(room._home), str(Homestead.built(room._home)["name"]), "", func() -> void: room._choose("home"))
 	if guide:
@@ -139,25 +137,99 @@ func fill(box: VBoxContainer, v: VBoxContainer) -> void:
 		_good(box, v, pick)
 
 
-## The six buildings round the house: each as it stands (faint till it does),
-## its level, and how far the next one has come along its foot.
-func _round(box: VBoxContainer, whole: bool) -> void:
+## The lines of the list by what they build, and the last thing under the open one.
+var _lines: Dictionary = {}
+var _open_end: Control = null
+## What was pressed, how far down the list it was, and how much of it shows.
+var _hold: Array = []
+
+
+## What it needs, right under its own line (2026-12-31: under six buildings, the
+## list for the house was off the foot of the page).
+func _needs(box: VBoxContainer, goods: Array, pick: String) -> void:
+	var db: CaptainStore = _db()
+	if goods.is_empty():
+		return
+	room._head(box, "What %s needs" % (("the" + _built_name().trim_prefix("The")) if _built_name().begins_with("The ") else "it"))
+	var g: GridContainer = room._shelf(box, 3)
+	for good: String in goods:
+		var d: Dictionary = HomeWorks.good_def(good)
+		var r: Side.Row = room._thing(g, 154.0, pick == good, tex(good), str(Js.nz(d.get("tile"), d["name"])), _sum(good), "", func() -> void: room._choose(good))
+		_bar(r, HomeWorks.part(db, good, site))
+		_on_you(r, good, pick == good)
+	for k: int in HomeWorks.feat_defs(db, site).size():
+		var f: Dictionary = HomeWorks.feat(db, site, k)
+		var id: String = "feat" if k == 0 else "feat%d" % k
+		var fr: Side.Row = room._thing(g, 154.0, pick == id, _feat_tex(k), str(Js.nz(f.get("tile"), f["text"])), "Done" if f["now"] >= f["of"] else (str(Js.nz(f.get("not"), "Not sunk yet")) if f["of"] == 1 else "%d of %d" % [f["now"], f["of"]]), "", func() -> void: room._choose(id))
+		_bar(fr, float(f["now"]) / float(f["of"]))
+	_open_end = g.get_parent() if g.get_parent() != box else g
+
+
+## How much of it this captain could put in now, in green on its corner.
+func _on_you(r: Side.Row, good: String, on: bool) -> void:
+	var n: int = mini(HomeWorks.left(_db(), good, site), HomeWorks.mine(_db(), room.session.uid, good))
+	if n <= 0:
+		return
+	var l: Label = Side.word(r, "+" + _short(n), 23, SideMenu.GOOD if on else Color(0.16, 0.42, 0.22))
+	# (A long one lies over the picture's corner, and still reads.)
+	l.add_theme_color_override("font_outline_color", Color(0.11, 0.2, 0.22) if on else Color(0.88, 0.86, 0.77))
+	l.add_theme_constant_override("outline_size", 9)
+	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 6)
+	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	r.tooltip_text = "You can bring %s now." % (Js.thousands(float(n)) + (" ⟡" if good == "coin" else ""))
+
+
+## The six buildings round the house, a line each: what it gives, its level (faint
+## till it stands), and whether the next one can be started. The one picked opens.
+func _round(box: VBoxContainer, whole: bool, goods: Array, pick: String) -> void:
 	var db: CaptainStore = _db()
 	room._head(box, "Around the house")
-	var g: GridContainer = room._shelf(box, 3)
 	for y: Dictionary in HomeWorks.yards():
 		var id: String = y["id"]
 		var lv: int = HomeWorks.level(db, id)
 		var share: float = HomeWorks.share(db, id)
-		var sub: String = "Level %d" % lv if lv > 0 else ("" if share <= 0.0 else "Going up")
-		if share > 0.0:
-			sub += ", %d%%" % int(floor(share * 100.0))
-		var r: Side.Row = room._thing(g, 150.0, whole and site == id, Skipper.tex(str(y["levels"][maxi(0, lv - 1)]["image"])), str(y["name"]).trim_prefix("The "), sub, "", func() -> void: _go(id))
+		var next: Dictionary = HomeWorks.next_level(db, id)
+		var gives: String = str(next["gives"] if not next.is_empty() else y["levels"][lv - 1]["gives"])
+		var can: String = "Can build" if lv <= 0 else "Can improve"
+		if next.is_empty():
+			can = "Finished"
+		elif HomeWorks.shut(db, id) != "":
+			can = "Needs the " + ["cottage", "longhouse", "great hall"][mini(lv, 2)]
+		elif share > 0.0:
+			can = "%d%%" % int(floor(share * 100.0))
+		var r: Side.Row = room._line(box, 88.0, whole and site == id, Skipper.tex(str(y["levels"][maxi(0, lv - 1)]["image"])), str(y["name"]).trim_prefix("The "), gives if lv <= 0 else "Level %d. %s" % [lv, gives], can, func() -> void: _go(id))
+		_lines[id] = r
 		if lv <= 0:
 			(r.get_meta("pic") as Control).modulate.a = 0.4
-			r.tooltip_text = "Not built yet"
-		if share > 0.0:
-			_bar(r, share)
+		if site == id:
+			_needs(box, goods, pick)
+			if not goods.is_empty():
+				room._field.gap(12, box)
+
+
+## The line pressed stays under the pointer while another one closes over it,
+## and moves up only as far as it takes to show all it needs.
+func _held(box: VBoxContainer) -> void:
+	if _hold.is_empty():
+		return
+	var line: Control = _lines.get(_hold[0])
+	if line != null:
+		var at: float = _down(box, line)
+		var y: float = float(_hold[1])
+		if _open_end != null:
+			y = minf(y, float(_hold[2]) - (_down(box, _open_end) + _open_end.get_combined_minimum_size().y - at) - 8.0)
+		room._keep[room._drawn] = int(maxf(0.0, at - maxf(0.0, y)))
+	_hold = []
+
+
+## How far down the list this stands, before it has been laid out.
+static func _down(box: VBoxContainer, of: Control) -> float:
+	var y: float = 0.0
+	for c: Node in box.get_children():
+		if c == of:
+			break
+		y += (c as Control).get_combined_minimum_size().y + box.get_theme_constant("separation")
+	return y
 
 
 ## A building with nothing to bring yet: its next level waits on the house, or
@@ -357,23 +429,52 @@ func _whole(v: VBoxContainer) -> void:
 		_crew(v)
 
 
-## Timber and iron are for nothing else, so all of it goes in at one press.
+## The plain goods go in at one press: timber, iron, and the common and uncommon
+## fish. Whatever is hard to come by is picked by hand, and so are doubloons.
 func _drop_off(v: VBoxContainer) -> void:
 	var db: CaptainStore = _db()
 	var say: PackedStringArray = []
 	var give: Array = []
-	for good: String in ["timber", "iron"]:
-		if Js.obj(HomeWorks.plan(db, site)["goods"]).has(good):
-			var n: int = mini(HomeWorks.left(db, good, site), HomeWorks.mine(db, room.session.uid, good))
+	for good: String in Js.obj(HomeWorks.plan(db, site)["goods"]):
+		var left: int = HomeWorks.left(db, good, site)
+		if good in ["timber", "iron"]:
+			var n: int = mini(left, HomeWorks.mine(db, room.session.uid, good))
 			if n > 0:
 				say.append("%d %s" % [n, good])
-				give.append([good, n])
+				give.append([good, n, null])
+		elif good.begins_with("fish:"):
+			var all: int = 0
+			for f: Dictionary in HomeWorks.fish_for(db, room.session.uid, good):
+				var k: int = mini(int(f["n"]), left - all)
+				if int(f["rarity"]) <= 2 and k > 0:
+					give.append([good, k, f["fish_id"]])
+					all += k
+			if all > 0:
+				say.append("%d fish" % all)
 	if give.is_empty():
 		return
 	room._field.gap(4, v)
-	room._button(v, "Drop off %s" % " and ".join(say), func() -> void:
-		for o: Array in give:
-			await _bring(o[0], o[1], null))
+	var what: String = " and ".join(say) if say.size() < 3 else ", ".join(say.slice(0, -1)) + " and " + say[-1]
+	room._button(v, "Drop off " + what, func() -> void: _bring_all(give, what))
+
+
+## Several loads as one: one line says what went in and what it paid.
+func _bring_all(give: Array, what: String) -> void:
+	var into: String = site
+	var xp: Dictionary = {}
+	var opened: Array = []
+	for o: Array in give:
+		var r: Variant = await room._act("homesteadBring", [o[0], float(o[1]), o[2], into])
+		if not r is Dictionary or not (r as Dictionary).has("ok") or not room.is_inside_tree():
+			return
+		var k: String = "Fishing" if r["skill"] == "fishing" else "Navigation"
+		xp[k] = Js.num(xp.get(k)) + Js.num(r["xp"])
+		opened.append_array(Js.list(r.get("opened")))
+	var say: String = what + " in"
+	for k: String in xp:
+		if xp[k] > 0.0:
+			say += ". +%s %s XP" % [Js.thousands(xp[k]), k]
+	_said(say, opened)
 
 
 func _raise_it() -> void:
@@ -438,6 +539,7 @@ func _good(_box: VBoxContainer, v: VBoxContainer, good: String) -> void:
 	var def: Dictionary = HomeWorks.good_def(good)
 	var left: int = HomeWorks.left(db, good, site)
 	var have: int = HomeWorks.mine(db, uid, good)
+	var have_all: int = have
 	# Which one to part with, the plainest offered first: [id, name, picture, how many, a line under it].
 	var each: Array = []
 	if left > 0:
@@ -503,7 +605,12 @@ func _good(_box: VBoxContainer, v: VBoxContainer, good: String) -> void:
 				room._button(b, "Bring %d" % n, func() -> void: _bring(good, n, which), false, true)
 		room._button(b, "Bring %d" % most, func() -> void: _bring(good, most, which))
 	if Js.num(def["xp"]) > 0.0:
-		room._words(v, "%s %s XP for each one." % [Js.thousands(Js.num(def["xp"])), "Fishing" if def["skill"] == "fishing" else "Navigation"], 23)
+		var pays: String = "%s %s XP for each one." % [Js.thousands(Js.num(def["xp"])), "Fishing" if def["skill"] == "fishing" else "Navigation"]
+		# Where more comes from, while there isn't enough on you (on the one line:
+		# another would make the picture give way).
+		if have_all < left and (good in ["timber", "iron"] or good.begins_with("rare:")):
+			pays += " " + str(def["from"])
+		room._words(v, pays, 23)
 	_foot(v)
 
 
@@ -536,7 +643,13 @@ func _bring(good: String, n: int, which: Variant) -> void:
 	var say: String = "%s ⟡ in" % Js.thousands(float(n)) if good == "coin" else ("They're on it" if good.begins_with("hand:") else "%d %s in" % [n, name.to_lower() if HomeWorks.water_of(good) == "" and not good.begins_with("item:") else name])
 	if Js.num(r["xp"]) > 0.0:
 		say += ". +%s %s XP" % [Js.thousands(Js.num(r["xp"])), "Fishing" if r["skill"] == "fishing" else "Navigation"]
-	for p: Variant in Js.list(r.get("opened")):
+	_said(say, Js.list(r.get("opened")))
+
+
+## What went in, along the top, and anything it opened.
+func _said(line: String, opened: Array) -> void:
+	var say: String = line
+	for p: Variant in opened:
 		say += ". %s is open!" % str(HomeWorks.perk(str(p))["name"])
 		Sound.chest(true)
 	room._say(say, SideMenu.GOOD)
