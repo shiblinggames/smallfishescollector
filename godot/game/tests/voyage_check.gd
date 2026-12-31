@@ -78,6 +78,22 @@ func _init() -> void:
 	# Safe Passage takes the risk away.
 	p["gauntlet_upgrades"] = ["safe_voyages"]
 	check(float(Voyages.state(db, uid)["routes"][2]["lossChance"]) == 0.0, "Safe Passage: no risk")
+	# Old tales are let go, what is counted is kept; the board's few still tell theirs.
+	var many: Array = []
+	for i: int in 40:
+		many.append({ "id": 1000.0 + i, "route": "coastal", "status": "revealed", "events": [{ "title": "t", "outcome": "success" }], "total_doubloons": 5.0, "crew_lost": [] })
+	s.save["voyages"] = many
+	Voyages._file_away(db)
+	check(not many[0].has("events") and many[27].get("events") == null and many[28].has("events") and many.size() == 40 and float(many[0]["total_doubloons"]) == 5.0, "old voyages keep their counts, not their tales")
+	check((Voyages.state(db, uid)["history"] as Array).all(func(x: Dictionary) -> bool: return x.has("events")), "every voyage on the board has its tale")
+	for i2: int in 1000:
+		db.ledger(uid, 1.0, "x")
+	check((s.save["ledger"] as Array).size() <= 400, "the ledger is kept short")
+	var text: String = SaveFile.serialize(s.save, { "a": 1.0, "b": [0.1, "é\n"] }, "now")
+	var back: Dictionary = SaveFile.deserialize(text, [])
+	var want: Dictionary = s.save.duplicate()
+	want["species"] = []
+	check(JsJson.diff(want, back["save"]) == "" and JsJson.diff({ "a": 1.0, "b": [0.1, "é\n"] }, back["carried"]) == "" and back["saved_at"] == "now", "a save reads back as it was written")
 	Clock.install(Callable())
 	print("  voyage check: %s" % ("ok" if bad == 0 else "%d FAILED" % bad))
 	quit(0 if bad == 0 else 1)

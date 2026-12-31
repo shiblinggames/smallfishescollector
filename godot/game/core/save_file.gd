@@ -36,12 +36,23 @@ static func deserialize(text: String, species: Array) -> Dictionary:
 	return { "save": save, "carried": file.get("carried", {}), "saved_at": str(file.get("savedAt", "")) }
 
 
+## What a web captain brought that this game only keeps for them never changes
+## while they play, so its text is written out once and used again.
+static var _kept: Dictionary = { "of": null, "text": "" }
+
+
+## Written by the engine, not JsJson (2026-12-31): a long-played captain is a
+## megabyte, and JsJson took 60 ms over it, four frames after every catch. The
+## engine takes a quarter of that. Its whole numbers read "25.0" where the web
+## writes 25, the same number to both.
 static func serialize(save: Dictionary, carried: Dictionary = {}, saved_at: String = "") -> String:
 	var state: Dictionary = save.duplicate(false)
 	state.erase("species")
 	if saved_at == "":
 		saved_at = Time.get_datetime_string_from_system(true) + "Z"
-	return JsJson.stringify({ "format": FORMAT, "version": VERSION, "savedAt": saved_at, "save": state, "carried": carried })
+	if not is_same(_kept["of"], carried):
+		_kept = { "of": carried, "text": JSON.stringify(carried, "", false, true) }
+	return '{"format":%s,"version":%d,"savedAt":%s,"save":%s,"carried":%s}' % [JSON.stringify(FORMAT), VERSION, JSON.stringify(saved_at), JSON.stringify(state, "", false, true), _kept["text"]]
 
 
 ## Write atomically: the whole text to a temp file, then renamed over the save,

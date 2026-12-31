@@ -242,6 +242,20 @@ static func send(db: CaptainStore, uid: String, key: String) -> Dictionary:
 	return { "ok": true, "voyage": v }
 
 
+## The tale of a voyage is told as it comes home and on the board for a few
+## after; of the older ones only what is counted is kept (route, haul, who was
+## lost), or a captain of many voyages carries half a megabyte of old tales.
+const TALES_KEPT: int = 12
+
+
+static func _file_away(db: CaptainStore) -> void:
+	if Rules.web_only:
+		return
+	var home: Array = _all(db).filter(func(x: Dictionary) -> bool: return x.get("status") == "revealed")
+	for x: Dictionary in home.slice(0, maxi(0, home.size() - TALES_KEPT)):
+		x.erase("events")
+
+
 ## Pay a returned voyage out once (revealVoyageResults + voyagePayout).
 static func reveal(db: CaptainStore, uid: String, id: float) -> Dictionary:
 	var v: Dictionary = {}
@@ -255,6 +269,7 @@ static func reveal(db: CaptainStore, uid: String, id: float) -> Dictionary:
 	if not back(v):
 		return { "error": "Your crew hasn't returned yet." }
 	v["status"] = "revealed"
+	_file_away(db)
 	v["revealed_ms"] = Clock.now_ms()
 	var p: Dictionary = db.me(uid)
 	var key: String = v["route"]

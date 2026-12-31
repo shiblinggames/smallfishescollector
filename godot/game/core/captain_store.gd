@@ -365,9 +365,16 @@ func folk_wanting(uid: String, fish_id: float) -> Array:
 
 # ── The rest of fishing and the loadout ────────────────────────────────────────
 
+const LEDGER_KEPT: int = 200
+
+
 func ledger(uid: String, amount: float, reason: String, currency: String = "doubloons") -> void:
 	me(uid)
 	(save["ledger"] as Array).append({ "amount": amount, "reason": reason, "currency": currency })
+	# The last of it only: nothing reads further back, and it is saved with
+	# every catch and every sale for as long as a captain plays.
+	if not Rules.web_only and (save["ledger"] as Array).size() > LEDGER_KEPT * 2:
+		save["ledger"] = (save["ledger"] as Array).slice(-LEDGER_KEPT)
 
 
 ## Take n from a column, or null (and nothing taken) when short.
