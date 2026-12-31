@@ -56,7 +56,7 @@ func _bounties() -> void:
 	check(_tag(b, "Collect") == null, "nothing to collect at 24 points")
 	# Every order opened.
 	for o: Dictionary in b._st["bounties"]:
-		check(_says(b, str(o["desc"])), "%s says what to do" % o["id"])
+		check(_says(b, str(o["desc"])) or _hovers(b, str(o["desc"])), "%s says what to do" % o["id"])
 	var ids: Array = (b._st["bounties"] as Array).map(func(o: Dictionary) -> String: return str(o["id"]))
 	_press(b._wall._by_id[ids[1]], "Swap it")
 	await create_timer(1.2).timeout
@@ -238,3 +238,10 @@ func _wait(n: int = 3) -> void:
 
 func _says(b: Node, words: String) -> bool:
 	return b.find_children("", "Label", true, false).any(func(l: Node) -> bool: return (l as Label).text.contains(words))
+
+
+## On the hover of something under n (Side.hush folds it into lines).
+func _hovers(n: Node, t: String) -> bool:
+	if n is Control and (n as Control).tooltip_text.replace("\n", " ").contains(t.replace("\n", " ")):
+		return true
+	return n.get_children().any(func(c: Node) -> bool: return _hovers(c, t))
