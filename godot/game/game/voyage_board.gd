@@ -261,12 +261,16 @@ func _out(v: VBoxContainer, st: Dictionary) -> void:
 	var o: Dictionary = st["voyage"]
 	var home: bool = st["home"]
 	_title(v, str(Voyages.route(str(o["route"]))["name"]))
+	var due: Dictionary = st["due"]
 	if home:
-		_words(v, "Your crew is home.", 28)
+		_words(v, ("Your crew is home." if due["home"] else "Your crew came home and went back out.") if int(due["n"]) == 1 else "Your crew is home, with %d tales to tell." % int(due["n"]) if due["home"] else "They're back out, with %d tales to tell you." % int(due["n"]), 28)
 		_field.gap(16, v)
 		_button(v, "Hear their tale", func() -> void: _hear(float(o["id"])))
+	if Trips.alone(session.store):
+		_keep_going(v, "voyage", "", o.get("again") == true)
+	if home:
 		return
-	var ends: float = float(o["created_ms"]) + float(o["duration_ms"])
+	var ends: float = float(due["ends"])
 	var left: float = ends - Clock.now_ms()
 	var l: Label = Side.word(v, _back(left), 34, Side.ink(true), true)
 	l.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -333,7 +337,10 @@ func _haul_page(box: VBoxContainer, v: VBoxContainer) -> void:
 	if int(_haul["newExpeditionLevel"]) > int(_haul["oldExpeditionLevel"]):
 		_words(v, "Navigation %d" % int(_haul["newExpeditionLevel"]), 30, GOOD)
 	_field.gap(12, v)
-	_button(v, "Empty the hold", func() -> void: _step_back())
+	var h: HBoxContainer = _row(v)
+	_button(h, "Empty the hold", func() -> void: _step_back())
+	if Trips.again(session.store) and Voyages.out(session.store).is_empty() and lost.is_empty():
+		_button(h, "Send them again", func() -> void: _sail(str(_haul["route"])))
 	_field.gap(20, v)
 
 
@@ -404,6 +411,7 @@ func _sail(key: String) -> void:
 		Sound.slack()
 	else:
 		Sound.horn()
+		_haul = {}
 		_seat = -1
 		_sent = true
 	_paint()

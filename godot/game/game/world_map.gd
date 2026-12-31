@@ -22,6 +22,7 @@ extends Control
 ##   PROGRESS     each water's share sailed, isles landed and sites dug.
 ## Zoom with the wheel (about the pointer), drag to pan, M or Escape to close.
 
+const SeaPortal: GDScript = preload("res://game/sea_portal.gd")
 const Page = preload("res://game/charter_cards.gd")
 
 signal closed
@@ -233,6 +234,21 @@ func _paint_side() -> void:
 		_about(_shown)
 
 
+## THE CASTLE'S PORTAL (core/portal.gd): straight off the chart, to anywhere this
+## captain has been.
+func _portal_there(v: Control, at: Vector2) -> void:
+	if not HomeWorks.has(sea.session.store, "recall") or not _been(at) or SeaPortal.no_way(sea, at) != "" or at.distance_to(sea._boat.position) < 600.0:
+		return
+	_do(v, "Open a portal there", func() -> void:
+		close()
+		SeaPortal.open_at(sea, at))
+
+
+## Has this captain been here? (No cloud over it.)
+func _been(at: Vector2) -> bool:
+	return _xseen(at) if North.is_north(at) else _seen(at)
+
+
 ## Room for words in the side, clear of its edges.
 func _in(gap: int = 4, parent: Node = null) -> VBoxContainer:
 	var v: VBoxContainer = _side.pad(gap, parent)
@@ -269,6 +285,7 @@ func _glance() -> void:
 			sea._course.clear()
 			_paint_side())
 		v.add_child(stop)
+		_portal_there(v, sea._course.dest)
 	_head(v, "Weather")
 	_weather(v)
 	_head(v, "Charted")
@@ -468,6 +485,7 @@ func _about(m: Dictionary) -> void:
 		_do(v, "Set course", func() -> void:
 			_shown = {}
 			_set_course(_goal(m), title, false), sails)
+	_portal_there(v, _goal(m))
 	if m["kind"] == "pin":
 		_do(v, "Remove the pin", func() -> void:
 			_pins.remove_at(int(d["i"]))

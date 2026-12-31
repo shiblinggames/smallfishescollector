@@ -299,6 +299,19 @@ func _words(v: Control, t: String, px: int = 24, col: Color = Side.ink(true)) ->
 		Side.word(v, t, px, col, true, "read", true)
 
 
+## Whether a boat goes straight back out by itself, or stops after this one (the
+## Boathouse at level 3; core/trips.gd).
+func _keep_going(v: Control, kind: String, key: String, on: bool) -> void:
+	_button(v, "Stop after this trip" if on else "Keep them going", func() -> void:
+		var r: Variant = await session.act("tripKeep", [kind, key, not on])
+		session.persist()
+		if _refused(r):
+			Sound.slack()
+		else:
+			Sound.knock()
+		_paint(), false, true)
+
+
 func _row(v: Control, sep: int = 14) -> HBoxContainer:
 	var h: HBoxContainer = HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER

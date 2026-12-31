@@ -11,6 +11,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot/game -s tests/smoke_docking.gd
 
+const SeaPortal: GDScript = preload("res://game/sea_portal.gd")
 var bad: int = 0
 
 
@@ -335,10 +336,11 @@ func _init() -> void:
 	await process_frame
 	var ps: PortalSheet = _find(sea, PortalSheet)
 	check(ps != null, "stepping through opens Where to?")
-	check(ps.reached(1) and not ps.reached(2) and ps.wants(Portal.tier_def(2)) == "", "Open Waters is ready to open (%s)" % ps.wants(Portal.tier_def(2)))
-	check(ps.wants(Portal.tier_def(4)) == "Open the way to the Deep first", "the Abyss waits its turn (%s)" % ps.wants(Portal.tier_def(4)))
-	await ps._build()
-	check(Js.num(p.get("portal_tier")) == 2.0, "the next rung is built (%s)" % ps._note)
+	check(ps.reached(1) and not ps.reached(2) and ps.wants(Portal.tier_def(2)) == "Opens with the cottage", "Open Waters waits for the cottage (%s)" % ps.wants(Portal.tier_def(2)))
+	check(ps.wants(Portal.tier_def(5)) == "Opens with the Estate", "the Ancient Deep for the Estate (%s)" % ps.wants(Portal.tier_def(5)))
+	s.save["homestead"] = { "house": 2.0 }
+	ps._paint()
+	check(ps.reached(2) and Js.num(p.get("doubloons")) == 60000.0, "the house opens it, and nothing is paid")
 	ps._go(Portal.tier_def(2))
 	while sea._warping:
 		await process_frame
@@ -350,7 +352,25 @@ func _init() -> void:
 	while sea._warping:
 		await process_frame
 	check(sea._boat.position.distance_to(Vector2(float(Portal.HOME_TO["x"]), float(Portal.HOME_TO["y"]))) < 5.0, "the recall takes her home")
-	sea._boat.position = Vector2(0, 3000)
+	# Back where she was (the longhouse), by the same button.
+	SeaPortal.show_recall(sea)
+	check(hud._recall.glyph == "back", "the button goes back now")
+	await sea._press_recall()
+	while sea._warping:
+		await process_frame
+	check(sea._boat.position.distance_to(Vector2(0, 5350)) < 320.0, "and she is back where she was (%s)" % str(sea._boat.position))
+	check(Portal.back_to(s.store, s.uid).is_empty(), "once")
+	# From anywhere (the Castle): open water, a shore pushed off, a wall held.
+	check(SeaPortal.no_way(sea, Vector2(0, 15000)) != "", "no portal past the level wall")
+	SeaPortal.open_at(sea, Vector2(300, 3000))
+	while sea._warping:
+		await process_frame
+	check(sea._boat.position.distance_to(Vector2(300, 3000)) < 700.0, "off the chart, to a spot (%s)" % str(sea._boat.position))
+	var isle0: Dictionary = Rules.data()["isles"][0]
+	check(not Chart.off_shore(SeaPortal.clear_spot(sea, Vector2(float(isle0["x"]), float(isle0["y"]))), sea._boat.clear())["hit"], "never aground")
+	for by: Dictionary in Campaign.water()["bays"]:
+		var mouth: Vector2 = SeaPortal.clear_spot(sea, Portal.bay_mouth(by))
+		check(North.is_north(mouth) and not Chart.off_shore(mouth, sea._boat.clear())["hit"] and mouth.distance_to(Portal.bay_mouth(by)) < 1500.0, "open water in %s" % by["name"])
 	await sea._press_recall()
 	check(hud._toast.text.begins_with("Recall ready in"), "a second recall waits (%s)" % hud._toast.text)
 

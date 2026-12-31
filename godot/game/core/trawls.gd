@@ -128,9 +128,17 @@ static func run_ms(key: String) -> float:
 	return float(zone(key).get("seaDays", 1)) * SeaClock.CYCLE_MS
 
 
-## A run as this captain's boats make it: home sooner with the Boathouse.
-static func sail_ms(db: CaptainStore, key: String) -> float:
-	return float(Js.round(run_ms(key) * (1.0 - HomeWorks.gives(db, "boathouse"))))
+## The run on this water now ({} when nobody is out there).
+static func row_of(db: CaptainStore, key: String) -> Dictionary:
+	for t: Dictionary in _out(db):
+		if t.get("zone") == key:
+			return t
+	return {}
+
+
+## What it has brought home (Trips.due).
+static func due_of(_db: CaptainStore, t: Dictionary) -> Dictionary:
+	return Trips.due(t, float(t["ends_ms"]), run_ms(str(t["zone"])))
 
 
 static func expected(key: String, savvy: float, fortune: float) -> Dictionary:
@@ -187,7 +195,6 @@ static func state(db: CaptainStore, uid: String) -> Dictionary:
 	var p: Dictionary = db.me(uid)
 	var fishing: int = Rules.level_from_xp(Js.num(p.get("fishing_xp")))
 	var nav: int = Loadout.nav_level_from_xp(Js.num(p.get("expedition_xp")))
-	var now: float = Clock.now_ms()
 	var by_id: Dictionary = {}
 	for c: Dictionary in Crew.live(db):
 		by_id[float(c["id"])] = c
@@ -200,10 +207,8 @@ static func state(db: CaptainStore, uid: String) -> Dictionary:
 			continue
 		var v: Dictionary = crew_view(c)
 		var e: Dictionary = expected(t["zone"], v["savvy"], v["fortune"])
-		if HomeWorks.has(db, "trawls") or HomeWorks.has(db, "trawls2"):
-			for k: String in ["xp", "doubloons"]:
-				e[k] = float(Js.round(float(e[k]) * (1.0 + HomeWorks.amount(db, "trawls") + HomeWorks.amount(db, "trawls2"))))
-		by_zone[t["zone"]] = { "zone": t["zone"], "crew": v, "endsMs": float(t["ends_ms"]), "runMs": sail_ms(db, t["zone"]), "ready": float(t["ends_ms"]) <= now, "expectedXp": e["xp"], "expectedDoubloons": e["doubloons"] }
+		var d: Dictionary = due_of(db, t)
+		by_zone[t["zone"]] = { "zone": t["zone"], "crew": v, "endsMs": float(d["ends"]), "runMs": run_ms(t["zone"]), "ready": int(d["n"]) > 0, "home": d["home"], "hauls": int(d["n"]), "again": t.get("again") == true, "expectedXp": e["xp"], "expectedDoubloons": e["doubloons"] }
 	var free: Array = []
 	for c: Dictionary in Crew.live(db):
 		if at_sea.has(float(c["id"])) or Crew._reassign_error(db, uid, c) != "":
@@ -249,7 +254,11 @@ static func deploy(db: CaptainStore, uid: String, key: String, crew_id: float) -
 	var why: String = Crew._reassign_error(db, uid, c)
 	if why != "":
 		return { "error": why }
-	active.append({ "id": db.next_id(), "zone": key, "crew_id": crew_id, "ends_ms": Clock.now_ms() + sail_ms(db, key) })
+	var t: Dictionary = { "id": db.next_id(), "zone": key, "crew_id": crew_id, "ends_ms": Clock.now_ms() + run_ms(key) }
+	if Trips.alone(db):
+		t["again"] = true
+	active.append(t)
+	Trips.note_trawl(db, key, crew_id)
 	# Out of their seat: the trawl holds them now.
 	c["voyage_slot"] = null
 	c["raid_slot"] = null
@@ -258,25 +267,34 @@ static func deploy(db: CaptainStore, uid: String, key: String, crew_id: float) -
 
 static func collect(db: CaptainStore, uid: String, key: String) -> Dictionary:
 	var active: Array = _out(db)
-	var t: Dictionary = {}
-	for row: Dictionary in active:
-		if row["zone"] == key:
-			t = row
+	var t: Dictionary = row_of(db, key)
 	if t.is_empty():
 		return { "error": "No trawl to collect there." }
-	if float(t["ends_ms"]) > Clock.now_ms():
+	var d: Dictionary = due_of(db, t)
+	var n: int = int(d["n"])
+	if n <= 0:
 		return { "error": "Your crew hasn't returned yet." }
-	active.erase(t)
+	# Going by themselves: back out from here, or on with the run they are on.
+	var out_again: bool = t.get("again") == true or not d["home"]
+	if out_again:
+		t["done"] = 0.0
+		t["ends_ms"] = Clock.now_ms() + run_ms(key) if d["home"] else float(d["ends"])
+	else:
+		active.erase(t)
 	var v: Dictionary = { "name": "Your crew", "savvy": 5.0, "fortune": 5.0 }
 	for m: Dictionary in Crew.live(db):
 		if float(m["id"]) == float(t["crew_id"]):
 			v = crew_view(m)
 	var e: Dictionary = expected(key, v["savvy"], v["fortune"])
-	var mult: float = roll_mult(v["fortune"])
-	# The cottage's drying shed: every trawl brings home more.
-	var more: float = 1.0 + HomeWorks.amount(db, "trawls") + HomeWorks.amount(db, "trawls2")
-	var xp: float = maxf(0.0, float(Js.round(float(e["xp"]) * mult * more)))
-	var dbl: float = maxf(0.0, float(Js.round(float(e["doubloons"]) * mult * more)))
+	# Each trip's own luck (the tale told is the best of them).
+	var mult: float = 0.0
+	var xp: float = 0.0
+	var dbl: float = 0.0
+	for k: int in n:
+		var m: float = roll_mult(v["fortune"])
+		mult = maxf(mult, m)
+		xp += maxf(0.0, float(Js.round(float(e["xp"]) * m)))
+		dbl += maxf(0.0, float(Js.round(float(e["doubloons"]) * m)))
 	var p: Dictionary = db.me(uid)
 	var old_xp: float = Js.num(p.get("fishing_xp"))
 	var jaw: Variant = FishingRules.jaw_charge_after(p, xp)
@@ -286,7 +304,7 @@ static func collect(db: CaptainStore, uid: String, key: String) -> Dictionary:
 		db.bump_stat(uid, "borrowed_jaw_xp", xp)
 	if dbl > 0.0:
 		db.ledger(uid, dbl, "Crew trawl: %s" % zone(key)["label"])
-	db.bump_stat(uid, "trawls_collected", 1.0)
+	db.bump_stat(uid, "trawls_collected", float(n))
 	# Up to three species from the water, for the haul.
 	var names: Array = []
 	for f: Dictionary in db.save["species"]:
@@ -303,7 +321,13 @@ static func collect(db: CaptainStore, uid: String, key: String) -> Dictionary:
 		"newDoubloons": bal, "fish": fish, "crewName": v["name"], "bumper": bumper, "mult": mult,
 		"event": pool[int(Dice.next() * pool.size())],
 	}
-	var timber: float = HomeWorks.timber_of(db, uid, "trawl", key)
+	var timber: float = 0.0
+	for k: int in n:
+		timber += HomeWorks.timber_of(db, uid, "trawl", key)
+	if n > 1:
+		out["hauls"] = n
+	if out_again:
+		out["outAgain"] = true
 	if timber > 0.0:
 		out["timber"] = timber
 	return out

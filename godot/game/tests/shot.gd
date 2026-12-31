@@ -493,6 +493,14 @@ func _init() -> void:
 			else:
 				sea.session.save["discoveries"] = []
 				p["portal_tier"] = 1.0
+			# PHOUSE: the house that opens it, with bays finished for the north.
+			if OS.get_environment("PHOUSE") != "":
+				p["portal_tier"] = 1.0
+				p["fishing_xp"] = float((Rules.data()["xpTable"] as Array)[59])
+				p["finn_quests_done"] = (Finn.chapter_quests("the_hand") + Finn.chapter_quests("the_deep")).map(func(q: Dictionary) -> String: return q["id"])
+				p["raid_node_progress"] = { "cleared": ["chapter_1_class", "chapter_2_class"] }
+				p["recall_from"] = { "x": 0.0, "y": 5350.0 }
+				sea.session.save["homestead"] = { "house": float(OS.get_environment("PHOUSE")) }
 			sea._portal_state()
 			sea._boat.position = Vector2(float(Portal.AT["x"]) - 80.0, float(Portal.AT["y"]) + 60.0)
 			for f: int in 3:
@@ -501,7 +509,10 @@ func _init() -> void:
 				sea._open_portal()
 				await process_frame
 				var sh: PortalSheet = sea._hud_layer.get_child(sea._hud_layer.get_child_count() - 1)
-				sh._choose(int(OS.get_environment("PTIER")) if OS.get_environment("PTIER") != "" else 4)
+				if OS.get_environment("PPICK") != "":
+					sh._choose(OS.get_environment("PPICK"))
+				elif OS.get_environment("PHOUSE") == "" or OS.get_environment("PTIER") != "":
+					sh._choose(int(OS.get_environment("PTIER")) if OS.get_environment("PTIER") != "" else 4)
 			# RIDE: seconds into the passage to Open Waters.
 			if OS.get_environment("RIDE") != "":
 				sea._warp(0.0, 5350.0, Color(str(Portal.tier_def(int(OS.get_environment("PTIER")) if OS.get_environment("PTIER") != "" else 2)["accent"])))
@@ -538,6 +549,8 @@ func _init() -> void:
 					sea._chart._center = Vector2(500, 1500)
 				for f: int in 40:
 					await process_frame
+				if OS.get_environment("CHART_HOUSE") != "":
+					sea.session.save["homestead"] = { "house": float(OS.get_environment("CHART_HOUSE")) }
 				if what == "chartzoom":
 					# CHART_MARK: which kind of mark is picked (a regular).
 					var mk: String = OS.get_environment("CHART_MARK") if OS.get_environment("CHART_MARK") != "" else "regular"
@@ -3011,7 +3024,28 @@ func _init() -> void:
 			(tdb.save["trawls"] as Array)[0]["ends_ms"] = 0.0
 			hud._set_phase("idle")
 			hud._dial.visible = false
-			sea._dock("trawl_fleet")
+			# TBOAT: the Boathouse's level, on the great hall's island; TRIPS: the
+			# Homestead's Trips page ("home") or the one from anywhere ("sea").
+			if OS.get_environment("TBOAT") != "":
+				tdb.save["homestead"] = { "house": 3.0, "yards": { "boathouse": { "level": float(OS.get_environment("TBOAT")) } } }
+				p["home_seen"] = true
+				Trips.note_trawl(tdb, "open_waters", tids[2])
+				for tr: Dictionary in tdb.save["trawls"]:
+					if float(OS.get_environment("TBOAT")) >= 3.0:
+						tr["again"] = true
+			sea._recall_t = 99.0
+			if OS.get_environment("TRIPS") == "home":
+				sea._dock("home")
+				var hr: HomesteadRoom = sea._room_layer.get_child(sea._room_layer.get_child_count() - 1)
+				hr._tab = "trips"
+				if OS.get_environment("HPICK") != "":
+					hr._picks["trips"] = OS.get_environment("HPICK")
+				hr._paint()
+			elif OS.get_environment("TRIPS") == "sea":
+				await process_frame
+				hud.trips_pressed.emit()
+			elif OS.get_environment("TRIPS") != "hud":
+				sea._dock("trawl_fleet")
 			for f: int in 10:
 				await process_frame
 			if OS.get_environment("TRAWL_PICK") != "":

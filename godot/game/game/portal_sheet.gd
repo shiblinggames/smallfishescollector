@@ -1,15 +1,18 @@
 class_name PortalSheet
 extends SideMenu
 ## WHERE TO? (redone 2026-12-28 on the open side): opened by stepping through
-## the Home Portal. The five waters down the side, each a well in its own
-## colour; the one picked turns large on the sea, with one button: sail there,
-## or open the way with its stone, its Fishing level and its doubloons.
+## the Home Portal. Everywhere it goes down the side, each a well in its own
+## colour; the one picked turns large on the sea, with one button. The house
+## opens them (core/portal.gd, 2026-12-31): the five waters, back to where the
+## last recall took you from, and later the northern harbour and the bays you
+## have finished.
 
 ## Sail there: the sea takes the passage.
 signal sail(x: float, y: float, accent: Color)
-## A rung was built (the well redraws).
-signal built
 
+const NORTH: Color = Color("#8fa9c4")
+## Where the northern harbour's well opens: the quay the ships tie up at.
+var harbor: Vector2 = Vector2.INF
 var _busy: bool = false
 
 
@@ -18,37 +21,13 @@ func _init() -> void:
 	night = false
 
 
-func _tier() -> int:
-	return int(Js.num(Js.nz(session.profile().get("portal_tier"), 1.0)))
-
-
-func _stone_for(tier: int) -> bool:
-	return Portal.has_stone_for(tier, session.save.get("discoveries", []))
-
-
-## Can the portal take her there now? (The Shallows wants its stone too.)
 func reached(n: int) -> bool:
-	return n <= _tier() and (n > 1 or _tier() > 1 or _stone_for(1))
+	return Portal.reaches(session.store, session.uid, n)
 
 
-func _level(t: Dictionary) -> int:
-	return int(Js.num((Rules.data()["zones"]["minLevel"] as Dictionary).get(t["band"])))
-
-
-## What this water still wants before the portal can be opened to it, "" when
-## there is nothing but to pay.
+## What this water still wants, "" when the way is open.
 func wants(t: Dictionary) -> String:
-	var n: int = int(t["tier"])
-	if n > 1 and not reached(n - 1):
-		return "Open the way to %s first" % _the(n - 1)
-	if Rules.level_from_xp(Js.num(session.profile().get("fishing_xp"))) < _level(t):
-		return "Needs Fishing %d" % _level(t)
-	var lock: String = Finn.water_lock(str(t["band"]), 999, Js.list(session.profile().get("finn_quests_done")), session.profile().get("waters_kept"))
-	if lock != "":
-		return lock.trim_suffix(".")
-	if not _stone_for(n):
-		return "Needs its portal stone"
-	return ""
+	return "" if reached(int(t["tier"])) else Portal.wants(session.store, session.uid, int(t["tier"]))
 
 
 ## Kinds of fish landed there, of all there are: "12/40".
@@ -58,13 +37,37 @@ func _kinds(band: String) -> String:
 	return "%d/%d" % [got, all.size()]
 
 
-func _the(n: int) -> String:
-	var nm: String = str(Portal.tier_def(n)["name"])
-	return nm.substr(0, 1).to_lower() + nm.substr(1) if nm.begins_with("The ") else nm
+## Everywhere, as { id, name, accent, to, sub, wants }.
+func places() -> Array:
+	var out: Array = []
+	var db: CaptainStore = session.store
+	var house: int = Homestead.tier(Homestead.of(db))
+	var at: Dictionary = Portal.back_to(db, session.uid)
+	if not at.is_empty():
+		out.append({ "id": "back", "name": "Back where you were", "accent": Color(str(Portal.HOME_TO["accent"])), "to": Vector2(float(at["x"]), float(at["y"])), "sub": _where(Vector2(float(at["x"]), float(at["y"]))), "wants": "" })
+	for t: Dictionary in Portal.tiers():
+		out.append({ "id": int(t["tier"]), "name": str(t["name"]), "accent": Color(str(t["accent"])), "to": Vector2(float(t["to"]["x"]), float(t["to"]["y"])), "sub": "The way is open", "wants": wants(t), "tier": t })
+	if not HomeWorks.on():
+		return out
+	if harbor != Vector2.INF:
+		out.append({ "id": "harbor", "name": "The northern harbor", "accent": NORTH, "to": harbor, "sub": "The way is open", "wants": "" if house >= 3 else "Opens with %s" % Portal.house_name(3) })
+	for b: Dictionary in Portal.bays(db, session.uid):
+		var no: String = "" if house >= 4 else "Opens with %s" % Portal.house_name(4)
+		if no == "" and not North.gate_open:
+			no = "Seat a raid party first"
+		out.append({ "id": str(b["id"]), "name": str(b["name"]), "accent": Color(str(b["sea"][2])), "to": Portal.bay_mouth(b), "sub": "The way is open", "wants": no })
+	return out
 
 
-func _purses() -> Array:
-	return [["doubloons", Js.num(session.profile().get("doubloons")), "%s ⟡"]]
+## The story's own line is long: the list says it short, the sea in full.
+static func _short(why: String) -> String:
+	return why if why.length() < 34 else "Further into Finn's story"
+
+
+static func _where(at: Vector2) -> String:
+	if North.is_north(at):
+		return "Up north"
+	return str(Chart.water_at(at).get("name", "Near home"))
 
 
 func _rest() -> Array:
@@ -72,71 +75,71 @@ func _rest() -> Array:
 
 
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
-	# The next one, when there is nothing left but to open it; else the
-	# furthest water it reaches.
-	var first: int = clampi(_tier(), 1, Portal.tiers().size())
-	var next: Dictionary = Portal.tier_def(first + 1)
-	if not next.is_empty() and wants(next) == "":
-		first += 1
-	var pick: int = int(_picked(Portal.tiers().map(func(t: Dictionary) -> int: return int(t["tier"])), first))
-	for t: Dictionary in Portal.tiers():
-		var n: int = int(t["tier"])
-		var there: bool = reached(n)
-		var w: String = "" if there else wants(t)
-		var r: Side.Row = _line(box, 112.0, pick == n, WellPaint.flat(), str(t["name"]), "The way is open" if there else (w if w != "" else "Ready to open"), "" if there or w != "" else "%s ⟡" % Js.thousands(float(t["cost"])), func() -> void: _choose(n))
-		WellPaint.on_picture(r.get_meta("pic") as Control, Color(str(t["accent"])), there)
-	_one(v, Portal.tier_def(pick))
+	var all: Array = places()
+	# Back where they were, else the furthest water it reaches.
+	var first: Variant = 1
+	for p: Dictionary in all:
+		if p["id"] is String and p["id"] == "back":
+			first = "back"
+			break
+		if p.has("tier") and p["wants"] == "":
+			first = p["id"]
+	var pick: Variant = _picked(all.map(func(p: Dictionary) -> Variant: return p["id"]), first)
+	for p: Dictionary in all:
+		var id: Variant = p["id"]
+		var there: bool = p["wants"] == ""
+		var r: Side.Row = _line(box, 104.0, str(pick) == str(id), WellPaint.flat(), str(p["name"]), str(p["sub"]) if there else _short(str(p["wants"])), "", func() -> void: _choose(id))
+		WellPaint.on_picture(r.get_meta("pic") as Control, p["accent"], there)
+		if str(pick) == str(id):
+			_one(v, p)
 
 
-func _one(v: VBoxContainer, t: Dictionary) -> void:
-	var n: int = int(t["tier"])
-	var there: bool = reached(n)
+func _one(v: VBoxContainer, p: Dictionary) -> void:
+	var there: bool = p["wants"] == ""
 	var pic: TextureRect = Side.picture(v, WellPaint.flat(), get_viewport_rect().size.y * 0.38, get_viewport_rect().size.x - wide - 90.0)
-	WellPaint.on_picture(pic, Color(str(t["accent"])), there)
-	_title(v, str(t["name"]))
+	WellPaint.on_picture(pic, p["accent"], there)
+	_title(v, str(p["name"]))
 	if there:
-		Side.numbers(v, [[_kinds(str(t["band"])), "Kinds of fish landed"], ["Free", "To sail there"]], 46)
+		if p.has("tier"):
+			Side.numbers(v, [[_kinds(str(p["tier"]["band"])), "Kinds of fish landed"], ["Free", "To sail there"]], 46)
+		else:
+			_words(v, "Right where you left off." if str(p["id"]) == "back" else "It's free, as often as you like.", 26)
 		_field.gap(12, v)
-		_button(v, "Sail there", func() -> void: _go(t))
+		_button(v, "Sail there", func() -> void: _go(p), _busy)
 		return
-	var w: String = wants(t)
-	var cost: float = float(t["cost"])
-	var stone: bool = _stone_for(n)
-	var lvl: int = Rules.level_from_xp(Js.num(session.profile().get("fishing_xp")))
-	var purse: float = Js.num(session.profile().get("doubloons"))
 	_field.gap(10, v)
-	Side.climb(v, "Fishing", lvl, _level(t))
-	if cost > 0.0:
-		Side.climb(v, "Your purse", purse, cost, " ⟡")
-	Side.want(v, Skipper.tex("sea/isle-chest-open.png" if stone else "sea/isle-chest.png"), "", "Its portal stone is found" if stone else "Its portal stone is on an isle there", stone, 84.0)
-	_field.gap(12, v)
-	if w != "":
-		# (The level and the stone are said above.)
-		if not w.begins_with("Needs"):
-			_words(v, w + ".", 25)
+	if not p.has("tier"):
+		_words(v, str(p["wants"]) + ".", 26)
 		return
-	_button(v, "Working…" if _busy else "Open the way for %s ⟡" % Js.thousands(cost), _build, _busy or purse < cost)
+	# All it takes, and what is done of it.
+	var n: int = int(p["tier"]["tier"])
+	var db: CaptainStore = session.store
+	var need: int = Portal.house_for(n)
+	var stone: bool = Portal.has_stone_for(n, Js.list(db.save.get("discoveries")))
+	if need > 0:
+		var up: bool = Homestead.tier(Homestead.of(db)) >= need
+		var nm: String = Portal.house_name(need)
+		Side.want(v, Skipper.tex(str(Homestead.data()["house"][need]["seaArt"])), "", ("%s is up" if up else "Build %s") % ((nm.substr(0, 1).to_upper() + nm.substr(1)) if up else nm), up, 84.0)
+	Side.want(v, Skipper.tex("sea/isle-chest-open.png" if stone else "sea/isle-chest.png"), "", "Its portal stone is found" if stone else "Its portal stone is on an isle there", stone, 84.0)
+	var lvl: int = int(Js.num((Rules.data()["zones"]["minLevel"] as Dictionary).get(p["tier"]["band"])))
+	if session.level() < lvl:
+		Side.climb(v, "Fishing", session.level(), lvl)
+	elif not str(p["wants"]).begins_with("Opens with") and not str(p["wants"]).begins_with("Needs"):
+		_words(v, str(p["wants"]) + ".", 25)
 
 
-func _go(t: Dictionary) -> void:
-	sail.emit(float(t["to"]["x"]), float(t["to"]["y"]), Color(str(t["accent"])))
-	close()
-
-
-func _build() -> void:
+## p: a place of places(), or a rung of Portal.tiers().
+func _go(p: Dictionary) -> void:
 	if _busy:
 		return
-	_busy = true
-	_paint()
-	var r: Variant = await session.act("buyPortalTier", [])
-	_busy = false
-	if not is_inside_tree():
-		return
-	if not _refused(r):
+	var to: Vector2 = p["to"] if p["to"] is Vector2 else Vector2(float(p["to"]["x"]), float(p["to"]["y"]))
+	if str(p.get("id", "")) == "back":
+		_busy = true
+		var r: Variant = await session.act("goBack", [])
+		_busy = false
+		if not is_inside_tree() or _refused(r):
+			_paint()
+			return
 		session.persist()
-		Rumble.buzz([0, 30, 40, 60])
-		Sound.chest(true)
-		_picks[_tab] = _tier()
-		built.emit()
-		_say("The way to %s is open." % _the(_tier()), GOOD)
-	_paint()
+	sail.emit(to.x, to.y, p["accent"] if p["accent"] is Color else Color(str(p["accent"])))
+	close()

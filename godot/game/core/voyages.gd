@@ -66,11 +66,12 @@ static func duration_ms(key: String, nav_level: int, total_nav: float, p: Dictio
 	return float(Js.round(ms * (0.85 if _swift(p) else 1.0)))
 
 
-## The voyage as this captain sails it: home sooner with the longhouse.
-static func sail_ms(db: CaptainStore, key: String, nav_level: int, total_nav: float, p: Dictionary) -> float:
-	var ms: float = duration_ms(key, nav_level, total_nav, p)
-	var cut: float = HomeWorks.amount(db, "voyages") + HomeWorks.gives(db, "boathouse")
-	return float(Js.round(ms * (1.0 - cut))) if cut > 0.0 else ms
+## The chance of losing one of those aboard on this route now.
+static func risk(db: CaptainStore, p: Dictionary, key: String) -> float:
+	if _safe(p):
+		return 0.0
+	var hands: Array = party(db, str(p["id"])).map(func(c: Dictionary) -> Dictionary: return hand(c))
+	return loss_chance(key, totals(hands)["fortune"]) * (1.0 - HomeWorks.amount(db, "safe"))
 
 
 static func crew_cap(p: Dictionary) -> int:
@@ -216,6 +217,11 @@ static func back(v: Dictionary) -> bool:
 	return Clock.now_ms() >= float(v["created_ms"]) + float(v["duration_ms"])
 
 
+## What it has brought home (Trips.due).
+static func due_of(v: Dictionary) -> Dictionary:
+	return Trips.due(v, float(v["created_ms"]) + float(v["duration_ms"]), float(v["duration_ms"]))
+
+
 static func send(db: CaptainStore, uid: String, key: String) -> Dictionary:
 	if not ROUTES.has(key):
 		return { "error": "Unknown route." }
@@ -236,8 +242,11 @@ static func send(db: CaptainStore, uid: String, key: String) -> Dictionary:
 	var v: Dictionary = {
 		"id": db.next_id(), "route": key, "crew_variant_ids": hands.map(func(h: Dictionary) -> float: return h["id"]),
 		"status": "pending", "events": plan["events"], "total_doubloons": plan["totalDoubloons"], "crew_lost": plan["crewLost"],
-		"created_ms": Clock.now_ms(), "duration_ms": sail_ms(db, key, nav, float(plan["totals"]["dodge"]), p),
+		"created_ms": Clock.now_ms(), "duration_ms": duration_ms(key, nav, float(plan["totals"]["dodge"]), p),
 	}
+	if Trips.alone(db) and risk(db, p, key) <= 0.0:
+		v["again"] = true
+	Trips.note_voyage(db, key)
 	_all(db).append(v)
 	return { "ok": true, "voyage": v }
 
@@ -266,8 +275,9 @@ static func reveal(db: CaptainStore, uid: String, id: float) -> Dictionary:
 		return { "error": "Voyage not found." }
 	if v.get("status") == "revealed":
 		return { "error": "Already revealed." }
-	if not back(v):
+	if int(due_of(v)["n"]) <= 0:
 		return { "error": "Your crew hasn't returned yet." }
+	var d: Dictionary = due_of(v)
 	v["status"] = "revealed"
 	_file_away(db)
 	v["revealed_ms"] = Clock.now_ms()
@@ -343,7 +353,39 @@ static func reveal(db: CaptainStore, uid: String, id: float) -> Dictionary:
 	}
 	if iron > 0.0:
 		out_["iron"] = iron
+	_onward(db, uid, v, d, out_)
 	return out_
+
+
+## THE NEXT ONE, for a crew that goes by itself (the Boathouse at 3): each voyage
+## is planned as the one before it is told. More are home already: the next
+## stands in its own time and no further than what was waiting. None are, and
+## they were in: out again from now.
+static func _onward(db: CaptainStore, uid: String, was: Dictionary, d: Dictionary, told: Dictionary) -> void:
+	var more: int = int(d["n"]) - 1
+	if more <= 0 and d["home"] and was.get("again") != true:
+		return
+	var r: Dictionary = send(db, uid, str(was["route"]))
+	if r.has("error"):
+		return
+	var v: Dictionary = r["voyage"]
+	v["again"] = was.get("again") == true
+	if more > 0:
+		told["waiting"] = more
+	else:
+		told["outAgain"] = true
+	if more <= 0 and d["home"]:
+		return
+	# (Its own length is kept, so what was home stays home.)
+	v["duration_ms"] = was["duration_ms"]
+	if d["home"]:
+		v["cap"] = float(more)
+		v["created_ms"] = Clock.now_ms() - float(v["duration_ms"]) * (more if v["again"] else 1)
+		if not v["again"]:
+			v["done"] = float(more - 1)
+	else:
+		v["created_ms"] = float(d["ends"]) - float(v["duration_ms"])
+		v["done"] = float(more)
 
 
 ## The board: the voyage out (and whether it is home), the crew aboard and
@@ -359,7 +401,7 @@ static func state(db: CaptainStore, uid: String) -> Dictionary:
 		r["key"] = key
 		r["open"] = nav >= int(r["minLevel"])
 		r["seaDays"] = SEA_DAYS[key]
-		r["durationMs"] = sail_ms(db, key, nav, t["dodge"], p)
+		r["durationMs"] = duration_ms(key, nav, t["dodge"], p)
 		r["expected"] = expected(key, t["power"], t["fortune"])
 		r["chances"] = outcome_chances(t["power"], key)
 		r["lossChance"] = 0.0 if _safe(p) else loss_chance(key, t["fortune"]) * (1.0 - HomeWorks.amount(db, "safe"))
@@ -370,6 +412,6 @@ static func state(db: CaptainStore, uid: String) -> Dictionary:
 	history.reverse()
 	return {
 		"navLevel": nav, "crewCap": crew_cap(p), "hands": hands, "totals": t, "routes": routes,
-		"voyage": o, "home": not o.is_empty() and back(o), "history": history.slice(0, 8),
+		"voyage": o, "home": not o.is_empty() and int(due_of(o)["n"]) > 0, "due": due_of(o) if not o.is_empty() else {}, "history": history.slice(0, 8),
 		"safe": _safe(p), "swift": _swift(p),
 	}

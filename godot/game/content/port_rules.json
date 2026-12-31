@@ -3669,7 +3669,7 @@
     }
    },
    "sites": {"5": [44.5, 42, 0.173, 40, 62], "1": [27, 71, 0.24], "2": [27.5, 71, 0.27], "3": [28.5, 70, 0.235], "4": [29, 69.5, 0.235]},
-   "last": {"house": {"name": "The Castle", "cost": 0, "art": "/sea/home-house-6.webp", "seaArt": "/sea/home-house-6.webp", "x": 49, "y": 69, "scale": 0.65, "blurb": "Every ship on the sea knows whose light that is.", "adds": "Everything there is to add."}, "room": "/sea/room-castle.jpg", "slots": 5}, "lanterns": [[53.3, 64.3], [70.5, 58.4], [74.0, 66.1], [35.0, 68.2], [45.4, 89.5], [57.5, 91.7], [70.8, 89.5], [85.5, 73.9]], "yardWide": [0.095, 0.112, 0.13], "yards": [{"id": "smokehouse", "name": "The Smokehouse", "at": [51.8, 85.3], "levels": [{"n": 0.04, "gives": "Better prices", "text": "Fish sell for 4% more, wherever you sell them.", "image": "sea/yard-smokehouse-1.png", "goods": {"coin": 30000, "fish:shallows": 40, "timber": 25}}, {"n": 0.08, "gives": "Better prices", "text": "Fish sell for 8% more, wherever you sell them.", "image": "sea/yard-smokehouse-2.png", "goods": {"coin": 120000, "fish:open_waters": 60, "rare:open_waters": 1, "timber": 60, "iron": 30}}, {"n": 0.12, "gives": "Better prices", "text": "Fish sell for 12% more, wherever you sell them.", "image": "sea/yard-smokehouse-3.png", "goods": {"coin": 400000, "fish:deep": 80, "rare:deep": 2, "timber": 120, "iron": 80}}]}, {"id": "boathouse", "name": "The Boathouse", "at": [77.1, 82.2], "levels": [{"n": 0.06, "gives": "Quicker trips", "text": "Voyages and trawls come home 6% sooner.", "image": "sea/yard-boathouse-1.png", "goods": {"coin": 30000, "timber": 40, "iron": 10}}, {"n": 0.12, "gives": "Quicker trips", "text": "Voyages and trawls come home 12% sooner.", "image": "sea/yard-boathouse-2.png", "goods": {"coin": 120000, "timber": 90, "iron": 30, "hand:3": 1}}, {"n": 0.18, "gives": "Quicker trips", "text": "Voyages and trawls come home 18% sooner.", "image": "sea/yard-boathouse-3.png", "goods": {"coin": 400000, "rare:deep": 1, "timber": 200, "iron": 80, "hand:3": 2}}]}, {"id": "smithy", "name": "The Smithy", "at": [63.8, 89.2], "levels": [{"n": 0.1, "gives": "Cheaper forging", "text": "Tempering and transmuting take 10% less scrap.", "image": "sea/yard-smithy-1.png", "goods": {"coin": 40000, "timber": 20, "iron": 30}}, {"n": 0.2, "gives": "Cheaper forging", "text": "Tempering and transmuting take 20% less scrap.", "image": "sea/yard-smithy-2.png", "goods": {"coin": 150000, "timber": 40, "iron": 90, "scrap": 15}}, {"n": 0.3, "gives": "Cheaper forging", "text": "Tempering and transmuting take 30% less scrap.", "image": "sea/yard-smithy-3.png", "goods": {"coin": 450000, "timber": 90, "iron": 220, "scrap": 30, "hand:3": 1}}]}, {"id": "bunkhouse", "name": "The Bunkhouse", "at": [78.8, 49.0], "levels": [{"n": 0.1, "gives": "Faster training", "text": "Your crew earn 10% more XP while they train in the bunks.", "image": "sea/yard-bunkhouse-1.png", "goods": {"coin": 30000, "fish:shallows": 30, "timber": 30}}, {"n": 0.2, "gives": "Faster training", "text": "Your crew earn 20% more XP while they train in the bunks.", "image": "sea/yard-bunkhouse-2.png", "goods": {"coin": 120000, "fish:open_waters": 40, "timber": 80, "hand:3": 1}}, {"n": 0.3, "gives": "Faster training", "text": "Your crew earn 30% more XP while they train in the bunks.", "image": "sea/yard-bunkhouse-3.png", "goods": {"coin": 400000, "fish:deep": 60, "timber": 150, "iron": 60, "hand:4": 1}}]}, {"id": "storehouse", "name": "The Storehouse", "at": [86.7, 63.7], "levels": [{"n": 15, "gives": "A bigger hold", "text": "Room for 15 more fish.", "image": "sea/yard-storehouse-1.png", "goods": {"coin": 25000, "timber": 35, "iron": 15}}, {"n": 30, "gives": "A bigger hold", "text": "Room for 30 more fish.", "image": "sea/yard-storehouse-2.png", "goods": {"coin": 110000, "fish:open_waters": 30, "timber": 90, "iron": 50}}, {"n": 50, "gives": "A bigger hold", "text": "Room for 50 more fish.", "image": "sea/yard-storehouse-3.png", "goods": {"coin": 380000, "timber": 200, "iron": 140, "scrap": 15}}]}, {"id": "watchtower", "name": "The Watchtower", "at": [40.6, 83.3], "levels": [{"n": 1, "gives": "Hotspots on the compass", "text": "Your compass points to the nearest hotspot.", "image": "sea/yard-watchtower-1.png", "goods": {"coin": 25000, "timber": 30, "iron": 10}}, {"n": 2, "gives": "The next hotspots", "text": "The chart shows where the next hotspots will be, before they start.", "image": "sea/yard-watchtower-2.png", "goods": {"coin": 110000, "rare:open_waters": 1, "timber": 70, "iron": 40}}, {"n": 3, "gives": "A longer forecast", "text": "The chart's forecast reaches one storm further.", "image": "sea/yard-watchtower-3.png", "goods": {"coin": 380000, "rare:abyss": 1, "timber": 140, "iron": 110, "hand:3": 1}}]}], "crewScale": [
+   "last": {"house": {"name": "The Castle", "cost": 0, "art": "/sea/home-house-6.webp", "seaArt": "/sea/home-house-6.webp", "x": 49, "y": 69, "scale": 0.65, "blurb": "Every ship on the sea knows whose light that is.", "adds": "Everything there is to add."}, "room": "/sea/room-castle.jpg", "slots": 5}, "lanterns": [[53.3, 64.3], [70.5, 58.4], [74.0, 66.1], [35.0, 68.2], [45.4, 89.5], [57.5, 91.7], [70.8, 89.5], [85.5, 73.9]], "yardWide": [0.095, 0.112, 0.13], "yards": [{"id": "smokehouse", "name": "The Smokehouse", "at": [51.8, 85.3], "levels": [{"n": 0.04, "gives": "Better prices", "text": "Fish sell for 4% more, wherever you sell them.", "image": "sea/yard-smokehouse-1.png", "goods": {"coin": 30000, "fish:shallows": 40, "timber": 25}}, {"n": 0.08, "gives": "Better prices", "text": "Fish sell for 8% more, wherever you sell them.", "image": "sea/yard-smokehouse-2.png", "goods": {"coin": 120000, "fish:open_waters": 60, "rare:open_waters": 1, "timber": 60, "iron": 30}}, {"n": 0.12, "gives": "Better prices", "text": "Fish sell for 12% more, wherever you sell them.", "image": "sea/yard-smokehouse-3.png", "goods": {"coin": 400000, "fish:deep": 80, "rare:deep": 2, "timber": 120, "iron": 80}}]}, {"id": "boathouse", "name": "The Boathouse", "at": [77.1, 82.2], "levels": [{"n": 1, "gives": "Send them again", "text": "One press sends your trawls and voyages out again, same crew, same place.", "image": "sea/yard-boathouse-1.png", "goods": {"coin": 30000, "timber": 40, "iron": 10}}, {"n": 2, "gives": "Trips from anywhere", "text": "Send your crew out and bring them in from anywhere at sea.", "image": "sea/yard-boathouse-2.png", "goods": {"coin": 120000, "timber": 90, "iron": 30, "hand:3": 1}}, {"n": 3, "gives": "Straight back out", "text": "Your crew go straight back out by themselves. Up to three trips wait for you, and nobody goes alone on a voyage they might not come back from.", "image": "sea/yard-boathouse-3.png", "goods": {"coin": 400000, "rare:deep": 1, "timber": 200, "iron": 80, "hand:3": 2}}]}, {"id": "smithy", "name": "The Smithy", "at": [63.8, 89.2], "levels": [{"n": 0.1, "gives": "Cheaper forging", "text": "Tempering and transmuting take 10% less scrap.", "image": "sea/yard-smithy-1.png", "goods": {"coin": 40000, "timber": 20, "iron": 30}}, {"n": 0.2, "gives": "Cheaper forging", "text": "Tempering and transmuting take 20% less scrap.", "image": "sea/yard-smithy-2.png", "goods": {"coin": 150000, "timber": 40, "iron": 90, "scrap": 15}}, {"n": 0.3, "gives": "Cheaper forging", "text": "Tempering and transmuting take 30% less scrap.", "image": "sea/yard-smithy-3.png", "goods": {"coin": 450000, "timber": 90, "iron": 220, "scrap": 30, "hand:3": 1}}]}, {"id": "bunkhouse", "name": "The Bunkhouse", "at": [78.8, 49.0], "levels": [{"n": 0.1, "gives": "Faster training", "text": "Your crew earn 10% more XP while they train in the bunks.", "image": "sea/yard-bunkhouse-1.png", "goods": {"coin": 30000, "fish:shallows": 30, "timber": 30}}, {"n": 0.2, "gives": "Faster training", "text": "Your crew earn 20% more XP while they train in the bunks.", "image": "sea/yard-bunkhouse-2.png", "goods": {"coin": 120000, "fish:open_waters": 40, "timber": 80, "hand:3": 1}}, {"n": 0.3, "gives": "Faster training", "text": "Your crew earn 30% more XP while they train in the bunks.", "image": "sea/yard-bunkhouse-3.png", "goods": {"coin": 400000, "fish:deep": 60, "timber": 150, "iron": 60, "hand:4": 1}}]}, {"id": "storehouse", "name": "The Storehouse", "at": [86.7, 63.7], "levels": [{"n": 15, "gives": "A bigger hold", "text": "Room for 15 more fish.", "image": "sea/yard-storehouse-1.png", "goods": {"coin": 25000, "timber": 35, "iron": 15}}, {"n": 30, "gives": "A bigger hold", "text": "Room for 30 more fish.", "image": "sea/yard-storehouse-2.png", "goods": {"coin": 110000, "fish:open_waters": 30, "timber": 90, "iron": 50}}, {"n": 50, "gives": "A bigger hold", "text": "Room for 50 more fish.", "image": "sea/yard-storehouse-3.png", "goods": {"coin": 380000, "timber": 200, "iron": 140, "scrap": 15}}]}, {"id": "watchtower", "name": "The Watchtower", "at": [40.6, 83.3], "levels": [{"n": 1, "gives": "Hotspots on the compass", "text": "Your compass points to the nearest hotspot.", "image": "sea/yard-watchtower-1.png", "goods": {"coin": 25000, "timber": 30, "iron": 10}}, {"n": 2, "gives": "The next hotspots", "text": "The chart shows where the next hotspots will be, before they start.", "image": "sea/yard-watchtower-2.png", "goods": {"coin": 110000, "rare:open_waters": 1, "timber": 70, "iron": 40}}, {"n": 3, "gives": "A longer forecast", "text": "The chart's forecast reaches one storm further.", "image": "sea/yard-watchtower-3.png", "goods": {"coin": 380000, "rare:abyss": 1, "timber": 140, "iron": 110, "hand:3": 1}}]}], "crewScale": [
     0.4,
     0.6,
     0.8,
@@ -3717,80 +3717,30 @@
      "keepsake": "estate"
     }
    },
-   "perks": [{"id": "hold3", "house": 5, "n": 50, "name": "The deepest hold", "text": "Room for 50 more fish.", "image": "refit_hold.png"}, {"id": "boosts", "house": 5, "n": 0.5, "name": "Longer boosts", "text": "Boosts from home last half as long again.", "image": "boost_stew.png"}, {"id": "recall", "house": 5, "name": "Home whenever you like", "text": "Recall home as often as you want, with no wait.", "image": "home_buoy.png"}, {"id": "lights", "house": 5, "name": "Lights over the water", "text": "Your whole island lights up every night.", "image": "sea/home-house-6.webp"}, 
-    {
-     "id": "wanted",
-     "house": 1,
-     "crew": true,
-     "name": "The wanted list",
-     "text": "Pin up to three things you are after. The crew sees them.",
-     "image": "home_wanted.png"
-    },
-    {
-     "id": "trawls",
-     "house": 1,
-     "n": 0.15,
-     "name": "Fuller trawls",
-     "text": "Every trawl brings home 15% more.",
-     "image": "perk_net.png"
-    },
-    {
-     "id": "repair",
-     "house": 1,
-     "name": "A spare repair kit",
-     "text": "Use your kit twice in one fight, in your first raid or dive of the day.",
-     "image": "basicrepair.png"
-    },
-    {
-     "id": "hold",
-     "house": 1,
-     "n": 15,
-     "name": "A bigger hold",
-     "text": "Room for 15 more fish.",
-     "image": "refit_hold.png"
-    },
-    {
-     "id": "garden",
-     "house": 2,
-     "n": 10,
-     "bait": "worm",
-     "keep": 3,
-     "name": "The garden",
-     "text": "Ten free worms a day. Three days' worth will wait for you.",
-     "image": "home_garden.png"
-    },
-    {
-     "id": "bunk",
-     "house": 2,
-     "name": "One more bunk",
-     "text": "One more of your crew can train at a time.",
-     "image": "crew/bunk-3.png"
-    },
-    {
-     "id": "voyages",
-     "house": 2,
-     "n": 0.1,
-     "name": "Quicker voyages",
-     "text": "Voyages come home 10% sooner.",
-     "image": "refit_speed.png"
-    },
-    {
-     "id": "hall",
-     "house": 2,
-     "crew": true,
-     "name": "One Crew Hall",
-     "text": "The best hall any of you has built is everyone's.",
-     "image": "crew/hall_3.png"
-    },
+   "perks": [
+    {"id": "portal2", "house": 1, "name": "Portal to Open Waters", "text": "The portal takes you to Open Waters, once you've found its stone.", "image": "perk_portal.png"},
+    {"id": "trips", "house": 1, "name": "Trips from home", "text": "Send your trawls and voyages from home, and bring them in there too.", "image": "perk_net.png"},
+    {"id": "wanted", "house": 1, "crew": true, "name": "The wanted list", "text": "Pin up to three things you are after. The crew sees them.", "image": "home_wanted.png"},
+    {"id": "repair", "house": 1, "name": "A spare repair kit", "text": "Use your kit twice in one fight, in your first raid or dive of the day.", "image": "basicrepair.png"},
+    {"id": "hold", "house": 1, "n": 15, "name": "A bigger hold", "text": "Room for 15 more fish.", "image": "refit_hold.png"},
+    {"id": "portal3", "house": 2, "name": "Portal to the Deep", "text": "The portal takes you to the Deep, once you've found its stone.", "image": "perk_portal.png"},
+    {"id": "goback", "house": 2, "name": "Back where you were", "text": "Recall home, do your errands, then go right back to where you left off.", "image": "refit_speed.png"},
+    {"id": "garden", "house": 2, "n": 10, "bait": "worm", "keep": 3, "name": "The garden", "text": "Ten free worms a day. Three days' worth will wait for you.", "image": "home_garden.png"},
+    {"id": "bunk", "house": 2, "name": "One more bunk", "text": "One more of your crew can train at a time.", "image": "crew/bunk-3.png"},
+    {"id": "hall", "house": 2, "crew": true, "name": "One Crew Hall", "text": "The best hall any of you has built is everyone's.", "image": "crew/hall_3.png"},
+    {"id": "portal4", "house": 3, "name": "Portal to the Abyss", "text": "The portal takes you to the Abyss, once you've found its stone, and to the northern harbor.", "image": "perk_portal.png"},
     {"id": "larder", "house": 3, "n": 2, "name": "A full larder", "text": "Boosts from home take 2 fewer fish.", "image": "home_larder.png"},
     {"id": "woodpile", "house": 3, "n": 0.25, "name": "More timber and iron", "text": "You bring home 25% more timber and iron from everything.", "image": "goods_timber.png"},
     {"id": "crawlers", "house": 3, "n": 5, "bait": "night_crawler", "name": "A bigger garden", "text": "The garden gives five free Night Crawlers a day as well.", "image": "home_garden.png"},
     {"id": "hold2", "house": 3, "n": 25, "name": "An even bigger hold", "text": "Room for 25 more fish.", "image": "refit_hold.png"},
+    {"id": "portal5", "house": 4, "name": "Portal to the Ancient Deep", "text": "The portal takes you to the Ancient Deep, once you've found its stone, and to every northern bay you've finished.", "image": "perk_portal.png"},
     {"id": "safe", "house": 4, "n": 0.5, "name": "Safer voyages", "text": "Half the chance of losing one of your crew on a voyage.", "image": "home_buoy.png"},
     {"id": "bunk2", "house": 4, "name": "Another bunk", "text": "One more of your crew can train at a time.", "image": "crew/bunk-5.png"},
-    {"id": "trawls2", "house": 4, "n": 0.15, "name": "Even fuller trawls", "text": "Every trawl brings home another 15%.", "image": "perk_net.png"},
-    {"id": "light", "house": 4, "name": "The lighthouse", "text": "One more recall home before you have to wait.", "image": "sea/home-house-5.webp"}
-   ],
+    {"id": "light", "house": 4, "name": "The lighthouse", "text": "One more recall home before you have to wait.", "image": "sea/home-house-5.webp"},
+    {"id": "hold3", "house": 5, "n": 50, "name": "The deepest hold", "text": "Room for 50 more fish.", "image": "refit_hold.png"},
+    {"id": "boosts", "house": 5, "n": 0.5, "name": "Longer boosts", "text": "Boosts from home last half as long again.", "image": "boost_stew.png"},
+    {"id": "recall", "house": 5, "name": "A portal from anywhere", "text": "Open a portal straight off the chart, to anywhere you've been. Recall home has no wait either.", "image": "home_buoy.png"},
+    {"id": "lights", "house": 5, "name": "Lights over the water", "text": "Your whole island lights up every night.", "image": "sea/home-house-6.webp"}],
    "timber": {
     "trawl": {"shallows": 2, "open_waters": 3, "deep": 4, "abyss": 5, "ancient_deep": 8},
     "crate": {"wooden": 4, "metal": 6, "gold": 9, "diamond": 13, "ancient": 18},

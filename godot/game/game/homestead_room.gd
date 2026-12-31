@@ -13,6 +13,8 @@ extends SideMenu
 ##   BUILD      the five houses; the next for sale; the island's name. For a
 ##              Charter's first houses, what the crew must bring in place of
 ##              the price (game/home_raise.gd, core/home_works.gd)
+##   TRIPS      the crew's trawls and voyages, sent and brought in from here
+##              (game/home_trips.gd)
 ##   GARDEN, WANTED  the longhouse's free bait, and what each captain is after
 ## A room not built yet is not in the tabs: Build says what each house opens.
 
@@ -25,6 +27,7 @@ var _k: float = 0.7
 var _home: Dictionary = {}
 var _boosts: HomeHearth = HomeHearth.new()
 var _raise: HomeRaise = HomeRaise.new()
+var _trips: HomeTrips = HomeTrips.new()
 var _busy: bool = false
 var _queued: bool = false
 
@@ -79,6 +82,9 @@ func _tabs() -> Array:
 	_boosts.room = self
 	if _boosts.on():
 		out.append(["boosts", "Boosts", _boosts.dot()])
+	_trips.room = self
+	if Trips.from_home(session.store):
+		out.append(["trips", "Trips", _trips.ready() > 0])
 	if HomeWorks.has(session.store, "garden"):
 		out.append(["garden", "Garden", HomeWorks.garden_days(session.store, session.uid) > 0])
 	if HomeWorks.has(session.store, "wanted"):
@@ -120,6 +126,8 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 				_build(box, v)
 		"boosts":
 			_boosts.fill(box, v)
+		"trips":
+			_trips.fill(box, v)
 		"garden":
 			_raise.garden(box, v)
 		"wanted":

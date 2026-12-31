@@ -101,9 +101,9 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 			sub = "%s is out there" % str(z["trawl"]["crew"]["name"])
 			right = "Out"
 			if z["trawl"]["ready"]:
-				sub = "%s is back" % str(z["trawl"]["crew"]["name"])
+				sub = "%s is back" % str(z["trawl"]["crew"]["name"]) if z["trawl"]["home"] else "%s went back out" % str(z["trawl"]["crew"]["name"])
 				right = "Bring in"
-			else:
+			if not z["trawl"]["home"]:
 				_due = minf(_due, float(z["trawl"]["endsMs"]))
 		var r: Side.Row = _line(box, 100.0, now == key, _isle(key), str(z["label"]), sub, right, func() -> void:
 			_haul = {}
@@ -194,12 +194,15 @@ func _water(v: VBoxContainer, st: Dictionary, z: Dictionary, out: int, slots: in
 		var c: Dictionary = t["crew"]
 		_crew(v, float(c["id"]), str(c["filename"]), 0.4)
 		_title(v, str(c["name"]))
-		_words(v, "Back from the %s with the nets full." % z["label"] if t["ready"] else "Out fishing the %s." % z["label"], 26)
+		_words(v, "Back from the %s with the nets full." % z["label"] if t["home"] else "Out fishing the %s." % z["label"], 26)
 		_field.gap(6, v)
 		Side.numbers(v, [["~%s" % Js.thousands(float(t["expectedXp"])), "Fishing XP"], ["~%s ⟡" % Js.thousands(float(t["expectedDoubloons"])), "Doubloons"]])
 		_field.gap(14, v)
 		if t["ready"]:
-			_button(v, "Bring them in", func() -> void: _collect(key))
+			_button(v, "Bring them in" if int(t["hauls"]) == 1 and t["home"] else "Bring in %d %s" % [int(t["hauls"]), "haul" if int(t["hauls"]) == 1 else "hauls"], func() -> void: _collect(key))
+		if Trips.alone(session.store):
+			_keep_going(v, "trawl", key, t["again"])
+		if t["home"]:
 			return
 		var left: float = float(t["endsMs"]) - Clock.now_ms()
 		Side.Level.on(v, 1.0 - left / maxf(1.0, float(t["runMs"])))
@@ -217,6 +220,12 @@ func _water(v: VBoxContainer, st: Dictionary, z: Dictionary, out: int, slots: in
 	var free: Array = st["freeCrew"]
 	Side.numbers(v, [[int(z["seaDays"]), "Sea day" if int(z["seaDays"]) == 1 else "Sea days"], [free.size(), "Free hand" if free.size() == 1 else "Free hands"]])
 	_field.gap(14, v)
+	var last: Dictionary = {}
+	for c: Dictionary in free:
+		if float(c["id"]) == Trips.last_hand(session.store, key):
+			last = c
+	if Trips.again(session.store) and not last.is_empty() and out < slots:
+		_button(v, "Send %s again" % str(last["name"]), func() -> void: _repeat(key))
 	_button(v, "Send a hand", func() -> void:
 		_picking = key
 		_hand = -1.0
@@ -254,7 +263,14 @@ func _haul_side(v: VBoxContainer) -> void:
 			Side.picture(one, Skipper.fish_thumb(str(n)), 92.0)
 			Side.fit(Side.word(one, str(n), 22, Side.ink(true), true, "read"), 170.0, 22, 16)
 	_field.gap(12, v)
-	_button(v, "Stow the catch", func() -> void: _step_back())
+	var h: HBoxContainer = _row(v)
+	_button(h, "Stow the catch", func() -> void: _step_back())
+	if _haul.get("outAgain") != true and Trips.again(session.store):
+		_button(h, "Send them again", func() -> void:
+			_haul = {}
+			_repeat(str(_picks[_tab])))
+	elif _haul.get("outAgain") == true:
+		_words(v, "They're already back out there.", 22)
 
 
 ## One of the six giants: never shown before it is landed (Kong, 2026-12-28).
@@ -302,6 +318,16 @@ func _send(id: float) -> void:
 		Sound.plip()
 	_picking = ""
 	_picks[_tab] = key
+	_paint()
+
+
+func _repeat(key: String) -> void:
+	var r: Variant = await session.act("tripAgain", ["trawl", key])
+	session.persist()
+	if _refused(r):
+		Sound.slack()
+	else:
+		Sound.plip()
 	_paint()
 
 

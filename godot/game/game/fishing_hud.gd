@@ -28,6 +28,8 @@ extends Control
 signal fishing_changed(active: bool)
 ## The recall pill was pressed (the sea asks the rules and takes her home).
 signal recall_pressed
+## The crew's trips, from anywhere (the Boathouse at level 2).
+signal trips_pressed
 ## The settings button at the top right (Kong, 2026-10-09): the Esc menu.
 signal menu_pressed
 ## The chart was asked for (its pill, or M).
@@ -93,6 +95,7 @@ var _where: Label
 var _stir: Label
 var _clock: Label
 var _recall: SeaIcon
+var _trips: SeaIcon
 const RECALL_TIP: String = "Teleport home"
 const NewsSheet = preload("res://game/news_sheet.gd")
 var _news_btn: SeaIcon
@@ -289,6 +292,15 @@ func _ready() -> void:
 		else:
 			toast("Bring the line in first"))
 	clock_row.add_child(_recall)
+	_trips = SeaIcon.new("net", "Your crew's trips")
+	_trips.focus_mode = Control.FOCUS_NONE
+	_trips.visible = false
+	_trips.pressed.connect(func() -> void:
+		if phase == "idle" or phase == "result":
+			trips_pressed.emit()
+		else:
+			toast("Bring the line in first"))
+	clock_row.add_child(_trips)
 	var chart: SeaIcon = SeaIcon.new("map", "")
 	chart.focus_mode = Control.FOCUS_NONE
 	chart.tooltip_text = "See where everything is  (M)"
@@ -744,6 +756,18 @@ class SeaIcon:
 				_solid(o, [Vector2(-11, 0), Vector2(0, -10), Vector2(11, 0)], col)
 				_solid(o, [Vector2(-7, 0), Vector2(7, 0), Vector2(7, 9), Vector2(-7, 9)], col)
 				_solid(o, [Vector2(-2, 3.5), Vector2(2, 3.5), Vector2(2, 9), Vector2(-2, 9)], cut)
+			"back":
+				# Round and back again.
+				var arc: PackedVector2Array = PackedVector2Array()
+				for i: int in 19:
+					arc.append(o + Vector2.from_angle(lerpf(-2.5, 1.9, i / 18.0)) * 7.8)
+				draw_polyline(arc, col, 3.2, true)
+				_solid(o, [Vector2(-11, -10), Vector2(-11, 0.5), Vector2(-1.5, -4.5)], col)
+			"net":
+				# A hull under a sail: the crew, out.
+				_solid(o, [Vector2(-10, 3), Vector2(10, 3), Vector2(6.5, 9), Vector2(-6.5, 9)], col)
+				_solid(o, [Vector2(-1, -10), Vector2(-1, 1), Vector2(-8, 1)], col)
+				_solid(o, [Vector2(1.5, -7), Vector2(1.5, 1), Vector2(8, 1)], col)
 			"map":
 				# A chart in three folds, and the course across it.
 				_solid(o, [Vector2(-11, -6), Vector2(-4.5, -9), Vector2(-4.5, 6), Vector2(-11, 9)], col)
@@ -1175,11 +1199,21 @@ func _chart_step(delta: float) -> void:
 
 
 ## The recall's state: ready (0), or the milliseconds until it is.
-func set_recall(left_ms: float) -> void:
+func set_recall(left_ms: float, goes_back: bool = false) -> void:
+	var pic: String = "back" if goes_back else "house"
+	if _recall.glyph != pic:
+		_recall.glyph = pic
+		_recall.tooltip_text = "Go back where you were" if goes_back else RECALL_TIP
+		_recall.queue_redraw()
 	var t: String = "" if left_ms <= 0.0 else HomeBoosts.clock(left_ms)
 	if _recall.text != t:
 		_recall.say(t)
 		_recall.modulate.a = 1.0 if left_ms <= 0.0 else 0.6
+
+
+func set_trips(on: bool) -> void:
+	if _trips.visible != on:
+		_trips.visible = on
 
 
 ## The great fish a line put in here would find (GreatFish), "" for none.

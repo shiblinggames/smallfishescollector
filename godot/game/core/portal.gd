@@ -4,9 +4,14 @@ extends RefCounted
 ## lib/seaRecall and buyPortalTier / spendRecall in lib/core/sea.ts (Godot port,
 ## the rest of the sea, stage 5).
 ##
-## The portal stands off the Homestead. Each rung reaches one more water: the
-## Shallows comes free, every rung after it costs doubloons and wants the stone
-## from a cache chest already opened in that water. Sailing it is free. The
+## The portal stands off the Homestead. The Shallows comes free with its stone.
+## THE HOUSE GROWS IT (Kong, 2026-12-31: "tie portal benefits to the homestead
+## upgrades"): each house takes it one water further, once that water's stone, its
+## Fishing level and the story are behind you, and nothing is paid (the web sold
+## each rung; one bought before this is kept). The great hall adds the northern
+## harbour, the Estate every bay you have finished, the Castle anywhere you have
+## been, off the chart. From the longhouse on, a recall home remembers where it
+## took you from (go_back). Sailing it is free. The
 ## recall takes you home to the portal's mouth once a sea day/night cycle (48
 ## minutes), per side of the seam.
 
@@ -43,7 +48,81 @@ static func has_stone_for(tier: int, discovered: Array) -> bool:
 	return false
 
 
+## The house that takes the portal to rung n (1 is the Shallows, with none).
+static func house_for(n: int) -> int:
+	return n - 1
+
+
+## The house's name as a sentence has it: "the cottage", "the Estate".
+static func house_name(house: int) -> String:
+	var n: String = str(Homestead.data()["house"][house]["name"])
+	return "the " + n.trim_prefix("A ") if n.begins_with("A ") else n.replace("The ", "the ")
+
+
+## What this rung still waits for, "" for nothing.
+static func wants(db: CaptainStore, uid: String, n: int) -> String:
+	var t: Dictionary = tier_def(n)
+	var p: Dictionary = db.me(uid)
+	if Homestead.tier(Homestead.of(db)) < house_for(n):
+		return "Opens with %s" % house_name(house_for(n))
+	var need: int = int(Js.num((Rules.data()["zones"]["minLevel"] as Dictionary).get(t["band"])))
+	if Rules.level_from_xp(Js.num(p.get("fishing_xp"))) < need:
+		return "Needs Fishing %d" % need
+	var lock: String = Finn.water_lock(str(t["band"]), 999, Js.list(p.get("finn_quests_done")), p.get("waters_kept"))
+	if lock != "":
+		return lock.trim_suffix(".")
+	return "" if has_stone_for(n, Js.list(db.save.get("discoveries"))) else "Needs its portal stone"
+
+
+static func reaches(db: CaptainStore, uid: String, n: int) -> bool:
+	var bought: int = int(Js.num(Js.nz(db.me(uid).get("portal_tier"), 1.0)))
+	return (n > 1 and n <= bought) or wants(db, uid, n) == "" or (n == 1 and bought > 1)
+
+
+## The furthest rung it reaches (0: a dead well).
+static func furthest(db: CaptainStore, uid: String) -> int:
+	var out: int = 0
+	for t: Dictionary in tiers():
+		if reaches(db, uid, int(t["tier"])):
+			out = int(t["tier"])
+	return out
+
+
+# ── The north ─────────────────────────────────────────────────────────────────
+
+## The bays whose last fight is behind this captain. (A bay not finished is
+## never named here.)
+static func bays(db: CaptainStore, uid: String) -> Array:
+	var done: Array = Campaign.cleared_set(db, uid, db.me(uid))
+	return (Campaign.water()["bays"] as Array).filter(func(b: Dictionary) -> bool:
+		return (Campaign.chapters() as Array).any(func(c: Dictionary) -> bool: return c["id"] == b["id"] and done.has(c["lastNodeId"])))
+
+
+## Just inside a bay, on the side the harbour is.
+static func bay_mouth(b: Dictionary) -> Vector2:
+	var c: Vector2 = Vector2(float(b["centre"]["x"]), float(b["centre"]["y"]))
+	var hub: Dictionary = Campaign.water()["hub"]
+	return c + (Vector2(float(hub["x"]), float(hub["y"])) - c).normalized() * float(b["r"]) * 0.86
+
+
+# ── Back where you were ───────────────────────────────────────────────────────
+
+## Where the last recall took this captain from, or {}.
+static func back_to(db: CaptainStore, uid: String) -> Dictionary:
+	return Js.obj(db.me(uid).get("recall_from")) if HomeWorks.has(db, "goback") else {}
+
+
+static func go_back(db: CaptainStore, uid: String) -> Dictionary:
+	var at: Dictionary = back_to(db, uid)
+	if at.is_empty():
+		return { "error": "There's nowhere to go back to." }
+	db.update_profile(uid, { "recall_from": null })
+	return { "ok": true, "x": at["x"], "y": at["y"] }
+
+
 static func buy_tier(db: CaptainStore, uid: String) -> Dictionary:
+	if HomeWorks.on():
+		return { "error": "The house opens the portal. There's nothing to pay." }
 	var prof: Dictionary = db.me(uid)
 	var discovered: Array = db.save["discoveries"]
 	var current: int = int(prof.get("portal_tier", 1) if prof.get("portal_tier") != null else 1)
@@ -100,7 +179,15 @@ static func _recent(prof: Dictionary, col: String, ms: float, now: float) -> Arr
 	return out
 
 
-static func spend_recall(db: CaptainStore, uid: String, side: String) -> Dictionary:
+static func spend_recall(db: CaptainStore, uid: String, side: String, from: Variant = null) -> Dictionary:
+	var r: Dictionary = _spend(db, uid, side)
+	# (The longhouse remembers where it took you from.)
+	if r["ok"] and from is Dictionary and HomeWorks.has(db, "goback") and is_finite(Js.num(from.get("x"))) and is_finite(Js.num(from.get("y"))):
+		db.update_profile(uid, { "recall_from": { "x": Js.num(from["x"]), "y": Js.num(from["y"]) } })
+	return r
+
+
+static func _spend(db: CaptainStore, uid: String, side: String) -> Dictionary:
 	if not RECALL_COL.has(side):
 		return { "ok": false, "readyAt": null }
 	var col: String = RECALL_COL[side]

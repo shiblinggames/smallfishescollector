@@ -57,9 +57,6 @@ func _init() -> void:
 	check(p["timber"] == 90000.0, "and nothing is taken")
 	home.call(1)
 	var hold0: int = HomeWorks.hold(db, p)
-	var sail0: float = Voyages.sail_ms(db, "deep", 30, 30.0, p)
-	var trawl0: float = Trawls.sail_ms(db, "deep")
-	check(trawl0 == Trawls.run_ms("deep"), "a plain trawl takes its time")
 	var r: Dictionary = await c.run(s, "homesteadBring", ["timber", 5.0, null, "smithy"])
 	check(r.get("ok") == true and HomeWorks.got(db, "timber", "smithy") == 5 and HomeWorks.got(db, "timber") == 0, "timber for the smithy goes to the smithy only")
 	check((await c.run(s, "homesteadBring", ["fish:abyss", 5.0, null, "smithy"])).has("error"), "a good it doesn't want")
@@ -87,8 +84,6 @@ func _init() -> void:
 	# ── What they give ──
 	home.call(1)
 	check(HomeWorks.hold(db, p) == hold0 + 50, "room for 50 more")
-	check(absf(Voyages.sail_ms(db, "deep", 30, 30.0, p) / sail0 - 0.82) < 0.001, "voyages 18%% sooner")
-	check(absf(Trawls.sail_ms(db, "deep") / trawl0 - 0.82) < 0.001, "trawls too")
 	check(Forge.scrap_cost(db, 50.0) == 35.0 and Forge.scrap_cost(db, 10.0) == 7.0, "30%% less scrap")
 	check(Bunks.rate_at(db, 1.0) == floor(Bunks.rate_per_hour(1.0) * 1.3 + 0.001), "30%% more in the bunks")
 	check(absf(Selling.more(db) - 1.12) < 0.0001, "12%% on fish")

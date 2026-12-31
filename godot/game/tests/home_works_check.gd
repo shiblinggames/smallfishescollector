@@ -132,7 +132,7 @@ func _init() -> void:
 	c._spread("")
 	r = await c.run(b, "homesteadBring", ["coin", 50000.0])
 	check(r.get("gave") == 9000.0 and Js.num(a.profile()["doubloons"]) == 991000.0, "only what is still wanted leaves the purse")
-	check(not ["wanted", "trawls", "repair", "hold"].any(func(k: String) -> bool: return HomeWorks.has(a.store, k)), "every good is in, and still nothing is open till it is raised")
+	check(not ["wanted", "trips", "portal2", "repair", "hold"].any(func(k: String) -> bool: return HomeWorks.has(a.store, k)), "every good is in, and still nothing is open till it is raised")
 	check(HomeWorks.share(a.store) == 1.0 and HomeWorks.hold(a.store, a.profile()) == hold0, "all the goods, and the hold waits for the house")
 
 	# ── The feat, the coin, the house ──
@@ -145,7 +145,7 @@ func _init() -> void:
 	check(not Js.list(cal.profile().get("unlocked_hats")).has("builder"), "Cal, who brought nothing, has not")
 	check(HomeWorks.hold(b.store, b.profile()) == hold0 + 15, "everyone's hold is bigger")
 	check(HomeWorks.works(a.store).is_empty() and HomeWorks.need(a.store, "timber") == 64, "the longhouse starts from nothing, for three (%d)" % HomeWorks.need(a.store, "timber"))
-	check(["wanted", "trawls", "repair", "hold"].all(func(k: String) -> bool: return HomeWorks.has(a.store, k)), "the cottage gives all it has at once")
+	check(["wanted", "trips", "portal2", "repair", "hold"].all(func(k: String) -> bool: return HomeWorks.has(a.store, k)), "the cottage gives all it has at once")
 	var seat: Dictionary = Battle.seat_for(a.store, a.uid)
 	check(seat.get("kitSpare") == true, "Anna carries a spare kit")
 	HomeWorks.use_spare_kit(a.store, a.uid)
@@ -177,7 +177,6 @@ func _init() -> void:
 	cal.profile()["timber"] = 64.0
 	await c.run(cal, "homesteadBring", ["timber", 64.0])
 	var slow: float = Voyages.duration_ms("open", 10, 5.0, a.profile())
-	check(Voyages.sail_ms(a.store, "open", 10, 5.0, a.profile()) == slow, "voyages are no quicker yet")
 	cal.profile()["iron"] = 40.0
 	await c.run(cal, "homesteadBring", ["iron", 32.0])
 	await c.run(a, "homesteadBring", ["coin", 60000.0])
@@ -189,7 +188,6 @@ func _init() -> void:
 	check((await c.run(a, "homesteadBuild", [])).has("built"), "one of them sank him, and the longhouse is up")
 	check(Js.num(a.profile().get("crew_hall_tier")) == 3.0 and Js.num(cal.profile().get("crew_hall_tier")) == 3.0, "Ben's hall is everyone's")
 	check(Bunks.slots_of(a.store, a.profile()).size() == int(Crew.hall_def(3.0)["bunks"]) + 1 and Bunks.slots_of(a.store, a.profile()).has(Bunks.HOME_SLOT) and not Bunks.is_leviathan(Bunks.HOME_SLOT), "it opens one more bunk, and it is not the Leviathan's")
-	check(Voyages.sail_ms(a.store, "open", 10, 5.0, a.profile()) == float(Js.round(slow * 0.9)), "now a tenth quicker")
 	var worms: float = Js.num(cal.store.save["bait"].get("worm"))
 	check((await c.run(cal, "homesteadGarden", [])).get("n") == 10.0, "Cal picks ten")
 	check((await c.run(cal, "homesteadGarden", [])).has("error"), "once a day")

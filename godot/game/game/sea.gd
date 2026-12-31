@@ -433,6 +433,9 @@ func _ready() -> void:
 		_boat.set_pose("wait" if active else "rest"))
 	_hud.menu_pressed.connect(func() -> void: menu_wanted.emit())
 	_hud.recall_pressed.connect(_press_recall)
+	_hud.trips_pressed.connect(func() -> void:
+		if not _hud.busy():
+			SeaPorts.open_room(self, TripsMenu.new(), _hud.refresh))
 	_course.hud = _hud
 	_hud.chart_pressed.connect(_open_chart)
 	_hud.locker_wanted.connect(_open_locker)
@@ -567,14 +570,15 @@ func _process(delta: float) -> void:
 	_recall_t += delta
 	if _recall_t > 1.0:
 		_recall_t = 0.0
-		_hud.set_recall(Portal.recall_left_ms(session.profile(), "fishing"))
+		SeaPortal.show_recall(self)
+		_hud.set_trips(Trips.anywhere(session.store))
 		SeaPorts.crew_morning(self, now)
 		SeaPorts.home_calls(self)
 		var in_water: Dictionary = Chart.water_at(_boat.position)
 		_hud.set_stir(FishBias.stirring(session.save.get("species", []), str(in_water.get("id", "")), _boat.position, now) if not in_water.is_empty() else "")
 		# A stone opened (or a crewmate built a rung): the well catches up.
-		var live: bool = Portal.has_stone_for(1, session.save.get("discoveries", [])) or Js.num(session.profile().get("portal_tier")) > 1.0
-		if live != _portal.live or int(Js.num(Js.nz(session.profile().get("portal_tier"), 1.0))) != _portal.tier:
+		var reach_n: int = Portal.furthest(session.store, session.uid)
+		if (reach_n > 0) != _portal.live or maxi(1, reach_n) != _portal.tier:
 			_portal_state()
 	# (From her hull: the camera leads ahead of her, and lost whoever she had
 	# just pulled up to.)
