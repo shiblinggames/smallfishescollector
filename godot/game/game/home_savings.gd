@@ -21,12 +21,6 @@ static func _long(term: int) -> String:
 	return str(Savings.terms()[term]["name"])
 
 
-## "6d 4h", then hours and minutes.
-static func _to_go(ms: float) -> String:
-	var hrs: int = int(ceil(ms / 3600000.0))
-	return "%dd %dh" % [hrs / 24, hrs % 24] if hrs > 24 else VoyageBoard._left(ms)
-
-
 static func _rate(term: int) -> String:
 	return "+%s%%" % Js.text(round(float(Savings.terms()[term]["rate"]) * 1000.0) / 10.0)
 
@@ -93,7 +87,7 @@ func _running(box: VBoxContainer, v: VBoxContainer) -> void:
 	var up: bool = Savings.done(db)
 	var gain: float = float(s["back"]) - float(s["n"])
 	room._head(box, "In savings")
-	room._line(box, 88.0, true, Skipper.tex("boost_purse.png"), "%s ⟡" % Js.thousands(float(s["n"])), "For %s" % _long(int(s["term"])), "Done" if up else _to_go(Savings.left(db)), func() -> void: pass)
+	room._line(box, 88.0, true, Skipper.tex("boost_purse.png"), "%s ⟡" % Js.thousands(float(s["n"])), "For %s" % _long(int(s["term"])), "Done" if up else VoyageBoard._left(Savings.left(db)), func() -> void: pass)
 	room._field.gap(10, box)
 	if not up:
 		room._says(box, "It keeps counting while the game is closed.")
@@ -107,7 +101,7 @@ func _running(box: VBoxContainer, v: VBoxContainer) -> void:
 		return
 	Side.Level.on(v, 1.0 - Savings.left(db) / maxf(1.0, float(s["until"]) - float(s["from"])))
 	room._field.gap(8, v)
-	room._words(v, "%s to go" % _to_go(Savings.left(db)), 28)
+	room._words(v, "%s to go" % VoyageBoard._left(Savings.left(db)), 28)
 	room._button(v, "Lose the interest? Press again" if _sure else "Take it out early", func() -> void:
 		if not _sure:
 			_sure = true

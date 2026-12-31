@@ -3,8 +3,8 @@ extends RefCounted
 ## SAVINGS AT HOME (Kong, 2026-12-31: "store cash that earns interest if you
 ## keep it in ... like a certificate of deposit", "capped"; port rules
 ## homeWorks.savings and the "savings" perks). From the longhouse on: one
-## deposit at a time, for 30 or 210 sea days (a real day or a real week, game
-## open or not). What comes back is set as it goes in. Taken out early, all of it comes
+## deposit at a time, for a sea week or a sea month (7 or 30 sea days: 5h 36m
+## or 24 real hours, game open or not). What comes back is set as it goes in. Taken out early, all of it comes
 ## back and none of the interest; left past its end, it waits and earns nothing
 ## more.
 ##

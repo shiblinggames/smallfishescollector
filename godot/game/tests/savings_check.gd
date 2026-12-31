@@ -34,12 +34,12 @@ func _init() -> void:
 	db.save["homestead"] = { "house": 1.0 }
 	check((await s.act("savingsIn", [1000.0, 0.0])).has("error"), "not in the cottage")
 	db.save["homestead"] = { "house": 2.0, "name": "Here" }
-	for o: Array in [[100001.0, 0.0], [0.0, 0.0], [-5.0, 0.0], [10.5, 0.0], [NAN, 0.0], [1000.0, 2.0], [1000.0, -1.0], [1.0, 1.0]]:
+	for o: Array in [[100001.0, 0.0], [0.0, 0.0], [-5.0, 0.0], [10.5, 0.0], [NAN, 0.0], [1000.0, 2.0], [1000.0, -1.0], [1.0, 0.0]]:
 		check((await s.act("savingsIn", o)).has("error") and p["doubloons"] == 2000000.0, "refused: %s" % [o])
 	check((await s.act("savingsOut", [false])).has("error"), "nothing to take out")
 
 	# ── A day of it ──
-	var r: Dictionary = await s.act("savingsIn", [100000.0, 0.0])
+	var r: Dictionary = await s.act("savingsIn", [100000.0, 1.0])
 	check(r.get("back") == 107000.0 and p["doubloons"] == 1900000.0, "in, and 107,000 to come (%s)" % r)
 	check((await s.act("savingsIn", [1000.0, 0.0])).has("error"), "one at a time")
 	Homestead.rename(db, s.uid, "There")
@@ -54,16 +54,16 @@ func _init() -> void:
 	r = await s.act("savingsOut", [false])
 	check(r.get("got") == 100000.0 and p["doubloons"] == 2007000.0 and Savings.of(db).is_empty(), "early, all of it back and no interest")
 	check((await s.act("savingsOut", [false])).has("error") and p["doubloons"] == 2007000.0, "and only once")
-	await s.act("savingsIn", [5000.0, 1.0])
-	_now += hour * 167.0
-	check(not Savings.done(db), "a week is a week")
-	_now += hour
+	await s.act("savingsIn", [5000.0, 0.0])
+	_now += hour * 5.5
+	check(not Savings.done(db), "a sea week is seven sea days")
+	_now += hour * 0.11
 	r = await s.act("savingsOut", [false])
-	check(r.get("got") == 7000.0, "a week pays 40%% (%s)" % r)
+	check(r.get("got") == 5100.0, "a week pays 2%% (%s)" % r)
 	# Kept in the file.
 	await s.act("savingsIn", [5000.0, 0.0])
 	var back: Dictionary = SaveFile.deserialize(SaveFile.serialize(s.save, s.carried), s.save["species"])
-	check(back["save"]["homestead"]["savings"]["back"] == 5350.0, "saved with the captain")
+	check(back["save"]["homestead"]["savings"]["back"] == 5100.0, "saved with the captain")
 
 	# ── A crew ──
 	var c: Charter = Charter.found("The Savings Test", false, "a", "Anna")
@@ -73,7 +73,7 @@ func _init() -> void:
 	c._shared()["save"]["homestead"] = { "house": 2.0 }
 	c._shared()["profile"]["doubloons"] = 50000.0
 	c._spread("")
-	r = await c.run(a, "savingsIn", [40000.0, 0.0])
+	r = await c.run(a, "savingsIn", [40000.0, 1.0])
 	check(r.has("ok") and Savings.of(b.store).get("n") == 40000.0, "one deposit, seen by all (%s)" % r)
 	check((await c.run(b, "savingsIn", [1000.0, 0.0])).has("error"), "and Ben can't make a second")
 	_now += hour * 24.0
