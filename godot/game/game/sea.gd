@@ -1102,8 +1102,9 @@ func _open_locker(tab: String, slot: String) -> void:
 	_hud_layer.visible = false
 	_locker.closed.connect(func() -> void:
 		_locker = null
-		_hud_layer.visible = true
-		layer.queue_free())
+		_hud_layer.visible = true)
+	# (Its layer when it has gone, not as it starts to.)
+	_locker.tree_exited.connect(layer.queue_free)
 	_hold(_locker, layer)
 
 

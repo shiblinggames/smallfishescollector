@@ -12,6 +12,7 @@ const FIELD_W: float = 820.0
 ## The words' room inside the field.
 const INNER: float = FIELD_W - Side.LEFT - Side.RIGHT
 const GAP: int = 8
+const OUT_S: float = 0.24
 const LAMP: Color = Color(0.93, 0.86, 0.68)
 const GOOD: Color = Color(0.62, 0.92, 0.66)
 const BAD: Color = Color(1.0, 0.64, 0.54)
@@ -62,7 +63,13 @@ func close() -> void:
 	if Motion.closing(self):
 		return
 	closed.emit()
-	Motion.dismiss(self)
+	# It goes as it came (it was simply gone in a frame, 2026-12-30): the page off
+	# to the left, and the sea clear again.
+	if is_inside_tree() and _field != null:
+		var tw: Tween = create_tween().set_parallel()
+		Motion.ease_exit(tw, _field, "position:x", -wide * 0.35, OUT_S)
+		tw.tween_property(self, "modulate:a", 0.0, OUT_S).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	Motion.dismiss(self, null, null, OUT_S + 0.02)
 
 
 ## Back out of whatever is open inside the menu; false when nothing was.

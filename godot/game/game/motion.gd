@@ -224,7 +224,7 @@ static func panel_out(c: Control, done: Callable = Callable()) -> Tween:
 ## THE close of a menu: input stops at once (a blocker eats clicks, focus is
 ## dropped, the host's input callbacks stop), the panel and scrim fade out,
 ## and then the host is freed. Safe to call twice. Emit `closed` first.
-static func dismiss(host: Control, panel: Control = null, scrim: CanvasItem = null) -> void:
+static func dismiss(host: Control, panel: Control = null, scrim: CanvasItem = null, secs: float = 0.0) -> void:
 	if not is_instance_valid(host) or host.has_meta("_closing"):
 		return
 	host.set_meta("_closing", true)
@@ -246,7 +246,7 @@ static func dismiss(host: Control, panel: Control = null, scrim: CanvasItem = nu
 	if scrim != null and is_instance_valid(scrim):
 		scrim_out(scrim, false)
 	var tw: Tween = host.create_tween()
-	tw.tween_interval(maxf(PANEL_OUT, SCRIM_OUT) + 0.02)
+	tw.tween_interval(maxf(secs, maxf(PANEL_OUT, SCRIM_OUT) + 0.02))
 	tw.tween_callback(host.queue_free)
 
 

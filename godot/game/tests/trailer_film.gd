@@ -295,7 +295,9 @@ func _only_finn() -> void:
 	tree.process_frame.connect(func() -> void:
 		for w: Node in sea._world.find_children("*", "Wanderer", true, false):
 			if w != sea._finn:
-				(w as CanvasItem).visible = false)
+				(w as CanvasItem).visible = false
+				w.process_mode = Node.PROCESS_MODE_DISABLED      # her wake too
+				(w as Node2D).position = Vector2(0, 60000))
 
 
 func _finn_scene() -> FinnScene:
@@ -534,14 +536,7 @@ func _muster() -> void:
 	tree.process_frame.connect(func() -> void:
 		if is_instance_valid(ch) and is_instance_valid(ch._stage):
 			ch._stage._title_l.visible = false)
-	await _wait_s(1.0)
-	ch._pull("harbor_bill", func() -> void:
-		var recs: Array = Js.list(sea.session.save.get("recruits"))
-		for c: Dictionary in Crew.cards():
-			if str(c.get("slug", "")).to_lower() == "catfish" and not recs.is_empty():
-				recs[1]["card_id"] = c["id"]
-				recs[1]["rarity"] = 4.0)
-	await _wait_s(1.9)
+	await _wait_s(2.6)
 	# ONE DARK WATER UNDER ALL THREE (Kong: they "don't transition well"): each menu
 	# used to snap away to the bright sea and the next snap in. Now the water stays
 	# as it is and only what is on it changes.
@@ -554,9 +549,21 @@ func _muster() -> void:
 	(ch.get_child(0) as CanvasItem).visible = false
 	await _wait_s(0.3)
 	_mark()
-	await _wait_s(0.3)
-	_show(ch, true)
-	await _wait_s(3.1)
+	ch._pull("harbor_bill", func() -> void:
+		var recs: Array = Js.list(sea.session.save.get("recruits"))
+		for c: Dictionary in Crew.cards():
+			if str(c.get("slug", "")).to_lower() == "catfish" and not recs.is_empty():
+				recs[1]["card_id"] = c["id"]
+				recs[1]["rarity"] = 4.0)
+	# (The cards come up one by one on the bare water, sealed, and are turned.)
+	while not is_instance_valid(ch._stage):
+		await tree.process_frame
+	print("CARDS ", Engine.get_frames_drawn())
+	ch.modulate.a = 1.0
+	while ch._stage.revealing:
+		await tree.process_frame
+	print("TURNED ", Engine.get_frames_drawn())
+	await _wait_s(0.35)
 	print("FORGE ", Engine.get_frames_drawn())
 	_show(ch, false)
 	await _wait_s(0.1)
@@ -1500,10 +1507,25 @@ func _dress_up(m0: int) -> void:
 				lk._scroll.scroll_vertical += int((l as Label).global_position.y - 560.0)
 	print("LAST ", Engine.get_frames_drawn() - m0)
 	await _wait_s(1.15)
+	# THE PAGE GOES AND THE BOAT AFTER IT (Kong: the join to the crew was janky):
+	# off to the left the two of them, the water darkening behind, and the crew's
+	# cards come up on that same dark water in the next shot.
 	lk.close()
 	_clean()
 	print("SHUT ", Engine.get_frames_drawn() - m0)
-	await _wait_s(1.0)
+	# (A plain dusk over the live water: a menu's own water cannot be faded in.)
+	var bed: ColorRect = ColorRect.new()
+	bed.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bed.color = Color(0.012, 0.085, 0.075, 0.0)
+	sea._room_layer.add_child(bed)
+	var b: Boat = sea._boat
+	var from: Vector2 = b.position
+	for f: int in 110:
+		var s: float = f / 60.0
+		var u: float = clampf((s - 0.04) / 1.3, 0.0, 1.0)
+		b.position = from + Vector2(-470.0 * pow(u, 2.2), 0.0)
+		bed.color.a = 0.84 * smoothstep(0.1, 1.25, s)
+		await tree.process_frame
 
 
 ## One house goes up on the island: a squash as it lands, dust off its foot.

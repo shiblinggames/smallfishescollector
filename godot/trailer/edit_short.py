@@ -10,7 +10,7 @@ EDIT = [
     ("first", 0.3, None, 0, 1.25),
     # Off the hook and onto its page, and the book shuts on her sailing up to Finn, by
     # day: one take (Kong: never back to the night she caught it in)
-    ("q_abyss", 0.1, 22, 0.35, 1.12),
+    ("q_abyss", 0.57, 22, 0.35, 1.12),
     # The fishing campaign: his two best lines, and a job done
     ("finn_done", 0.2, 6, 0.35, 1.0),
     ("world", 0.9, 7, 0.45, 1.1),
@@ -18,7 +18,7 @@ EDIT = [
     # and everything there is to wear, fast (Kong)
     ("hearth90", 0.38, 25, 0.45, 1.04),     # (the outfits change on the quarter beat: keep the 0.38)
     # A crew and a ship for the north, all on one dark water
-    ("muster", 0.1, 16, 0.45, 1.12),
+    ("muster", 0.2, 19, 0.45, 1.12),
     # The expedition campaign: Doby's scene lifts off the first of the north's waters,
     # and one ship sails on while only the sea changes (each clip picks up where the
     # last leaves off)
@@ -49,8 +49,8 @@ CAPTIONS = [
     ("Build a home worth sailing back to.", "hearth90", 2.25, 2.85, "menu"),
     ("Build a home worth sailing back to.", "hearth90", 4.6, 2.7),     # (and on, as the menu lifts)
     ("Collect boats, rods, hats and pets.", "hearth90", 10.0, 6.5, "menu"),
-    ("Recruit new crew.", "muster", 0.6, 2.7, "top"),
-    ("Arm your ship.", "muster", 3.75, 2.85, (1466, 640)),      # beside the anvil: the foot is the items (Kong)
+    ("Recruit new crew.", "muster", 1.0, 4.0, "top"),
+    ("Arm your ship.", "muster", 5.7, 2.85, (1466, 640)),      # beside the anvil: the foot is the items (Kong)
     ("Fight through an expedition campaign.", "story", 0.3, 2.9),
     ("Take on raids solo...", "duel", 2.3, 3.3),
     ("...or with friends.", "xfire", 0.9, 2.3),
