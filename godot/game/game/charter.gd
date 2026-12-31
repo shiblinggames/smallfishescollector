@@ -15,7 +15,7 @@ extends RefCounted
 ##     into and spends from, with a crew ledger of who earned and spent what;
 ##   the Almanac: one book (the log, the lifetime counts, one best per species
 ##     with its holder's name, goldens with their catcher's name, prestige and
-##     its boosts for the whole crew, the zone rewards paid once, the giants'
+##     its crew boosts for everyone, the zone rewards paid once, the giants'
 ##     wall and the Vigil);
 ##   the sea's market.
 ## Everything else is each captain's own: levels, gear, the hold, bait,
@@ -375,10 +375,12 @@ func found_wanted(s: Session, items: Array) -> void:
 
 ## What a load, or a house raised, says to the crew.
 func _home_news(s: Session, op: String, r: Dictionary) -> void:
-	if op == "homeBoost" and r.has("ok"):
-		tell("%s set a boost going at home. %s for everyone, %d minutes." % [s.captain_name(), HomeBoosts.words(str(r["slot"]), float(r["n"])), int(float(r["total"]) / 60000.0)])
-	if op == "homeBoostSet" and r.has("ok"):
-		tell("%s set %s going at home. %s for everyone, %d minutes." % [s.captain_name(), "a boost" if r["says"].size() == 1 else "%d boosts" % r["says"].size(), ", ".join(PackedStringArray(r["says"])), int(float(r["total"]) / 60000.0)])
+	# (A captain's own boosts are nobody else's news; the crew's one is.)
+	if op in ["homeBoost", "homeBoostSet"] and r.has("ok"):
+		var lit: Array = r["slots"] if r.has("slots") else [r["slot"]]
+		for slot: String in lit:
+			if HomeBoosts.group(slot) == "crew":
+				tell("%s set %s going at home. %s for everyone, %d minutes." % [s.captain_name(), str(HomeBoosts.kinds()[slot]["name"]).to_lower(), HomeBoosts.words(slot, HomeBoosts.on(s.store, slot)), int(float(r["total"]) / 60000.0)])
 	if op == "homeBoostSlot" and r.get("opened") == true:
 		tell("%s made room for another boost at home." % s.captain_name())
 	if op == "homesteadBuild" and r.has("built"):

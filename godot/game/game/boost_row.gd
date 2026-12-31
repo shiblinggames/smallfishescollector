@@ -45,8 +45,14 @@ func _step() -> void:
 	for b: Dictionary in HomeBoosts.active(session.store, side):
 		if not in_fight or held.any(func(h: Dictionary) -> bool: return h["slot"] == b["slot"]):
 			now[b["slot"]] = b
+	# Taken somewhere, each at the strength it has there beside the others.
+	if not at.is_empty() and not in_fight:
+		for b2: Dictionary in HomeBoosts.together(now.values(), at):
+			now[b2["slot"]] = b2
 	for h: Dictionary in held:
-		if not now.has(h["slot"]):
+		if now.has(h["slot"]):
+			now[h["slot"]]["n"] = h["n"]
+		else:
 			now[h["slot"]] = { "slot": h["slot"], "n": h["n"], "left": 0.0, "total": 1.0, "side": "raid" }
 	for slot: String in _was.keys():
 		if not now.has(slot):

@@ -63,7 +63,7 @@ static func _idle(db: CaptainStore) -> int:
 static func _boosts(db: CaptainStore, uid: String) -> Array:
 	return ["raid", "fishing"].filter(func(side: String) -> bool:
 		var set_: Array = HomeBoosts.packed(db, uid, side)
-		return not set_.is_empty() and not HomeBoosts._kept(db, side).is_empty() and HomeBoosts.active(db, side).is_empty() and not HomeBoosts.fish_for(db, uid, set_.size()).is_empty())
+		return not set_.is_empty() and not HomeBoosts._kept(db, side, true).is_empty() and not HomeBoosts._kept(db, side, true).any(func(b: Dictionary) -> bool: return Js.num(b.get("until")) > HomeBoosts.now()) and not HomeBoosts.fish_for(db, uid, set_.size()).is_empty())
 
 
 ## How much there is of each chore now.
@@ -150,7 +150,7 @@ static func _do(db: CaptainStore, uid: String, parts: Array) -> Dictionary:
 					out["interest"] = Js.num(v["interest"])
 			"boosts":
 				for side: String in _boosts(db, uid):
-					var lit: Dictionary = HomeBoosts.light_set(db, uid, side)
+					var lit: Dictionary = HomeBoosts.light_set(db, uid, side, true)
 					if lit.has("ok"):
 						out["did"] += 1.0
 						(out["boosts"] as Array).append_array(lit["slots"])

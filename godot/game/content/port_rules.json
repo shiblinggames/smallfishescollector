@@ -3879,7 +3879,7 @@
     }
    ]
   },
-  "_homeBoosts": "Boosts set going at the Homestead (Kong, 2026-12-28; core/home_boosts.gd): one for raids and one for fishing at a time. minutes: by house. n: by which piece of furniture stands there, in order, or for a room by how many badges, pets or giants are in it. fish: what setting one going takes from the hold.",
+  "_homeBoosts": "Boosts set going at the Homestead (Kong, 2026-12-28; core/home_boosts.gd): one of a group at a time, as many as there is room for (slots), each captain their own; a crew boost is for everyone, one at a time. together: what fight boosts are worth when one, two or three run. minutes: by house. n: by which piece of furniture stands there, in order, or for a room by how many badges, pets or giants are in it. fish: what setting one going takes from the hold.",
   "homeBoosts": {
     "minutes": [
       20,
@@ -3890,6 +3890,7 @@
     ],
     "fish": 5,
     "_slots": "How many run at once (Kong, 2026-12-31): the first is free; each other one needs its house, then the goods brought to it. The goods are kept on a captain's profile.",
+    "together": [1.0, 0.8, 0.6],
     "slots": {
       "raid": [{}, {"house": 3, "goods": {"boss_flags": 5, "dive_idols": 2}}, {"house": 5, "goods": {"black_flags": 5, "dive_idols": 5}}],
       "fishing": [{}]

@@ -124,7 +124,9 @@ func _one(v: VBoxContainer, slot: String) -> void:
 	room._title(v, str(k["name"]))
 	room._words(v, str(k["text"]), 26)
 	if n > 0.0:
-		Side.word(v, HomeBoosts.words(slot, n), 52, Paper.NIGHT_GOLD, true)
+		var big: Label = Side.word(v, HomeBoosts.words(slot, n), 52, Paper.NIGHT_GOLD, true)
+		if HomeBoosts.group(slot) == "crew":
+			Side.more(big, "It helps everyone in your crew. Only one can run at a time.").size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		room._words(v, "for %d minutes at sea" % HomeBoosts.lasts(db), 26)
 	else:
 		room._words(v, _wants(slot) + (" and it's yours." if _wants(slot).begins_with("B") and HomeBoosts.won(slot) else "."), 28)
@@ -137,17 +139,27 @@ func _one(v: VBoxContainer, slot: String) -> void:
 		return
 	if n <= 0.0:
 		return
+	_one_for_all(v, slot)
 	room._field.gap(6, v)
 	_fish(v, 1)
 	var again: bool = HomeBoosts.on(db, slot) > 0.0
 	var cost: int = HomeBoosts.cost(db)
 	room._button(v, "Start it over for %d fish" % cost if again else "Set it going for %d fish" % cost, func() -> void: _light(slot), HomeBoosts.fish_for(db, uid).is_empty())
-	var other: Array = HomeBoosts.active(db, side)
+	var other: Array = HomeBoosts._kept(db, side, true).filter(func(b: Dictionary) -> bool: return Js.num(b.get("until")) > HomeBoosts.now())
 	if not again and not other.is_empty():
 		room._words(v, "It takes the place of %s." % str(HomeBoosts.kinds()[other[0]["slot"]]["name"]).to_lower(), 23)
 	# (Another one running says so in the list.)
 	if again:
 		_running(v, side)
+
+
+## A crew boost helps everyone and there is one at a time: said on its page.
+func _one_for_all(v: VBoxContainer, slot: String) -> void:
+	if HomeBoosts.group(slot) != "crew":
+		return
+	var on: Dictionary = HomeBoosts.crewmates(_db())
+	if not on.is_empty():
+		room._words(v, "A friend has this one on for you already." if on["slot"] == slot else "A friend has %s on for everyone. This would take its place." % str(HomeBoosts.kinds()[on["slot"]]["name"]).to_lower(), 23, Paper.NIGHT_GOLD)
 
 
 ## The fish it would take, or how many it wants.
@@ -174,6 +186,7 @@ func _running(v: VBoxContainer, side: String) -> void:
 
 ## Into the set, or out of it; and what it would push out.
 func _choosing(v: VBoxContainer, slot: String, side: String) -> void:
+	_one_for_all(v, slot)
 	var now: Array = HomeBoosts.packed(_db(), room.session.uid, side)
 	if now.has(slot):
 		room._button(v, "Leave it behind", func() -> void: _pack(side, now.filter(func(s: String) -> bool: return s != slot)), false, true)
@@ -194,7 +207,7 @@ func _the_set(v: VBoxContainer, side: String) -> void:
 	var live: Array = HomeBoosts.active(db, side).map(func(b: Dictionary) -> String: return str(b["slot"]))
 	room._field.gap(8, v)
 	# (Running, it stands there with its time instead.)
-	var going: bool = not now.is_empty() and HomeBoosts.same_set(now, live)
+	var going: bool = not now.is_empty() and now.all(func(s: String) -> bool: return live.has(s))
 	if going:
 		_running(v, side)
 	var row: HBoxContainer = room._row(v, 26)
@@ -203,6 +216,10 @@ func _the_set(v: VBoxContainer, side: String) -> void:
 		Side.want(row, _tex(now[i]) if had else Skipper.tex("boost_slot.png"), "", str(HomeBoosts.kinds()[now[i]]["name"]) if had else "Room for one", had, 74.0, 120.0)
 	if now.is_empty():
 		return
+	# Together they are weaker: said where the set is made, the rest on hover.
+	var fight: int = (live if going else now).filter(func(s: String) -> bool: return HomeBoosts._fights(s, { "dive": true, "friends": true })).size()
+	if fight > 1:
+		Side.more(Side.word(v, "Together they run at %d%% strength" % int(round(HomeBoosts.share(fight) * 100.0)), 23, Side.ink(true), true, "read"), "Two fight boosts run at %d%% each, three at %d%%. Rewards don't count." % [int(HomeBoosts.share(2) * 100.0), int(HomeBoosts.share(3) * 100.0)]).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_fish(v, now.size())
 	var cost: int = HomeBoosts.cost(db) * now.size()
 	room._button(v, ("Start them over for %d fish" if going else "Set them going for %d fish") % cost if now.size() > 1 else "Set it going for %d fish" % cost, func() -> void: _light_set(side), HomeBoosts.fish_for(db, room.session.uid, now.size()).is_empty())
@@ -302,6 +319,10 @@ func _better(v: VBoxContainer, slot: String, t: int) -> void:
 		say.append([Skipper.tex(h["seaArt"]), "%d min" % HomeBoosts.minutes(t + 1), str(h["name"])])
 	if say.is_empty():
 		return
+	# Where a set is made there is more under it: a line, so its button is in sight.
+	if HomeBoosts.slots(_db(), k["side"]) > 1:
+		room._words(v, "Better still with %s." % " and ".join(PackedStringArray(say.map(func(o: Array) -> String: return "%s (%s)" % [str(o[2]).to_lower(), o[1]]))), 24, Side.soft(true))
+		return
 	room._field.gap(4, v)
 	room._words(v, "Better still with", 24, Side.soft(true))
 	var row: HBoxContainer = room._row(v, 44)
@@ -312,15 +333,16 @@ func _better(v: VBoxContainer, slot: String, t: int) -> void:
 func _light(slot: String) -> void:
 	var r: Variant = await room._act("homeBoost", [slot], true)
 	if r is Dictionary and (r as Dictionary).has("ok") and room.is_inside_tree():
-		_lit([HomeBoosts.words(slot, float(r["n"]))], float(r["total"]))
+		_lit([HomeBoosts.words(slot, float(r["n"]))], float(r["total"]), [slot])
 
 
 func _light_set(side: String) -> void:
 	var r: Variant = await room._act("homeBoostSet", [side], true)
 	if r is Dictionary and (r as Dictionary).has("ok") and room.is_inside_tree():
-		_lit(r["says"], float(r["total"]))
+		_lit(r["says"], float(r["total"]), r["slots"])
 
 
-func _lit(says: Array, total: float) -> void:
-	room._say("%s for %d minutes%s." % [", ".join(PackedStringArray(says)), int(total / 60000.0), ", for everyone aboard" if HomeWorks.crewed(_db()) else ""], SideMenu.GOOD)
+func _lit(says: Array, total: float, slots: Array) -> void:
+	var crew: Array = slots.filter(func(s: String) -> bool: return HomeBoosts.group(s) == "crew")
+	room._say("%s for %d minutes.%s" % [", ".join(PackedStringArray(says)), int(total / 60000.0), " Your crew get the %s too." % str(HomeBoosts.kinds()[crew[0]]["name"]).to_lower() if not crew.is_empty() else ""], SideMenu.GOOD)
 	room._paint()

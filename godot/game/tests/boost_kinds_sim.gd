@@ -92,6 +92,13 @@ func _init() -> void:
 		each += [["powder12", { "powder": .12 }], ["powder20", { "powder": .2 }], ["hull+powder20", { "hull": .12, "powder": .2 }], ["tar50+boss16", { "tar": .5, "harpoon": .16 }], ["powder15", { "powder": .15 }], ["powder25", { "powder": .25 }], ["hull+guns", { "hull": .12, "guns": .07 }], ["hull+boss", { "hull": .12, "harpoon": .12 }], ["tar+boss", { "tar": .8, "harpoon": .12 }], ["hull+powder", { "hull": .12, "powder": .25 }]]
 	else:
 		each = [["none", {}], ["hull12", { "hull": .12 }], ["harpoon12", { "harpoon": .12 }], ["flags30", { "flags": .3 }], ["flags50", { "flags": .5 }], ["flags1", { "flags": .01 }], ["flags15", { "flags": .15 }], ["flags25", { "flags": .25 }], ["flags100", { "flags": 1.0 }], ["flags150", { "flags": 1.5 }], ["mixed30", { "mixed": .3 }], ["mixed50", { "mixed": .5 }], ["mixed100", { "mixed": 1.0 }], ["mixed150", { "mixed": 1.5 }], ["hull+boss+flags", { "hull": .12, "harpoon": .16, "flags": .15 }]]
+	# Any other set as it is written: ONLY=hull.10+harpoon.13+flags.10
+	for w: String in OS.get_environment("ONLY").split(",", false):
+		if w.contains("."):
+			var of: Dictionary = {}
+			for bit: String in w.split("+"):
+				of[bit.get_slice(".", 0)] = float("0." + bit.get_slice(".", 1))
+			each.append([w, of])
 	for e: Array in each:
 		if OS.get_environment("ONLY") != "" and not OS.get_environment("ONLY").split(",").has(e[0]):
 			continue

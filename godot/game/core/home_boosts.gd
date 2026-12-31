@@ -17,9 +17,15 @@ extends RefCounted
 ## `wins` how many times for each strength, counted off the captain's own record,
 ## so nothing is rolled for and nothing can be missed.
 ##
-## WHERE IT LIVES: the save's homestead.boosts { <boost>: { slot, n, until,
-## total } } (older saves have it by side, and read the same), which a Charter
-## already shares, so one captain sets it going for everyone; and
+## IN A CREW (Kong, 2026-12-31: "group stuff can only be used once it doesn't
+## stack. But individual boosts can be on for multiple individuals"): every
+## captain runs their own set and it helps their own ship alone. A CREW boost
+## (group crew) helps everyone, and the whole crew has one of them at a time,
+## whoever set it going; to the others it takes none of their own room.
+##
+## WHERE IT LIVES: the save's homestead.boosts { <captain>/<boost>, or the bare
+## <boost> for a crew's: { slot, n, until, total, by } }, which a Charter shares
+## (older saves have no `by`, and those count for everyone until they end); and
 ## homestead.boostSlots { <side>: { n: rooms opened, got: { good: n } } }. What a
 ## captain last chose is their own: profile boost_pack { side: [boosts] }, and
 ## the sets they saved boost_sets [[boosts]]. THE CLOCK STOPS WHILE NOBODY PLAYS: tick() leaves its
@@ -170,9 +176,41 @@ static func active(db: CaptainStore, side: String = "") -> Array:
 	return out
 
 
-## A side's boosts as the save has them, run out or not, in the order set going.
-static func _kept(db: CaptainStore, side: String) -> Array:
-	return Js.obj(Js.obj(db.save.get("homestead")).get("boosts")).values().filter(func(b: Variant) -> bool: return kinds().has(Js.obj(b).get("slot")) and kinds()[b["slot"]]["side"] == side)
+## A side's boosts that count for this captain, run out or not, in the order set
+## going. own: only what they set going themselves.
+static func _kept(db: CaptainStore, side: String, own: bool = false) -> Array:
+	return Js.obj(Js.obj(db.save.get("homestead")).get("boosts")).values().filter(func(b: Variant) -> bool:
+		return kinds().has(Js.obj(b).get("slot")) and kinds()[b["slot"]]["side"] == side and (mine(db, b) or not own and group(b["slot"]) == "crew"))
+
+
+static func mine(db: CaptainStore, b: Dictionary) -> bool:
+	return b.get("by") == null or str(b["by"]) == str(db.save["uid"])
+
+
+## A crew boost a crewmate has running, or {}.
+static func crewmates(db: CaptainStore) -> Dictionary:
+	for b: Dictionary in _kept(db, "raid"):
+		if not mine(db, b) and Js.num(b.get("until")) > now():
+			return b
+	return {}
+
+
+## Everything running but this captain's own on a side, and with a crew boost
+## coming, the crew's old one: what a new set is laid beside.
+static func _beside(db: CaptainStore, side: String, want: Array) -> Dictionary:
+	var all: Dictionary = Js.obj(Js.obj(db.save.get("homestead")).get("boosts"))
+	var out: Dictionary = {}
+	var crew: bool = want.any(func(w: String) -> bool: return group(w) == "crew")
+	for k: String in all:
+		var b: Dictionary = Js.obj(all[k])
+		if not kinds().has(b.get("slot")) or kinds()[b["slot"]]["side"] == side and mine(db, b) or crew and group(b["slot"]) == "crew":
+			continue
+		out[k] = b
+	return out
+
+
+static func _key(db: CaptainStore, slot: String) -> String:
+	return slot if group(slot) == "crew" else "%s/%s" % [db.save["uid"], slot]
 
 
 ## How strong this one is running now, 0 when it is not.
@@ -185,10 +223,10 @@ static func on(db: CaptainStore, slot: String) -> float:
 
 ## A RAID OR A DIVE TAKES IT ABOARD: the raid boost running as it begins counts
 ## to its end, though the time runs out on the way.
-static func aboard(db: CaptainStore, uid: String) -> void:
+static func aboard(db: CaptainStore, uid: String, at: Dictionary = {}) -> void:
 	if cfg().is_empty():
 		return
-	var a: Array = active(db, "raid").map(func(b: Dictionary) -> Dictionary: return { "slot": b["slot"], "n": b["n"] })
+	var a: Array = together(active(db, "raid"), at).map(func(b: Dictionary) -> Dictionary: return { "slot": b["slot"], "n": b["n"] })
 	if not a.is_empty() or db.me(uid).get("run_boost") != null:
 		db.update_profile(uid, { "run_boost": null if a.is_empty() else a })
 
@@ -201,6 +239,28 @@ static func run_mult(db: CaptainStore, uid: String, slot: String) -> float:
 		if b.get("slot") == slot:
 			return 1.0 + float(b["n"])
 	return 1.0
+
+
+## FIGHT BOOSTS ARE WEAKER TOGETHER (Kong, 2026-12-31: "turn it down a little"):
+## every attack, survive and crew boost that counts where it is taken runs at a
+## share of its strength, by how many there are (port rules `together`). Rewards,
+## plain numbers and whatever does nothing there are left alone. at: dive,
+## friends. A crewmate's crew boost counts among them.
+static func together(all: Array, at: Dictionary) -> Array:
+	var fight: Array = all.filter(func(b: Dictionary) -> bool: return _fights(b["slot"], at))
+	var part: float = share(fight.size())
+	return all.map(func(b: Dictionary) -> Dictionary:
+		var plain: bool = kinds()[b["slot"]].has("flat") and float(b["n"]) >= 1.0
+		return b.merged({ "n": float(b["n"]) * part }, true) if _fights(b["slot"], at) and not plain else b)
+
+
+static func _fights(slot: String, at: Dictionary) -> bool:
+	return group(slot) in ["attack", "survive"] and (slot != "bell" or at.get("dive") == true) or group(slot) == "crew" and at.get("friends") == true
+
+
+static func share(n: int) -> float:
+	var s: Array = cfg()["together"]
+	return float(s[clampi(n, 1, s.size()) - 1])
 
 
 ## Has this home ever set one going?
@@ -364,7 +424,7 @@ static func fit(db: CaptainStore, uid: String, side: String, want: Array) -> Arr
 ## What this captain has chosen for a side: their own pick, or what last ran.
 static func packed(db: CaptainStore, uid: String, side: String) -> Array:
 	var p: Variant = Js.obj(db.me(uid).get("boost_pack")).get(side)
-	return fit(db, uid, side, p if p is Array else _kept(db, side).map(func(b: Dictionary) -> String: return str(b["slot"])))
+	return fit(db, uid, side, p if p is Array else _kept(db, side, true).map(func(b: Dictionary) -> String: return str(b["slot"])))
 
 
 ## homeBoostPack
@@ -378,9 +438,12 @@ static func pack(db: CaptainStore, uid: String, side: String, want: Array) -> Di
 
 
 ## homeBoostSet: everything chosen for a side, all from now. It takes the place
-## of whatever that side had running.
-static func light_set(db: CaptainStore, uid: String, side: String) -> Dictionary:
+## of what this captain had running there, and a crew boost of the crew's last.
+## chore: started by the rounds, which leave a friend's crew boost be.
+static func light_set(db: CaptainStore, uid: String, side: String, chore: bool = false) -> Dictionary:
 	var want: Array = packed(db, uid, side)
+	if chore and not crewmates(db).is_empty():
+		want = want.filter(func(w: String) -> bool: return group(w) != "crew")
 	if want.is_empty():
 		return { "error": "Pick a boost first." }
 	var fish: Array = fish_for(db, uid, want.size())
@@ -390,13 +453,11 @@ static func light_set(db: CaptainStore, uid: String, side: String) -> Dictionary
 		db.take_from_hold(uid, f["fish_id"], float(f["n"]))
 	var h: Dictionary = Homestead.of(db)
 	var total: float = float(lasts(db)) * 60000.0
-	var b: Dictionary = {}
-	for o: Dictionary in _kept(db, "fishing" if side == "raid" else "raid"):
-		b[o["slot"]] = o
+	var b: Dictionary = _beside(db, side, want)
 	var says: Array = []
 	for slot: String in want:
-		b[slot] = { "slot": slot, "n": strength(db, uid, slot), "until": now() + total, "total": total }
-		says.append(words(slot, float(b[slot]["n"])))
+		b[_key(db, slot)] = { "slot": slot, "n": strength(db, uid, slot), "until": now() + total, "total": total, "by": uid }
+		says.append(words(slot, float(b[_key(db, slot)]["n"])))
 	h["boosts"] = b
 	h["boostSeen"] = now()
 	db.save["homestead"] = h
@@ -452,14 +513,13 @@ static func light(db: CaptainStore, uid: String, slot: String) -> Dictionary:
 	var h: Dictionary = Homestead.of(db)
 	var total: float = float(lasts(db)) * 60000.0
 	var side: String = kinds()[slot]["side"]
-	var b: Dictionary = {}
-	for o: Dictionary in _kept(db, "fishing" if side == "raid" else "raid"):
-		b[o["slot"]] = o
-	var stay: Array = active(db, side).filter(func(o: Dictionary) -> bool: return group(o["slot"]) != group(slot))
-	for o: Dictionary in stay.slice(maxi(0, stay.size() + 1 - slots(db, side))):
-		b[o["slot"]] = h["boosts"].get(o["slot"], h["boosts"].get(side))
-	pack(db, uid, side, b.keys().filter(func(k: String) -> bool: return kinds()[k]["side"] == side) + [slot])
-	b[slot] = { "slot": slot, "n": n, "until": now() + total, "total": total }
+	var b: Dictionary = _beside(db, side, [slot])
+	var stay: Array = _kept(db, side, true).filter(func(o: Dictionary) -> bool: return Js.num(o.get("until")) > now() and group(o["slot"]) != group(slot))
+	stay = stay.slice(maxi(0, stay.size() + 1 - slots(db, side)))
+	for o: Dictionary in stay:
+		b[_key(db, o["slot"])] = o
+	pack(db, uid, side, stay.map(func(o: Dictionary) -> String: return str(o["slot"])) + [slot])
+	b[_key(db, slot)] = { "slot": slot, "n": n, "until": now() + total, "total": total, "by": uid }
 	h["boosts"] = b
 	h["boostSeen"] = now()
 	db.save["homestead"] = h

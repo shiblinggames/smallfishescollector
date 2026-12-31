@@ -1499,8 +1499,8 @@ static func flee(b: Dictionary, si: int) -> Array:
 # ══ Forwarders (the moved names other files call as Battle.x) ════════════════
 
 ## In BattleSeat.
-static func seat_for(db: CaptainStore, uid: String, name: String = "") -> Dictionary:
-	return BattleSeat.seat_for(db, uid, name)
+static func seat_for(db: CaptainStore, uid: String, name: String = "", at: Dictionary = {}) -> Dictionary:
+	return BattleSeat.seat_for(db, uid, name, at)
 
 
 ## In BattleSeat.

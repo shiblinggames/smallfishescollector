@@ -5670,7 +5670,7 @@ fishing still has room for one (its second room, night XP and timber are next).
 - ROOM (`homeBoosts.slots`): one; two from the great hall for 5 boss flags and 2 stone
   idols; three from the Castle for 5 black flags and 5 idols. A flag from every raid
   boss (black from a Challenge or Co-op Challenge), an idol for every 10 depths of a
-  banked dive; kept on the profile, brought a few at a time, a crew's room is shared.
+  banked dive; kept on the profile, brought a few at a time; what is brought opens it for the crew.
 - WON BOOSTS (`from`, `wins`), counted off `raidClears` and the deepest dive, so an old
   captain has theirs at once and nothing is rolled for: slow match (Corsair's
   Reckoning), hot tar (Krust), heavy powder (the Blockade), boss hunter (any
@@ -5689,7 +5689,7 @@ fishing still has room for one (its second room, night XP and timber are next).
   Co-op Challenge (two) 45: flags 66/72, mixed 53/62, hull and boss and flags 85;
   Cartographer Co-op (three) 47: flags 48/66, mixed 46/51, the three together 77.
   Tar was first tried at 40/80% (up to +26 early on) and powder at 15/25%. Deep lungs
-  has not been simmed. KONG HAS STILL TO AGREE THE NUMBERS.
+  has not been simmed. These were before "weaker together" (below).
 - The page (`game/home_hearth.gd`): with room for one, a boost's own button as before;
   with more, "Bring it" builds a set that goes on in one press, up to four saved.
   Rounds start the last set again. `game/boost_row.gd` shows several.
@@ -5712,3 +5712,21 @@ what unlocks something, and warnings about losing something.
   written out when a pad is in hand. `Side.more` for a heading's "?".
 - `shot.gd`: `TIPS="words|words"` puts the mouse on what says them and prints whether
   the hover comes up; `PAD=1` is the same screen for a controller.
+
+**Boosts turned down, and in a crew (2026-12-31).** Kong: "Turn it down a little bit
+for balance", then "group stuff can only be used once it doesn't stack. But individual
+boosts can be on for multiple individuals".
+- WEAKER TOGETHER (`homeBoosts.together`, `HomeBoosts.together`): one fight boost runs at
+  full strength, two at 80% each, three at 60% each. Attack and survive boosts count, and
+  crew boosts with friends; rewards, plain numbers (+3 hull), and a boost that does
+  nothing there do not. Trimming the numbers alone barely moved it (85 to 83).
+- Raids won of 100 (every ship with the same set; noise 4 or 5). Two, alone, hull and
+  boss: Krust 54, was 84, now 79; Harbor Fleet 52, 81, 77; Sunken Hand 52, 73, 71.
+  Three, with friends: Harbor Fleet Co-op Challenge 45, 85, 76; Cartographer Co-op 47,
+  77, 66. One by itself is as it was (hull 12% about 63 to 67).
+- IN A CREW: each captain runs their own set, up to the room there is, and it helps only
+  their own ship; two captains can have the same one. Signal flags and mixed powder help
+  everyone and the crew has ONE of them at a time; setting another replaces it (the page
+  says whose is on). A friend's takes none of your room but counts for "together". The
+  rounds never replace a friend's. Kept as `<captain>/<boost>` with `by`; an older save's
+  has no `by` and counts for everyone until it ends. Only the crew's one is told as news.

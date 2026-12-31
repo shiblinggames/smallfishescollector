@@ -302,9 +302,10 @@ func _start() -> void:
 		_lend(s)
 		var p: Dictionary = s.profile()
 		var ups: Array = _perks(p, variant)
-		var seat: Dictionary = Battle.seat_for(s.store, s.uid, str(m["name"]))
+		var at: Dictionary = { "dive": true, "friends": (_r["members"] as Array).size() > 1 }
+		var seat: Dictionary = Battle.seat_for(s.store, s.uid, str(m["name"]), at)
 		seat["key"] = m["key"]
-		HomeBoosts.aboard(s.store, s.uid)
+		HomeBoosts.aboard(s.store, s.uid, at)
 		if seat.get("kitSpare", false):
 			HomeWorks.use_spare_kit(s.store, s.uid)
 		# Short-Handed: the last crew station stands empty.

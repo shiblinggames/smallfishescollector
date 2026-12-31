@@ -316,12 +316,13 @@ func _start() -> void:
 		var s: Session = _session(m["key"])
 		if s == null:
 			continue
-		var seat: Dictionary = Battle.seat_for(s.store, s.uid, str(m["name"]))
+		var at: Dictionary = { "friends": (_r["members"] as Array).size() > 1 }
+		var seat: Dictionary = Battle.seat_for(s.store, s.uid, str(m["name"]), at)
 		seat["key"] = m["key"]
 		if _practice():
 			seat["kitSpare"] = false
 		else:
-			HomeBoosts.aboard(s.store, s.uid)
+			HomeBoosts.aboard(s.store, s.uid, at)
 		if seat.get("kitSpare", false):
 			HomeWorks.use_spare_kit(s.store, s.uid)
 		seats.append(seat)

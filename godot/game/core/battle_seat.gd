@@ -16,7 +16,7 @@ const BattleTides = preload("res://core/battle_tides.gd")
 ## A ship in the line, from a captain's save: the hull's stats by tier, the
 ## crew seated for raids (slot 0 is the captain's hand at full weight, the
 ## rest at 0.8), the Navigation level's bonuses (lib/raidLoadout).
-static func seat_for(db: CaptainStore, uid: String, name: String = "") -> Dictionary:
+static func seat_for(db: CaptainStore, uid: String, name: String = "", at: Dictionary = {}) -> Dictionary:
 	var prof: Dictionary = db.me(uid)
 	var tier: int = clampi(int(Js.nz(prof.get("ship_tier"), 2.0)), 2, 6)
 	var hull: Dictionary = Rules.data()["shipCombat"][str(tier)]
@@ -75,7 +75,7 @@ static func seat_for(db: CaptainStore, uid: String, name: String = "") -> Dictio
 	}
 	# The raid boosts set going at home (core/home_boosts.gd). The deep lungs are
 	# the dive's own (game/gauntlet_table.gd).
-	for hb: Dictionary in HomeBoosts.active(db, "raid"):
+	for hb: Dictionary in HomeBoosts.together(HomeBoosts.active(db, "raid"), at):
 		var hn: float = float(hb["n"])
 		seat["boosts"] = Js.list(seat.get("boosts")) + [{ "slot": hb["slot"], "n": hn }]
 		match str(hb["slot"]):
