@@ -86,26 +86,17 @@ func _init() -> void:
 	check(HomeWorks.hold(db, p) == hold0 + 50, "room for 50 more")
 	check(Forge.scrap_cost(db, 50.0) == 35.0 and Forge.scrap_cost(db, 10.0) == 7.0, "30%% less scrap")
 	check(Bunks.rate_at(db, 1.0) == floor(Bunks.rate_per_hour(1.0) * 1.3 + 0.001), "30%% more in the bunks")
-	check(absf(Selling.more(db) - 1.12) < 0.0001, "12%% on fish")
-	var f: Dictionary = {}
-	for sp: Dictionary in db.save["species"]:
-		if Js.num(sp.get("sell_value")) >= 100.0:
-			f = sp
-			break
+	check(Rack.keeps(db) and Rack.prices(db) and Rack.room(db) == 80, "keeping, a rack for 80, and prices")
+	var f: Dictionary = (db.save["species"] as Array)[0]
 	db.save["hold"] = { Js.key(f["id"]): 10.0 }
-	var with: float = Selling._hold_at_rate(db, db.hold_stacks(uid), 0.8)
-	var yards: Dictionary = db.save["homestead"]["yards"]
-	var bare: Dictionary = Homestead.of(db)
-	bare["yards"] = {}
-	shared("homestead", bare)
-	var without: float = Selling._hold_at_rate(db, db.hold_stacks(uid), 0.8)
-	bare = Homestead.of(db)
-	bare["yards"] = yards
-	shared("homestead", bare)
-	check(absf(with / without - 1.12) < 0.002, "the buyer pays it (%s, %s)" % [with, without])
-	var each: float = Market.price_each(float(f["sell_value"]), Market.multiplier(db.save, float(f["id"])) * 1.12)
+	var each: float = Market.price_each(float(f["sell_value"]), Market.multiplier(db.save, float(f["id"])))
 	r = await c.run(s, "marketSellFish", [f["id"], 1.0])
-	check(r.get("earned") == each, "and so does the market (%s, %s)" % [r, each])
+	check(r.get("earned") == each, "the Market pays the Market's price (%s, %s)" % [r, each])
+	# A captain's rack is their own, on a Charter too, and it is sold from it.
+	r = await c.run(s, "rackHang", [f["id"]])
+	check(r.get("hung") == 9.0 and Rack.count(db) == 9, "hung, aboard a Charter (%s)" % r)
+	r = await c.run(s, "rackSell", [])
+	check(r.get("fishSold") == 9.0 and Rack.count(db) == 0, "and sold (%s)" % r)
 
 	# ── The next hotspots are the ones that come ──
 	var next: Array = Hotspots.coming(clock).duplicate(true)

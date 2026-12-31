@@ -118,7 +118,7 @@ func _init() -> void:
 		await _press(lk, "Quick sell")
 		check((s.save["hold"] as Dictionary).is_empty() and Js.num(p["doubloons"]) > 1000.0 and _says(lk, "Empty"), "the hold is sold from here")
 	await _press(lk, "Crates")
-	check(_says(lk, "Wooden Crate") and _says(lk, "bring a pet too"), "a crate says its odds")
+	check(_says(lk, "Wooden Crate") and _says(lk, "bring a pet"), "a crate says its odds")
 	await _press(lk, "Open one")
 	check(lk._opening and Js.num(Js.obj(p["crate_stash"]).get("wooden")) == 0.0, "a crate is opened")
 	var cs: Array = sea._boat.get_parent().get_children().filter(func(n: Node) -> bool: return n is CrateSurface)

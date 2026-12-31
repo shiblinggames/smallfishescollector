@@ -558,6 +558,26 @@ static func home_calls(o: Sea) -> void:
 		Skipper.tex("sea/home-raise-2-2.png"))
 
 
+## THE RACK'S OWN SALES (core/rack.gd): once each sunrise, whatever the Market
+## now pays the captain's price for.
+static func rack_morning(o: Sea) -> void:
+	if o.has_meta("racking") or not Rack.due(o.session.store):
+		return
+	o.set_meta("racking", true)
+	var r: Variant = await o.session.act("rackMorning", [])
+	if not is_instance_valid(o):
+		return
+	o.remove_meta("racking")
+	if not (r is Dictionary) or Js.num(r.get("fishSold")) <= 0.0:
+		return
+	o.session.persist()
+	o._hud.refresh()
+	var first: Dictionary = r["what"][0]
+	var fish: String = str((o.session.store.species(float(first["id"])) as Dictionary)["name"])
+	o._hud.news("sea", "The rack sold %s for %s ⟡" % ["%d fish" % int(r["fishSold"]) if (r["what"] as Array).size() > 1 else "your %s" % fish, Js.thousands(float(r["earned"]))],
+		"The Market paid your price.", Skipper.fish_thumb(fish))
+
+
 static func held_at_gate(o: Sea) -> void:
 	var now: float = Time.get_ticks_msec() / 1000.0
 	if now - o._gate_note_t < 6.0:

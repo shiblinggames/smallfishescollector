@@ -186,7 +186,7 @@ func _rich(s: Session) -> void:
 		for c: Dictionary in st["board"]:
 			RulesApi.run(db, s.uid, "recruitCrew", [c["id"]])
 		p["last_free_recruit_date"] = "old%d" % d
-	s.save["homestead"] = { "house": 3.0, "timber": 40.0, "iron": 30.0 }
+	s.save["homestead"] = { "house": 3.0, "timber": 40.0, "iron": 30.0, "yards": { "smokehouse": { "level": 3.0 } } }
 	s.save["charter"] = { "name": "The Salt Ledger", "me": "a", "crew": ["Ann", "Ben"], "ledger": [], "founder": true, "members": [{ "key": "a", "name": "Ann" }, { "key": "b", "name": "Ben" }],
 		"chest": { "items": { "corsair_cannon": 3.0, "war_drum": 1.0 }, "rods": { "carbon": 1.0 }, "scrap": 140.0, "log": [] } }
 

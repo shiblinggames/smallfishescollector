@@ -360,6 +360,9 @@ func _init() -> void:
 				sea.session.profile()["fishing_xp"] = 9000000.0
 			if OS.get_environment("MARKET_EMPTY") != "":
 				RulesApi.run(sea.session.store, sea.session.uid, "sellEntireHold", [])
+			if OS.get_environment("HYARD") != "":
+				sea.session.save["homestead"] = { "house": 3.0, "yards": { "smokehouse": { "level": float(OS.get_environment("HYARD")) } } }
+				sea.session.profile()["kept_fish"] = [float(str((sea.session.save["hold"] as Dictionary).keys()[0]))]
 			sea._enter_room("market")
 			# MARKET_SELL: "tile" sells the first stack, "all" the lot (the
 			# counter's animations), shot mid-way.
@@ -1044,6 +1047,9 @@ func _init() -> void:
 			hud._open_loadout()
 			await _locker_to(sea)
 		"hold":
+			if OS.get_environment("HYARD") != "":
+				sea.session.save["homestead"] = { "house": 3.0, "yards": { "smokehouse": { "level": float(OS.get_environment("HYARD")) } } }
+				sea.session.profile()["kept_fish"] = [float(str((sea.session.save["hold"] as Dictionary).keys()[0]))]
 			hud._open_hold()
 			for f: int in 70:
 				await process_frame
@@ -2845,6 +2851,19 @@ func _init() -> void:
 						if not g2.begins_with("hand:"):
 							yg[g2] = floor(HomeWorks.need(sea.session.store, g2, yb) * 0.6)
 					ys[yb]["works"] = { "size": 1.0, "got": yg, "by": { "a": yg } }
+			# HRACK: fish on the rack, one with a price, and one kept.
+			if OS.get_environment("HRACK") != "":
+				var rk: Dictionary = {}
+				var rn: int = 0
+				Market.current(sea.session.save)
+				for rf: Dictionary in sea.session.store.save["species"]:
+					if rf["habitat"] == "open_waters" and rk.size() < 4:
+						rk[Js.key(rf["id"])] = { "n": 3.0 + rk.size() * 4.0, "ask": Rack.first_ask(sea.session.store, float(rf["id"])) if rk.size() > 1 else 0.0 }
+					elif rf["habitat"] == "shallows" and rn < 4:
+						sea.session.save["hold"][Js.key(rf["id"])] = 5.0
+						rn += 1
+				sea.session.save["rack"] = { "fish": rk, "seen": sea.session.save["market"]["lastTickAt"] }
+				p["kept_fish"] = [float(str((sea.session.save["hold"] as Dictionary).keys()[0]))]
 			hud._set_phase("idle")
 			hud._dial.visible = false
 			if OS.get_environment("HISLE") != "":

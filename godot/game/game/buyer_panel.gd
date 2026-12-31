@@ -34,10 +34,15 @@ static func look(who: Dictionary) -> Dictionary:
 
 ## What the whole hold brings at a rate, in numbers; the sum of it back.
 static func offer_hold(v: Control, s: Session, rate: float) -> float:
-	var pays: float = Selling._hold_at_rate(s.store, s.store.hold_stacks(s.uid), rate)
+	var rows: Array = Rack.loose(s.store, s.uid)
+	var pays: float = Selling._hold_at_rate(s.store, rows, rate)
+	var n: float = rows.reduce(func(a: float, r: Dictionary) -> float: return a + float(r["quantity"]), 0.0)
+	var held: int = int(s.store.hold_count(s.uid) - n)
 	Side.word(v, "%s ⟡" % Js.thousands(pays), 72, Paper.NIGHT_GOLD, true)
 	Page.gap(v, 6)
-	Side.numbers(v, [[str(int(s.store.hold_count(s.uid))), "fish aboard"], ["%d%%" % int(Js.round(rate * 100.0)), "of market value"]], 46)
+	Side.numbers(v, [[str(int(n)), "fish aboard" if held == 0 else "fish to sell"], ["%d%%" % int(Js.round(rate * 100.0)), "of market value"]], 46)
+	if held > 0:
+		Side.word(v, "You're keeping %d more." % held, 24, Side.ink(true), true, "read")
 	return pays
 
 
@@ -48,7 +53,7 @@ static func paid(v: Control, earned: float) -> void:
 		c.queue_free()
 	var l: Label = Side.word(v, "", 84, Paper.NIGHT_GOLD, true)
 	Motion.count(l, 0.0, earned, func(x: float) -> void: l.text = "+%s ⟡" % Js.thousands(round(x)))
-	Side.word(v, "The hold is empty", 28, Side.ink(true), true, "read")
+	Side.word(v, "Sold!", 28, Side.ink(true), true, "read")
 
 
 func _do_sell() -> void:

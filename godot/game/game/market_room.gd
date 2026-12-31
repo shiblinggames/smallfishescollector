@@ -109,7 +109,7 @@ func _entries() -> Array:
 			"id": id, "name": sp["name"], "habitat": sp["habitat"], "rarity": float(sp["bite_rarity"]),
 			"value": Js.num(sp.get("sell_value")), "qty": float(held.get(id, 0.0)),
 			"m": float(f.get("m", 1.0)), "prev": float(f.get("prev", 1.0)), "history": Js.list(f.get("history")),
-			"logged": logged.has(id),
+			"logged": logged.has(id), "kept": Rack.kept(session.store, session.uid, id),
 		})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["value"] * a["m"] > b["value"] * b["m"])
 	_next_at = Market.next_tick_after(float(state["lastTickAt"]))
@@ -123,7 +123,7 @@ static func _hab(e: Dictionary) -> Array:
 
 
 func each(e: Dictionary) -> float:
-	return Market.price_each(float(e["value"]), float(e["m"]) * Selling.more(session.store))
+	return Market.price_each(float(e["value"]), float(e["m"]))
 
 
 ## The signal a row shows: up or down, and by how much, against the normal
@@ -146,7 +146,8 @@ func _build() -> void:
 	var logged: Array = all.filter(func(e: Dictionary) -> bool: return e["logged"])
 	var total: float = 0.0
 	var count: float = 0.0
-	for e: Dictionary in held:
+	var loose: Array = held.filter(func(e: Dictionary) -> bool: return not e["kept"])
+	for e: Dictionary in loose:
 		total += each(e) * float(e["qty"])
 		count += float(e["qty"])
 	# The Advanced board comes at a Fishing level (port rules).
@@ -192,8 +193,8 @@ func _build() -> void:
 			_line(l["box"], x)
 		if _advanced:
 			_known(l["box"], logged.filter(func(x: Dictionary) -> bool: return x["qty"] <= 0))
-	if not held.is_empty():
-		_everything(held, total, count)
+	if not loose.is_empty():
+		_everything(loose, total, count)
 	_open_side(e)
 
 
@@ -213,6 +214,9 @@ func _line(box: VBoxContainer, e: Dictionary) -> void:
 		var sg: Array = _signal(e)
 		var p: Label = Side.word(h, pct_text(sg[1]), 19, r.soft(), false, "read")
 		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if aboard and e["kept"]:
+		var kp: Label = Side.word(h, "Keeping", 21, r.soft(), false, "read")
+		kp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if aboard:
 		var q: Label = Side.word(h, "×%d" % int(e["qty"]), 25, r.ink(), false, "read")
 		q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -254,7 +258,7 @@ func _everything(held: Array, total: float, count: float) -> void:
 	if _advanced:
 		var base: float = 0.0
 		for e: Dictionary in held:
-			base += Market.price_each(float(e["value"]), (1.0 if _mode == "normal" else float(e["prev"])) * Selling.more(session.store)) * float(e["qty"])
+			base += Market.price_each(float(e["value"]), 1.0 if _mode == "normal" else float(e["prev"])) * float(e["qty"])
 		var d: float = total - base
 		Side.word(sum, "%s%s ⟡ against %s" % ["+" if d >= 0.0 else "-", Js.thousands(absf(d)), _against()], 18, Paper.GREEN if d >= 0.0 else Paper.RED, false, "read").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
@@ -306,7 +310,25 @@ func _open_side(e: Dictionary) -> void:
 	var go: Side.Tag = Side.Tag.new("Sell %s for %s ⟡" % ["it" if have == 1 else ("all %d" % have if n == have else str(n)), Js.thousands(each(e) * n)])
 	go.disabled = _busy
 	go.pressed.connect(func() -> void: _sell_picked(e, float(n)))
-	v.add_child(go)
+	var acts: HBoxContainer = HBoxContainer.new()
+	acts.alignment = BoxContainer.ALIGNMENT_CENTER
+	acts.add_theme_constant_override("separation", 14)
+	v.add_child(acts)
+	acts.add_child(go)
+	if not Rack.keeps(session.store):
+		return
+	# Kept, and Sell everything leaves it be (the Smokehouse; core/rack.gd).
+	var k: Side.Tag = Side.Tag.new("Stop keeping them" if e["kept"] else "Keep these", true, true, true)
+	k.disabled = _busy
+	k.pressed.connect(func() -> void:
+		await session.act("keepFish", [e["id"]])
+		session.persist()
+		Sound.knock()
+		_all_armed = 0.0
+		if is_inside_tree():
+			rebuild())
+	k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	acts.add_child(k)
 
 
 ## Advanced: the picked fish's prices as a line, and what they are against

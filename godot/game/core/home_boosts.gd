@@ -172,7 +172,7 @@ static func cost(db: CaptainStore) -> int:
 ## when there are too few aboard.
 static func fish_for(db: CaptainStore, uid: String) -> Array:
 	var all: Array = []
-	for st: Dictionary in db.hold_stacks(uid):
+	for st: Dictionary in Rack.loose(db, uid):
 		for f: Dictionary in db.save["species"]:
 			if float(f["id"]) == float(st["fish_id"]) and Js.num(f.get("sell_value")) > 0.0:
 				all.append({ "fish_id": float(st["fish_id"]), "name": str(f["name"]), "n": int(st["quantity"]), "worth": Js.num(f["sell_value"]) })

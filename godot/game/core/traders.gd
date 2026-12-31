@@ -319,15 +319,15 @@ static func strike_deal(db: CaptainStore, uid: String, key: String) -> Dictionar
 		db.add_bait(uid, tr["baitType"], float(tr["qty"]))
 		db.ledger(uid, -float(tr["cost"]), "Bought %d %s from %s" % [int(tr["qty"]), bait["name"], tr["name"]])
 		return { "ok": true, "spent": tr["cost"], "baitType": tr["baitType"], "qty": tr["qty"], "doubloons": float(bal) }
-	var rows: Array = db.hold_stacks(uid)
+	var rows: Array = Rack.loose(db, uid)
 	if rows.is_empty():
 		_release(db, key)
-		return { "error": "Your hold is empty. Nothing to sell." }
+		return { "error": "Your hold is empty. Nothing to sell." if db.hold_count(uid) <= 0.0 else Rack.none(db, uid) }
 	var rate: float = float(tr["rate"])
 	if Selling._hold_at_rate(db, rows, rate) <= 0:
 		_release(db, key)
 		return { "error": "Nothing in your hold is worth his salt." }
-	var taken: Array = db.take_whole_hold(uid)
+	var taken: Array = Rack.take_loose(db, uid)
 	var sold: float = Selling._hold_at_rate(db, taken, rate)
 	if sold <= 0:
 		_release(db, key)

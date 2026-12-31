@@ -434,7 +434,7 @@ func _drop_off(v: VBoxContainer) -> void:
 			var all: int = 0
 			for f: Dictionary in HomeWorks.fish_for(db, room.session.uid, good):
 				var k: int = mini(int(f["n"]), left - all)
-				if int(f["rarity"]) <= 2 and k > 0:
+				if int(f["rarity"]) <= 2 and k > 0 and not Rack.kept(db, room.session.uid, f["fish_id"]):
 					give.append([good, k, f["fish_id"]])
 					all += k
 			if all > 0:

@@ -15,6 +15,8 @@ extends SideMenu
 ##              the price (game/home_raise.gd, core/home_works.gd)
 ##   TRIPS      the crew's trawls and voyages, sent and brought in from here
 ##              (game/home_trips.gd)
+##   RACK       fish hung up at home, and the price each is waiting for
+##              (game/home_rack.gd)
 ##   GARDEN, WANTED  the longhouse's free bait, and what each captain is after
 ## A room not built yet is not in the tabs: Build says what each house opens.
 
@@ -28,6 +30,7 @@ var _home: Dictionary = {}
 var _boosts: HomeHearth = HomeHearth.new()
 var _raise: HomeRaise = HomeRaise.new()
 var _trips: HomeTrips = HomeTrips.new()
+var _rack: HomeRack = HomeRack.new()
 var _busy: bool = false
 var _queued: bool = false
 
@@ -85,6 +88,9 @@ func _tabs() -> Array:
 	_trips.room = self
 	if Trips.from_home(session.store):
 		out.append(["trips", "Trips", _trips.ready() > 0])
+	_rack.room = self
+	if Rack.room(session.store) > 0:
+		out.append(["rack", "Rack"])
 	if HomeWorks.has(session.store, "garden"):
 		out.append(["garden", "Garden", HomeWorks.garden_days(session.store, session.uid) > 0])
 	if HomeWorks.has(session.store, "wanted"):
@@ -108,7 +114,7 @@ func _purses() -> Array:
 
 
 func _rest() -> Array:
-	return { "main": [10, 0], "gallery": [56, 0], "menagerie": [56, 0], "boosts": [176, 158] }.get(_tab, [])
+	return { "main": [10, 0], "gallery": [56, 0], "menagerie": [56, 0], "boosts": [176, 158], "rack": [330, 290] }.get(_tab, [])
 
 
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
@@ -128,6 +134,8 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 			_boosts.fill(box, v)
 		"trips":
 			_trips.fill(box, v)
+		"rack":
+			_rack.fill(box, v)
 		"garden":
 			_raise.garden(box, v)
 		"wanted":
