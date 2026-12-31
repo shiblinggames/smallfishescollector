@@ -88,7 +88,7 @@ func _init() -> void:
 	var r: Dictionary = await c.run(a, "homesteadBring", ["fish:shallows", 99.0, id])
 	check(r.get("gave") == 24.0 and Js.num(a.store.save["hold"][Js.key(id)]) == 16.0, "only what is needed leaves the hold (%s)" % r.get("gave"))
 	check(Js.num(a.profile().get("fishing_xp")) == xp0 + 24.0 * 25.0, "each fish pays Fishing XP")
-	check(Js.list(r.get("opened")) == ["wanted"], "a quarter opens the wanted list (%s)" % [r.get("opened")])
+	check(not HomeWorks.has(a.store, "wanted"), "nothing opens before the house stands")
 	c._shared()["profile"]["doubloons"] = 9000.0
 	c._spread("")
 	check((await c.run(a, "homesteadBring", ["coin", NAN])).has("error"), "no nonsense coin")
@@ -101,16 +101,6 @@ func _init() -> void:
 	# A friend who joins now makes it no dearer.
 	var cal: Session = c.add_member("c", "Cal")
 	check(HomeWorks.need(cal.store, "timber") == 18, "a third captain does not raise the need (%d)" % HomeWorks.need(cal.store, "timber"))
-
-	# ── The wanted list ──
-	for id2: String in ["war_drum", "corsair_cannon", "captains_carapace"]:
-		check((await c.run(b, "wantItem", ["item:" + id2])).get("ok") == true, "Ben wants a %s" % id2)
-	check((await c.run(b, "wantItem", ["item:krusts_carapace"])).has("error"), "three at most")
-	check((await c.run(a, "wantItem", ["item:nonsense"])).has("error"), "nobody can want nonsense")
-	check(HomeWorks.wanted_by(a.store, "item:war_drum") == ["Ben"], "Anna sees Ben wants it")
-	check(HomeWorks.wanted_by(b.store, "item:war_drum").is_empty(), "his own want is not news to him")
-	await c.run(b, "wantItem", ["item:war_drum"])
-	check(HomeWorks.wanted_by(a.store, "item:war_drum").is_empty(), "and it comes down")
 
 	# ── Timber and iron come from the sea ──
 	c._lend(b)
@@ -133,24 +123,16 @@ func _init() -> void:
 	b.profile()["timber"] = 30.0
 	b.profile()["iron"] = 30.0
 	c._take(b)
-	check(not HomeWorks.has(a.store, "trawls"), "trawls wait for half")
 	check(Battle.seat_for(a.store, a.uid).get("kitSpare") == null, "no spare kit yet")
 	await c.run(b, "homesteadBring", ["timber", 10.0])
-	check(HomeWorks.has(a.store, "trawls") and not HomeWorks.has(a.store, "repair"), "half opens fuller trawls")
 	await c.run(b, "homesteadBring", ["timber", 50.0])
 	r = await c.run(b, "homesteadBring", ["iron", 3.0])
-	check(Js.list(r.get("opened")) == ["repair"], "three quarters opens the spare kit")
-	var seat: Dictionary = Battle.seat_for(a.store, a.uid)
-	check(seat.get("kitSpare") == true, "Anna carries a spare kit")
-	HomeWorks.use_spare_kit(a.store, a.uid)
-	check(not HomeWorks.spare_kit(a.store, a.uid), "once a day")
-	clock[0] += 86400000.0
-	check(HomeWorks.spare_kit(a.store, a.uid), "and again tomorrow")
 	await c.run(b, "homesteadBring", ["iron", 50.0])
 	c._shared()["profile"]["doubloons"] = 1000000.0
 	c._spread("")
 	r = await c.run(b, "homesteadBring", ["coin", 50000.0])
 	check(r.get("gave") == 9000.0 and Js.num(a.profile()["doubloons"]) == 991000.0, "only what is still wanted leaves the purse")
+	check(not ["wanted", "trawls", "repair", "hold"].any(func(k: String) -> bool: return HomeWorks.has(a.store, k)), "every good is in, and still nothing is open till it is raised")
 	check(HomeWorks.share(a.store) == 1.0 and HomeWorks.hold(a.store, a.profile()) == hold0, "all the goods, and the hold waits for the house")
 
 	# ── The feat, the coin, the house ──
@@ -163,6 +145,23 @@ func _init() -> void:
 	check(not Js.list(cal.profile().get("unlocked_hats")).has("builder"), "Cal, who brought nothing, has not")
 	check(HomeWorks.hold(b.store, b.profile()) == hold0 + 15, "everyone's hold is bigger")
 	check(HomeWorks.works(a.store).is_empty() and HomeWorks.need(a.store, "timber") == 64, "the longhouse starts from nothing, for three (%d)" % HomeWorks.need(a.store, "timber"))
+	check(["wanted", "trawls", "repair", "hold"].all(func(k: String) -> bool: return HomeWorks.has(a.store, k)), "the cottage gives all it has at once")
+	var seat: Dictionary = Battle.seat_for(a.store, a.uid)
+	check(seat.get("kitSpare") == true, "Anna carries a spare kit")
+	HomeWorks.use_spare_kit(a.store, a.uid)
+	check(not HomeWorks.spare_kit(a.store, a.uid), "once a day")
+	clock[0] += 86400000.0
+	check(HomeWorks.spare_kit(a.store, a.uid), "and again tomorrow")
+	# ── The wanted list ──
+	for id2: String in ["war_drum", "corsair_cannon", "captains_carapace"]:
+		check((await c.run(b, "wantItem", ["item:" + id2])).get("ok") == true, "Ben wants a %s" % id2)
+	check((await c.run(b, "wantItem", ["item:krusts_carapace"])).has("error"), "three at most")
+	check((await c.run(a, "wantItem", ["item:nonsense"])).has("error"), "nobody can want nonsense")
+	check(HomeWorks.wanted_by(a.store, "item:war_drum") == ["Ben"], "Anna sees Ben wants it")
+	check(HomeWorks.wanted_by(b.store, "item:war_drum").is_empty(), "his own want is not news to him")
+	await c.run(b, "wantItem", ["item:war_drum"])
+	check(HomeWorks.wanted_by(a.store, "item:war_drum").is_empty(), "and it comes down")
+
 	check((await c.run(cal, "buyHat", ["builder"])).has("error"), "the bandana is never sold")
 
 	# ── The longhouse ──
@@ -173,23 +172,14 @@ func _init() -> void:
 	var id4: float = rare_of(cal, "open_waters", 5.0)
 	r = await c.run(cal, "homesteadBring", ["rare:open_waters", 5.0, id4])
 	check(r.get("gave") == 2.0 and r.has("rare"), "two legendary fish, and the crew hears of it (%s)" % [r])
-	check(HomeWorks.has(cal.store, "garden"), "a third opens the garden")
-	var worms: float = Js.num(cal.store.save["bait"].get("worm"))
-	check((await c.run(cal, "homesteadGarden", [])).get("n") == 10.0, "Cal picks ten")
-	check((await c.run(cal, "homesteadGarden", [])).has("error"), "once a day")
-	clock[0] += 86400000.0 * 9.0
-	check((await c.run(cal, "homesteadGarden", [])).get("n") == 30.0, "nine days away, three days' worth waits")
-	check(Js.num(cal.store.save["bait"]["worm"]) == worms + 40.0, "they are in his bait box")
-	var slots0: int = Bunks.slots_of(a.store, a.profile()).size()
+	check(not Bunks.slots_of(a.store, a.profile()).has(Bunks.HOME_SLOT), "no bunk at home yet")
 	await c.run(a, "homesteadBring", ["coin", 60000.0])
 	cal.profile()["timber"] = 64.0
 	await c.run(cal, "homesteadBring", ["timber", 64.0])
-	check(Bunks.slots_of(a.store, a.profile()).size() == slots0 + 1 and not Bunks.is_leviathan(Bunks.HOME_SLOT), "half opens one more bunk, and it is not the Leviathan's")
 	var slow: float = Voyages.duration_ms("open", 10, 5.0, a.profile())
 	check(Voyages.sail_ms(a.store, "open", 10, 5.0, a.profile()) == slow, "voyages are no quicker yet")
 	cal.profile()["iron"] = 40.0
 	await c.run(cal, "homesteadBring", ["iron", 32.0])
-	check(Voyages.sail_ms(a.store, "open", 10, 5.0, a.profile()) == float(Js.round(slow * 0.9)), "now a tenth quicker")
 	await c.run(a, "homesteadBring", ["coin", 60000.0])
 	check((await c.run(a, "homesteadBuild", [])).has("error"), "Krust still sails")
 	b.store.add_clear(b.uid, "captain_krust", 1.0)
@@ -198,6 +188,14 @@ func _init() -> void:
 	check(Js.num(a.profile().get("crew_hall_tier")) != 3.0, "each their own hall till then")
 	check((await c.run(a, "homesteadBuild", [])).has("built"), "one of them sank him, and the longhouse is up")
 	check(Js.num(a.profile().get("crew_hall_tier")) == 3.0 and Js.num(cal.profile().get("crew_hall_tier")) == 3.0, "Ben's hall is everyone's")
+	check(Bunks.slots_of(a.store, a.profile()).size() == int(Crew.hall_def(3.0)["bunks"]) + 1 and Bunks.slots_of(a.store, a.profile()).has(Bunks.HOME_SLOT) and not Bunks.is_leviathan(Bunks.HOME_SLOT), "it opens one more bunk, and it is not the Leviathan's")
+	check(Voyages.sail_ms(a.store, "open", 10, 5.0, a.profile()) == float(Js.round(slow * 0.9)), "now a tenth quicker")
+	var worms: float = Js.num(cal.store.save["bait"].get("worm"))
+	check((await c.run(cal, "homesteadGarden", [])).get("n") == 10.0, "Cal picks ten")
+	check((await c.run(cal, "homesteadGarden", [])).has("error"), "once a day")
+	clock[0] += 86400000.0 * 9.0
+	check((await c.run(cal, "homesteadGarden", [])).get("n") == 30.0, "nine days away, three days' worth waits")
+	check(Js.num(cal.store.save["bait"]["worm"]) == worms + 40.0, "they are in his bait box")
 	check(Js.list(cal.profile().get("unlocked_hats")).has("hearth"), "Cal has his keepsake now")
 
 	# ── The great hall's hunting list ──
@@ -258,10 +256,7 @@ func _init() -> void:
 	c._spread("")
 	await fill_all(c, a, b)
 	check(HomeWorks.share(a.store) == 1.0, "everything for the Castle (%s)" % [HomeWorks.missing(a.store)])
-	check(HomeWorks.has(a.store, "recall") and not HomeWorks.has(a.store, "lights"), "recalls at three quarters, the lights when it stands")
-	check(Portal.recall_plan(a.profile())["n"] == 99 and Portal.recall_plan(b.profile())["n"] == 99, "home as often as they like, both of them")
-	check(HomeBoosts.lasts(a.store) == 90, "an hour and a half of boosts (%d)" % HomeBoosts.lasts(a.store))
-	check(HomeWorks.hold(b.store, b.profile()) == hold0 + 90, "50 more in the hold")
+	check(not HomeWorks.has(a.store, "recall"), "no free recalls till it stands")
 	check((await c.run(a, "homesteadBuild", [])).get("error") == "Raise all six buildings to level 3 first.", "but not without the feats")
 	var yards: Dictionary = {}
 	for y: Dictionary in HomeWorks.yards():
@@ -280,6 +275,10 @@ func _init() -> void:
 	b.profile()["bounties_claimed"] = 12.0
 	c._spread("")
 	check((await c.run(a, "homesteadBuild", [])).has("built") and Homestead.tier(Homestead.of(b.store)) == 5, "the Castle stands")
+	check(HomeWorks.has(a.store, "recall") and HomeWorks.has(a.store, "lights"), "recalls and lights together")
+	check(Portal.recall_plan(a.profile())["n"] == 99 and Portal.recall_plan(b.profile())["n"] == 99, "home as often as they like, both of them")
+	check(HomeBoosts.lasts(a.store) == 90, "an hour and a half of boosts (%d)" % HomeBoosts.lasts(a.store))
+	check(HomeWorks.hold(b.store, b.profile()) == hold0 + 140, "50 more in the hold, and the Storehouse's 50")
 	check(not (Rules.data()["hats"] as Array).any(func(h: Dictionary) -> bool: return h["id"] == "crown"), "no crown to wear")
 	check(HomeWorks.has(a.store, "lights") and HomeWorks.plan(a.store).is_empty() and Homestead.next_build(Homestead.of(a.store)).is_empty(), "lit at night, and nothing is left to raise")
 	c._shared()["save"]["homestead"].erase("yards")

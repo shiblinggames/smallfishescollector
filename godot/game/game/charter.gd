@@ -384,8 +384,6 @@ func _home_news(s: Session, op: String, r: Dictionary) -> void:
 	# The rare things on the list are news; a load of timber is not.
 	if op == "homesteadBring" and r.has("rare"):
 		tell("%s brought %s for %s." % [s.captain_name(), r["rare"], r["for"]])
-	for id_: Variant in Js.list(r.get("opened")):
-		tell("Home is coming on. Open early: %s." % str(HomeWorks.perk(str(id_)).get("name", id_)).to_lower())
 
 
 ## Take the shared parts back from the captain who just acted.

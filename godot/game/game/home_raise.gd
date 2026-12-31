@@ -52,7 +52,7 @@ func _perks() -> Array:
 	if site == "":
 		return HomeWorks.perks(_house())
 	var l: Dictionary = HomeWorks.next_level(_db(), site)
-	return [] if l.is_empty() else [{ "id": "yard", "at": 1.0, "name": l["gives"], "text": l["text"], "image": l["image"] }]
+	return [] if l.is_empty() else [{ "id": "yard", "name": l["gives"], "text": l["text"], "image": l["image"] }]
 
 
 func _pic() -> Texture2D:
@@ -313,7 +313,7 @@ func _guide(v: VBoxContainer) -> void:
 	for o: Array in [
 		["goods_timber.png", "Bring things here", "Fish, timber, iron, doubloons. A little at a time is fine." if not ours else "Fish, timber, iron, doubloons. Everyone aboard can chip in."],
 		["sea/home-raise-2-2.png", "Watch it go up", "Everything you drop off fills the bar, and the house goes up on your island."],
-		["home_garden.png", "Get something back", "Benefits open along the way. You don't have to finish it first."],
+		["home_garden.png", "Finish it, get the lot", "Everything a house gives is yours the moment it's done."],
 	]:
 		var one: VBoxContainer = VBoxContainer.new()
 		one.custom_minimum_size.x = w
@@ -333,10 +333,6 @@ func _guide(v: VBoxContainer) -> void:
 ## What only a crew can use is not shown to a captain alone.
 func _ours(p: Dictionary) -> bool:
 	return p.get("crew") != true or HomeWorks.crewed(_db())
-
-
-static func _when(p: Dictionary) -> String:
-	return { 0.25: "At a quarter", 0.5: "At half", 0.75: "At three quarters" }.get(float(p["at"]), "When it stands")
 
 
 ## The picture that stands for a good: the fish of a water are one of its own.
@@ -382,14 +378,10 @@ func _bar_of(v: VBoxContainer, plain: bool = false) -> void:
 	var db: CaptainStore = _db()
 	var share: float = HomeWorks.share(db, site)
 	var marks: Array = []
-	var last: bool = false
 	for p: Dictionary in _perks().filter(_ours):
-		marks.append([p["id"], p["name"], p["at"], Skipper.tex(str(p["image"]))])
-		last = last or float(p["at"]) >= 1.0
-	if not last:
-		marks.append(["", _built_name(), 1.0, Skipper.tex(Homestead.data()["house"][_house()]["seaArt"])])
+		marks.append([p["id"], p["name"], Skipper.tex(str(p["image"])), p["text"]])
 	var b: HomeBar = HomeBar.new(share, _start(share), marks, plain, _built_name(), _wide())
-	b.picked.connect(func(id: String) -> void: room._choose("perk:" + id if id != "" else "house"))
+	b.picked.connect(func(id: String) -> void: room._choose("perk:" + id))
 	v.add_child(b)
 
 
@@ -401,10 +393,6 @@ func _whole(v: VBoxContainer) -> void:
 	var crew: bool = HomeWorks.crewed(db)
 	_stand(v, _pic(), _built_name())
 	var why: String = HomeWorks.missing(db, site)
-	var next: Dictionary = {}
-	for p: Dictionary in _perks().filter(_ours):
-		if next.is_empty() and share < float(p["at"]):
-			next = p
 	if why == "":
 		room._words(v, "Everything is here.", 28, SideMenu.GOOD)
 	elif share >= 1.0:
@@ -419,8 +407,11 @@ func _whole(v: VBoxContainer) -> void:
 	else:
 		if Js.obj(HomeWorks.plan(db, site)["goods"]).keys().all(func(g: String) -> bool: return HomeWorks.left(db, g, site) <= 0) and share < 1.0:
 			room._words(v, why, 26)
-		elif not next.is_empty():
-			room._words(v, "Next, %s: %s" % ["when it stands" if float(next["at"]) >= 1.0 else "at %d%%" % int(float(next["at"]) * 100.0), str(next["text"])], 26)
+		elif site == "":
+			room._words(v, "Finish it and all of this is yours.", 26)
+		else:
+			var does: String = str(_perks()[0]["text"])
+			room._words(v, "Once it's done, %s" % (does.left(1).to_lower() + does.substr(1)), 26)
 		_drop_off(v)
 	if crew:
 		_crew(v)
@@ -459,19 +450,17 @@ func _drop_off(v: VBoxContainer) -> void:
 func _bring_all(give: Array, what: String) -> void:
 	var into: String = site
 	var xp: Dictionary = {}
-	var opened: Array = []
 	for o: Array in give:
 		var r: Variant = await room._act("homesteadBring", [o[0], float(o[1]), o[2], into])
 		if not r is Dictionary or not (r as Dictionary).has("ok") or not room.is_inside_tree():
 			return
 		var k: String = "Fishing" if r["skill"] == "fishing" else "Navigation"
 		xp[k] = Js.num(xp.get(k)) + Js.num(r["xp"])
-		opened.append_array(Js.list(r.get("opened")))
 	var say: String = what + " in"
 	for k: String in xp:
 		if xp[k] > 0.0:
 			say += ". +%s %s XP" % [Js.thousands(xp[k]), k]
-	_said(say, opened)
+	_said(say)
 
 
 func _raise_it() -> void:
@@ -486,9 +475,9 @@ func _raise_it() -> void:
 	var r: Variant = await room._act("homesteadBuild", [], true)
 	if r is Dictionary and (r as Dictionary).has("built") and room.is_inside_tree():
 		# (The Castle has no bandana of its own.)
-		var line: String = "%s is up!"
+		var line: String = "%s is up, and everything it gives is yours!"
 		if Homestead.tier(room._home) < 5:
-			line = "%s is up! Everyone who helped has a new bandana in their Locker." if HomeWorks.crewed(_db()) else "%s is up! There is a new bandana in your Locker."
+			line = "%s is up, and everything it gives is yours! Everyone who helped has a new bandana in their Locker." if HomeWorks.crewed(_db()) else "%s is up, and everything it gives is yours! There's a new bandana in your Locker too."
 		room._say(line % r["built"], SideMenu.GOOD)
 		room._paint()
 
@@ -644,16 +633,12 @@ func _bring(good: String, n: int, which: Variant) -> void:
 	var say: String = "%s ⟡ in" % Js.thousands(float(n)) if good == "coin" else ("They're on it" if good.begins_with("hand:") else "%d %s in" % [n, name.to_lower() if HomeWorks.water_of(good) == "" else name])
 	if Js.num(r["xp"]) > 0.0:
 		say += ". +%s %s XP" % [Js.thousands(Js.num(r["xp"])), "Fishing" if r["skill"] == "fishing" else "Navigation"]
-	_said(say, Js.list(r.get("opened")))
+	_said(say)
 
 
-## What went in, along the top, and anything it opened.
-func _said(line: String, opened: Array) -> void:
-	var say: String = line
-	for p: Variant in opened:
-		say += ". %s is open!" % str(HomeWorks.perk(str(p))["name"])
-		Sound.chest(true)
-	room._say(say, SideMenu.GOOD)
+## What went in, along the top.
+func _said(line: String) -> void:
+	room._say(line, SideMenu.GOOD)
 	room._paint()
 
 
@@ -672,7 +657,7 @@ func _perk(v: VBoxContainer, p: Dictionary) -> void:
 	_stand(v, Skipper.tex(str(p["image"])), str(p["name"]))
 	room._words(v, str(p["text"]), 28)
 	_bar_of(v)
-	room._words(v, "Open." if HomeWorks.has(_db(), str(p["id"])) else "Opens %s." % _when(p).to_lower(), 26, SideMenu.GOOD if HomeWorks.has(_db(), str(p["id"])) else Side.ink(true))
+	room._words(v, "Open." if HomeWorks.has(_db(), str(p["id"])) else "Yours when it's finished.", 26, SideMenu.GOOD if HomeWorks.has(_db(), str(p["id"])) else Side.ink(true))
 
 
 ## For a house bought with coin: its gifts side by side.

@@ -93,12 +93,14 @@ const HOME_SLOT: int = 6
 const HOME_SLOT_2: int = 7
 
 
-## Every bunk there is: the hall's, and the longhouse's.
+## Every bunk there is: the hall's, and the longhouse's. (One at home with
+## somebody still in it stays till they are collected: these once opened early.)
 static func slots_of(db: CaptainStore, prof: Dictionary) -> Array:
 	var out: Array = range(int(Crew.hall_def(prof.get("crew_hall_tier"))["bunks"]))
-	if HomeWorks.has(db, "bunk"):
+	var taken: Array = _rows(db).map(func(r: Dictionary) -> int: return int(Js.num(r.get("slot"))))
+	if HomeWorks.has(db, "bunk") or taken.has(HOME_SLOT):
 		out.append(HOME_SLOT)
-	if HomeWorks.has(db, "bunk2"):
+	if HomeWorks.has(db, "bunk2") or taken.has(HOME_SLOT_2):
 		out.append(HOME_SLOT_2)
 	return out
 

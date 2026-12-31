@@ -5033,7 +5033,7 @@ by `tests/home_works_check.gd`. Built so far: the cottage and the longhouse.
   load lands, so a friend who joins later never makes it dearer.
 - Every load pays that captain Fishing or Navigation XP. When the house stands, everyone who
   brought anything gets a bandana that is never sold.
-- Parts open early at a quarter, half and three quarters of the goods (`perks`).
+- Nothing opens early: all a house gives (`perks`) opens when it stands (Kong, 2026-12-31; it used to open at a quarter, half and three quarters). The bar shows it all underneath.
 - **Alone** (Kong, 2026-12-29: "homestead should match with the multiplayer"; it was coin only) a
   captain is a crew of one: the same goods, feat and keepsakes at `crewScale`'s first number, and the
   same gifts, less what only a crew can use (the wanted list, the one Crew Hall).

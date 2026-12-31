@@ -22,9 +22,9 @@ extends RefCounted
 ## Scrap is the Forge's own (profile "forge_scrap"), but the Forge opens late, so
 ## a spare can be broken down here without it, for half the scrap (Forge.scrap_in).
 ##
-## PARTS OPEN EARLY: a perk (homeWorks.perks) belongs to a house and has an
-## `at`: the share of the goods brought at which it opens, 1 when the house
-## stands. No upkeep, and nothing is lost by staying away.
+## NOTHING OPENS EARLY: a perk (homeWorks.perks) belongs to a house and opens
+## when that house stands (Kong, 2026-12-31: "only get all the benefits once you
+## complete the build ... otherwise it's less incentive"). No upkeep, and nothing is lost by staying away.
 
 
 static func cfg() -> Dictionary:
@@ -260,17 +260,14 @@ static func perk(id: String) -> Dictionary:
 	return {}
 
 
-## Is this open here: its house stands, or enough has been brought to it.
+## Is this open here: its house stands.
 static func has(db: CaptainStore, id: String) -> bool:
 	if not on():
 		return false
 	var p: Dictionary = perk(id)
 	if p.is_empty() or (p.get("crew") == true and not crewed(db)):
 		return false
-	var t: int = Homestead.tier(Homestead.of(db))
-	if t >= int(p["house"]):
-		return true
-	return t + 1 == int(p["house"]) and float(p["at"]) < 1.0 and not plan(db).is_empty() and share(db) >= float(p["at"])
+	return Homestead.tier(Homestead.of(db)) >= int(p["house"])
 
 
 static func amount(db: CaptainStore, id: String) -> float:
@@ -484,7 +481,6 @@ static func bring(db: CaptainStore, uid: String, good: String, n: float, which: 
 	row["name"] = str(Js.nz(db.me(uid).get("username"), "A captain"))
 	row[good] = Js.num(row.get(good)) + give
 	w["by"][key] = row
-	var before: float = share(db, b)
 	if b == "":
 		h["works"] = w
 	else:
@@ -496,14 +492,7 @@ static func bring(db: CaptainStore, uid: String, good: String, n: float, which: 
 	var xp: float = float(give) * Js.num(def.get("xp"))
 	if xp > 0.0:
 		db.bump_stat(uid, "fishing_xp" if def.get("skill") == "fishing" else "expedition_xp", xp)
-	# The parts this load opened.
-	var opened: Array = []
-	for p: Dictionary in perks(int(Js.num(w["house"]))) if b == "" else []:
-		if before < float(p["at"]) and float(p["at"]) < 1.0 and has(db, str(p["id"])):
-			opened.append(p["id"])
-	if opened.has("recall"):
-		free_recalls(db, uid)
-	var out: Dictionary = { "ok": true, "gave": float(give), "xp": xp, "skill": def.get("skill"), "opened": opened, "for": "the house" if b == "" else str(yard(b)["name"]).replace("The ", "the ") }
+	var out: Dictionary = { "ok": true, "gave": float(give), "xp": xp, "skill": def.get("skill"), "for": "the house" if b == "" else str(yard(b)["name"]).replace("The ", "the ") }
 	if good.begins_with("rare:"):
 		var what: String = ""
 		for f: Dictionary in db.save["species"]:
