@@ -111,11 +111,27 @@ func _init() -> void:
 	b.profile()["sea_x"] = float(rock["x"])
 	b.profile()["sea_y"] = float(rock["y"])
 	b.profile()["isle_timber"] = {}
-	check(Explore.go_ashore(b.store, b.uid, rock["id"]).get("timber") == 4.0, "an isle in the Shallows gives 4 timber")
-	check(not Explore.go_ashore(b.store, b.uid, rock["id"]).has("timber") and not HomeWorks.grown(b.profile(), rock["id"]), "once")
+	var had: float = Js.num(b.profile().get("timber"))
+	check(Explore.gather(b.store, b.uid, rock["id"], 1.0).has("error"), "ashore first")
+	check(not Explore.go_ashore(b.store, b.uid, rock["id"]).has("timber"), "going ashore takes no timber")
+	var pile: float = HomeWorks.isle_left(b.store, b.uid, rock)
+	check(pile in [2.0, 3.0], "an isle in the Shallows holds 2 or 3 (%s)" % pile)
+	r = Explore.gather(b.store, b.uid, rock["id"], 1.0)
+	check(r.get("timber") == 1.0 and r.get("left") == pile - 1.0, "one log, and the rest stays (%s)" % [r])
+	r = Explore.gather(b.store, b.uid, rock["id"], 99.0)
+	check(r.get("timber") == pile - 1.0 and r.get("left") == 0.0 and Js.num(b.profile()["timber"]) == had + pile, "no more than there is (%s)" % [r])
+	check(Explore.gather(b.store, b.uid, rock["id"], 1.0).has("error") and not HomeWorks.grown(b.profile(), rock["id"]), "once a month")
 	clock[0] += SeaClock.CYCLE_MS * 30.0
-	r = Explore.go_ashore(b.store, b.uid, rock["id"])
-	check(r.get("already") == true and r.get("timber") == 4.0 and not r.has("doubloons"), "and again a sea month on, timber only (%s)" % [r])
+	check(HomeWorks.isle_left(b.store, b.uid, rock) in [2.0, 3.0], "and again a sea month on")
+	var mean: Dictionary = {}
+	for far: Dictionary in Rules.data()["isles"]:
+		var sum: float = 0.0
+		for mo: int in 40:
+			clock[0] += SeaClock.CYCLE_MS * 30.0
+			sum += HomeWorks.timber_isle(far)
+		clock[0] -= SeaClock.CYCLE_MS * 30.0 * 40.0
+		mean[far["band"]] = maxf(float(mean.get(far["band"], 0.0)), sum / 40.0)
+	check(mean["shallows"] < mean["open_waters"] and mean["open_waters"] < mean["deep"] and mean["deep"] < mean["abyss"] and mean["abyss"] < mean["ancient_deep"], "further out holds more (%s)" % [mean])
 	var raid: Dictionary = Battle.raid_def("corsairs_reckoning")
 	check(RaidRun.award_kill(b.store, b.uid, raid, str(raid["sequence"][0]), false).has("iron") == false, "a ship sunk gives none by itself")
 	check(RaidRun.open_crate(b.store, b.uid, raid, 0.0)["iron"] == 10.0 and HomeWorks.crate_iron(Battle.raid_def("cartographer")) == 13.0, "the crate gives it, more for a longer raid")

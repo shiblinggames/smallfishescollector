@@ -644,7 +644,7 @@ func _reach(at: Vector2) -> void:
 	if found == null:
 		found = SeaHunts.find_in_reach(self, at)
 	if found != null:
-		_hud.set_reach(found[0], found[1])
+		_hud.set_reach(found[0], found[1], (found as Array).size() > 2)
 		return
 	# The portal's mouth: it offers, once you have been out of it since the
 	# last passage, and never takes you by itself.

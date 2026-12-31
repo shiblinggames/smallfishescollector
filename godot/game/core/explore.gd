@@ -565,6 +565,20 @@ static func dig_here(db: CaptainStore, uid: String, site_id: String) -> Dictiona
 	}
 
 
+## The timber lying on an isle this captain has been ashore on, held for and
+## brought aboard (game/gather.gd): { timber, left }.
+static func gather(db: CaptainStore, uid: String, isle_id: String, n: float) -> Dictionary:
+	var i: Dictionary = isle(isle_id)
+	if i.is_empty() or not Js.list(db.save.get("discoveries")).has(i["id"]):
+		return { "ok": false, "error": "Go ashore there first." }
+	if not _near_enough(db.profile(uid, "sea_x, sea_y"), float(i["x"]), float(i["y"]), (float(i["r"]) + ISLE_LAND_EXTRA) * 3.0):
+		return { "ok": false, "error": "You are not close enough to land." }
+	var got: float = HomeWorks.take_isle(db, uid, i, n)
+	if got <= 0.0:
+		return { "ok": false, "error": "There's no timber left here." }
+	return { "ok": true, "timber": got, "left": HomeWorks.isle_left(db, uid, i) }
+
+
 static func go_ashore(db: CaptainStore, uid: String, isle_id: String) -> Dictionary:
 	var i: Dictionary = isle(isle_id)
 	if i.is_empty():
@@ -576,11 +590,9 @@ static func go_ashore(db: CaptainStore, uid: String, isle_id: String) -> Diction
 		return { "ok": false, "error": "%s is shut until Fishing %d." % [band["name"], int(_band_min(i["band"]))] }
 	if not _near_enough(profile, float(i["x"]), float(i["y"]), (float(i["r"]) + ISLE_LAND_EXTRA) * 3.0):
 		return { "ok": false, "error": "You are not close enough to land." }
-	# Timber washed up on every isle, once a sea month (Kong, 2026-12-31).
-	var timber: float = HomeWorks.cut_isle(db, uid, i)
 	var found: Array = db.save["discoveries"]
 	if found.has(i["id"]):
-		return { "ok": true, "already": true, "name": i["name"], "note": i.get("note") } if timber <= 0.0 else { "ok": true, "already": true, "name": i["name"], "note": i.get("note"), "timber": timber }
+		return { "ok": true, "already": true, "name": i["name"], "note": i.get("note") }
 	found.append(i["id"])
 	var gems: float = Js.num(i.get("gems"))
 	var doubloons: float = Js.num(i.get("doubloons"))
@@ -622,8 +634,6 @@ static func go_ashore(db: CaptainStore, uid: String, isle_id: String) -> Diction
 		"salvage": salvage, "stone": stone,
 		"newDoubloons": Js.num(purse.get("doubloons")), "newGems": Js.num(purse.get("gems")),
 	}
-	if timber > 0.0:
-		out["timber"] = timber
 	var spoils: Array = HomeBoosts.isle_spoils(db, uid)
 	if not spoils.is_empty():
 		out["finds"] = spoils

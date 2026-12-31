@@ -250,6 +250,15 @@ func _init() -> void:
 				await process_frame
 			if what == "landed":
 				await sea._land(isle)
+			# GATHER: seconds the button has been held off an isle been to.
+			if OS.get_environment("GATHER") != "":
+				(sea.session.save["discoveries"] as Array).append(isle["id"])
+				for f: int in 3:
+					await process_frame
+				if float(OS.get_environment("GATHER")) > 0.0:
+					Input.action_press("reach")
+					sea._hud._press_reach()
+					await create_timer(float(OS.get_environment("GATHER")), true, false, true).timeout
 		"hotspot":
 			# SPOT: which of the three (shoal, trench, flotsam); SPOT_TIER.
 			var hs: Dictionary = Hotspots.at_time(at)[0]

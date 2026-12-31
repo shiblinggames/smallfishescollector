@@ -124,6 +124,7 @@ var _modal: Control
 ## What is in reach, and the pill that offers it.
 var _reach_text: String = ""
 var _reach_act: Callable = Callable()
+var _reach_hold: bool = false
 var _reach_btn: Side.Tag
 ## WHAT THE WATER IS DOING TO HER (SeaMap.tsx's SeaCueChip): riding, against
 ## or crossing a current, full sail, in the kelp. Under the water's name.
@@ -445,7 +446,13 @@ func _ready() -> void:
 	_reach_btn = Side.Tag.new("", true)
 	_reach_btn.focus_mode = Control.FOCUS_NONE
 	_reach_btn.visible = false
-	_reach_btn.pressed.connect(_press_reach)
+	# (One that is held begins as it goes down, not as it comes up.)
+	_reach_btn.pressed.connect(func() -> void:
+		if not _reach_hold:
+			_press_reach())
+	_reach_btn.button_down.connect(func() -> void:
+		if _reach_hold:
+			_press_reach())
 	add_child(_reach_btn)
 	_reach_l = Side.word(_reach_btn, "", 27, Side.ink(false))
 	var key: Label = SettingsSheet.Cap.new(Pad.word("E"), false, 20)
@@ -1189,7 +1196,7 @@ func pad_changed() -> void:
 	var t: String = _reach_text
 	if _reach_btn.visible:
 		_reach_text = ""
-		set_reach(t, _reach_act)
+		set_reach(t, _reach_act, _reach_hold)
 
 
 static func chart_key(uid: String) -> String:
@@ -1295,8 +1302,9 @@ func _update_action() -> void:
 
 ## The sea says what the boat can reach ("" for nothing) and what pressing it
 ## does. A new label pops the pill in again, as the web keys it by its text.
-func set_reach(text: String, act: Callable) -> void:
+func set_reach(text: String, act: Callable, held: bool = false) -> void:
 	_reach_act = act
+	_reach_hold = held
 	var show: bool = text != "" and _modal == null and (phase == "idle" or phase == "result")
 	if text == _reach_text and _reach_btn.visible == show:
 		return
@@ -1315,6 +1323,11 @@ func set_reach(text: String, act: Callable) -> void:
 	key.position = Vector2(28.0 + _reach_l.size.x + 14.0, (52.0 - key.size.y) / 2.0)
 	_reach_btn.pivot_offset = Vector2(full / 2.0, 27)
 	Motion.arrive(_reach_btn, "s")
+
+
+## Is it being held down: its key, the pad's button or the mouse on it.
+func reach_held() -> bool:
+	return _reach_btn.visible and (Input.is_action_pressed("reach") or _reach_btn.is_pressed() or water.is_empty() and Input.is_action_pressed("fish_act"))
 
 
 func _press_reach() -> void:

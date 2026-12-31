@@ -326,8 +326,14 @@ static func crate_iron(raid: Dictionary) -> float:
 	return maxf(Js.num(c.get("least")), Js.num(c.get("base")) + Js.num(c.get("ship")) * Js.list(raid.get("sequence")).size()) if on() else 0.0
 
 
-static func timber_isle(band: String) -> float:
-	return Js.num(Js.obj(Js.obj(cfg().get("timber")).get("isle")).get(band)) if on() else 0.0
+## What washes up on an isle this sea month: more the further out it lies (Kong,
+## 2026-12-31), somewhere in its water's range, and the same for every captain.
+static func timber_isle(isle: Dictionary) -> float:
+	var span: Array = Js.list(Js.obj(Js.obj(cfg().get("timber")).get("isle")).get(isle["band"]))
+	if not on() or span.is_empty():
+		return 0.0
+	var roll: int = absi(("%s:%d" % [isle["id"], SeaClock.month(Clock.now_ms())]).hash())
+	return float(int(span[0]) + roll % (int(span[1]) - int(span[0]) + 1))
 
 
 ## Whether an isle has timber washed up on it: once each sea month (profile "isle_timber").
@@ -336,14 +342,42 @@ static func grown(p: Dictionary, isle_id: String) -> bool:
 	return on() and (last == null or int(Js.num(last)) != SeaClock.month(Clock.now_ms()))
 
 
-static func cut_isle(db: CaptainStore, uid: String, isle: Dictionary) -> float:
-	if not grown(db.me(uid), str(isle["id"])):
+## What is still lying on an isle for this captain: the woodcutter's map and the
+## great hall's woodpile counted in, less what they have taken this month
+## (profile "isle_taken" { isle: [month, how many] }).
+static func isle_left(db: CaptainStore, uid: String, isle: Dictionary) -> float:
+	var id: String = str(isle["id"])
+	if not grown(db.me(uid), id):
 		return 0.0
-	var cut: Dictionary = Js.obj(db.me(uid).get("isle_timber")).duplicate()
-	cut[str(isle["id"])] = float(SeaClock.month(Clock.now_ms()))
-	db.update_profile(uid, { "isle_timber": cut })
-	# (The woodcutter's map, a boost from home.)
-	return gain(db, uid, "timber", ceil(timber_isle(str(isle["band"])) * (1.0 + HomeBoosts.on(db, "woodmap"))))
+	var n: float = ceil(timber_isle(isle) * (1.0 + HomeBoosts.on(db, "woodmap")))
+	if has(db, "woodpile"):
+		n += maxf(1.0, float(Js.round(n * amount(db, "woodpile"))))
+	return maxf(0.0, n - _isle_taken(db.me(uid), id))
+
+
+static func _isle_taken(p: Dictionary, id: String) -> float:
+	var t: Array = Js.list(Js.obj(p.get("isle_taken")).get(id))
+	return Js.num(t[1]) if t.size() == 2 and int(Js.num(t[0])) == SeaClock.month(Clock.now_ms()) else 0.0
+
+
+## So many logs taken off it (no more than there are). The last of them closes
+## the isle until the next month, so a map lit afterwards finds nothing there.
+static func take_isle(db: CaptainStore, uid: String, isle: Dictionary, want: float) -> float:
+	var id: String = str(isle["id"])
+	var left: float = isle_left(db, uid, isle)
+	var n: float = clampf(floor(want), 0.0, left)
+	if n <= 0.0:
+		return 0.0
+	var month: float = float(SeaClock.month(Clock.now_ms()))
+	var taken: Dictionary = Js.obj(db.me(uid).get("isle_taken")).duplicate()
+	if n >= left:
+		taken.erase(id)
+		db.update_profile(uid, { "isle_timber": Js.obj(db.me(uid).get("isle_timber")).merged({ id: month }, true) })
+	else:
+		taken[id] = [month, _isle_taken(db.me(uid), id) + n]
+	db.update_profile(uid, { "isle_taken": taken })
+	db.bump_stat(uid, "timber", n)
+	return n
 
 
 # ── Bringing goods ────────────────────────────────────────────────────────────

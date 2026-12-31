@@ -3753,7 +3753,7 @@
    "timber": {
     "trawl": {"shallows": 2, "open_waters": 3, "deep": 4, "abyss": 5, "ancient_deep": 8},
     "crate": {"wooden": 4, "metal": 6, "gold": 9, "diamond": 13, "ancient": 18},
-    "isle": {"shallows": 4, "open_waters": 5, "deep": 6, "abyss": 8, "ancient_deep": 10}
+    "isle": {"shallows": [2, 3], "open_waters": [3, 4], "deep": [5, 7], "abyss": [7, 11], "ancient_deep": [10, 15]}
    },
    "iron": {
     "voyage": {"coastal": 2, "open": 4, "deep": 6, "triangle": 8, "shroud": 10},

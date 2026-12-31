@@ -350,8 +350,8 @@ func _init() -> void:
 	check(HomeBoosts.idle("lantern", {}) == "" and is_equal_approx(HomeBoosts.catch_mult(fdb), 1.28), "it burns at night")
 	s.profile()["isle_timber"] = {}
 	s.profile()["timber"] = 0.0
-	var plain_t: float = HomeWorks.timber_isle("abyss")
-	var cut_t: float = HomeWorks.cut_isle(fdb, s.uid, { "id": "zz", "band": "abyss" })
+	var plain_t: float = HomeWorks.timber_isle({ "id": "zz", "band": "abyss" })
+	var cut_t: float = HomeWorks.take_isle(fdb, s.uid, { "id": "zz", "band": "abyss" }, 99.0)
 	check(cut_t >= plain_t * 1.5 and Js.num(s.profile()["timber"]) == cut_t, "half as much timber again (%s of %s)" % [cut_t, plain_t])
 	clock[0] += SeaClock.CYCLE_MS * 0.45
 	check(HomeBoosts.idle("lantern", {}) == "Only at night" and HomeBoosts.catch_mult(fdb) == 1.0, "and does nothing by day")
