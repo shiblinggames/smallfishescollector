@@ -177,7 +177,23 @@ static func tex(url: Variant) -> Texture2D:
 	if String(url).begins_with("fish_thumbs/"):
 		return _thumb_tex(String(url))
 	var path: String = "res://art/%s" % String(url).trim_prefix("/")
-	return load(path) if ResourceLoader.exists(path) else null
+	var t: Texture2D = _kept.get(path)
+	if t == null:
+		t = load(path) if ResourceLoader.exists(path) else null
+	if t != null:
+		# The latest last, so the one longest unasked for is the one let go.
+		_kept.erase(path)
+		_kept[path] = t
+		if _kept.size() > KEEP:
+			_kept.erase(_kept.keys()[0])
+	return t
+
+
+## THE LAST PICTURES SHOWN, HELD (2026-12-31): a page let its pictures go as it
+## shut and read them off the disk again the next time, a tenth of a second of
+## stopped water at the Den's door every visit.
+const KEEP: int = 64
+static var _kept: Dictionary = {}
 
 
 ## The fish thumbnails (tools/setup.mjs, 192 px), held once loaded: a shelf
