@@ -539,6 +539,21 @@ func _init() -> void:
 		"chart", "chartzoom", "course":
 			sea._boat.position = Vector2(-1500, 2600)
 			sea._course.set_to(Vector2(9000, 9000), "Abyss edge", what == "course")
+			# CHART_HUNT: the Smithy at 3 and two things pinned.
+			if OS.get_environment("CHART_HUNT") != "":
+				sea.session.save["homestead"] = { "house": 3.0, "yards": { "smithy": { "level": 3.0 } } }
+				p["wants"] = ["item:krusts_carapace", "item:war_drum"]
+				var cd: Array = []
+				for cn: Dictionary in Campaign.nodes():
+					if cn["id"] == "cartographer":
+						break
+					cd.append(cn["id"])
+					if cn.get("raidId") != null:
+						sea.session.store.add_clear(sea.session.uid, str(cn["raidId"]), 400000.0)
+				p["raid_node_progress"] = { "cleared": cd, "choices": {} }
+				p["has_completed_practice_raid"] = true
+				sea._campaign.refresh()
+				sea._xfog.bits.fill(255)
 			for f: int in 30:
 				await process_frame
 			if what != "course":
@@ -2851,6 +2866,18 @@ func _init() -> void:
 						if not g2.begins_with("hand:"):
 							yg[g2] = floor(HomeWorks.need(sea.session.store, g2, yb) * 0.6)
 					ys[yb]["works"] = { "size": 1.0, "got": yg, "by": { "a": yg } }
+			# HSPARE: spare raid items; HWANT: pinned ones.
+			if OS.get_environment("HSPARE") != "":
+				p["raid_items"] = ["gunners_sight", "reinforced_hull", "reinforced_hull", "war_drum", "war_drum", "war_drum", "corsair_prime_cannon", "corsair_prime_cannon", "corsair_cannon", "corsair_cannon", "chain_shot", "chain_shot"]
+				p["equipped_raid_items"] = ["corsair_prime_cannon"]
+				p["kept_items"] = ["corsair_prime_cannon"]
+				p["forge_scrap"] = 40.0
+				if OS.get_environment("HSPARE") == "forge":
+					p["gauntlet_upgrades"] = ["forge"]
+			if OS.get_environment("HWANT") != "":
+				p["wants"] = ["item:war_drum", "item:captains_carapace"]
+				for rq: String in ["captain_krust", "the_quartermaster"]:
+					sea.session.store.add_clear(sea.session.uid, rq, 400000.0)
 			# HRACK: fish on the rack, one with a price, and one kept.
 			if OS.get_environment("HRACK") != "":
 				var rk: Dictionary = {}

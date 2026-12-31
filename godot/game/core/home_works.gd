@@ -597,8 +597,23 @@ static func wanted_by(db: CaptainStore, what: String) -> Array:
 	return out
 
 
+## A captain can pin what they are after: a crew from the cottage on, and anyone
+## with the Smithy at level 3.
+static func can_want(db: CaptainStore) -> bool:
+	return has(db, "wanted") or level(db, "smithy") >= 3
+
+
+## THE HUNT (the Smithy at level 3): the pinned items a raid's crate can hold,
+## [] for none. The Challenge drops what the raid does.
+static func hunts(db: CaptainStore, uid: String, raid: String) -> Array:
+	if raid == "" or level(db, "smithy") < 3:
+		return []
+	var pool: Array = Js.list(Battle.raid_def(raid).get("loot")).map(func(o: Dictionary) -> String: return "item:%s" % o["id"])
+	return Js.list(db.me(uid).get("wants")).filter(func(w: Variant) -> bool: return pool.has(w)).map(func(w: Variant) -> String: return str(w).get_slice(":", 1))
+
+
 static func want(db: CaptainStore, uid: String, what: String) -> Dictionary:
-	if not has(db, "wanted"):
+	if not can_want(db):
 		return { "error": "There is no wall for a wanted list yet." }
 	var l: Array = Js.list(db.me(uid).get("wants")).duplicate()
 	if l.has(what):

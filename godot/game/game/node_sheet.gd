@@ -426,9 +426,10 @@ func _raid(box: VBoxContainer, v: VBoxContainer) -> void:
 		_field.gap(14, box)
 		_head(box, "The crate may hold")
 		var g2: GridContainer = _shelf(box, 4)
+		var after: Array = HomeWorks.hunts(session.store, session.uid, rid)
 		for o: Dictionary in got:
 			var it: Dictionary = Armory.item(str(o["id"]))
-			_prize_tile(g2, 152.0, 100.0, str(o["id"]), str(o.get("label", it.get("name", ""))), str(it.get("rarity", "")).capitalize() if not it.is_empty() else "Hat" if str(o["id"]).begins_with("hat:") else "Ship paint")
+			_prize_tile(g2, 152.0, 100.0, str(o["id"]), str(o.get("label", it.get("name", ""))), "You're after this" if after.has(o["id"]) else str(it.get("rarity", "")).capitalize() if not it.is_empty() else "Hat" if str(o["id"]).begins_with("hat:") else "Ship paint")
 	# On the sea: the boss.
 	var boss: Dictionary = Js.obj(foes.get(raid.get("bossId")))
 	var who: String = str(boss.get("name", _n["label"]))

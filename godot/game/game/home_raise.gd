@@ -712,12 +712,29 @@ func garden(box: VBoxContainer, v: VBoxContainer) -> void:
 
 # ── The wanted list ───────────────────────────────────────────────────────────
 
+## The raids the captain or the crew have beaten, and the first of all.
+func _raids() -> Array:
+	var out: Array = []
+	for raid: String in Js.list(HomeWorks.view(_db()).get("cleared")) + Js.list(_db().save.get("clears")) + ["corsairs_reckoning"]:
+		if not out.has(raid.trim_suffix("_challenge")):
+			out.append(raid.trim_suffix("_challenge"))
+	return out
+
+
+## A raid by its mark's name on the chart.
+static func _where(raid: String) -> String:
+	for n: Dictionary in Campaign.nodes():
+		if n.get("raidId") == raid:
+			return str(n["label"])
+	return ""
+
+
 ## What can be wanted: what the raids the crew have beaten can pay, what lies in
 ## the chest, and whatever is already on the wall.
 func _wantable() -> Array:
 	var out: Array = []
 	var view: Dictionary = HomeWorks.view(_db())
-	for raid: String in Js.list(view.get("cleared")) + ["corsairs_reckoning"]:
+	for raid: String in _raids():
 		for row: Dictionary in Js.list(Battle.raid_def(raid).get("loot")):
 			if not out.has(row["id"]) and not Armory.item(str(row["id"])).is_empty():
 				out.append(row["id"])
@@ -737,13 +754,21 @@ func wanted(box: VBoxContainer, v: VBoxContainer) -> void:
 	ids.sort_custom(func(a: String, b: String) -> bool:
 		var pa: bool = mine.has("item:" + a)
 		return pa if pa != mine.has("item:" + b) else SideMenu.item_name(a) < SideMenu.item_name(b))
-	room._how_to(box, "Pin what you're hunting for so your crew can help!")
+	var marks: bool = HomeWorks.level(_db(), "smithy") >= 3
+	room._how_to(box, ("Pin what you're after! The chart marks the raids that drop it" + (", and your crew can help." if HomeWorks.crewed(_db()) else ".")) if marks else "Pin what you're hunting for so your crew can help!")
 	var pick: String = str(room._picked(ids, ids[0]))
 	var g: GridContainer = room._shelf(box, 3)
 	for id: String in ids:
 		room._thing(g, 158.0, id == pick, SideMenu.item_tex(id), SideMenu.item_name(id), "Pinned" if mine.has("item:" + id) else "", SideMenu.item_shine(id), func() -> void: room._choose(id))
 	_stand(v, SideMenu.item_tex(pick), SideMenu.item_name(pick), SideMenu.item_shine(pick))
 	room._does(v, pick, 0)
+	if marks:
+		var from: Array = []
+		for raid: String in _raids():
+			if Js.list(Battle.raid_def(raid).get("loot")).any(func(o: Dictionary) -> bool: return o["id"] == pick):
+				from.append(_where(raid))
+		if not from.is_empty():
+			room._words(v, "Drops at %s" % " and ".join(PackedStringArray(from)), 24)
 	var has: bool = mine.has("item:" + pick)
 	room._button(v, "Take it down" if has else "I want this", func() -> void: room._act("wantItem", ["item:" + pick]), not has and mine.size() >= HomeWorks.WANTS, has)
 	room._field.gap(10, v)

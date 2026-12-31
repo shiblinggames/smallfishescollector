@@ -84,7 +84,7 @@ func _init() -> void:
 	# ── What they give ──
 	home.call(1)
 	check(HomeWorks.hold(db, p) == hold0 + 50, "room for 50 more")
-	check(Forge.scrap_cost(db, 50.0) == 35.0 and Forge.scrap_cost(db, 10.0) == 7.0, "30%% less scrap")
+	check(HomeWorks.can_want(db) and HomeWorks.gives(db, "smithy") == 0.0, "pins, and no percent off scrap")
 	check(Bunks.rate_at(db, 1.0) == floor(Bunks.rate_per_hour(1.0) * 1.3 + 0.001), "30%% more in the bunks")
 	check(Rack.keeps(db) and Rack.prices(db) and Rack.room(db) == 80, "keeping, a rack for 80, and prices")
 	var f: Dictionary = (db.save["species"] as Array)[0]

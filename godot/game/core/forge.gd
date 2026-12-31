@@ -44,11 +44,6 @@ const FLAGS: Array = ["lethal_save", "ambush_each_phase", "pierce_crit", "ward_r
 const DOWNSIDES: Array = ["noncrit_damage_mult"]
 
 
-## What a bench job takes in scrap, less what the Smithy at home saves.
-static func scrap_cost(db: CaptainStore, full: float) -> float:
-	return ceil(full * (1.0 - HomeWorks.gives(db, "smithy")) - 0.001)
-
-
 static func recipes() -> Array:
 	return Js.list(Rules.data().get("forgeRecipes"))
 
@@ -214,7 +209,7 @@ static func transmute(db: CaptainStore, uid: String, epic: String) -> Dictionary
 		return { "error": "Transmuting is locked. Unlock the Abyssal Accelerator in the Don's Locker." }
 	if int(counts(Js.list(p.get("raid_items"))).get(epic, 0)) < 2:
 		return { "error": "Transmuting takes two copies of it." }
-	var cost: float = scrap_cost(db, TRANSMUTE_SCRAP)
+	var cost: float = TRANSMUTE_SCRAP
 	if Js.num(p.get("forge_scrap")) < cost:
 		return { "error": "Transmuting takes %d scrap." % int(cost) }
 	_scrap(db, uid, -cost)
@@ -271,7 +266,7 @@ static func temper(db: CaptainStore, uid: String, id: String) -> Dictionary:
 		return { "error": "It is tempered as far as it goes." }
 	if int(counts(Js.list(p.get("raid_items"))).get(id, 0)) < 2:
 		return { "error": "Tempering takes a spare copy of it." }
-	var cost: float = scrap_cost(db, float(TEMPER_SCRAP[g]))
+	var cost: float = float(TEMPER_SCRAP[g])
 	if Js.num(p.get("forge_scrap")) < cost:
 		return { "error": "Tempering to +%d takes %d scrap." % [g + 1, int(cost)] }
 	_scrap(db, uid, -cost)
@@ -305,6 +300,67 @@ static func salvage(db: CaptainStore, uid: String, id: String) -> Dictionary:
 	_scrap(db, uid, worth)
 	_tidy(db, uid)
 	return { "ok": true, "scrap": worth }
+
+
+# ── The Smithy at home ───────────────────────────────────────────────────────
+
+## THE SMITHY (Kong, 2026-12-31: no more percents; it used to take scrap off the
+## bench's prices):
+##   level 1  every spare broken down in one press
+##   level 2  this Forge, opened from home, once it is theirs
+##   level 3  the wanted list, and the raids that drop what is on it marked on
+##            the chart (HomeWorks.hunts)
+## A SPARE is a copy past the first: one of everything always stays, and all
+## that are mounted. An Abyssal one never goes, nor a kind told to stay (profile
+## "kept_items"). [{ id, name, n, rank, worth (each), keep }], dearest last.
+static func spares(db: CaptainStore, uid: String) -> Array:
+	var p: Dictionary = db.me(uid)
+	var held: Dictionary = counts(Js.list(p.get("raid_items")))
+	var worn: Dictionary = counts(Js.list(p.get("equipped_raid_items")))
+	var out: Array = []
+	for id: String in held:
+		var it: Dictionary = Armory.item(id)
+		var rank: int = int(HomeWorks.RANKS.get(str(it.get("rarity", "")), 0))
+		var n: int = int(held[id]) - maxi(1, int(worn.get(id, 0)))
+		if n > 0 and rank > 0:
+			out.append({ "id": id, "name": str(it.get("name", id)), "n": n, "rank": rank, "worth": scrap_in(p, id), "keep": Js.list(p.get("kept_items")).has(id) })
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["rank"] < b["rank"] if a["rank"] != b["rank"] else a["name"] < b["name"])
+	return out
+
+
+## Tell a kind to stay, or let it go again.
+static func keep_item(db: CaptainStore, uid: String, id: String) -> Dictionary:
+	if HomeWorks.level(db, "smithy") < 1:
+		return { "error": "You need the Smithy at home for that." }
+	if Armory.item(id).is_empty():
+		return { "error": "There is no such thing." }
+	var l: Array = Js.list(db.me(uid).get("kept_items")).duplicate()
+	var on: bool = not l.has(id)
+	if on:
+		l.append(id)
+	else:
+		l.erase(id)
+	db.update_profile(uid, { "kept_items": l })
+	return { "ok": true, "kept": on }
+
+
+## Break down one kind's spares, or ("") every spare not told to stay.
+static func break_spares(db: CaptainStore, uid: String, id: String = "") -> Dictionary:
+	if HomeWorks.level(db, "smithy") < 1:
+		return { "error": "You need the Smithy at home for that." }
+	var n: int = 0
+	var made: float = 0.0
+	for o: Dictionary in spares(db, uid):
+		if o["id"] == id or (id == "" and not o["keep"]):
+			for k: int in int(o["n"]):
+				_take(db, uid, o["id"])
+			n += int(o["n"])
+			made += float(o["n"]) * float(o["worth"])
+	if n == 0:
+		return { "error": "There's nothing spare to break down." }
+	_scrap(db, uid, made)
+	_tidy(db, uid)
+	return { "ok": true, "broke": float(n), "scrap": made }
 
 
 # ── The bench, read ──────────────────────────────────────────────────────────

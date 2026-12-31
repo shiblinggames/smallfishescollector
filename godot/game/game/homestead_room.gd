@@ -18,6 +18,8 @@ extends SideMenu
 ##   RACK       fish hung up at home, and the price each is waiting for
 ##              (game/home_rack.gd)
 ##   GARDEN, WANTED  the longhouse's free bait, and what each captain is after
+##   SMITHY   spare raid items broken down in one press, and the way to the Forge
+##              (game/home_smithy.gd)
 ## A room not built yet is not in the tabs: Build says what each house opens.
 
 ## Every room is one 1280 by 720 picture from one straight-on camera, and every
@@ -31,6 +33,7 @@ var _boosts: HomeHearth = HomeHearth.new()
 var _raise: HomeRaise = HomeRaise.new()
 var _trips: HomeTrips = HomeTrips.new()
 var _rack: HomeRack = HomeRack.new()
+var _smithy: HomeSmithy = HomeSmithy.new()
 var _busy: bool = false
 var _queued: bool = false
 
@@ -91,9 +94,12 @@ func _tabs() -> Array:
 	_rack.room = self
 	if Rack.room(session.store) > 0:
 		out.append(["rack", "Rack"])
+	_smithy.room = self
+	if HomeWorks.level(session.store, "smithy") > 0:
+		out.append(["smithy", "Smithy"])
 	if HomeWorks.has(session.store, "garden"):
 		out.append(["garden", "Garden", HomeWorks.garden_days(session.store, session.uid) > 0])
-	if HomeWorks.has(session.store, "wanted"):
+	if HomeWorks.can_want(session.store):
 		out.append(["wanted", "Wanted"])
 	return out
 
@@ -114,7 +120,7 @@ func _purses() -> Array:
 
 
 func _rest() -> Array:
-	return { "main": [10, 0], "gallery": [56, 0], "menagerie": [56, 0], "boosts": [176, 158], "rack": [330, 290] }.get(_tab, [])
+	return { "main": [10, 0], "gallery": [56, 0], "menagerie": [56, 0], "boosts": [176, 158], "rack": [330, 290], "smithy": [330, 290], "wanted": [330, 290] }.get(_tab, [])
 
 
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
@@ -136,6 +142,8 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 			_trips.fill(box, v)
 		"rack":
 			_rack.fill(box, v)
+		"smithy":
+			_smithy.fill(box, v)
 		"garden":
 			_raise.garden(box, v)
 		"wanted":

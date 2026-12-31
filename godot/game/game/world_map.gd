@@ -286,6 +286,7 @@ func _glance() -> void:
 			_paint_side())
 		v.add_child(stop)
 		_portal_there(v, sea._course.dest)
+	_hunting(v)
 	_head(v, "Weather")
 	_weather(v)
 	_head(v, "Charted")
@@ -307,6 +308,49 @@ func _glance() -> void:
 			_paint_side())
 		h.add_child(b)
 	_side.gap(26)
+
+
+## THE HUNT (the Smithy at level 3): what this captain has pinned at home, and
+## the raids that drop it. Read once; nothing pins with the chart open.
+var _hunts: Dictionary = {}
+
+
+func _hunt(nid: String) -> Array:
+	if not _hunts.has(nid):
+		_hunts[nid] = HomeWorks.hunts(sea.session.store, sea.session.uid, str(Js.nz(Campaign.node(nid).get("raidId"), "")))
+	return _hunts[nid]
+
+
+## Each thing pinned, and the raids it drops from: pressed, that raid's mark.
+func _hunting(v: Control) -> void:
+	if HomeWorks.level(sea.session.store, "smithy") < 3:
+		return
+	var pins: Array = Js.list(sea.session.profile().get("wants")).filter(func(w: Variant) -> bool: return str(w).begins_with("item:"))
+	if pins.is_empty():
+		return
+	_head(v, "You're after")
+	var camps: Array = _all_marks().filter(func(m: Dictionary) -> bool: return m["kind"] == "camp" and m["data"]["ship"])
+	for w: Variant in pins:
+		var id: String = str(w).get_slice(":", 1)
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		v.add_child(row)
+		Side.picture(row, SideMenu.item_tex(id), 50.0, 50.0)
+		var words: VBoxContainer = VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.add_theme_constant_override("separation", -2)
+		row.add_child(words)
+		Side.word(words, SideMenu.item_name(id), 25, Side.ink(true), false, "read")
+		var from: Array = camps.filter(func(m: Dictionary) -> bool: return _hunt(str(m["data"]["id"])).has(id))
+		for m: Dictionary in from:
+			var go: Side.Say = Side.Say.new(str(m["name"]), 21, Paper.NIGHT_GOLD, Side.ink(true))
+			go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			go.pressed.connect(func() -> void:
+				_center_to = m["at"]
+				_show(m))
+			words.add_child(go)
+		if from.is_empty():
+			Side.word(words, "No raid on your chart drops it yet.", 20, Side.soft(true), false, "read", true)
 
 
 ## A name, and its number large at the right; a few words under.
@@ -593,7 +637,8 @@ func _card_lines(m: Dictionary) -> Array:
 		"camp":
 			var ch: Dictionary = Campaign.chapter_for(str(d["id"]))
 			var st: String = {"cleared": "Done.", "available": "Waiting on you.", "locked": "Not yet."}.get(str(sea._campaign.status.get(d["id"], "locked")), "")
-			return [str(ch["title"]), str(Campaign.node(str(d["id"])).get("flavor", "")), st]
+			var hunt: Array = _hunt(str(d["id"])) if d["ship"] else []
+			return [str(ch["title"]), str(Campaign.node(str(d["id"])).get("flavor", "")), st] + ([] if hunt.is_empty() else ["You're after its %s!" % " and ".join(PackedStringArray(hunt.map(func(id: String) -> String: return SideMenu.item_name(id))))])
 	return []
 
 
@@ -1319,7 +1364,16 @@ func _draw_marks() -> void:
 					_marks.draw_string(font, at + Vector2(-4, -19 + bob), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.82, 0.38))
 				elif st3 == "cleared":
 					_marks.draw_string(small, at + Vector2(7, -6), "\u2713", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.2, 0.5, 0.25))
-				if _scale > 0.04 or hot or next:
+				# What is pinned at home and drops here, over its mast.
+				var after: Array = _hunt(nid3) if m["data"]["ship"] else []
+				for q: int in after.size():
+					var hc: Vector2 = at + Vector2((q - (after.size() - 1) * 0.5) * 44.0, -58.0 if next else -36.0)
+					_marks.draw_circle(hc, 20.0, Side.bar(false))
+					_marks.draw_arc(hc, 20.0, 0.0, TAU, 32, Paper.NIGHT_GOLD, 2.5, true)
+					var ht: Texture2D = SideMenu.item_tex(after[q])
+					var hs: Vector2 = ht.get_size() * (30.0 / maxf(ht.get_width(), ht.get_height()))
+					_marks.draw_texture_rect(ht, Rect2(hc - hs * 0.5, hs), false)
+				if _scale > 0.04 or hot or next or not after.is_empty():
 					_name(small, at + Vector2(0, 24), str(m["name"]), 17, ink, true, hot or next)
 			"pin":
 				_marks.draw_line(at, at - Vector2(0, 18), ink, 1.6, true)

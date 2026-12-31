@@ -145,6 +145,8 @@ static func _run(db: CaptainStore, uid: String, op: String, a: Array) -> Variant
 		"forgeTransmute": return Forge.transmute(db, uid, str(a[0]))
 		"forgeNote": return Forge.buy_note(db, uid)
 		"forgeTemper": return Forge.temper(db, uid, str(a[0]))
+		"smithyBreak": return Forge.break_spares(db, uid, str(a[0]) if not a.is_empty() else "")
+		"smithyKeep": return Forge.keep_item(db, uid, str(a[0]))
 		"forgeSalvage": return Forge.salvage(db, uid, str(a[0]))
 		"bountyState": return Bounties.state(db, uid)
 		"claimBounty": return Bounties.claim(db, uid, str(a[0]))
