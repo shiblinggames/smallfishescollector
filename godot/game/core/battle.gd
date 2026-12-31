@@ -99,6 +99,11 @@ static func fight_at(raid: Dictionary, r: int) -> Dictionary:
 	return { "enemyId": raid["bossId"] if boss else seq[r % (n + 1)], "boss": boss, "of": n + 1 }
 
 
+## Straight to the raid's boss (the practice yard).
+static func to_boss(b: Dictionary) -> void:
+	start_fight(b, Js.list(raid_def(str(b["raidId"])).get("sequence")).size())
+
+
 ## A new battle for a raid and its party (seats from seat_for).
 static func begin(raid_id: String, seats: Array, tier: String = "normal") -> Dictionary:
 	var raid: Dictionary = raid_def(raid_id)

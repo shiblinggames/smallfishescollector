@@ -21,7 +21,17 @@ extends SideMenu
 ##   SAVINGS  money put away for a while, with interest (game/home_savings.gd)
 ##   SMITHY   spare raid items broken down in one press, and the way to the Forge
 ##              (game/home_smithy.gd)
-## A room not built yet is not in the tabs: Build says what each house opens.
+##   ROUNDS   every chore waiting at home in one press (game/home_rounds.gd)
+##   OUTFITS  what you fish with, and your raid setups, saved and put back on
+##              (game/home_outfits.gd)
+##   PRACTICE any boss beaten already, for nothing (game/home_practice.gd)
+## FOUR GROUPS (Kong, 2026-12-31: "group things and organize things as cleanly
+## and effectively as you can"): Build, what there is to collect, what gets you
+## ready to go out, and the rooms. A page not built yet is not in the tabs: Build
+## says what each house opens.
+
+## Asked for at home, done out on the water once the menu has shut.
+signal practise(raid_id: String)
 
 ## Every room is one 1280 by 720 picture from one straight-on camera, and every
 ## furnishing is drawn at its true size for it (port_rules homeRooms): a piece
@@ -36,6 +46,9 @@ var _trips: HomeTrips = HomeTrips.new()
 var _rack: HomeRack = HomeRack.new()
 var _smithy: HomeSmithy = HomeSmithy.new()
 var _savings: HomeSavings = HomeSavings.new()
+var _rounds: HomeRounds = HomeRounds.new()
+var _outfits: HomeOutfits = HomeOutfits.new()
+var _practice: HomePractice = HomePractice.new()
 var _busy: bool = false
 var _queued: bool = false
 
@@ -74,6 +87,11 @@ func _again() -> void:
 		_paint()).call_deferred()
 
 
+func _groups() -> Array:
+	return [["build", "Build", ["build"]], ["collect", "Collect", ["rounds", "trips", "garden", "rack", "savings"]],
+		["ready", "Get ready", ["boosts", "outfits", "practice", "smithy", "wanted"]], ["rooms", "Rooms", ["main", "gallery", "menagerie", "trophy"]]] if HomeWorks.on() else []
+
+
 func _tabs() -> Array:
 	_home = Homestead.of(session.store)
 	_rw = get_viewport_rect().size.x - wide - Side.Field.WANDER - 70.0
@@ -87,13 +105,24 @@ func _tabs() -> Array:
 	_raise.room = self
 	var ready: bool = _raise.ready() if _raise.on() else not nx.is_empty() and _purse() >= float(nx["cost"])
 	out.push_front(["build", "Build", ready])
+	_rounds.room = self
+	if Rounds.on(session.store):
+		out.append(["rounds", "Do the rounds", Rounds.due(session.store, session.uid)])
 	_boosts.room = self
 	if _boosts.on():
 		out.append(["boosts", "Boosts", _boosts.dot()])
+	_outfits.room = self
+	if HomeWorks.has(session.store, "outfits"):
+		out.append(["outfits", "Outfits"])
+	_practice.room = self
+	if Practice.open(session.store):
+		out.append(["practice", "Practice"])
 	_trips.room = self
 	if Trips.from_home(session.store):
 		out.append(["trips", "Trips", _trips.ready() > 0])
 	_rack.room = self
+	if HomeWorks.has(session.store, "garden"):
+		out.append(["garden", "Garden", HomeWorks.garden_days(session.store, session.uid) > 0])
 	if Rack.room(session.store) > 0:
 		out.append(["rack", "Rack"])
 	_smithy.room = self
@@ -102,8 +131,6 @@ func _tabs() -> Array:
 	_savings.room = self
 	if Savings.cap(session.store) > 0.0:
 		out.append(["savings", "Savings", Savings.done(session.store)])
-	if HomeWorks.has(session.store, "garden"):
-		out.append(["garden", "Garden", HomeWorks.garden_days(session.store, session.uid) > 0])
 	if HomeWorks.can_want(session.store):
 		out.append(["wanted", "Wanted"])
 	return out
@@ -125,7 +152,7 @@ func _purses() -> Array:
 
 
 func _rest() -> Array:
-	return { "main": [10, 0], "gallery": [56, 0], "menagerie": [56, 0], "boosts": [176, 158], "rack": [330, 290], "savings": [330, 290], "smithy": [330, 290], "wanted": [330, 290] }.get(_tab, [])
+	return { "main": [10, 0], "gallery": [56, 0], "menagerie": [56, 0], "boosts": [176, 158], "rack": [330, 290], "savings": [330, 290], "smithy": [330, 290], "wanted": [330, 290], "outfits": [330, 290], "practice": [330, 290] }.get(_tab, [])
 
 
 func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
@@ -151,6 +178,12 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 			_smithy.fill(box, v)
 		"savings":
 			_savings.fill(box, v)
+		"rounds":
+			_rounds.fill(box, v)
+		"outfits":
+			_outfits.fill(box, v)
+		"practice":
+			_practice.fill(box, v)
 		"garden":
 			_raise.garden(box, v)
 		"wanted":
@@ -381,7 +414,6 @@ func _build(box: VBoxContainer, v: VBoxContainer) -> void:
 	for r: Dictionary in Homestead.data()["rooms"]:
 		if pick > t and int(r["needsHouse"]) == pick:
 			_words(v, "It opens %s." % str(r["name"]).to_lower(), 26, GOOD)
-	_raise.gives(v, pick)
 	_field.gap(12, v)
 	if pick == t:
 		var row: HBoxContainer = _row(v, 12)

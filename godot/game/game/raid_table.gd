@@ -220,8 +220,15 @@ func _process(delta: float) -> void:
 
 ## May this captain take on that raid? Their own map must have reached it.
 static func eligible(s: Session, node_id: String) -> bool:
+	if node_id == Practice.NODE:
+		return Practice.open(s.store)
 	var st: Dictionary = Campaign.statuses(Campaign.view(s.store, s.uid))
 	return st.get(node_id, "locked") != "locked"
+
+
+## The line is only practising: nothing is paid, kept or lost.
+func _practice() -> bool:
+	return str(_r.get("nodeId", "")) == Practice.NODE
 
 
 func _call(key: String, s: Session, p: Dictionary) -> Dictionary:
@@ -231,6 +238,8 @@ func _call(key: String, s: Session, p: Dictionary) -> Dictionary:
 	var raid_id: String = str(p.get("raidId", ""))
 	if Battle.raid_def(raid_id).is_empty() or not eligible(s, node_id):
 		return { "error": "Your map hasn't reached that raid." }
+	if node_id == Practice.NODE and not Practice.raids(s.store).has(raid_id):
+		return { "error": "Beat that boss first." }
 	if not near(node_id, p):
 		return { "error": "Sail to the raid to call the crew to it." }
 	_r = { "phase": "muster", "seq": int(_r["seq"]) + 1, "left": -1.0, "raidId": raid_id, "nodeId": node_id, "by": key, "tier": "normal",
@@ -250,6 +259,8 @@ static func near(node_id: String, p: Dictionary) -> bool:
 ## Where a raid is fought from: its hull's dock on the campaign's water (or,
 ## for a raid with no hull there, the open water out of the Sea Gate).
 static func dock_of(node_id: String) -> Vector2:
+	if node_id == Practice.NODE:
+		return BattleStage.practice_dock()
 	for e: Dictionary in Js.list(Campaign.water().get("encounters")):
 		if e["node"] == node_id:
 			return Vector2(float(e["at"]["x"]), float(e["at"]["y"])) + CampaignWater.DOCK_OFF
@@ -269,10 +280,10 @@ func _join(key: String, s: Session, p: Dictionary) -> Dictionary:
 	if not eligible(s, str(_r["nodeId"])):
 		return { "error": "Your map hasn't reached that raid yet." }
 	var base: String = str(_r["raidId"]).trim_suffix("_challenge")
-	if base != str(_r["raidId"]) and s.store.clear_count(s.uid, base) <= 0:
+	if not _practice() and base != str(_r["raidId"]) and s.store.clear_count(s.uid, base) <= 0:
 		return { "error": "Beat the raid itself before its Challenge." }
 	if not near(str(_r["nodeId"]), p):
-		return { "error": "Sail to the raid to join it." }
+		return { "error": "Sail home to join in." if _practice() else "Sail to the raid to join it." }
 	mem.append({ "key": key, "name": s.captain_name(), "ready": false, "card": card_of(s, str(_r["raidId"])) })
 	if _r.has("invites"):
 		_r["invites"].erase(key)
@@ -307,14 +318,21 @@ func _start() -> void:
 			continue
 		var seat: Dictionary = Battle.seat_for(s.store, s.uid, str(m["name"]))
 		seat["key"] = m["key"]
-		HomeBoosts.aboard(s.store, s.uid)
+		if _practice():
+			seat["kitSpare"] = false
+		else:
+			HomeBoosts.aboard(s.store, s.uid)
 		if seat.get("kitSpare", false):
 			HomeWorks.use_spare_kit(s.store, s.uid)
 		seats.append(seat)
 	_r["b"] = Battle.begin(str(_r["raidId"]), seats, str(_r.get("tier", "normal")))
 	_began_ms = Time.get_ticks_msec()
 	_feats = {}
-	_spoils_open()
+	if _practice():
+		Battle.to_boss(_r["b"])
+		_r.erase("spoils")
+	else:
+		_spoils_open()
 	_step("plan", [{ "t": "begin" }])
 
 
@@ -339,6 +357,9 @@ func _advance() -> void:
 				return
 			_open_plan()
 		"won":
+			if _practice():
+				_next_fight()
+				return
 			# A tide, or the Throne's reprieve, then the next fight (or the end).
 			var tide: Dictionary = Battle.tide_due(b)
 			if tide.is_empty():
@@ -367,6 +388,10 @@ func _open_plan() -> void:
 
 func _next_fight() -> void:
 	var b: Dictionary = _r["b"]
+	if _practice():
+		_r["result"] = "won"
+		_step("end", [])
+		return
 	var nx: Dictionary = Battle.next_fight(b)
 	if nx["done"]:
 		var ev: Array = _crates()
@@ -402,11 +427,11 @@ func _resolve() -> void:
 		# Each captain's biggest hit counts toward their raid-damage bounties.
 		for i: int in (b["seats"] as Array).size():
 			var ss: Session = _session(str(b["seats"][i].get("key", "")))
-			if ss != null:
+			if ss != null and not _practice():
 				Bounties.note_raid_hits(ss.store, ss.uid, rev, i)
 				_feat(str(b["seats"][i].get("key", "")), rev, i, int(b["fight"]))
 		for x: Dictionary in rev:
-			if str(x.get("t", "")) == "crossfire":
+			if str(x.get("t", "")) == "crossfire" and not _practice():
 				_crew_moment("crossfire", 1.0)
 		GauntletDraft.reactions_found(self, rev)
 		ev += rev
@@ -426,7 +451,7 @@ func _resolve() -> void:
 
 ## A lost raid in a hardcore Charter: a life for every ship that went down.
 func _lives_lost() -> void:
-	if charter == null:
+	if charter == null or _practice():
 		return
 	var title: String = str(Battle.raid_def(str(_r["raidId"])).get("raidTitle", "a raid"))
 	for s: Dictionary in _r["b"]["seats"]:
@@ -446,6 +471,8 @@ func _feat(key: String, ev: Array, seat: int, fight: int) -> void:
 
 ## A kill pays each captain still in the fight.
 func _pay_kill() -> Array:
+	if _practice():
+		return []
 	var b: Dictionary = _r["b"]
 	var raid: Dictionary = Battle.raid_def(str(_r["raidId"]))
 	var boss: bool = Battle.fight_at(raid, int(b["fight"]))["boss"]
@@ -584,7 +611,7 @@ func _invite_refusal(s: Session) -> String:
 	if not eligible(s, str(_r["nodeId"])):
 		return "Their map hasn't reached this raid."
 	var base: String = str(_r["raidId"]).trim_suffix("_challenge")
-	if base != str(_r["raidId"]) and s.store.clear_count(s.uid, base) <= 0:
+	if not _practice() and base != str(_r["raidId"]) and s.store.clear_count(s.uid, base) <= 0:
 		return "They haven't beaten the raid itself yet."
 	return ""
 

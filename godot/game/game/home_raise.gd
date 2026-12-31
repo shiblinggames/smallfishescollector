@@ -1,11 +1,14 @@
 class_name HomeRaise
 extends RefCounted
 ## THE CREW RAISES A HOUSE (Kong, 2026-12-28: "the whole homestead into like a
-## group project"; core/home_works.gd), on the Homestead's Build page: what the
-## house still needs as pictures with a bar, the feat, and what it gives; the
-## one picked stands large with what is missing and a button to bring some. The
-## house itself, half built, with every captain in their boat beside what they
-## brought. Also the garden's page and the wanted list's.
+## group project"; core/home_works.gd), on the Homestead's Build page. Two
+## questions, two places (Kong, 2026-12-31: "what upgrade material requirements
+## are, what the benefits are ... group things"): the field says WHAT IT NEEDS, a
+## line for each with where it comes from and how much is in; the sea says WHAT
+## YOU GET, every benefit by name with a line of its own. Any of the five houses
+## can be looked at, and all three levels of the six buildings round it. A need
+## pressed stands large with a button to bring some. Also the garden's page and
+## the wanted list's.
 
 const BIG: int = 62
 
@@ -13,6 +16,17 @@ var room: HomesteadRoom
 ## What is being built on this page: "" the house, else one of the six
 ## buildings round it (HomeWorks.yards).
 var site: String = ""
+## The house looked at (0: the next one).
+var look: int = 0
+
+
+func _shown() -> int:
+	return look if look > 0 else mini(_house(), (Homestead.data()["house"] as Array).size() - 1)
+
+
+## Is what this page shows the thing being built now?
+func _live() -> bool:
+	return HomeWorks.shut(_db(), site) == "" and not HomeWorks.next_level(_db(), site).is_empty() if site != "" else _shown() == _house() and not HomeWorks.plan(_db()).is_empty()
 
 
 func _db() -> CaptainStore:
@@ -26,6 +40,8 @@ func on() -> bool:
 ## The building picked, or the house. With the Estate up there is no next
 ## house, so it falls to the first building that can still grow.
 func _settle() -> void:
+	if site == "" and look > 0:
+		return
 	if site != "" and Homestead.tier(room._home) >= 1 or not HomeWorks.plan(_db()).is_empty():
 		return
 	site = str(HomeWorks.yards()[0]["id"])
@@ -37,7 +53,8 @@ func _settle() -> void:
 
 func _go(id: String) -> void:
 	# (Where it is now in the list, so that it is still there once it has opened.)
-	var l: Side.Row = _lines.get(id)
+	look = 0
+	var l: Side.Row = _lines.get(id) if id != "" else null
 	if l != null and is_instance_valid(l) and l.is_inside_tree():
 		_hold = [id, l.position.y - room._scroll.scroll_vertical, room._scroll.size.y]
 	site = id
@@ -47,17 +64,16 @@ func _go(id: String) -> void:
 	room._choose("house")
 
 
-## What it opens: a house four things on the way up, a building its one.
-func _perks() -> Array:
-	if site == "":
-		return HomeWorks.perks(_house())
-	var l: Dictionary = HomeWorks.next_level(_db(), site)
-	return [] if l.is_empty() else [{ "id": "yard", "name": l["gives"], "text": l["text"], "image": l["image"] }]
+## Look at one of the five houses.
+func _see(house: int) -> void:
+	_go("")
+	look = 0 if house == _house() else house
+	room._paint()
 
 
 func _pic() -> Texture2D:
 	if site == "":
-		return art(_house(), HomeWorks.share(_db(), site))
+		return art(_house(), HomeWorks.share(_db(), site)) if _live() else Skipper.tex(str(Homestead.data()["house"][_shown()]["seaArt"]))
 	return Skipper.tex(str(HomeWorks.yard(site)["levels"][mini(HomeWorks.level(_db(), site), 2)]["image"]))
 
 
@@ -86,18 +102,15 @@ static func art(house: int, share: float) -> Texture2D:
 ## THE PICTURE NEVER MOVES (Kong, 2026-12-30): whatever is picked, and however
 ## much is said under it, it stands in the same place at the same size, with its
 ## name on the same line. The words run down from there.
-const TALL: float = 232.0
-## With a crew there is a row of them under the house, and a load to drop off over
-## that, so it is less on every page (at 198 it gave way whenever there was a load).
-const TALL_CREW: float = 176.0
+const TALL: float = 146.0
 
 
 func _stand(v: VBoxContainer, tex: Texture2D, name: String, shine: String = "") -> void:
 	v.alignment = BoxContainer.ALIGNMENT_BEGIN
-	room._picture(v, tex, (TALL_CREW if HomeWorks.crewed(_db()) else TALL) / room.get_viewport_rect().size.y, shine)
+	room._picture(v, tex, TALL / room.get_viewport_rect().size.y, shine)
 	room._title(v, name)
 	var l: Label = v.get_child(-1)
-	l.custom_minimum_size.y = 82.0
+	l.custom_minimum_size.y = 74.0
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 
@@ -106,33 +119,39 @@ func _stand(v: VBoxContainer, tex: Texture2D, name: String, shine: String = "") 
 func fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	var db: CaptainStore = _db()
 	_settle()
-	var goods: Array = Js.obj(HomeWorks.plan(db, site).get("goods")).keys() if HomeWorks.shut(db, site) == "" else []
-	var perks: Array = _perks().filter(_ours).map(func(p: Dictionary) -> String: return "perk:" + str(p["id"]))
-	var pick: String = room._picked(["house", "feat", "home"] + range(1, HomeWorks.feat_defs(db, site).size()).map(func(k: int) -> String: return "feat%d" % k) + goods + perks, "house")
-	var whole: bool = pick == "house" or pick.begins_with("perk:")
+	var goods: Array = Js.obj(HomeWorks.plan(db, site).get("goods")).keys() if _live() else []
+	var feats: Array = range(HomeWorks.feat_defs(db, site).size() if _live() else 0).map(func(k: int) -> String: return "feat" if k == 0 else "feat%d" % k)
+	var pick: String = room._picked(["house", "home"] + feats + goods, "house")
+	var whole: bool = pick == "house"
 	_lines = {}
 	_open_end = null
-	if not HomeWorks.plan(db).is_empty():
-		_lines[""] = room._line(box, 104.0, whole and site == "", art(_house(), HomeWorks.share(db)), _name_of(""), "", "%d%%" % int(floor(HomeWorks.share(db) * 100.0)), func() -> void: _go(""))
-		if site == "":
-			_needs(box, goods, pick)
+	room._head(box, "Your house")
+	var g: GridContainer = room._shelf(box, 5)
+	for h: int in range(1, (Homestead.data()["house"] as Array).size()):
+		var def: Dictionary = Homestead.data()["house"][h]
+		var sub: String = "Yours" if h < _house() else ("%d%%" % int(floor(HomeWorks.share(db) * 100.0)) if h == _house() else "")
+		var r: Side.Row = room._thing(g, 116.0, whole and site == "" and _shown() == h, Skipper.tex(str(def["seaArt"])), str(def["name"]).trim_prefix("A ").capitalize().replace("Great Hall", "Great hall"), sub, "", func() -> void: _see(h))
+		if h > _house():
+			(r.get_meta("pic") as Control).modulate.a = 0.5
+		if h == _house():
+			_lines[""] = r
+	if site == "" and _shown() >= _house():
+		_needs(box, pick)
+	if HomeWorks.crewed(db) and _live():
+		_crew(box)
 	if Homestead.tier(room._home) >= 1:
-		_round(box, whole, goods, pick)
+		_round(box, whole, pick)
 	_held(box)
-	room._head(box, "Home now")
-	room._line(box, 96.0, pick == "home", Skipper.tex(Homestead.built(room._home)["seaArt"]), Homestead.name_of(room._home), str(Homestead.built(room._home)["name"]), "", func() -> void: room._choose("home"))
+	room._head(box, "Your island")
+	room._line(box, 76.0, pick == "home", Skipper.tex(Homestead.built(room._home)["seaArt"]), Homestead.name_of(room._home), "", "Rename", func() -> void: room._choose("home"))
 	if guide:
 		_guide(v)
 	elif pick == "home":
 		_name_it(v)
-	elif site != "" and goods.is_empty():
-		_stands(v)
-	elif pick == "house":
+	elif whole:
 		_whole(v)
 	elif pick.begins_with("feat"):
 		_feat(v, maxi(0, int(pick.trim_prefix("feat"))))
-	elif pick.begins_with("perk:"):
-		_perk(v, HomeWorks.perk(pick.trim_prefix("perk:")) if site == "" else _perks()[0])
 	else:
 		_good(box, v, pick)
 
@@ -144,44 +163,73 @@ var _open_end: Control = null
 var _hold: Array = []
 
 
-## What it needs, right under its own line (2026-12-31: under six buildings, the
-## list for the house was off the foot of the page).
-func _needs(box: VBoxContainer, goods: Array, pick: String) -> void:
+## WHAT IT NEEDS, a line each: what, where it comes from, how much is in. One
+## that is not being built yet says the same, only there is nothing to press.
+func _needs(box: VBoxContainer, pick: String) -> void:
 	var db: CaptainStore = _db()
-	if goods.is_empty():
+	var live: bool = _live()
+	var asks: Dictionary = {}
+	if site == "":
+		asks = HomeWorks.asks(db, _shown())
+	else:
+		for good: String in Js.obj(HomeWorks.plan(db, site).get("goods")):
+			asks[good] = HomeWorks.need(db, good, site)
+	if asks.is_empty():
 		return
-	room._head(box, "What %s needs" % (("the" + _built_name().trim_prefix("The")) if _built_name().begins_with("The ") else "it"))
-	var g: GridContainer = room._shelf(box, 3)
-	for good: String in goods:
+	if site == "":
+		room._head(box, "What it needs")
+	for good: String in asks:
 		var d: Dictionary = HomeWorks.good_def(good)
-		var r: Side.Row = room._thing(g, 154.0, pick == good, tex(good), str(Js.nz(d.get("tile"), d["name"])), _sum(good), "", func() -> void: room._choose(good))
-		_bar(r, HomeWorks.part(db, good, site))
-		_on_you(r, good, pick == good)
-	for k: int in HomeWorks.feat_defs(db, site).size():
-		var f: Dictionary = HomeWorks.feat(db, site, k)
+		var right: String = _sum(good) if live else (Js.thousands(float(asks[good])) + (" ⟡" if good == "coin" else ""))
+		var r: Side.Row = room._line(box, 66.0, live and pick == good, tex(good), str(d["name"]), str(d["where"]), right, func() -> void: room._choose(good))
+		_open_end = r
+		if live:
+			_bar(r, HomeWorks.part(db, good, site))
+			_on_you(r, good, pick == good)
+		else:
+			_still(r)
+	var defs: Array = HomeWorks.feat_defs(db, site) if live else (HomeWorks.asks_feats(_shown()) if site == "" else [])
+	for k: int in defs.size():
 		var id: String = "feat" if k == 0 else "feat%d" % k
-		var fr: Side.Row = room._thing(g, 154.0, pick == id, _feat_tex(k), str(Js.nz(f.get("tile"), f["text"])), "Done" if f["now"] >= f["of"] else (str(Js.nz(f.get("not"), "Not sunk yet")) if f["of"] == 1 else "%d of %d" % [f["now"], f["of"]]), "", func() -> void: room._choose(id))
+		if not live:
+			# (A captain up north they have not met yet is not given away.)
+			var hid: bool = str(defs[k]["kind"]) == "raid" and not _met(str(defs[k]["raid"]))
+			var r2: Side.Row = room._line(box, 66.0, false, Skipper.tex("boost_chart.png" if hid else str(defs[k]["image"])), "Get further up north" if hid else str(defs[k]["text"]), "Part of the story" if hid else "Something to do", "", func() -> void: pass)
+			_still(r2)
+			_open_end = r2
+			continue
+		var f: Dictionary = HomeWorks.feat(db, site, k)
+		var fr: Side.Row = room._line(box, 66.0, pick == id, _feat_tex(k), str(f["text"]), "Something to do", "Done" if f["now"] >= f["of"] else (str(Js.nz(f.get("not"), "Not sunk yet")) if f["of"] == 1 else "%d of %d" % [f["now"], f["of"]]), func() -> void: room._choose(id))
 		_bar(fr, float(f["now"]) / float(f["of"]))
-	_open_end = g.get_parent() if g.get_parent() != box else g
+		_open_end = fr
 
 
-## How much of it this captain could put in now, in green on its corner.
+## Only to be read.
+func _still(r: Side.Row) -> void:
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.focus_mode = Control.FOCUS_NONE
+
+
+func _met(raid: String) -> bool:
+	var st: Dictionary = Campaign.statuses(Campaign.view(_db(), room.session.uid))
+	return Campaign.nodes().any(func(n: Dictionary) -> bool: return n.get("raidId") == raid and st.get(n["id"], "locked") != "locked")
+
+
+## How much of it this captain could put in now, in green before the figure.
 func _on_you(r: Side.Row, good: String, on: bool) -> void:
 	var n: int = mini(HomeWorks.left(_db(), good, site), HomeWorks.mine(_db(), room.session.uid, good))
 	if n <= 0:
 		return
-	var l: Label = Side.word(r, "+" + _short(n), 23, SideMenu.GOOD if on else Color(0.16, 0.42, 0.22))
-	# (A long one lies over the picture's corner, and still reads.)
-	l.add_theme_color_override("font_outline_color", Color(0.11, 0.2, 0.22) if on else Color(0.88, 0.86, 0.77))
-	l.add_theme_constant_override("outline_size", 9)
-	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 6)
-	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var hb: Node = r.get_child(0)
+	var l: Label = Side.word(hb, "+" + _short(n), 23, SideMenu.GOOD if on else Color(0.16, 0.42, 0.22))
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.move_child(l, hb.get_child_count() - 2)
 	r.tooltip_text = "You can bring %s now." % (Js.thousands(float(n)) + (" ⟡" if good == "coin" else ""))
 
 
 ## The six buildings round the house, a line each: what it gives, its level (faint
 ## till it stands), and whether the next one can be started. The one picked opens.
-func _round(box: VBoxContainer, whole: bool, goods: Array, pick: String) -> void:
+func _round(box: VBoxContainer, whole: bool, pick: String) -> void:
 	var db: CaptainStore = _db()
 	room._head(box, "Around the house")
 	for y: Dictionary in HomeWorks.yards():
@@ -202,9 +250,8 @@ func _round(box: VBoxContainer, whole: bool, goods: Array, pick: String) -> void
 		if lv <= 0:
 			(r.get_meta("pic") as Control).modulate.a = 0.4
 		if site == id:
-			_needs(box, goods, pick)
-			if not goods.is_empty():
-				room._field.gap(12, box)
+			_needs(box, pick)
+			room._field.gap(12, box)
 
 
 ## The line pressed stays under the pointer while another one closes over it,
@@ -213,6 +260,9 @@ func _held(box: VBoxContainer) -> void:
 	if _hold.is_empty():
 		return
 	var line: Control = _lines.get(_hold[0])
+	if _hold[0] == "":
+		room._keep[room._drawn] = 0
+		line = null
 	if line != null:
 		var at: float = _down(box, line)
 		var y: float = float(_hold[1])
@@ -232,22 +282,6 @@ static func _down(box: VBoxContainer, of: Control) -> float:
 	return y
 
 
-## A building with nothing to bring yet: its next level waits on the house, or
-## it is as grand as it gets.
-func _stands(v: VBoxContainer) -> void:
-	var db: CaptainStore = _db()
-	var lv: int = HomeWorks.level(db, site)
-	var y: Dictionary = HomeWorks.yard(site)
-	_stand(v, _pic(), str(y["name"]))
-	if lv > 0:
-		room._words(v, "Level %d. %s" % [lv, y["levels"][lv - 1]["text"]], 28, SideMenu.GOOD)
-	if lv >= (y["levels"] as Array).size():
-		room._words(v, "It doesn't get any grander than this.", 26)
-		return
-	room._words(v, "Level %d: %s" % [lv + 1, y["levels"][lv]["text"]], 26)
-	room._words(v, HomeWorks.shut(db, site), 26, Paper.NIGHT_GOLD)
-
-
 ## "The cottage", as it is spoken of while it goes up.
 func _built_name() -> String:
 	return _name_of(site)
@@ -256,7 +290,7 @@ func _built_name() -> String:
 func _name_of(id: String) -> String:
 	if id != "":
 		return str(HomeWorks.yard(id)["name"])
-	var n: String = str(Homestead.data()["house"][_house()]["name"])
+	var n: String = str(Homestead.data()["house"][_shown()]["name"])
 	return "The " + n.trim_prefix("A ") if n.begins_with("A ") else n
 
 
@@ -354,18 +388,14 @@ func _feat_tex(k: int) -> Texture2D:
 	return Skipper.tex(str(HomeWorks.feat_defs(_db(), site)[k]["image"]))
 
 
-## How far along, along the foot of a tile.
+## How far along, along the foot of a line.
 func _bar(r: Side.Row, part: float) -> void:
-	var under: Control = Control.new()
-	under.custom_minimum_size.y = 14
-	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.get_child(0).add_child(under)
 	r.draw.connect(func() -> void:
 		var w: float = r.size.x - 44.0
-		var y: float = r.size.y - 9.0
-		r.draw_line(Vector2(22, y), Vector2(22 + w, y), Color(r.ink(), 0.16), 7.0)
+		var y: float = r.size.y - 3.0
+		r.draw_line(Vector2(22, y), Vector2(22 + w, y), Color(r.ink(), 0.14), 4.0)
 		if part > 0.0:
-			r.draw_line(Vector2(22, y), Vector2(22 + w * clampf(part, 0.0, 1.0), y), Color(0.31, 0.58, 0.36), 7.0))
+			r.draw_line(Vector2(22, y), Vector2(22 + w * clampf(part, 0.0, 1.0), y), Color(0.31, 0.58, 0.36), 4.0))
 
 
 ## The sea beside the field, for what is laid across it.
@@ -373,48 +403,93 @@ func _wide() -> float:
 	return room.get_viewport_rect().size.x - room.wide - Side.Field.WANDER - 70.0
 
 
-## The bar with what it opens on it.
-func _bar_of(v: VBoxContainer, plain: bool = false) -> void:
-	var db: CaptainStore = _db()
-	var share: float = HomeWorks.share(db, site)
-	var marks: Array = []
-	for p: Dictionary in _perks().filter(_ours):
-		marks.append([p["id"], p["name"], Skipper.tex(str(p["image"])), p["text"]])
-	var b: HomeBar = HomeBar.new(share, _start(share), marks, plain, _built_name(), _wide())
-	b.picked.connect(func(id: String) -> void: room._choose("perk:" + id))
-	v.add_child(b)
+## The one bar: how far what is being built has come. named: with its name over
+## it, under a single good.
+func _bar_of(v: VBoxContainer, named: bool = false) -> void:
+	var share: float = HomeWorks.share(_db(), site)
+	v.add_child(HomeBar.new(share, _start(share), _built_name() if named else ""))
 
 
-## The house as it stands: how far it has come, what opens next, and everyone
-## who has brought something to it.
+## The house or building as it stands: how far it has come, the one button, and
+## everything it gives.
 func _whole(v: VBoxContainer) -> void:
 	var db: CaptainStore = _db()
 	var share: float = HomeWorks.share(db, site)
-	var crew: bool = HomeWorks.crewed(db)
 	_stand(v, _pic(), _built_name())
+	if not _live():
+		_not_now(v)
+		_gives(v)
+		return
 	var why: String = HomeWorks.missing(db, site)
 	if why == "":
-		room._words(v, "Everything is here.", 28, SideMenu.GOOD)
-	elif share >= 1.0:
-		room._words(v, "Everything is here. %s" % why, 27)
+		room._words(v, "Everything is here.", 27, SideMenu.GOOD)
+	elif Js.obj(HomeWorks.plan(db, site)["goods"]).keys().all(func(g: String) -> bool: return HomeWorks.left(db, g, site) <= 0):
+		room._words(v, why, 27)
 	else:
-		room._words(v, ("%d%% built" if site == "" else "Level " + str(HomeWorks.level(db, site) + 1) + ", %d%% built") % int(floor(share * 100.0)), 30, Paper.NIGHT_GOLD)
-	room._field.gap(8, v)
+		room._words(v, ("%d%% built" if site == "" else "Level " + str(HomeWorks.level(db, site) + 1) + ", %d%% built") % int(floor(share * 100.0)), 27, Paper.NIGHT_GOLD)
 	_bar_of(v)
-	room._field.gap(4, v)
 	if why == "":
 		room._button(v, "Raise it", _raise_it)
 	else:
-		if Js.obj(HomeWorks.plan(db, site)["goods"]).keys().all(func(g: String) -> bool: return HomeWorks.left(db, g, site) <= 0) and share < 1.0:
-			room._words(v, why, 26)
-		elif site == "":
-			room._words(v, "Finish it and all of this is yours.", 26)
-		else:
-			var does: String = str(_perks()[0]["text"])
-			room._words(v, "Once it's done, %s" % (does.left(1).to_lower() + does.substr(1)), 26)
 		_drop_off(v)
-	if crew:
-		_crew(v)
+	_gives(v)
+
+
+## Where one that is not being built now stands.
+func _not_now(v: VBoxContainer) -> void:
+	if site == "":
+		if _shown() < _house():
+			room._words(v, "You live here now." if _shown() == _house() - 1 else "Built, and all of it is yours.", 27, SideMenu.GOOD)
+		else:
+			room._words(v, "First comes %s." % Portal.house_name(_shown() - 1), 27, Paper.NIGHT_GOLD)
+	elif HomeWorks.next_level(_db(), site).is_empty():
+		room._words(v, "Finished. It doesn't get any grander than this!", 27, SideMenu.GOOD)
+	else:
+		room._words(v, HomeWorks.shut(_db(), site), 27, Paper.NIGHT_GOLD)
+
+
+## WHAT YOU GET, every one of them said: a house's benefits two by two, a
+## building's three levels one under another.
+func _gives(v: VBoxContainer) -> void:
+	# [picture, name, what it does, is it yours]
+	var each: Array = []
+	if site == "":
+		for p: Dictionary in HomeWorks.perks(_shown()).filter(_ours):
+			each.append([str(p["image"]), str(p["name"]), str(p["text"]), HomeWorks.has(_db(), str(p["id"]))])
+		# (The Castle's own line about its boosts says it.)
+		if not HomeWorks.perks(_shown()).any(func(p: Dictionary) -> bool: return p["id"] == "boosts"):
+			each.append(["boost_stew.png", "Boosts last %d minutes" % HomeBoosts.minutes(_shown()), "Room for %d furniture pieces." % int(Homestead.data()["slots"][_shown()]), _shown() < _house()])
+	else:
+		var lv: int = HomeWorks.level(_db(), site)
+		var all: Array = HomeWorks.yard(site)["levels"]
+		for k: int in all.size():
+			each.append([str(all[k]["image"]), "Level %d: %s" % [k + 1, all[k]["gives"]], str(all[k]["text"]), k < lv])
+	room._field.gap(6, v)
+	Side.word(v, "What you get" if not each.all(func(o: Array) -> bool: return o[3]) else "What it gives you", 30, Side.ink(true), true)
+	var cols: int = 2 if site == "" else 1
+	var g: GridContainer = GridContainer.new()
+	g.columns = cols
+	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.add_theme_constant_override("h_separation", 26)
+	g.add_theme_constant_override("v_separation", 6)
+	v.add_child(g)
+	var w: float = floorf((minf(_wide(), 900.0) - 26.0 * (cols - 1)) / cols)
+	for o: Array in each:
+		var row: HBoxContainer = HBoxContainer.new()
+		row.custom_minimum_size.x = w if cols > 1 else minf(w, 640.0)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override("separation", 12)
+		g.add_child(row)
+		var pic: TextureRect = Side.picture(row, Skipper.tex(o[0]), 56.0, 64.0)
+		pic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var t: VBoxContainer = VBoxContainer.new()
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.add_theme_constant_override("separation", -2)
+		row.add_child(t)
+		for l: Label in [Side.fit(Side.word(t, o[1], 25, SideMenu.GOOD if o[3] else Paper.NIGHT_GOLD, true), row.custom_minimum_size.x - 78.0, 25, 20), Side.word(t, o[2], 21, Side.ink(true), true, "read", true)]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 ## The plain goods go in at one press: timber, iron, and the common and uncommon
@@ -441,7 +516,6 @@ func _drop_off(v: VBoxContainer) -> void:
 				say.append("%d fish" % all)
 	if give.is_empty():
 		return
-	room._field.gap(4, v)
 	var what: String = " and ".join(say) if say.size() < 3 else ", ".join(say.slice(0, -1)) + " and " + say[-1]
 	room._button(v, "Drop off " + what, func() -> void: _bring_all(give, what))
 
@@ -482,39 +556,39 @@ func _raise_it() -> void:
 		room._paint()
 
 
-## Every captain in their boat, and what they brought under them.
-func _crew(v: VBoxContainer) -> void:
+## Everyone aboard, and how much of it is theirs.
+func _crew(box: VBoxContainer) -> void:
 	var by: Dictionary = Js.obj(HomeWorks.works(_db(), site).get("by"))
-	var me: Variant = HomeWorks.view(_db()).get("me")
-	var row: HBoxContainer = room._row(v, 10)
+	room._head(box, "Who's helped")
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 6)
+	room._field.pad(0, box).add_child(row)
 	for m: Dictionary in Js.list(HomeWorks.view(_db()).get("members")):
 		var one: VBoxContainer = VBoxContainer.new()
-		one.custom_minimum_size.x = 190
+		one.custom_minimum_size.x = 142
 		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(one)
-		_boat(one, m, 66.0)
-		Side.fit(Side.word(one, str(m.get("name", "")), 26, Side.ink(true), true), 186.0, 26, 18)
-		# How much of it is theirs, as one number.
+		_boat(one, m, 58.0)
 		var part: float = 0.0
 		var got: Dictionary = Js.obj(by.get(m.get("key")))
 		var goods: Dictionary = Js.obj(HomeWorks.plan(_db(), site)["goods"])
 		for good: String in goods:
 			part += Js.num(got.get(good)) / float(maxi(1, HomeWorks.need(_db(), good, site))) / float(goods.size())
-		if got.is_empty():
-			Side.word(one, "Nothing yet", 22, Color(Side.ink(true), 0.75), true, "read")
-		else:
-			Side.word(one, "Brought %d%%" % maxi(1, int(round(part * 100.0))), 24, Paper.NIGHT_GOLD, true)
+		for l: Label in [Side.fit(Side.word(one, str(m.get("name", "")), 24, Side.ink(false)), 138.0, 24, 16),
+				Side.word(one, "Nothing yet" if got.is_empty() else "Brought %d%%" % maxi(1, int(round(part * 100.0))), 21, Side.soft(false), false, "read")]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 func _boat(parent: Control, m: Dictionary, h: float) -> void:
 	var stand: Control = Control.new()
-	stand.custom_minimum_size = Vector2(190, h)
+	stand.custom_minimum_size = Vector2(142, h)
 	stand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(stand)
 	var look: Dictionary = Js.obj(m.get("look"))
 	if m.get("key") == HomeWorks.view(_db()).get("me"):
 		look = Skipper.look_of(room.session.profile())
-	Title.boat(stand, look if not look.is_empty() else { "color": "default" }, h * 1.35, Vector2(95, h * 0.56))
+	Title.boat(stand, look if not look.is_empty() else { "color": "default" }, h * 1.35, Vector2(71, h * 0.56))
 
 
 # ── One good ──────────────────────────────────────────────────────────────────
@@ -598,7 +672,7 @@ func _good(_box: VBoxContainer, v: VBoxContainer, good: String) -> void:
 		var pays: String = "%s %s XP for each one." % [Js.thousands(Js.num(def["xp"])), "Fishing" if def["skill"] == "fishing" else "Navigation"]
 		# Where more comes from, while there isn't enough on you (on the one line:
 		# another would make the picture give way).
-		if have_all < left and (good in ["timber", "iron"] or good.begins_with("rare:")):
+		if have_all < left:
 			pays += " " + str(def["from"])
 		room._words(v, pays, 23)
 	_foot(v)
@@ -649,33 +723,6 @@ func _feat(v: VBoxContainer, k: int) -> void:
 		room._words(v, "Done.", 30, SideMenu.GOOD)
 	else:
 		Side.numbers(v, [["%d of %d" % [f["now"], f["of"]], "By any of you" if HomeWorks.crewed(_db()) else "Done so far"]], BIG)
-
-
-# ── What a house gives ────────────────────────────────────────────────────────
-
-func _perk(v: VBoxContainer, p: Dictionary) -> void:
-	_stand(v, Skipper.tex(str(p["image"])), str(p["name"]))
-	room._words(v, str(p["text"]), 28)
-	_bar_of(v)
-	room._words(v, "Open." if HomeWorks.has(_db(), str(p["id"])) else "Yours when it's finished.", 26, SideMenu.GOOD if HomeWorks.has(_db(), str(p["id"])) else Side.ink(true))
-
-
-## For a house bought with coin: its gifts side by side.
-func gives(v: VBoxContainer, house: int) -> void:
-	if not HomeWorks.on():
-		return
-	var list: Array = HomeWorks.perks(house).filter(_ours)
-	if list.is_empty():
-		return
-	room._field.gap(8, v)
-	var row: HBoxContainer = room._row(v, 18)
-	for p: Dictionary in list:
-		var one: VBoxContainer = VBoxContainer.new()
-		one.custom_minimum_size.x = 176
-		one.tooltip_text = str(p["text"])
-		row.add_child(one)
-		Side.picture(one, Skipper.tex(str(p["image"])), 84.0, 150.0).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		Side.fit(Side.word(one, str(p["name"]), 24, Side.ink(true), true), 174.0, 24, 17)
 
 
 func _name_it(v: VBoxContainer) -> void:

@@ -644,7 +644,8 @@ static func _choose(bs: BattleStage, act: String) -> void:
 	var rev: Array = Battle.resolve(bs.b, [bs._plan])
 	# A big hit counts toward the raid-damage bounties and badges; the round
 	# toward the feat badges.
-	Bounties.note_raid_hits(bs.sea.session.store, bs.sea.session.uid, rev, bs.me)
+	if not bs.practice:
+		Bounties.note_raid_hits(bs.sea.session.store, bs.sea.session.uid, rev, bs.me)
 	RaidFeats.feed(bs._feats, rev, bs.me, int(bs.b["fight"]))
 	BattleStagePlayback._play(bs, rev)
 

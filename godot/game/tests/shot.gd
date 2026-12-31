@@ -31,7 +31,7 @@ func _init() -> void:
 	var out: String = args[0] if args.size() > 0 else "user://shot.png"
 	var night: bool = args.has("night")
 	var what: String = "dial"
-	for w: String in ["dial", "card", "crate", "golden", "level", "great", "greatfight", "greatland", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "capstone", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "atrest", "castfilm", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor", "news", "hunt", "stuck"]:
+	for w: String in ["dial", "card", "crate", "golden", "level", "great", "greatfight", "greatland", "look", "loadout", "hold", "almanac", "giants", "boss", "slain", "finn", "rankup", "capstone", "dock", "ashore", "market", "tackle", "rods", "shelf", "buyer", "title", "crew", "purse", "crewchest", "vote", "shipyard", "yardport", "hotspot", "isle", "landed", "wanderers", "peddler", "runner", "regular", "talk", "crest", "portal", "portalsheet", "deadportal", "wake", "still", "waiting", "bloom", "front", "frontedge", "levels", "achievements", "clue", "arch", "anchorage", "worldchart", "crewhall", "crewroster", "crewhalltier", "crossing", "cloud", "digsite", "current", "kelp", "bottle", "chart", "chartzoom", "course", "wheel", "waitrest", "titlenew", "stow", "crates", "crateopen", "fight", "film", "boattab", "orders", "trawls", "voyages", "bounties", "forge", "homestead", "tavern", "baitpick", "angler", "journal", "chaptercard", "den", "parlor", "crewtrunk", "skinreveal", "finnmoment", "crewbunks", "chartroom", "battle", "coop", "ready", "campaign", "puzzle", "dive", "atrest", "castfilm", "log", "trailer", "ending", "levelwall", "beast", "sightings", "find", "stories", "harbor", "news", "hunt", "stuck", "practice"]:
 		if args.has(w):
 			what = w
 	var cycle: float = SeaClock.CYCLE_MS
@@ -2832,6 +2832,17 @@ func _init() -> void:
 				await process_frame
 			for f: int in 40:
 				await process_frame
+		"practice":
+			# A practice fight off the home island (PFRAMES in).
+			p["ship_tier"] = 6.0
+			p["has_completed_practice_raid"] = true
+			sea.session.save["homestead"] = { "house": 3.0 }
+			sea.session.store.add_clear(sea.session.uid, "corsairs_reckoning", 400000.0)
+			hud._set_phase("idle")
+			hud._dial.visible = false
+			sea.practise("corsairs_reckoning")
+			for f: int in int(OS.get_environment("PFRAMES")) if OS.get_environment("PFRAMES") != "" else 420:
+				await process_frame
 		"homestead":
 			var lit: Variant = Js.obj(sea.session.save.get("homestead")).get("boosts")
 			sea.session.store.save["homestead"] = { "house": float(OS.get_environment("HTIER")) if OS.get_environment("HTIER") != "" else 3.0, "name": "Salt Hollow",
@@ -2935,6 +2946,12 @@ func _init() -> void:
 			for n: Node in sea._room_layer.get_children():
 				if n is HomesteadRoom:
 					n._raise.site = OS.get_environment("HSITE")
+					n._raise.look = int(OS.get_environment("HLOOK"))
+					# HFITS: outfits and a raid setup saved.
+					if OS.get_environment("HFITS") != "":
+						var ff: Dictionary = n.session.profile()
+						ff["outfits"] = [{ "name": "Deep water", "rod": 5.0, "special": null, "eye": null, "bait": "worm", "boat": ff.get("equipped_boat"), "hat": ff.get("equipped_hat"), "pet": "parrot_red", "bow": null }, { "name": "Shallows", "rod": 1.0, "special": null, "eye": null, "bait": "worm", "boat": ff.get("equipped_boat"), "hat": null, "pet": null, "bow": null }]
+						RulesApi.run(n.session.store, n.session.uid, "keepSetup", [-1.0, "Boss fights"])
 					# HSAVE: hours a day's deposit has been in.
 					if OS.get_environment("HSAVE") != "":
 						n.session.profile()["doubloons"] = 400000.0

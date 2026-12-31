@@ -94,6 +94,16 @@ func _tabs() -> Array:
 	return []
 
 
+## A menu with many pages puts them in groups: [[id, name, [tab keys]], ...].
+## The groups stand in the first row, the pages of the one open in a second.
+func _groups() -> Array:
+	return []
+
+
+## The page each group was last on.
+var _last_in: Dictionary = {}
+
+
 ## [[key, amount, "%s ⟡"], ...] along the top of the sea.
 func _purses() -> Array:
 	return []
@@ -125,11 +135,11 @@ func _paint() -> void:
 	var t: Array = _tabs()
 	if not t.is_empty():
 		_field.gap(4, top)
-		_field.tabs(top, t, _tab, func(k: Variant) -> void:
-			_tab = String(k)
-			_say("")
-			_opened()
-			_paint(), 22)
+		var gs: Array = _groups()
+		if gs.is_empty():
+			_field.tabs(top, t, _tab, _to_tab, 22)
+		else:
+			_group_tabs(top, gs, t)
 	_field.gap(14)
 	_top_bar()
 	_above()
@@ -140,6 +150,35 @@ func _paint() -> void:
 	Side.settle(v, _rest())
 	_refocus = false
 	_scroll.set_deferred("scroll_vertical", int(_keep.get(_drawn, 0)))
+
+
+func _to_tab(k: Variant) -> void:
+	_tab = String(k)
+	_say("")
+	_opened()
+	_paint()
+
+
+## The groups, and the pages of the one that is open.
+func _group_tabs(top: VBoxContainer, gs: Array, t: Array) -> void:
+	var first: Array = []
+	var pages: Dictionary = {}
+	var on: String = ""
+	for g: Array in gs:
+		var mine: Array = t.filter(func(o: Array) -> bool: return (g[2] as Array).has(o[0]))
+		if mine.is_empty():
+			continue
+		pages[g[0]] = mine
+		first.append([g[0], g[1], mine.any(func(o: Array) -> bool: return o.size() > 2 and o[2] == true)])
+		if mine.any(func(o: Array) -> bool: return o[0] == _tab):
+			on = str(g[0])
+			_last_in[on] = _tab
+	_field.tabs(top, first, on, func(k: Variant) -> void:
+		var there: Array = (pages[k] as Array).map(func(o: Array) -> String: return str(o[0]))
+		var was: String = str(_last_in.get(k, ""))
+		_to_tab(was if there.has(was) else there[0]), 29)
+	if on != "" and (pages[on] as Array).size() > 1:
+		_field.tabs(top, pages[on], _tab, _to_tab, 22)
 
 
 ## Where what is picked stands on this tab, so that it never moves

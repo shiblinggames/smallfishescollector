@@ -577,6 +577,7 @@ func _process(delta: float) -> void:
 		SeaPorts.rack_morning(self)
 		SeaPorts.bunk_line(self)
 		SeaPorts.savings_done(self)
+		SeaPorts.steward(self)
 		SeaPorts.top_up(self, true)
 		var in_water: Dictionary = Chart.water_at(_boat.position)
 		_hud.set_stir(FishBias.stirring(session.save.get("species", []), str(in_water.get("id", "")), _boat.position, now) if not in_water.is_empty() else "")
@@ -1026,6 +1027,14 @@ func celebrate_chapter() -> void:
 
 func start_battle(raid_id: String, node_id: String = "") -> void:
 	await SeaBattles.start_battle(self, raid_id, node_id)
+
+
+## A practice fight is on: the ship is out off the home island.
+var practising: bool = false
+
+
+func practise(raid_id: String) -> void:
+	SeaBattles.practise(self, raid_id)
 
 
 ## Into the fight, alone.

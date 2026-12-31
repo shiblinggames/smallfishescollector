@@ -40,7 +40,7 @@ func _init() -> void:
 	check(_says(hr, "Make this place yours") and s.profile().get("home_seen") == true, "the first visit says what it is for")
 	await _press(hr, "Let's build")
 	check(not _says(hr, "Make this place yours") and _says(hr, "26%") == false and _says(hr, "0% built"), "and then the house to build")
-	await _press(hr, "Furniture")
+	await _press(hr, "Rooms")
 	await _press(hr, "Iron brazier")
 	check(Homestead.in_slot(_home(s), "hearth")["id"] == "hearth-stone", "a piece picked is only tried in the room")
 	await _press(hr, "Buy for")
@@ -92,9 +92,9 @@ func _init() -> void:
 	check(Homestead.tier(_home(s)) == 4, "every house built in turn (%d)" % Homestead.tier(_home(s)))
 	# The last one asks for something from every part of the game.
 	check(HomeWorks.feat_defs(s.store).size() == 5, "five feats for the Castle")
-	for w: String in ["What the Castle needs", "All six buildings", "0 of 18", "The story's end", "Depth 30", "30 bounties", "25 voyages"]:
+	for w: String in ["What it needs", "0 of 18", "Reach depth 30 in a gauntlet"]:
 		check(_says(hr, w), "the Castle's page says %s" % w)
-	await _press(hr, "Depth 30")
+	await _press(hr, "Reach depth 30 in a gauntlet")
 	check(_says(hr, "Reach depth 30 in a gauntlet"), "a feat opens")
 	var last: Dictionary = Homestead.of(s.store).duplicate(true)
 	last["house"] = 5.0
@@ -104,12 +104,13 @@ func _init() -> void:
 	hr._paint()
 	await _wait()
 	# With every house up, the page goes on to the buildings round it.
-	check(_says(hr, "Around the house") and _says(hr, "What the Smokehouse needs"), "and then the buildings")
+	check(_says(hr, "Around the house") and _says(hr, "Level 3: It sells for you"), "and then the buildings")
 	await _press(hr, Homestead.name_of(_home(s)))
 	var field: LineEdit = hr.find_children("", "LineEdit", true, false)[0]
 	field.text = "Salt Hollow"
 	await _press(hr, "Name it")
 	check(_home(s)["name"] == "Salt Hollow" and _says(hr, "Salt Hollow"), "the island is named")
+	await _press(hr, "Rooms")
 	await _press(hr, "Gallery")
 	var defs: Array = Achievements.defs().filter(func(d: Dictionary) -> bool: return Js.list(s.profile()["unlocked_badges"]).has(d["id"]))
 	for d: Dictionary in defs.slice(0, 6):

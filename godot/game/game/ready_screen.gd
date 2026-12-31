@@ -150,7 +150,8 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	for m: Dictionary in members:
 		if m["key"] == _mine():
 			mine = Js.obj(m.get("card"))
-	Side.word(_field.pad(0, box), "One fight, and it is the boss." if of == 1 else "%d fights back to back, the last a boss." % of, 26, Side.ink(night), false, "read", true)
+	var yard: bool = _st.get("nodeId") == Practice.NODE
+	Side.word(_field.pad(0, box), "Only practice. You can't lose anything, and it doesn't pay anything either." if yard else "One fight, and it is the boss." if of == 1 else "%d fights back to back, the last a boss." % of, 26, Side.ink(night), false, "read", true)
 	_field.gap(20, box)
 	var caller: bool = _st.get("by") == _mine()
 	for t: Array in TIERS:
@@ -164,7 +165,8 @@ func _fill(box: VBoxContainer, v: VBoxContainer) -> void:
 		r.tooltip_text = shut if shut != "" else str(t[2])
 		if shut.begins_with("Each"):
 			r.tooltip_text = "Every captain in the line must clear this raid on Co-op first."
-	_crate(box, RaidRun.crate_odds(raid, Js.num(mine.get("fortune")), HomeBoosts.lift(tc, 1.0 + HomeBoosts.on(sea.session.store, "trophy")), Js.list(mine.get("ownedSkins")), 2.0 if Gauntlet.owns(sea.session.profile(), "dg_kingpin_cut") else 1.0), tier, tc)
+	if not yard:
+		_crate(box, RaidRun.crate_odds(raid, Js.num(mine.get("fortune")), HomeBoosts.lift(tc, 1.0 + HomeBoosts.on(sea.session.store, "trophy")), Js.list(mine.get("ownedSkins")), 2.0 if Gauntlet.owns(sea.session.profile(), "dg_kingpin_cut") else 1.0), tier, tc)
 	# On the sea.
 	var boss: Dictionary = Js.obj(Js.obj(raid.get("enemies")).get(raid.get("bossId")))
 	if not _prize_shown(v, 0.24 if table == null else 0.15, str(boss.get("name", "")) if table == null else ""):

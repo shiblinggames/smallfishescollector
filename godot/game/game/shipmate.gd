@@ -84,7 +84,8 @@ var _on_ship: bool = false
 
 
 func _side() -> void:
-	var want: bool = North.ship_water(position, _on_ship)
+	# (In a fight with yours, wherever it is: practising is off the home island.)
+	var want: bool = face_lock != 0.0 or North.ship_water(position, _on_ship)
 	if want == _on_ship:
 		return
 	_on_ship = want

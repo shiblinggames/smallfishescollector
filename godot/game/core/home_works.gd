@@ -54,6 +54,20 @@ static func plan(db: CaptainStore, b: String = "") -> Dictionary:
 	return Js.obj(Js.obj(cfg().get("houses")).get(str(Homestead.tier(Homestead.of(db)) + 1)))
 
 
+## What any house asks for, the next or not: { good: how many }, for this crew.
+static func asks(db: CaptainStore, house: int) -> Dictionary:
+	var out: Dictionary = {}
+	var goods: Dictionary = Js.obj(Js.obj(Js.obj(cfg().get("houses")).get(str(house))).get("goods"))
+	for g: String in goods:
+		out[g] = int(ceil(Js.num(goods[g]) * float((cfg()["crewScale"] as Array)[clampi(Js.list(view(db).get("crew")).size(), 1, 4) - 1]) - 0.001))
+	return out
+
+
+static func asks_feats(house: int) -> Array:
+	var pl: Dictionary = Js.obj(Js.obj(cfg().get("houses")).get(str(house)))
+	return Js.list(pl.get("feats")) if pl.has("feats") else ([pl["feat"]] if not Js.obj(pl.get("feat")).is_empty() else [])
+
+
 ## What has been brought to the house now being raised.
 static func works(db: CaptainStore, b: String = "") -> Dictionary:
 	if b != "":

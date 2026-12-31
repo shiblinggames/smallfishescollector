@@ -129,6 +129,8 @@ var _atmos: DeepAtmos = null
 var _ov_phase: String = ""
 var _staged: Dictionary = {}
 
+## The practice yard's (core/practice.gd): the boss alone, and nothing kept.
+var practice: bool = false
 var me: int = 0
 ## What this captain has done over the raid, for the feat badges (core/raid_feats.gd).
 var _feats: Dictionary = RaidFeats.fresh()
@@ -196,10 +198,15 @@ func _ready() -> void:
 		_afk_seen = int(Js.num(Js.obj(st0.get("afk")).get("n")))
 	else:
 		var seat: Dictionary = Battle.seat_for(sea.session.store, sea.session.uid, str(sea.session.profile().get("username", "You")))
-		HomeBoosts.aboard(sea.session.store, sea.session.uid)
+		if practice:
+			seat["kitSpare"] = false
+		else:
+			HomeBoosts.aboard(sea.session.store, sea.session.uid)
 		if seat.get("kitSpare", false):
 			HomeWorks.use_spare_kit(sea.session.store, sea.session.uid)
 		b = Battle.begin(raid_id, [seat])
+		if practice:
+			Battle.to_boss(b)
 	# The sea's charting words ("+2.5", the Nav XP of fog lifting as she
 	# sails) rose over the fight with nothing to say what they were (the
 	# walkthrough, 2026-10-11): kept off while the fight holds the screen.
@@ -503,6 +510,29 @@ static func room_at(at: Vector2) -> float:
 			room = minf(room, Shore.gap_within(p, at + _offset(i), 400.0) - Chart.HULL)
 			room = minf(room, Shore.gap_within(p, at + Vector2(GAP, 60) + _foe_offset(i), 400.0) - Chart.HULL)
 	return room
+
+
+static var _yard: Vector2 = Vector2.INF
+
+
+## Where they fight: the roomiest water near home, out of the shipping. The same
+## place in every game, so a line can be formed on it.
+static func practice_dock() -> Vector2:
+	if _yard != Vector2.INF:
+		return _yard
+	var home: Dictionary = Chart.port("home")
+	var c: Vector2 = Vector2(float(home["x"]), float(home["y"]))
+	var best: float = -INF
+	for ring: float in [1300.0, 1700.0, 2200.0]:
+		for i: int in 16:
+			var at: Vector2 = c + Vector2.from_angle(TAU * i / 16.0) * ring - Vector2(GAP * 0.5, 0)
+			if at.y < Explore.NORTH_WALL + 700.0:
+				continue
+			var room: float = minf(room_at(at), 300.0) - ring * 0.05
+			if room > best:
+				best = room
+				_yard = at
+	return _yard
 
 
 ## The bend of her way from `from` to `to`: its middle, or pushed clear of what
@@ -813,6 +843,12 @@ func _log_line(text: String) -> void:
 
 func _won() -> void:
 	var e: Dictionary = b["enemy"]
+	if practice:
+		_say("%s sunk" % e["name"])
+		_log_line("That's how it's done.")
+		await _wait(2.6)
+		_end(true)
+		return
 	RaidFeats.fight_won(_feats, Battle.fight_at(_raid, int(b["fight"]))["boss"])
 	var paid: Dictionary = RaidRun.award_kill(sea.session.store, sea.session.uid, _raid, str(e["id"]), Battle.fight_at(_raid, int(b["fight"]))["boss"])
 	sea.session.persist()
@@ -938,7 +974,7 @@ var _sunk_said: bool = false
 func _lost() -> void:
 	if not _sunk_said:
 		_say("Holed below the waterline")
-	_log_line("Your ship is going down. It limps home to the Gunwharf. Refit and come back.")
+	_log_line("You're sunk! Good thing it was only practice." if practice else "Your ship is going down. It limps home to the Gunwharf. Refit and come back.")
 	Sound.ship_sinks()
 	# Her hull answers as an enemy's does: a slow list and a settle, with a
 	# burst and bubbles off her (righted when she is towed home).
@@ -1026,7 +1062,7 @@ func _end(won: bool, fled: bool = false) -> void:
 	sea.stage = null
 	# Home: back to where she lay (sunk, to the Gunwharf's berth).
 	var home: Vector2 = _from
-	if gauntlet != "":
+	if gauntlet != "" or practice:
 		_ease_home(home)
 	elif not won and dock != Vector2.INF:
 		# Out on the campaign's water: she wakes at the Gunwharf.
@@ -1048,7 +1084,7 @@ func _end(won: bool, fled: bool = false) -> void:
 	var hw: Tween = hud.create_tween()
 	Motion.ease_fade(hw, hud, "modulate:a", 1.0, 0.35)
 	# Sunk: one thing that would make the ship stronger, once she is home.
-	if not won and not fled and gauntlet == "":
+	if not won and not fled and gauntlet == "" and not practice:
 		var ashore: Tween = sea.create_tween()
 		ashore.tween_interval(2.2)
 		var at_sea: Sea = sea
@@ -1082,7 +1118,7 @@ var _rack_pop: Dictionary = {}
 
 ## The boss's words before its fight (preFightDialogue), over the water.
 func _pre_fight_words() -> void:
-	if gauntlet != "":
+	if gauntlet != "" or practice:
 		return
 	var lines: Array = Js.list(_raid.get("preFightDialogue"))
 	var f: Dictionary = Battle.fight_at(_raid, int(b["fight"]))

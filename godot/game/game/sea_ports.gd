@@ -364,9 +364,18 @@ static func dock(o: Sea, id: String) -> void:
 	match id:
 		"home":
 			dock_bell()
-			open_room(o, HomesteadRoom.new(), func() -> void:
+			# (The bait on the line now, for an outfit saved at home.)
+			if o._hud._bait != str(Js.nz(o.session.profile().get("last_used_bait"), "worm")):
+				o.session.act("pickBait", [o._hud._bait])
+			var hr: HomesteadRoom = HomesteadRoom.new()
+			var fight: Array = [""]
+			hr.practise.connect(func(raid: String) -> void: fight[0] = raid)
+			open_room(o, hr, func() -> void:
 				o.refresh_home()
-				o._hud.refresh())
+				o._hud.set_bait(str(Js.nz(o.session.profile().get("last_used_bait"), "worm")))
+				o._boat.set_look(o._my_look())
+				if fight[0] != "":
+					o.practise(fight[0]))
 		"mainland":
 			o._go_ashore()
 		"shipyard":
@@ -488,6 +497,9 @@ static func open_fit(o: Sea, item: String = "") -> void:
 ## THE CHANGE OF BOAT (North): over the seam, the ship. Never with a line in
 ## the water: it waits until she has reeled in.
 static func ship_side(o: Sea) -> void:
+	# Practising off the home island: the ship is out, in fishing water.
+	if o.practising:
+		return
 	if o._sided and not (o._hud.phase == "idle" or o._hud.phase == "result"):
 		return
 	var want: bool = North.ship_water(o._boat.position, o._boat.on_ship)
@@ -588,6 +600,22 @@ static func savings_done(o: Sea) -> void:
 		return
 	o.set_meta("saved_told", float(s["until"]))
 	o._hud.news("sea", "Your savings are done", "%s ⟡ is waiting for you at home, %s of it interest." % [Js.thousands(float(s["back"])), Js.thousands(float(s["back"]) - float(s["n"]))], Skipper.tex("home_coin.png"))
+
+
+## THE CASTLE'S STEWARD (core/rounds.gd): the morning's rounds, done and told once.
+static func steward(o: Sea) -> void:
+	if o.has_meta("steward") or not Rounds.steward_due(o.session.store, o.session.uid):
+		return
+	o.set_meta("steward", true)
+	var r: Variant = await o.session.act("stewardRounds", [])
+	if not is_instance_valid(o):
+		return
+	o.remove_meta("steward")
+	if not (r is Dictionary) or not (r as Dictionary).has("ok"):
+		return
+	o.session.persist()
+	if Js.num(r["did"]) > 0.0:
+		o._hud.news("sea", "Your steward did the rounds", ". ".join(PackedStringArray(HomeRounds.told(r).map(func(t: Array) -> String: return str(t[1])))) + ".", Skipper.tex("set_lantern.png"))
 
 
 ## THE BUNKHOUSE'S LINE (core/bunks.gd): whoever finished is up, and the next in

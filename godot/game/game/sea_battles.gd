@@ -103,6 +103,15 @@ static func start_battle(o: Sea, raid_id: String, node_id: String) -> void:
 	o._launch(raid_id, node_id)
 
 
+## THE PRACTICE YARD (core/practice.gd): off the home island, alone at once; in
+## a Charter the crew are called to it as to any raid.
+static func practise(o: Sea, raid_id: String) -> void:
+	if raids_shared(o):
+		start_battle(o, raid_id, Practice.NODE)
+	else:
+		raid_stage(o, raid_id, Practice.NODE, false, "")
+
+
 ## A raid's fight screen, at the campaign mark it was taken on from (when
 ## there is one): alone, or (coop) a Charter's line at RaidTable.live as
 ## my_key. As it ends the campaign, the Sea Gate and the HUD catch up, then
@@ -118,8 +127,20 @@ static func raid_stage(o: Sea, raid_id: String, node_id: String, coop: bool, my_
 	if mark != null:
 		st.mark = mark
 		st.dock = BattleStage.line_from(mark.position)
+	st.practice = node_id == Practice.NODE
+	if st.practice:
+		st.dock = BattleStage.practice_dock()
+		o.practising = true
+		var sa: Dictionary = North.ship_art(o.session.profile().get("ship_tier"), o.session.profile().get("equipped_ship_skin"))
+		o._boat.set_ship(true, Skipper.tex(sa["art"]), true)
 	var before: String = o._campaign.next_id
 	st.finished.connect(func(_won: bool) -> void:
+		if st.practice:
+			# (Nothing came of it: only the boat to change back.)
+			o.practising = false
+			o._boat.set_ship(false, null, true)
+			o._hud.refresh()
+			return
 		o._campaign.refresh()
 		o._open_sea_gate()
 		o._hud.refresh()

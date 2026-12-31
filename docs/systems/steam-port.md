@@ -5634,3 +5634,28 @@ Boathouse 1: send them again, one or all. 2: the Trips page from anywhere, by th
 **The Storehouse (2026-12-31). Its bigger hold stays, and each level does something too.** Level 1: a bait can be kept at 25, 50 or 100 (the Tackle Shop's Bait page), bought at the usual price on docking anywhere (`Harbour.top_up`). Level 2: out at sea too, at a quarter left. Level 3: a runner: with the hold full, Cast becomes "Send it to the Market", once a sea day, at the Market's price; asked twice, since Space is Cast. Kept fish stay (`Rack.loose`). The fish chest that was planned is not built: the Smokehouse's rack is that already. Test: bunk_store_check. Photos: `crewbunks` (HYARD, BUNK_LINE), `shelf` (HKEEP), `stuck` (STUCK=full HYARD=3).
 
 **Savings at home (2026-12-31, Kong: "store cash that earns interest... like a certificate of deposit", capped).** `core/savings.gd`, the page `game/home_savings.gd`. From the longhouse on, up to 100,000, 250,000, 500,000 and 1,000,000 by house. One deposit at a time, for a SEA week (7 sea days, 5h 36m, 2%) or a SEA month (30 sea days, 24 real hours, 7%) (`homeWorks.savings`; Kong: "it should be in sea time"). Weeks claimed on the dot pay a little more than a month (about 8.6%), a month takes one visit. It never goes on by itself (Kong): done, it earns nothing more and waits at home to be claimed and put back in. Out early, all the money and no interest. It lives in `homestead.savings`, shared by a Charter like the purse: one deposit a crew. **Anything new kept on the homestead must be named in `Homestead.of`, or the next thing done at home wipes it.** Known: a computer's clock set forward ends it early, as with trips and training. Test: savings_check. Photos: `homestead` (HROOM=savings, HSAVE hours in, HTERM).
+
+**The Homestead as a place to use, and its menu sorted (2026-12-31).** Kong: "I want
+it to function like a POH in RuneScape ... a super useful utility", and "very
+organized and easy to understand. What upgrade material requirements are, what the
+benefits are".
+- THE MENU (`game/homestead_room.gd`, `SideMenu._groups`): four groups over their
+  pages: Build, Collect (rounds, trips, garden, rack, savings), Get ready (boosts,
+  outfits, practice, smithy, wanted), Rooms. A group of one page has no second row.
+- THE BUILD PAGE (`game/home_raise.gd`): the field says what it NEEDS, each with
+  where it comes from (`goods.*.where` in port_rules) and what you could bring now in
+  green; the sea says WHAT YOU GET, every benefit named with a line of its own, a
+  building's three levels together. All five houses can be looked at ahead of time; a
+  raid not met yet is not named. HomeBar is only a bar now.
+- DO THE ROUNDS (`core/rounds.gd`, `game/home_rounds.gd`; Estate): one press brings
+  in trawls, sends crew out again, picks the garden, wakes trained crew, takes out
+  finished savings and starts the last boosts. Any of them can be left out. Voyages
+  wait for their tale, and savings are never put back by it. The Castle's STEWARD
+  does it each sea morning without the savings and boosts.
+- THE OUTFITTING ROOM (`core/outfits.gd`, `game/home_outfits.gd`; longhouse): five
+  fishing outfits (rod, specials, bait, boat, hat, pets), beside the raid setups.
+- THE PRACTICE YARD (`core/practice.gd`, `game/home_practice.gd`; great hall): the
+  boss of any raid already beaten, off the home island (`BattleStage.practice_dock`),
+  alone or through RaidTable with nodeId "practice". Nothing is paid, lost or
+  counted. The boss's speech is skipped.
+Tests: `rounds_check`, `practice_check` (and `-- alone`). Kong has still to play them.
