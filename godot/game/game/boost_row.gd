@@ -2,8 +2,8 @@ class_name BoostRow
 extends HBoxContainer
 ## THE BOOSTS THAT ARE ON (core/home_boosts.gd; Kong, 2026-12-28: "make sure
 ## buffs show with timers and are clear that they're active just like how in an
-## mmo"): each one's picture with its time running round it, what it does and
-## the time left. It beats gently in its last minute. Hover says the rest.
+## mmo"): each one's picture with its time running round it and the time left. It
+## beats gently in its last minute. Hover says what it does.
 
 const PIC: float = 46.0
 
@@ -15,6 +15,9 @@ var side: String = ""
 var held: Array = []
 ## In a fight: only what the ship took aboard is shown.
 var in_fight: bool = false
+## Where they are taken (HomeBoosts.idle): one that does nothing there is dimmed
+## and says why. Empty at sea, where nobody knows yet what comes next.
+var at: Dictionary = {}
 
 signal ended(slot: String)
 
@@ -26,7 +29,7 @@ func _init(s: Session, which: String = "") -> void:
 	session = s
 	side = which
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override("separation", 18)
+	add_theme_constant_override("separation", 12)
 
 
 func _ready() -> void:
@@ -57,16 +60,14 @@ func _step() -> void:
 		if not _cells.has(slot):
 			_cells[slot] = _cell(slot)
 		_show(_cells[slot], now[slot])
-	# A row of three or more: what each does is left to the hover, and at sea a
-	# side's boosts, set going together, say their time once, on the last.
-	var full: bool = now.size() > 2 and not in_fight
-	add_theme_constant_override("separation", 10 if full and side == "" else 18)
+	# Pictures and times only, the words on hover (Kong, 2026-12-31: "takes up too
+	# much space"). Boosts set going together say their time once, on the last.
 	var each: Array = now.keys()
 	for i: int in each.size():
 		var row: Control = _cells[each[i]]
 		move_child(row, i)
-		(row.get_meta("does") as Label).visible = not full and (in_fight or side != "")
-		(row.get_meta("time") as Label).visible = not full or side != "" or i == each.size() - 1 or now[each[i + 1]]["side"] != now[each[i]]["side"]
+		var l: Label = row.get_meta("time")
+		l.visible = i == each.size() - 1 or now[each[i + 1]]["side"] != now[each[i]]["side"] or (_cells[each[i + 1]].get_meta("time") as Label).text != l.text
 	visible = not now.is_empty()
 
 
@@ -88,9 +89,7 @@ func _cell(slot: String) -> Control:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(v)
 	row.set_meta("time", Kit.lift(Kit.text(v, "", "number", Kit.INK)))
-	row.set_meta("does", Kit.lift(Kit.text(v, "", "small", Kit.INK_2)))
 	(row.get_meta("time") as Label).add_theme_font_size_override("font_size", 27)
-	(row.get_meta("does") as Label).add_theme_font_size_override("font_size", 22)
 	row.set_meta("pic", pic)
 	return row
 
@@ -99,16 +98,19 @@ func _show(row: Control, b: Dictionary) -> void:
 	var left: float = b["left"]
 	var time: String = HomeBoosts.clock(left) if left > 0.0 else "This fight"
 	var l: Label = row.get_meta("time")
-	if l.text != time:
+	var why: String = HomeBoosts.idle(b["slot"], at) if not at.is_empty() else ""
+	if l.text != time or why != str(row.get_meta("idle", "")):
 		l.text = time
-		# At sea its picture and time are enough, what it does on hover; a fight
-		# says it, where it counts.
-		(row.get_meta("does") as Label).text = HomeBoosts.words(b["slot"], b["n"])
+		row.set_meta("idle", why)
 		row.set_meta("part", clampf(left / float(b["total"]), 0.0, 1.0))
 		(row.get_meta("pic") as Control).queue_redraw()
 		var k: Dictionary = HomeBoosts.kinds()[b["slot"]]
-		row.tooltip_text = "%s: %s\n%s" % [k["name"], HomeBoosts.words(b["slot"], b["n"]), k["text"]]
+		row.tooltip_text = "%s: %s\n%s" % [k["name"], HomeBoosts.words(b["slot"], b["n"]), why + "." if why != "" else k["text"]]
 	var low: bool = left > 0.0 and left < 60000.0
+	# (The boss hunter lights up when the boss comes.)
+	var off: bool = why != "" or in_fight and b["slot"] == "harpoon" and at.get("boss") == false
+	# Only its picture: the time beside it may be the whole set's.
+	(row.get_meta("pic") as Control).modulate.a = 0.35 if off else 1.0
 	row.modulate.a = 0.62 + 0.38 * absf(cos(left / 1000.0 * PI)) if low else 1.0
 	l.add_theme_color_override("font_color", Kit.SEA_GOLD if low else Kit.INK)
 

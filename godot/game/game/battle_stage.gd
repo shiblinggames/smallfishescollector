@@ -371,7 +371,12 @@ func _frame() -> void:
 
 func _process(delta: float) -> void:
 	if _boost != null and me >= 0 and me < Js.list(b.get("seats")).size():
-		_boost.held = Js.list((b["seats"] as Array)[me].get("boosts"))
+		var mine: Dictionary = (b["seats"] as Array)[me]
+		_boost.held = Js.list(mine.get("boosts"))
+		if not _boost.held.is_empty():
+			_boost.at = { "dive": gauntlet != "", "friends": (b["seats"] as Array).size() > 1, "seat": mine,
+				"practice": practice or table != null and gauntlet == "" and Js.obj(table.get("state")).get("nodeId") == Practice.NODE,
+				"boss": Battle.foes(b).any(func(e: Dictionary) -> bool: return e.get("boss") == true) }
 	_t += delta
 	BattleStageSync._nudge_tick(self)
 	# Every player ship in the line faces the enemy, bow to the right, for the

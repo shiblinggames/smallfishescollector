@@ -1313,6 +1313,20 @@ func _init() -> void:
 					bst = n
 			if OS.get_environment("NO_WORDS") != "":
 				bst._spoke = true
+			# BOOST_TIP: the mouse on the first boost in the bar, for its words.
+			if OS.get_environment("BOOST_TIP") != "":
+				for f: int in 60:
+					await process_frame
+				for k: int in 3:
+					var tm: InputEventMouseMotion = InputEventMouseMotion.new()
+					tm.position = root.get_final_transform() * ((bst._boost.get_child(int(OS.get_environment("BOOST_TIP"))) as Control).get_global_rect().get_center() + Vector2(k, 0))
+					tm.global_position = tm.position
+					tm.relative = Vector2(1, 0)
+					Input.warp_mouse(tm.position)
+					root.push_input(tm)
+					await process_frame
+				for f: int in 60:
+					await process_frame
 			var step: String = OS.get_environment("BATTLE_STEP")
 			if step == "auto":
 				bst.autoplay = true

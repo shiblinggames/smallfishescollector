@@ -52,6 +52,24 @@ static func words(slot: String, n: float) -> String:
 	return str(kinds()[slot]["flat"]) % int(n) if n >= 1.0 and kinds()[slot].has("flat") else str(kinds()[slot]["effect"]) % int(round(n * 100.0))
 
 
+## Why a raid boost does nothing where it is taken, "" when it counts. at: dive,
+## practice, friends (more than one captain) and the ship's seat. The boss
+## hunter is not in it: it waits for the boss (BoostRow dims it until then).
+static func idle(slot: String, at: Dictionary) -> String:
+	var seat: Dictionary = Js.obj(at.get("seat"))
+	if slot == "bell" and at.get("dive") != true:
+		return "Only in dives"
+	if group(slot) == "crew" and at.get("friends") != true:
+		return "Only with friends"
+	if group(slot) == "reward" and at.get("practice") == true:
+		return "Not in practice"
+	if slot == "powder" and Js.obj(seat.get("mega")).is_empty():
+		return "You have no ultimate"
+	if slot == "tar" and str(Js.nz(seat.get("repairKit"), "")) == "":
+		return "You have no repair kit"
+	return ""
+
+
 ## "+3", or "+8%"
 static func figure(n: float) -> String:
 	return "+%d" % int(n) if n >= 1.0 else "+%d%%" % int(round(n * 100.0))

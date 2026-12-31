@@ -248,7 +248,7 @@ static func alone(m: SideMenu, v: VBoxContainer, card: Dictionary, more: Array =
 
 
 ## The boost from home these ships will sail with, or where to get one.
-static func boost(m: SideMenu, v: VBoxContainer) -> void:
+static func boost(m: SideMenu, v: VBoxContainer, friends: bool = false) -> void:
 	if HomeBoosts.cfg().is_empty():
 		return
 	if HomeBoosts.active(m.session.store, "raid").is_empty():
@@ -256,6 +256,8 @@ static func boost(m: SideMenu, v: VBoxContainer) -> void:
 		return
 	var b: BoostRow = BoostRow.new(m.session, "raid")
 	b.alignment = BoxContainer.ALIGNMENT_CENTER
+	b.at = { "dive": m is GauntletEntry, "friends": friends, "seat": Battle.seat_for(m.session.store, m.session.uid),
+		"practice": m is ReadyScreen and (m as ReadyScreen)._st.get("nodeId") == Practice.NODE }
 	v.add_child(b)
 
 
@@ -293,7 +295,7 @@ static func line_up(m: SideMenu, v: VBoxContainer, st: Dictionary, mine: String,
 			act.call(["invite", w["key"]]), false, true)
 		b.pressed.connect(func() -> void: b.disabled = true)
 	if m._prize == "":
-		boost(m, v)
+		boost(m, v, members.size() > 1)
 	return asked
 
 

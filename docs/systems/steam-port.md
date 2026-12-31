@@ -5694,3 +5694,7 @@ fishing still has room for one (its second room, night XP and timber are next).
   with more, "Bring it" builds a set that goes on in one press, up to four saved.
   Rounds start the last set again. `game/boost_row.gd` shows several.
 Tests: `home_boosts_check`, `gauntlet_check` (the lungs), `raid_table_check`.
+- THE ROW (`game/boost_row.gd`; Kong: "on hover it'll show it. Otherwise takes up too
+  much space"): pictures and one time for a set, everywhere, the words on hover. In a
+  fight and before one, a boost that does nothing there is dimmed and its hover says
+  why (`HomeBoosts.idle`); the boss hunter lights up for the boss.

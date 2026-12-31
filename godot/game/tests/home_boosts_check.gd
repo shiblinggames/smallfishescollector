@@ -191,6 +191,31 @@ func _init() -> void:
 	await process_frame
 	check(not row.visible and gone.has("hearth") and gone.has("cornerL"), "and says when they end")
 	row.queue_free()
+	var seat0: Dictionary = { "mega": { "id": "x" }, "repairKit": "" }
+	var why: Callable = func(id: String, at: Dictionary) -> String: return HomeBoosts.idle(id, at.merged({ "seat": seat0 }))
+	check(why.call("bell", {}) != "" and why.call("bell", { "dive": true }) == "", "the deep lungs count in a dive only")
+	check(why.call("flags", {}) != "" and why.call("mixed", { "friends": true }) == "", "the crew's two want a friend")
+	check(why.call("trophy", { "practice": true }) != "" and why.call("trophy", {}) == "", "practice pays nothing to better")
+	check(why.call("powder", {}) == "" and why.call("tar", {}) != "" and why.call("hearth", {}) == "", "powder has its ultimate, tar no kit")
+	var home0: Variant = db.save["homestead"].get("boosts")
+	var each_: Dictionary = {}
+	for id: String in ["bell", "hearth", "harpoon"]:
+		each_[id] = { "slot": id, "n": 0.1, "until": clock[0] + 600000.0, "total": 600000.0 }
+	db.save["homestead"]["boosts"] = each_
+	var fr: BoostRow = BoostRow.new(s, "raid")
+	fr.in_fight = true
+	fr.held = [{ "slot": "bell", "n": 0.1 }, { "slot": "hearth", "n": 0.1 }, { "slot": "harpoon", "n": 0.1 }]
+	fr.at = { "seat": seat0, "boss": false }
+	root.add_child(fr)
+	await process_frame
+	check(fr._cells["bell"].get_meta("pic").modulate.a < 0.5 and fr._cells["harpoon"].get_meta("pic").modulate.a < 0.5 and fr._cells["hearth"].get_meta("pic").modulate.a == 1.0, "what does nothing here is dimmed")
+	check((fr._cells["bell"] as Control).tooltip_text.contains("Only in dives"), "and the hover says why")
+	check(fr._cells.values().filter(func(c: Control) -> bool: return (c.get_meta("time") as Label).visible).size() == 1, "one time for a set")
+	fr.at["boss"] = true
+	await process_frame
+	check(fr._cells["harpoon"].get_meta("pic").modulate.a == 1.0, "the boss hunter lights up for the boss")
+	fr.queue_free()
+	db.save["homestead"]["boosts"] = home0
 
 	# ── Won out there: counted off the captain's own record ──
 	fish(s, 500.0)
