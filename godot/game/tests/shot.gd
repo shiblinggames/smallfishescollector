@@ -2921,7 +2921,12 @@ func _init() -> void:
 				p["dive_idols"] = 4.0
 				sea.session.store.save["homestead"]["boosts"] = {}
 				sea.session.store.save["homestead"]["boostSlots"] = { "raid": { "n": float(OS.get_environment("HBOOST")) - 1.0, "got": { "boss_flags": 1.0 } } }
-				p["boost_pack"] = { "raid": ["tar", "harpoon", "trophy"] }
+				p["boost_pack"] = { "raid": ["tar", "harpoon", "trophy"], "fishing": ["lantern", "woodmap"] }
+				if OS.get_environment("HBOOST") == "3":
+					sea.session.store.save["homestead"]["boostSlots"]["fishing"] = { "n": 1.0 }
+				p["pearls"] = 6.0
+				sea.session.store.save["lifetime"]["88"] = { "n": 3.0 }
+				sea.session.store.save["discoveries"] = ["a", "b", "c", "d", "e", "f"]
 				p["boost_sets"] = [["hearth", "powder"], ["bell", "mount"]] if OS.get_environment("HBOOST") != "1" else []
 				for bf: Dictionary in sea.session.store.save["species"]:
 					if bf["habitat"] == "shallows" and Js.num(bf.get("sell_value")) > 0.0:

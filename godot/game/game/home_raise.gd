@@ -465,6 +465,10 @@ func _gives(v: VBoxContainer) -> void:
 		for k: int in rooms.size():
 			if int(Js.num(rooms[k].get("house"))) == _shown() and k > 0:
 				each.append(["boost_slot.png", "Room for %d raid boosts" % (k + 1), "Bring what it needs on the Boosts page.", HomeBoosts.slots(_db(), "raid") > k])
+		rooms = HomeBoosts.cfg()["slots"]["fishing"]
+		for k: int in range(1, rooms.size()):
+			if int(rooms[k]["house"]) == _shown():
+				each.append(["boost_slot.png", "Room for a sailing boost beside a fishing one", "Bring what it needs on the Boosts page.", HomeBoosts.slots(_db(), "fishing") > k])
 	else:
 		var lv: int = HomeWorks.level(_db(), site)
 		var all: Array = HomeWorks.yard(site)["levels"]

@@ -624,4 +624,7 @@ static func go_ashore(db: CaptainStore, uid: String, isle_id: String) -> Diction
 	}
 	if timber > 0.0:
 		out["timber"] = timber
+	var spoils: Array = HomeBoosts.isle_spoils(db, uid)
+	if not spoils.is_empty():
+		out["finds"] = spoils
 	return out

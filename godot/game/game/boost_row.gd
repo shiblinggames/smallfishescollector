@@ -104,7 +104,7 @@ func _show(row: Control, b: Dictionary) -> void:
 	var left: float = b["left"]
 	var time: String = HomeBoosts.clock(left) if left > 0.0 else "This fight"
 	var l: Label = row.get_meta("time")
-	var why: String = HomeBoosts.idle(b["slot"], at) if not at.is_empty() else ""
+	var why: String = HomeBoosts.idle(b["slot"], at) if not at.is_empty() or b["slot"] == "lantern" else ""
 	if l.text != time or why != str(row.get_meta("idle", "")):
 		l.text = time
 		row.set_meta("idle", why)

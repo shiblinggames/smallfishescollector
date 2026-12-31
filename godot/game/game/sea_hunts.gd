@@ -167,6 +167,8 @@ static func clue_search(o: Sea, tier: String) -> void:
 			var c: Array = Clues.hat_count(o.session.profile(), hat)
 			var of: String = "treasure hunts" if hat["hunts"][0] == "all" else "%ss" % Clues.TIER_NAME[tier]
 			lines.append(["%s: %d of %d %s" % [hat["name"], mini(c[0], c[1]), c[1], of], "note"])
+		for fd: Dictionary in Js.list(res.get("finds")):
+			lines.append(["%s, for the Homestead's Boosts page" % fd["name"], "body_strong"])
 		Sound.chest(true)
 		o._show_find(SeaFinds.panel(o._room_layer, "sea/dig-box.png", "Hauled up from the bottom", "%s casket" % Clues.TIER_NAME[tier], lines, haul))
 	else:
@@ -209,6 +211,8 @@ static func land(o: Sea, isle: Dictionary) -> void:
 		lines.append(["Salvaged: %s. Nobody sells one. It is waiting at the Homestead." % res["salvage"]["name"], "body"])
 	if res.get("stone") != null:
 		lines.append(["A portal stone for %s. The portal at your Homestead can take you there now." % res["stone"]["name"], "body"])
+	for fd: Dictionary in Js.list(res.get("finds")):
+		lines.append(["%s. Set it going at the Homestead." % fd["name"], "body"])
 	Sound.chest(not haul.is_empty())
 	o._show_find(SeaFinds.panel(o._room_layer, "sea/isle-note.png" if note != null else "sea/isle-chest-open.png", "Ashore", res["name"], lines, haul))
 	o._hud.refresh()

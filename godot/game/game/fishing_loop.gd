@@ -490,6 +490,9 @@ func _fish_card(r: Dictionary, perfect: bool) -> void:
 		var sd: Dictionary = st
 		if sd.get("ok", false) and sd.has("next"):
 			h.news("finds", "That is the fish", "Step %d of %d. %s" % [int(sd["stepNo"]), int(sd["of"]), str(sd["next"]["text"])], Skipper.tex("sea/sea-bottle.png"))
+	# A pearl for home, or the night lantern won.
+	for hf: Dictionary in Js.list(r.get("homeFinds")):
+		h.news("finds", str(hf["name"]), "It's for more room on the Homestead's Boosts page." if hf["id"] == "pearls" else "Set it going at the Homestead.", Skipper.tex(str(hf["image"])))
 	# An order this catch finished.
 	for lbl: Variant in Js.list(r.get("ordersDone")):
 		h.news("finds", "Order done", "%s. Claim it under Orders." % str(lbl))

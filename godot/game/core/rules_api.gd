@@ -27,6 +27,10 @@ static func run(db: CaptainStore, uid: String, op: String, a: Array) -> Variant:
 	var out: Variant = _run(db, uid, op, a)
 	if op == "reelIn" and out is Dictionary and (out as Dictionary).get("caught") == true and not Rules.web_only:
 		Finn.on_catch(db, uid, out)
+		# (A wormhole's fish is not landed yet.)
+		var spoils: Array = [] if (out as Dictionary).get("wormhole") == true else HomeBoosts.fish_spoils(db, uid, Js.obj((out as Dictionary).get("fish")))
+		if not spoils.is_empty():
+			(out as Dictionary)["homeFinds"] = spoils
 	# A catch may answer a treasure hunt's step (port rules).
 	if op == "reelIn" and out is Dictionary and (out as Dictionary).get("caught") == true and Clues.on():
 		var fish: Dictionary = Js.obj((out as Dictionary).get("fish"))

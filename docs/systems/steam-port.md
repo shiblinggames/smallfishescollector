@@ -5664,7 +5664,7 @@ Tests: `rounds_check`, `practice_check` (and `-- alone`). Kong has still to play
 boosts or boosts to ultimate damage", "x amount of boosts active at one time", "to
 upgrade it requires you to obtain certain items", "it's strategic what temp boosts
 you take out with you". Replaces one raid boost at a time. THE RAID SIDE IS BUILT;
-fishing still has room for one (its second room, night XP and timber are next).
+the fishing side is further down.
 - GROUPS (`homeBoosts.kinds.*.group`): attack, survive, crew, reward. One of a group
   at a time, so nothing stacks on itself.
 - ROOM (`homeBoosts.slots`): one; two from the great hall for 5 boss flags and 2 stone
@@ -5730,3 +5730,16 @@ boosts can be on for multiple individuals".
   says whose is on). A friend's takes none of your room but counts for "together". The
   rounds never replace a friend's. Kept as `<captain>/<boost>` with `by`; an older save's
   has no `by` and counts for everyone until it ends. Only the crew's one is told as news.
+
+**Fishing boosts, the rest of them (2026-12-31).** Two groups: catch (a good rest, a
+tidy tackle box, NIGHT LANTERN) and sail (fair wind, WOODCUTTER'S MAP), one of each at
+most. Nothing here touches the dial, a fish's price or the odds.
+- Night lantern: +20/28/35% Fishing XP while it is dark (the night fish's own dark,
+  about 42% of a sea day), won with 1/10/25 Rare or better fish off the night list
+  (`fishBias.night`), counted by the lifetime log. A good rest is up to 20% all day.
+  By day its picture is dimmed ("Only at night").
+- Woodcutter's map: +50/75/100% timber from islands, won at 5/12/20 islands.
+- ROOM FOR TWO at the Estate: 10 pearls (one from each Epic or Legendary fish) and 3
+  casket keys (one from each treasure hunt). They come only until there are enough.
+  With room for two it is always one for fishing and one for sailing.
+- `HomeBoosts.fish_spoils` / `hunt_spoils` / `isle_spoils`; tests in `home_boosts_check`.

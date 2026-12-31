@@ -3893,12 +3893,14 @@
     "together": [1.0, 0.8, 0.6],
     "slots": {
       "raid": [{}, {"house": 3, "goods": {"boss_flags": 5, "dive_idols": 2}}, {"house": 5, "goods": {"black_flags": 5, "dive_idols": 5}}],
-      "fishing": [{}]
+      "fishing": [{}, {"house": 4, "goods": {"pearls": 10, "casket_keys": 3}}]
     },
     "goods": {
       "boss_flags": {"name": "Boss flags", "one": "A boss's flag", "image": "goods_flag.png", "from": "One from every raid boss you sink"},
       "black_flags": {"name": "Black flags", "one": "A black flag", "image": "goods_blackflag.png", "from": "One from every boss you sink in a Challenge"},
-      "dive_idols": {"name": "Stone idols", "one": "A stone idol", "image": "goods_idol.png", "from": "One for every 10 depths of a dive you bank", "every": 10}
+      "dive_idols": {"name": "Stone idols", "one": "A stone idol", "image": "goods_idol.png", "from": "One for every 10 depths of a dive you bank", "every": 10},
+      "pearls": {"name": "Pearls", "one": "A pearl", "image": "goods_pearl.png", "from": "One from every Epic or Legendary fish you land", "rarity": 4},
+      "casket_keys": {"name": "Casket keys", "one": "A casket key", "image": "goods_key.png", "from": "One from every treasure hunt you finish"}
     },
     "groups": {"attack": "Attack", "survive": "Survive", "crew": "With friends", "reward": "Rewards", "catch": "Fishing", "sail": "Fishing"},
     "kinds": {
@@ -3907,6 +3909,8 @@
       "match": {"group": "attack", "side": "raid", "name": "Slow match", "effect": "Starts loaded", "short": "First shot loaded", "image": "boost_match.png", "text": "You start every fight with one shot already loaded.", "from": {"raid": "corsairs_reckoning"}, "where": "Beat the Corsair's Reckoning", "wins": [1], "again": "", "n": [1], "flat": "First shot loaded"},
       "tar": {"group": "survive", "side": "raid", "name": "Hot tar", "effect": "+%d%% from your repair kit", "short": "From your repair kit", "image": "boost_tar.png", "text": "Your repair kit fixes more of your hull each time you use it.", "from": {"raid": "captain_krust", "after": "corsairs_reckoning"}, "where": "Beat Krust's Consignment", "wins": [1, 4, 10], "again": "Beat Krust's Consignment %d more times", "n": [0.3, 0.4, 0.5]},
       "bell": {"group": "survive", "side": "raid", "name": "Deep lungs", "effect": "+%d%% hull in dives", "short": "Hull in dives", "image": "boost_bell.png", "text": "You start a gauntlet dive with more hull. It does nothing in a raid.", "from": {"dive": true}, "where": "Bank a dive at depth 15", "wins": [15, 25, 40], "again": "Bank a dive %d depths deeper", "n": [0.12, 0.16, 0.2]},
+      "lantern": {"group": "catch", "side": "fishing", "name": "Night lantern", "effect": "+%d%% Fishing XP at night", "short": "Fishing XP at night", "image": "boost_lantern.png", "text": "Much more Fishing XP, but only while it's dark out.", "from": {"feeds": "night", "rarity": 3}, "where": "Land a rare fish that feeds at night", "wins": [1, 10, 25], "again": "Land %d more rare night fish", "n": [0.2, 0.28, 0.35]},
+      "woodmap": {"group": "sail", "side": "fishing", "name": "Woodcutter's map", "effect": "+%d%% timber from islands", "short": "Timber from islands", "image": "boost_woodmap.png", "text": "You bring back more timber from every island you go ashore on.", "from": {"isles": true}, "where": "Go ashore on 5 islands", "wins": [5, 12, 20], "again": "Go ashore on %d more islands", "n": [0.5, 0.75, 1.0]},
       "flags": {"group": "crew", "side": "raid", "name": "Signal flags", "effect": "Easier crossfires, +%d%%", "short": "Easier crossfires", "image": "boost_flags.png", "text": "When a friend lands a critical, your plain hit on that ship joins the crossfire. They all hit harder, too.", "from": {"mode": "@coop"}, "where": "Beat a raid in Co-op", "wins": [1, 5, 12], "again": "Beat %d more raids in Co-op", "n": [0.05, 0.1, 0.15]},
       "mixed": {"group": "crew", "side": "raid", "name": "Mixed powder", "effect": "Combos hit for %d%% more", "short": "Harder combos", "image": "boost_mixed.png", "text": "When your shot sets off a friend's fire or ice, it hits that ship again.", "from": {"mode": "@coopc"}, "where": "Beat a raid in Co-op Challenge", "wins": [1, 5, 12], "again": "Beat %d more raids in Co-op Challenge", "n": [0.5, 0.75, 1.0]},
       "hearth": {

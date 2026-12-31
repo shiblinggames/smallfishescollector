@@ -342,7 +342,8 @@ static func cut_isle(db: CaptainStore, uid: String, isle: Dictionary) -> float:
 	var cut: Dictionary = Js.obj(db.me(uid).get("isle_timber")).duplicate()
 	cut[str(isle["id"])] = float(SeaClock.month(Clock.now_ms()))
 	db.update_profile(uid, { "isle_timber": cut })
-	return timber_of(db, uid, "isle", str(isle["band"]))
+	# (The woodcutter's map, a boost from home.)
+	return gain(db, uid, "timber", ceil(timber_isle(str(isle["band"])) * (1.0 + HomeBoosts.on(db, "woodmap"))))
 
 
 # ── Bringing goods ────────────────────────────────────────────────────────────

@@ -21,7 +21,7 @@ func on() -> bool:
 ## The tab's dot: never tried one yet and there is fish for it, or all that the
 ## next room needs is here.
 func dot() -> bool:
-	return not HomeBoosts.tried(_db()) and not HomeBoosts.fish_for(_db(), room.session.uid).is_empty() or _can_open("raid")
+	return not HomeBoosts.tried(_db()) and not HomeBoosts.fish_for(_db(), room.session.uid).is_empty() or _can_open("raid") or _can_open("fishing")
 
 
 func _can_open(side: String) -> bool:
@@ -52,24 +52,26 @@ func fill(box: VBoxContainer, v: VBoxContainer) -> void:
 	var sets: Array = HomeBoosts.sets(room.session.profile())
 	var many: bool = HomeBoosts.slots(db, "raid") > 1
 	var more: bool = not HomeBoosts.next_slot(db, "raid").is_empty()
-	var keys: Array = all + (["slot:raid"] if more else []) + (range(sets.size()).map(func(i: int) -> String: return "set:%d" % i) if many else [])
+	var more_f: bool = not HomeBoosts.next_slot(db, "fishing").is_empty()
+	var keys: Array = all + (["slot:raid"] if more else []) + (["slot:fishing"] if more_f else []) + (range(sets.size()).map(func(i: int) -> String: return "set:%d" % i) if many else [])
 	var pick: String = str(room._picked(keys, "hearth"))
 	if more:
-		var s: Dictionary = HomeBoosts.next_slot(db, "raid")
 		room._head(box, "Raids and dives, room for %d" % HomeBoosts.slots(db, "raid"))
-		var r0: Side.Row = room._line(box, 84.0, pick == "slot:raid", Skipper.tex("boost_slot.png"), "Room for one more", "Needs %s" % _house_low(int(s["house"])) if Homestead.tier(room._home) < int(s["house"]) else "Bring what it needs", "Ready" if _can_open("raid") else "", func() -> void: room._choose("slot:raid"))
-		if Homestead.tier(room._home) < int(s["house"]) and pick != "slot:raid":
-			(r0.get_meta("pic") as Control).modulate.a = 0.45
+		_room_line(box, pick, "raid")
 	if many:
 		for i: int in sets.size():
 			if i == 0:
 				room._head(box, "Your sets")
 			var id: String = "set:%d" % i
 			room._line(box, 84.0, pick == id, _tex(sets[i][0]), _names(sets[i]), "%d boosts" % sets[i].size() if sets[i].size() > 1 else "1 boost", "Chosen" if HomeBoosts.same_set(HomeBoosts.packed(db, uid, "raid"), sets[i]) else "", func() -> void: _choose_set(id, sets[i]))
-	for g: Array in [["attack", "Attack"], ["survive", "Survive"], ["crew", "With friends"], ["reward", "Rewards"], ["fishing", "For fishing"]]:
-		var of: Array = all.filter(func(k: String) -> bool: return HomeBoosts.group(k) == g[0] or (g[0] == "fishing" and HomeBoosts.kinds()[k]["side"] == "fishing"))
+	for g: Array in [["attack", "Attack"], ["survive", "Survive"], ["crew", "With friends"], ["reward", "Rewards"], ["catch", "For fishing"], ["sail", "For sailing"]]:
+		var of: Array = all.filter(func(k: String) -> bool: return HomeBoosts.group(k) == g[0])
 		if of.is_empty():
 			continue
+		if g[0] == "catch":
+			room._head(box, "Fishing and sailing, room for %d" % HomeBoosts.slots(db, "fishing"))
+			if more_f:
+				_room_line(box, pick, "fishing")
 		room._head(box, g[1])
 		for slot: String in of:
 			var n: float = HomeBoosts.strength(db, uid, slot)
@@ -84,6 +86,16 @@ func fill(box: VBoxContainer, v: VBoxContainer) -> void:
 		_a_set(v, int(pick.trim_prefix("set:")))
 	else:
 		_one(v, pick)
+
+
+## The line that opens the next room of a side.
+func _room_line(box: VBoxContainer, pick: String, side: String) -> void:
+	var id: String = "slot:" + side
+	var house: int = int(HomeBoosts.next_slot(_db(), side)["house"])
+	var early: bool = Homestead.tier(room._home) < house
+	var r: Side.Row = room._line(box, 84.0, pick == id, Skipper.tex("boost_slot.png"), "Room for one more", "Needs %s" % _house_low(house) if early else "Bring what it needs", "Ready" if _can_open(side) else "", func() -> void: room._choose(id))
+	if early and pick != id:
+		(r.get_meta("pic") as Control).modulate.a = 0.45
 
 
 static func _tex(slot: String) -> Texture2D:
@@ -129,7 +141,7 @@ func _one(v: VBoxContainer, slot: String) -> void:
 			Side.more(big, "It helps everyone in your crew. Only one can run at a time.").size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		room._words(v, "for %d minutes at sea" % HomeBoosts.lasts(db), 26)
 	else:
-		room._words(v, _wants(slot) + (" and it's yours." if _wants(slot).begins_with("B") and HomeBoosts.won(slot) else "."), 28)
+		room._words(v, _wants(slot) + (" and it's yours." if HomeBoosts.won(slot) and not _wants(slot).begins_with("From") else "."), 28)
 	if n > 0.0 and HomeBoosts.won(slot) or not HomeBoosts.won(slot) and t >= HomeBoosts.house_for(slot):
 		_better(v, slot, t)
 	if HomeBoosts.slots(db, side) > 1:
@@ -223,7 +235,7 @@ func _the_set(v: VBoxContainer, side: String) -> void:
 	_fish(v, now.size())
 	var cost: int = HomeBoosts.cost(db) * now.size()
 	room._button(v, ("Start them over for %d fish" if going else "Set them going for %d fish") % cost if now.size() > 1 else "Set it going for %d fish" % cost, func() -> void: _light_set(side), HomeBoosts.fish_for(db, room.session.uid, now.size()).is_empty())
-	if now.size() > 1 and HomeBoosts.sets(room.session.profile()).size() < HomeBoosts.SETS and not HomeBoosts.sets(room.session.profile()).any(func(s: Array) -> bool: return HomeBoosts.same_set(s, now)):
+	if side == "raid" and now.size() > 1 and HomeBoosts.sets(room.session.profile()).size() < HomeBoosts.SETS and not HomeBoosts.sets(room.session.profile()).any(func(s: Array) -> bool: return HomeBoosts.same_set(s, now)):
 		room._button(v, "Save this set", func() -> void:
 			if await room._act("keepBoostSet", []) is Dictionary and room.is_inside_tree():
 				room._say("Saved!", SideMenu.GOOD)
@@ -254,7 +266,7 @@ func _room_for(v: VBoxContainer, side: String) -> void:
 	var s: Dictionary = HomeBoosts.next_slot(_db(), side)
 	room._picture(v, Skipper.tex("boost_slot.png"), 0.24)
 	room._title(v, "Room for one more")
-	room._words(v, "Then you can sail with %d boosts at once. They can't be the same kind, so pick a mix." % (HomeBoosts.slots(_db(), side) + 1), 26)
+	room._words(v, "Then you can sail with %d boosts at once. They can't be the same kind, so pick a mix." % (HomeBoosts.slots(_db(), side) + 1) if side == "raid" else "Then you can bring one for fishing and one for sailing at the same time.", 26)
 	room._field.gap(10, v)
 	var row: HBoxContainer = room._row(v, 44)
 	for g: String in s["goods"]:
@@ -278,7 +290,7 @@ func _room_for(v: VBoxContainer, side: String) -> void:
 func _open_room(side: String) -> void:
 	var r: Variant = await room._act("homeBoostSlot", [side], true)
 	if r is Dictionary and (r as Dictionary).get("opened") == true and room.is_inside_tree():
-		room._say("You can sail with %d boosts now!" % HomeBoosts.slots(_db(), side), SideMenu.GOOD)
+		room._say("You can bring %d boosts now!" % HomeBoosts.slots(_db(), side), SideMenu.GOOD)
 		room._paint()
 
 
@@ -293,7 +305,7 @@ func _harder(v: VBoxContainer, slot: String) -> void:
 	var then: float = float(k["n"][HomeBoosts.level(slot, HomeBoosts.tally(_db(), room.session.uid, slot))])
 	var how: String = str(k["again"]) % left
 	if left == 1:
-		how = how.replace("1 more times", "once more").replace("1 more Challenge raids", "1 more Challenge raid").replace("1 more raids", "1 more raid").replace("1 depths", "1 depth")
+		how = how.replace("1 more times", "once more").replace("1 more Challenge raids", "1 more Challenge raid").replace("1 more raids", "1 more raid").replace("1 depths", "1 depth").replace("1 more islands", "1 more island")
 	room._words(v, "%s and it's %s." % [how, "+%d%%" % int(round(then * 100.0))], 24, Side.soft(true))
 
 

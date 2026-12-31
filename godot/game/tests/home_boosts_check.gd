@@ -315,6 +315,58 @@ func _init() -> void:
 		hits[with] = Battle.resolve(bt, [{ "action": "fire", "aim": "critical", "target": 0 }, { "action": "fire", "aim": "hit", "target": 0 }]).filter(func(x: Dictionary) -> bool: return x["t"] == "crossfire").size()
 	check(hits[0.0] == 0 and hits[0.1] == 1, "the flags bring a hit into the crossfire (%s)" % [hits])
 
+	# ── Fishing's own ──
+	var fdb: CaptainStore = db
+	fdb.save["homestead"]["boosts"] = {}
+	fdb.save["lifetime"] = {}
+	fdb.save["discoveries"] = []
+	check(HomeBoosts.strength(fdb, s.uid, "lantern") == 0.0 and HomeBoosts.strength(fdb, s.uid, "woodmap") == 0.0, "neither is won yet")
+	var eel: Dictionary = fdb.species(88.0)
+	var spoil: Callable = func(rows: Array) -> Array: return rows.map(func(x: Dictionary) -> String: return str(x["id"]))
+	fdb.bump_lifetime(s.uid, 88.0, "")
+	got = spoil.call(HomeBoosts.fish_spoils(fdb, s.uid, eel))
+	check(got == ["boost:lantern"] and HomeBoosts.strength(fdb, s.uid, "lantern") == 0.2, "a rare night fish wins the lantern (%s)" % [got])
+	fdb.bump_lifetime(s.uid, 88.0, "")
+	check(HomeBoosts.fish_spoils(fdb, s.uid, eel).is_empty(), "the second is not news")
+	fdb.save["lifetime"]["40"] = { "n": 8.0 }
+	got = spoil.call(HomeBoosts.fish_spoils(fdb, s.uid, fdb.species(40.0)))
+	check(got == ["pearls", "boost:lantern"] and HomeBoosts.strength(fdb, s.uid, "lantern") == 0.28, "the tenth, an Epic: a pearl and a stronger lantern (%s)" % [got])
+	fdb.save["discoveries"] = ["a", "b", "c", "d", "e"]
+	check(spoil.call(HomeBoosts.isle_spoils(fdb, s.uid)) == ["boost:woodmap"], "the fifth island wins the map")
+	s.profile()["pearls"] = 10.0
+	s.profile()["casket_keys"] = 2.0
+	check(spoil.call(HomeBoosts.hunt_spoils(fdb, s.uid)) == ["casket_keys"] and HomeBoosts.hunt_spoils(fdb, s.uid).is_empty() and not HomeBoosts.wanted(fdb, s.uid, "pearls"), "three keys, ten pearls and no more")
+	fdb.save["homestead"]["house"] = 3.0
+	check((await s.act("homeBoostSlot", ["fishing"])).has("error"), "the second room waits for the Estate")
+	fdb.save["homestead"]["house"] = 4.0
+	check((await s.act("homeBoostSlot", ["fishing"]))["opened"] == true and HomeBoosts.slots(fdb, "fishing") == 2 and HomeBoosts.next_slot(fdb, "fishing").is_empty(), "then it opens")
+	await s.act("homeBoostPack", ["fishing", ["floor", "lantern", "woodmap"]])
+	check(HomeBoosts.packed(fdb, s.uid, "fishing") == ["lantern", "woodmap"], "one for fishing, one for sailing")
+	fish(s, 30.0)
+	check((await s.act("homeBoostSet", ["fishing"])).has("ok"), "both are set going")
+	var was_t: float = clock[0]
+	clock[0] = floor(clock[0] / SeaClock.CYCLE_MS) * SeaClock.CYCLE_MS + SeaClock.CYCLE_MS * 0.5
+	fdb.save["homestead"]["boosts"].values().map(func(x: Dictionary) -> void: x["until"] = clock[0] + SeaClock.CYCLE_MS)
+	check(HomeBoosts.idle("lantern", {}) == "" and is_equal_approx(HomeBoosts.catch_mult(fdb), 1.28), "it burns at night")
+	s.profile()["isle_timber"] = {}
+	s.profile()["timber"] = 0.0
+	var plain_t: float = HomeWorks.timber_isle("abyss")
+	var cut_t: float = HomeWorks.cut_isle(fdb, s.uid, { "id": "zz", "band": "abyss" })
+	check(cut_t >= plain_t * 1.5 and Js.num(s.profile()["timber"]) == cut_t, "half as much timber again (%s of %s)" % [cut_t, plain_t])
+	clock[0] += SeaClock.CYCLE_MS * 0.45
+	check(HomeBoosts.idle("lantern", {}) == "Only at night" and HomeBoosts.catch_mult(fdb) == 1.0, "and does nothing by day")
+	clock[0] = was_t
+	for pk: String in ["lantern", "woodmap"]:
+		var m3: HomesteadRoom = HomesteadRoom.new()
+		m3.session = s
+		root.add_child(m3)
+		m3._tab = "boosts"
+		m3._picks["boosts"] = pk
+		m3._paint()
+		await process_frame
+		m3.queue_free()
+		await process_frame
+
 	# ── A crew: one captain sets it going for all ──
 	var c: Charter = Charter.found("The Boost Test", false, "a", "Anna")
 	var a: Session = c.session_for("a")

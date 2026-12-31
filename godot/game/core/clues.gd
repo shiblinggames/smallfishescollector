@@ -421,6 +421,7 @@ static func advance(db: CaptainStore, uid: String, tier: String) -> Dictionary:
 	casket["ok"] = true
 	casket["tier"] = tier
 	casket["done"] = true
+	casket["finds"] = HomeBoosts.hunt_spoils(db, uid)
 	return casket
 
 

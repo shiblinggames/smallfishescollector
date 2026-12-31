@@ -63,6 +63,8 @@ static func words(slot: String, n: float) -> String:
 ## hunter is not in it: it waits for the boss (BoostRow dims it until then).
 static func idle(slot: String, at: Dictionary) -> String:
 	var seat: Dictionary = Js.obj(at.get("seat"))
+	if slot == "lantern" and not dark():
+		return "Only at night"
 	if slot == "bell" and at.get("dive") != true:
 		return "Only in dives"
 	if group(slot) == "crew" and at.get("friends") != true:
@@ -74,6 +76,16 @@ static func idle(slot: String, at: Dictionary) -> String:
 	if slot == "tar" and str(Js.nz(seat.get("repairKit"), "")) == "":
 		return "You have no repair kit"
 	return ""
+
+
+## The night lantern's hours: the same dark that brings the night fish.
+static func dark() -> bool:
+	return float(SeaClock.at(Clock.now_ms())["darkness"]) >= 0.5
+
+
+## What a catch's Fishing XP is multiplied by, here and now.
+static func catch_mult(db: CaptainStore) -> float:
+	return 1.0 + on(db, "floor") + (on(db, "lantern") if dark() else 0.0)
 
 
 ## "+3", or "+8%"
@@ -308,6 +320,15 @@ static func tally(db: CaptainStore, uid: String, slot: String) -> int:
 	var f: Dictionary = Js.obj(kinds()[slot].get("from"))
 	if f.has("dive"):
 		return int(maxf(Js.num(db.me(uid).get("gauntlet_deepest")), Js.num(db.me(uid).get("dons_gauntlet_deepest"))))
+	if f.has("feeds"):
+		# By the lifetime log, which a new cycle leaves alone.
+		var n: float = 0.0
+		for s: Dictionary in db.save["species"]:
+			if _feeds(f, s):
+				n += Js.num(Js.obj(Js.obj(db.save.get("lifetime")).get(Js.key(s["id"]))).get("n"))
+		return int(n)
+	if f.has("isles"):
+		return Js.list(db.save.get("discoveries")).size()
 	if f.has("raid"):
 		return db.clear_count(uid, str(f["raid"])) + db.clear_count(uid, "%s_challenge" % f["raid"])
 	db.me(uid)
@@ -347,6 +368,41 @@ static func dive_spoils(db: CaptainStore, uid: String, was: int, cleared: int) -
 		return []
 	var n: int = cleared / int(cfg()["goods"]["dive_idols"]["every"])
 	return ([_good_row(db, uid, "dive_idols", n)] if n > 0 else []) + _won_row("bell", was, tally(db, uid, "bell"))
+
+
+static func _feeds(f: Dictionary, fish: Dictionary) -> bool:
+	return Js.num(fish.get("bite_rarity")) >= float(f["rarity"]) and Js.list(FishBias.cfg().get(f["feeds"])).has(str(fish.get("name")))
+
+
+## What a fish landed leaves for home, once it is in the log.
+static func fish_spoils(db: CaptainStore, uid: String, fish: Dictionary) -> Array:
+	if cfg().is_empty():
+		return []
+	var out: Array = []
+	if Js.num(fish.get("bite_rarity")) >= float(cfg()["goods"]["pearls"]["rarity"]) and wanted(db, uid, "pearls"):
+		out.append(_good_row(db, uid, "pearls", 1))
+	if _feeds(kinds()["lantern"]["from"], fish):
+		var n: int = tally(db, uid, "lantern")
+		out.append_array(_won_row("lantern", n - 1, n))
+	return out
+
+
+## A treasure hunt finished.
+static func hunt_spoils(db: CaptainStore, uid: String) -> Array:
+	return [_good_row(db, uid, "casket_keys", 1)] if not cfg().is_empty() and wanted(db, uid, "casket_keys") else []
+
+
+## A first time ashore, once it is written down.
+static func isle_spoils(db: CaptainStore, uid: String) -> Array:
+	var n: int = 0 if cfg().is_empty() else tally(db, uid, "woodmap")
+	return [] if cfg().is_empty() else _won_row("woodmap", n - 1, n)
+
+
+## Fishing's goods come often, so only while there is room left to open with them
+## and this captain has too few.
+static func wanted(db: CaptainStore, uid: String, good: String) -> bool:
+	var s: Dictionary = next_slot(db, "fishing")
+	return not s.is_empty() and Js.num(db.me(uid).get(good)) < Js.num(s["goods"].get(good)) - Js.num(s["got"].get(good))
 
 
 static func _won_row(slot: String, was: int, n: int) -> Array:

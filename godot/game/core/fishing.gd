@@ -224,7 +224,7 @@ static func reel_in(db: CaptainStore, uid: String, fish_id: float, result: Strin
 	bait_type = token["baitType"]
 	var locked_qty: float = float(Js.nz(token.get("catchQty"), 1.0))
 
-	var renown_xp_mult: float = float(Rules.fishing_renown(profile.get("fishing_renown_alloc"))["xpMult"]) * (1.0 + HomeBoosts.on(db, "floor"))
+	var renown_xp_mult: float = float(Rules.fishing_renown(profile.get("fishing_renown_alloc"))["xpMult"]) * HomeBoosts.catch_mult(db)
 
 	var great: Variant = Js.obj(token.get("shot")).get("great")
 	if great != null and not GreatFish.def(great).is_empty():
