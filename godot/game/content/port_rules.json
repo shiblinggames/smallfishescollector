@@ -3889,8 +3889,27 @@
       60
     ],
     "fish": 5,
+    "_slots": "How many run at once (Kong, 2026-12-31): the first is free; each other one needs its house, then the goods brought to it. The goods are kept on a captain's profile.",
+    "slots": {
+      "raid": [{}, {"house": 3, "goods": {"boss_flags": 5, "dive_idols": 2}}, {"house": 5, "goods": {"black_flags": 5, "dive_idols": 5}}],
+      "fishing": [{}]
+    },
+    "goods": {
+      "boss_flags": {"name": "Boss flags", "one": "A boss's flag", "image": "goods_flag.png", "from": "One from every raid boss you sink"},
+      "black_flags": {"name": "Black flags", "one": "A black flag", "image": "goods_blackflag.png", "from": "One from every boss you sink in a Challenge"},
+      "dive_idols": {"name": "Stone idols", "one": "A stone idol", "image": "goods_idol.png", "from": "One for every 10 depths of a dive you bank", "every": 10}
+    },
+    "groups": {"attack": "Attack", "survive": "Survive", "crew": "With friends", "reward": "Rewards", "catch": "Fishing", "sail": "Fishing"},
     "kinds": {
+      "powder": {"group": "attack", "side": "raid", "name": "Heavy powder", "effect": "+%d%% ultimate damage", "short": "Ultimate damage", "image": "boost_powder.png", "text": "Your ultimate hits harder. You'll need a Man-o-War with one built.", "from": {"raid": "the_blockade", "after": "the_quartermaster"}, "where": "Beat the Blockade", "wins": [1, 4, 10], "again": "Beat the Blockade %d more times", "n": [0.12, 0.16, 0.2]},
+      "harpoon": {"group": "attack", "side": "raid", "name": "Boss hunter", "effect": "+%d%% damage to bosses", "short": "Damage to bosses", "image": "boost_harpoon.png", "text": "Every shot hits a boss harder. Does nothing to anyone else.", "from": {"mode": "_challenge"}, "where": "Beat any Challenge raid", "wins": [1, 5, 12], "again": "Beat %d more Challenge raids", "n": [0.1, 0.13, 0.16]},
+      "match": {"group": "attack", "side": "raid", "name": "Slow match", "effect": "Starts loaded", "short": "First shot loaded", "image": "boost_match.png", "text": "You start every fight with one shot already loaded.", "from": {"raid": "corsairs_reckoning"}, "where": "Beat the Corsair's Reckoning", "wins": [1], "again": "", "n": [1], "flat": "First shot loaded"},
+      "tar": {"group": "survive", "side": "raid", "name": "Hot tar", "effect": "+%d%% from your repair kit", "short": "From your repair kit", "image": "boost_tar.png", "text": "Your repair kit fixes more of your hull each time you use it.", "from": {"raid": "captain_krust", "after": "corsairs_reckoning"}, "where": "Beat Krust's Consignment", "wins": [1, 4, 10], "again": "Beat Krust's Consignment %d more times", "n": [0.3, 0.4, 0.5]},
+      "bell": {"group": "survive", "side": "raid", "name": "Deep lungs", "effect": "+%d%% hull in dives", "short": "Hull in dives", "image": "boost_bell.png", "text": "You start a gauntlet dive with more hull. It does nothing in a raid.", "from": {"dive": true}, "where": "Bank a dive at depth 15", "wins": [15, 25, 40], "again": "Bank a dive %d depths deeper", "n": [0.12, 0.16, 0.2]},
+      "flags": {"group": "crew", "side": "raid", "name": "Signal flags", "effect": "Easier crossfires, +%d%%", "short": "Easier crossfires", "image": "boost_flags.png", "text": "When a friend lands a critical, your plain hit on that ship joins the crossfire. They all hit harder, too.", "from": {"mode": "@coop"}, "where": "Beat a raid in Co-op", "wins": [1, 5, 12], "again": "Beat %d more raids in Co-op", "n": [0.05, 0.1, 0.15]},
+      "mixed": {"group": "crew", "side": "raid", "name": "Mixed powder", "effect": "Combos hit for %d%% more", "short": "Harder combos", "image": "boost_mixed.png", "text": "When your shot sets off a friend's fire or ice, it hits that ship again.", "from": {"mode": "@coopc"}, "where": "Beat a raid in Co-op Challenge", "wins": [1, 5, 12], "again": "Beat %d more raids in Co-op Challenge", "n": [0.5, 0.75, 1.0]},
       "hearth": {
+        "group": "survive",
         "side": "raid",
         "name": "Hot stew",
         "effect": "+%d%% hull",
@@ -3907,6 +3926,7 @@
         "flat": "+%d hull"
       },
       "mount": {
+        "group": "attack",
         "side": "raid",
         "name": "Sharp blades",
         "effect": "+%d%% gun damage",
@@ -3923,6 +3943,7 @@
         "flat": "+%d gun damage"
       },
       "cornerR": {
+        "group": "reward",
         "side": "raid",
         "name": "Charts laid out",
         "effect": "+%d%% Navigation XP",
@@ -3938,6 +3959,7 @@
         ]
       },
       "gallery": {
+        "group": "reward",
         "side": "raid",
         "room": "gallery",
         "name": "A toast to the crew",
@@ -3958,6 +3980,7 @@
         ]
       },
       "trophy": {
+        "group": "reward",
         "side": "raid",
         "room": "trophy",
         "name": "Big talk",
@@ -3978,6 +4001,7 @@
         ]
       },
       "floor": {
+        "group": "catch",
         "side": "fishing",
         "name": "A good rest",
         "effect": "+%d%% Fishing XP",
@@ -3993,6 +4017,7 @@
         ]
       },
       "cornerL": {
+        "group": "catch",
         "side": "fishing",
         "name": "A tidy tackle box",
         "effect": "%d%% to keep your bait",
@@ -4008,6 +4033,7 @@
         ]
       },
       "menagerie": {
+        "group": "sail",
         "side": "fishing",
         "room": "menagerie",
         "name": "Fair wind",

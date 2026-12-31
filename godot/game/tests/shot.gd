@@ -218,7 +218,7 @@ func _init() -> void:
 		var bs_: Dictionary = {}
 		for sl: String in OS.get_environment("BOOST").split(","):
 			var kd: Dictionary = HomeBoosts.kinds()[sl]
-			bs_[kd["side"]] = { "slot": sl, "n": float(kd["n"][3]), "until": Clock.now_ms() + 1000.0 * float(OS.get_environment("BOOSTLEFT") if OS.get_environment("BOOSTLEFT") != "" else "1510"), "total": 2400000.0 }
+			bs_[sl] = { "slot": sl, "n": float(kd["n"][-1]), "until": Clock.now_ms() + 1000.0 * float(OS.get_environment("BOOSTLEFT") if OS.get_environment("BOOSTLEFT") != "" else "1510"), "total": 2400000.0 }
 		sea.session.save["homestead"]["boosts"] = bs_
 	# HUD_CREW: the corner as it is in a Charter, the recall not ready yet.
 	if OS.get_environment("HUD_CREW") != "":
@@ -2899,6 +2899,21 @@ func _init() -> void:
 						if not g2.begins_with("hand:"):
 							yg[g2] = floor(HomeWorks.need(sea.session.store, g2, yb) * 0.6)
 					ys[yb]["works"] = { "size": 1.0, "got": yg, "by": { "a": yg } }
+			# HBOOST: boosts won ("1"), and the rooms opened for them ("2", "3").
+			if OS.get_environment("HBOOST") != "":
+				for bq: String in ["corsairs_reckoning", "captain_krust", "the_blockade", "captain_krust_challenge", "captain_krust@coop"]:
+					sea.session.store.add_clear(sea.session.uid, bq, 400000.0)
+				p["boss_flags"] = 3.0
+				p["dive_idols"] = 4.0
+				sea.session.store.save["homestead"]["boosts"] = {}
+				sea.session.store.save["homestead"]["boostSlots"] = { "raid": { "n": float(OS.get_environment("HBOOST")) - 1.0, "got": { "boss_flags": 1.0 } } }
+				p["boost_pack"] = { "raid": ["tar", "harpoon", "trophy"] }
+				p["boost_sets"] = [["hearth", "powder"], ["bell", "mount"]] if OS.get_environment("HBOOST") != "1" else []
+				for bf: Dictionary in sea.session.store.save["species"]:
+					if bf["habitat"] == "shallows" and Js.num(bf.get("sell_value")) > 0.0:
+						sea.session.store.save["hold"][Js.key(bf["id"])] = 9.0
+				if OS.get_environment("HBOOST") == "3":
+					HomeBoosts.light_set(sea.session.store, sea.session.uid, "raid")
 			# HSPARE: spare raid items; HWANT: pinned ones.
 			if OS.get_environment("HSPARE") != "":
 				p["raid_items"] = ["gunners_sight", "reinforced_hull", "reinforced_hull", "war_drum", "war_drum", "war_drum", "corsair_prime_cannon", "corsair_prime_cannon", "corsair_cannon", "corsair_cannon", "chain_shot", "chain_shot"]

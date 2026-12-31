@@ -459,6 +459,10 @@ func _gives(v: VBoxContainer) -> void:
 		# (The Castle's own line about its boosts says it.)
 		if not HomeWorks.perks(_shown()).any(func(p: Dictionary) -> bool: return p["id"] == "boosts"):
 			each.append(["boost_stew.png", "Boosts last %d minutes" % HomeBoosts.minutes(_shown()), "Room for %d furniture pieces." % int(Homestead.data()["slots"][_shown()]), _shown() < _house()])
+		var rooms: Array = HomeBoosts.cfg()["slots"]["raid"]
+		for k: int in rooms.size():
+			if int(Js.num(rooms[k].get("house"))) == _shown() and k > 0:
+				each.append(["boost_slot.png", "Room for %d raid boosts" % (k + 1), "Bring what it needs on the Boosts page.", HomeBoosts.slots(_db(), "raid") > k])
 	else:
 		var lv: int = HomeWorks.level(_db(), site)
 		var all: Array = HomeWorks.yard(site)["levels"]

@@ -518,11 +518,13 @@ func _crates() -> Array:
 		var tc2: Dictionary = Battle.tier_cfg(b)
 		var r: Dictionary = RaidRun.open_crate(ss.store, ss.uid, raid, float(s["fortune"]), tc2)
 		var first: bool = RaidRun.record_tier_clear(ss.store, ss.uid, str(_r["raidId"]), str(b.get("tier", "normal")), tc2, ms)
+		var finds: Array = HomeBoosts.boss_spoils(ss.store, ss.uid, str(_r["raidId"]), str(b.get("tier", "normal")))
 		RaidFeats.grant(ss.store, ss.uid, str(_r["raidId"]), Js.obj(_feats.get(s["key"])) if _feats.has(s["key"]) else RaidFeats.fresh())
 		charter._take(ss)
 		out.append({ "t": "tierClear", "key": s["key"], "tier": str(b.get("tier", "normal")), "first": first })
 		_spoils_add(str(s["key"]), Js.num(r.get("coin")), 0.0, Js.list(r.get("items")), { "tier": str(b.get("tier", "normal")), "first": first })
 		_spoils_iron(str(s["key"]), Js.num(r.get("iron")))
+		(Js.obj(Js.obj(Js.obj(_r.get("spoils")).get("seats")).get(str(s["key"]), { "items": [] }))["items"] as Array).append_array(finds)
 		charter.found_wanted(ss, Js.list(r.get("items")).map(func(x: Dictionary) -> String: return str(x["id"])))
 		if Js.num(r.get("coin")) > 0.0:
 			charter._note(ss.captain_name(), float(r["coin"]), "%s: the crate" % raid.get("raidTitle", "Raid"))

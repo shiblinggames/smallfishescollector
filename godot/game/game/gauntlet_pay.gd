@@ -76,7 +76,9 @@ static func pay(t: GauntletTable, key: String, s: Session, cleared: int, offer: 
 			cr["xp"] = old + float(h["crewXp"])
 			crew_up.append({ "name": cr.get("nickname") if cr.get("nickname") != null else Crew.display_name(str(Crew.card(float(cr["card_id"])).get("slug", "")), str(Crew.card(float(cr["card_id"])).get("name", ""))), "from": float(Crew.level(old)), "to": float(Crew.level(old + float(h["crewXp"]))) })
 	h["crewUp"] = crew_up
+	var was: int = HomeBoosts.tally(db, s.uid, "bell") if not HomeBoosts.cfg().is_empty() else 0
 	h["record"] = record(t, key, s, cd, true)
+	h["finds"] = HomeBoosts.dive_spoils(db, s.uid, was, cleared)
 	return h
 
 
@@ -223,6 +225,7 @@ static func spoils(t: GauntletTable, result: String, depth: int) -> void:
 			items.append(t.spoils_row(str(sk), str(Gauntlet.DROP_NAMES.get(str(sk), "")), "", null, str(sk)))
 		for vk: Variant in Js.list(p.get("vouchers")):
 			items.append({ "id": "voucher_" + str(vk), "name": "%s skin voucher" % ("Captain's" if str(vk) == "captain" else "Bosun's"), "rarity": "legendary" if str(vk) == "captain" else "epic", "image": "" })
+		items.append_array(Js.list(p.get("finds")))
 		if Js.num(p.get("iron")) > 0.0:
 			items.append({ "id": "iron", "name": "%d iron" % int(p["iron"]), "rarity": "", "image": "goods_iron.png" })
 		var out: String = ""

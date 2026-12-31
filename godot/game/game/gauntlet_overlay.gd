@@ -936,6 +936,7 @@ func _prizes(p: Dictionary) -> Array:
 		out.append(Rewards.CrewTable.spoils_row(str(it), str(Gauntlet.DROP_NAMES.get(str(it), Armory.item(str(it)).get("name", it))), "", null))
 	for sk: Variant in Js.list(p.get("skins")):
 		out.append(Rewards.CrewTable.spoils_row(str(sk), str(Gauntlet.DROP_NAMES.get(str(sk), "")), "", null, str(sk)))
+	out.append_array(Js.list(p.get("finds")))
 	for vk: Variant in Js.list(p.get("vouchers")):
 		out.append({ "id": "voucher_" + str(vk), "name": "%s skin voucher" % ("Captain's" if str(vk) == "captain" else "Bosun's"), "rarity": "legendary" if str(vk) == "captain" else "epic", "image": "" })
 	return out

@@ -655,6 +655,15 @@ static func _reactions(b: Dictionary, si: int, e: Dictionary, act: String, dmg: 
 			e["freeze"] = 0.0
 			e["frozenNow"] = false
 			(e["statuses"] as Dictionary).erase("corrode")
+	# Mixed powder, a boost from home, on the ship that sets one off: every
+	# combo hits for a share of the shot too. (By share alone it did nothing: most
+	# of a raid's combos do no damage of their own.)
+	var kick: float = float(Js.round(dmg * Js.num(b["seats"][si].get("boostReact"))))
+	if kick > 0.0:
+		var had: float = Js.num(x.get("dmg"))
+		x["dmg"] = 0.0
+		_react_hit(b, si, e, kick, false, x, ev)
+		x["dmg"] = float(x["dmg"]) + had
 	e["reactRound"] = "%d:%d" % [int(b["fight"]), int(b["turn"])]
 	x["enemyHp"] = e["hp"]
 	ev.append(x)

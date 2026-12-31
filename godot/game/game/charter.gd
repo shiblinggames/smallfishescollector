@@ -377,6 +377,10 @@ func found_wanted(s: Session, items: Array) -> void:
 func _home_news(s: Session, op: String, r: Dictionary) -> void:
 	if op == "homeBoost" and r.has("ok"):
 		tell("%s set a boost going at home. %s for everyone, %d minutes." % [s.captain_name(), HomeBoosts.words(str(r["slot"]), float(r["n"])), int(float(r["total"]) / 60000.0)])
+	if op == "homeBoostSet" and r.has("ok"):
+		tell("%s set %s going at home. %s for everyone, %d minutes." % [s.captain_name(), "a boost" if r["says"].size() == 1 else "%d boosts" % r["says"].size(), ", ".join(PackedStringArray(r["says"])), int(float(r["total"]) / 60000.0)])
+	if op == "homeBoostSlot" and r.get("opened") == true:
+		tell("%s made room for another boost at home." % s.captain_name())
 	if op == "homesteadBuild" and r.has("built"):
 		tell("%s is up! %s laid the last of it." % [r["built"], s.captain_name()])
 	if op == "homesteadRaise" and r.has("built"):

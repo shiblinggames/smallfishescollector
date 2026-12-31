@@ -501,6 +501,8 @@ static func _seats_into_fight(b: Dictionary, raid: Dictionary, e: Dictionary, f:
 			primed += 1.0
 		if float(fx.get("extraStart", 0.0)) > 0.0 and Dice.next() < float(fx["extraStart"]):
 			primed += 1.0
+		# (The slow match, a boost from home.)
+		primed += Js.num(s.get("boostLoaded"))
 		# A gauntlet's carried balls (Powder Hoard) come aboard on top.
 		s["charges"] = clampf(primed + float(ta["startCharges"]) + Js.num(s.get("carry")), 0.0, float(s["maxCharges"]))
 		s.erase("carry")
@@ -869,10 +871,12 @@ static func _resolve_round(b: Dictionary, plans: Array) -> Array:
 			var sc3: Dictionary = b["seats"][i3]
 			var pc3: Dictionary = Js.obj(plans[i3])
 			var cg: Dictionary = BattleCoop.bond_of(sc3, "bondCrossed")
-			if cg.is_empty() or crits.has(i3) or _out(sc3) or sc3.get("frozenNow", false) or crits.is_empty():
+			# (Signal flags, a boost from home, let a plain hit join in too.)
+			var flags: bool = Js.num(sc3.get("boostXfire")) > 0.0
+			if (cg.is_empty() and not flags) or crits.has(i3) or _out(sc3) or sc3.get("frozenNow", false) or crits.is_empty():
 				continue
 			if str(pc3.get("action", "")) in ["fire", "volley", "mega"] and str(pc3.get("aim", "")) == "hit" and target_of(b, pc3) == int(tj3):
-				weight += float(cg["pct"])
+				weight += 1.0 if flags else float(cg["pct"])
 				joined.append(i3)
 		if weight >= 2.0:
 			fs[int(tj3)]["xfire"] = weight
@@ -1088,7 +1092,13 @@ static func _seat_act(b: Dictionary, si: int, plan: Dictionary, e_act: String, e
 			var cvg: Dictionary = BattleCoop.bond_of(s, "bondConverge")
 			if xf > 1.0 and not cvg.is_empty():
 				xf = 1.0 + (xf - 1.0) * (1.0 + float(cvg["pct"]))
+			# Signal flags, heavy powder, the boss hunter: boosts from home.
+			xf = 1.0 + (xf - 1.0) * (1.0 + Js.num(s.get("boostXfire")))
 			var imult: float = float(fx.get("bossMult", 1.0)) if e["boss"] else float(fx.get("nonbossMult", 1.0))
+			if e["boss"]:
+				imult *= 1.0 + Js.num(s.get("boostBoss"))
+			if act == "mega":
+				imult *= 1.0 + Js.num(s.get("boostMega"))
 			imult *= float(fx.get("critMult", 1.0)) if crit_shot else float(fx.get("noncritMult", 1.0))
 			imult *= 1.0 + minf(1.0, float(fx.get("ramp", 0.0)) * (maxf(0.0, float(b["turn"]) - 1.0) + float(s.get("critRamp", 0.0))))
 			if float(s["shots"]) == 1.0:

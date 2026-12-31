@@ -371,7 +371,7 @@ func _frame() -> void:
 
 func _process(delta: float) -> void:
 	if _boost != null and me >= 0 and me < Js.list(b.get("seats")).size():
-		_boost.held = Js.obj((b["seats"] as Array)[me].get("boost"))
+		_boost.held = Js.list((b["seats"] as Array)[me].get("boosts"))
 	_t += delta
 	BattleStageSync._nudge_tick(self)
 	# Every player ship in the line faces the enemy, bow to the right, for the
@@ -939,6 +939,7 @@ func _crate() -> void:
 	var first: bool = RaidRun.record_tier_clear(sea.session.store, sea.session.uid, raid_id, "normal", {}, float(Time.get_ticks_msec() - _began_ms))
 	if not _raid.get("skirmish", false):
 		RaidFeats.grant(sea.session.store, sea.session.uid, raid_id, _feats)
+	var finds: Array = HomeBoosts.boss_spoils(sea.session.store, sea.session.uid, raid_id, "normal") if not _raid.get("skirmish", false) else []
 	sea.session.persist()
 	if not _raid.get("skirmish", false):
 		# The Stamp carries the moment (and the boss line); no banner over it.
@@ -958,7 +959,7 @@ func _crate() -> void:
 		var cr: Rewards.Crate = Rewards.Crate.new()
 		cr.raid = str(_raid.get("raidTitle", "The raid"))
 		cr.coin = float(r["coin"])
-		cr.items = (r["items"] as Array).map(func(x: Dictionary) -> Dictionary: return RaidTable.spoils_item(x))
+		cr.items = (r["items"] as Array).map(func(x: Dictionary) -> Dictionary: return RaidTable.spoils_item(x)) + finds
 		cr.iron = Js.num(r.get("iron"))
 		cr.auto = autoplay
 		add_child(cr)

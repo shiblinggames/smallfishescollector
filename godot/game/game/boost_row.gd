@@ -12,7 +12,7 @@ var session: Session
 var side: String = ""
 ## What a fight already took aboard (the seat's boost): it counts to the end of
 ## the fight, though its time runs out.
-var held: Dictionary = {}
+var held: Array = []
 ## In a fight: only what the ship took aboard is shown.
 var in_fight: bool = false
 
@@ -40,10 +40,11 @@ func _process(_d: float) -> void:
 func _step() -> void:
 	var now: Dictionary = {}
 	for b: Dictionary in HomeBoosts.active(session.store, side):
-		if not in_fight or held.get("slot") == b["slot"]:
+		if not in_fight or held.any(func(h: Dictionary) -> bool: return h["slot"] == b["slot"]):
 			now[b["slot"]] = b
-	if not held.is_empty() and not now.has(held["slot"]):
-		now[held["slot"]] = { "slot": held["slot"], "n": held["n"], "left": 0.0, "total": 1.0, "side": "raid" }
+	for h: Dictionary in held:
+		if not now.has(h["slot"]):
+			now[h["slot"]] = { "slot": h["slot"], "n": h["n"], "left": 0.0, "total": 1.0, "side": "raid" }
 	for slot: String in _was.keys():
 		if not now.has(slot):
 			ended.emit(slot)
@@ -56,6 +57,16 @@ func _step() -> void:
 		if not _cells.has(slot):
 			_cells[slot] = _cell(slot)
 		_show(_cells[slot], now[slot])
+	# A row of three or more: what each does is left to the hover, and at sea a
+	# side's boosts, set going together, say their time once, on the last.
+	var full: bool = now.size() > 2 and not in_fight
+	add_theme_constant_override("separation", 10 if full and side == "" else 18)
+	var each: Array = now.keys()
+	for i: int in each.size():
+		var row: Control = _cells[each[i]]
+		move_child(row, i)
+		(row.get_meta("does") as Label).visible = not full and (in_fight or side != "")
+		(row.get_meta("time") as Label).visible = not full or side != "" or i == each.size() - 1 or now[each[i + 1]]["side"] != now[each[i]]["side"]
 	visible = not now.is_empty()
 
 
@@ -92,7 +103,6 @@ func _show(row: Control, b: Dictionary) -> void:
 		l.text = time
 		# At sea its picture and time are enough, what it does on hover; a fight
 		# says it, where it counts.
-		(row.get_meta("does") as Label).visible = in_fight or side != ""
 		(row.get_meta("does") as Label).text = HomeBoosts.words(b["slot"], b["n"])
 		row.set_meta("part", clampf(left / float(b["total"]), 0.0, 1.0))
 		(row.get_meta("pic") as Control).queue_redraw()

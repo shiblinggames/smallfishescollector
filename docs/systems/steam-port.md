@@ -5659,3 +5659,38 @@ benefits are".
   alone or through RaidTable with nodeId "practice". Nothing is paid, lost or
   counted. The boss's speech is skipped.
 Tests: `rounds_check`, `practice_check` (and `-- alone`). Kong has still to play them.
+
+**Boosts from home, a set of them (2026-12-31).** Kong: "more specific like coop
+boosts or boosts to ultimate damage", "x amount of boosts active at one time", "to
+upgrade it requires you to obtain certain items", "it's strategic what temp boosts
+you take out with you". Replaces one raid boost at a time. THE RAID SIDE IS BUILT;
+fishing still has room for one (its second room, night XP and timber are next).
+- GROUPS (`homeBoosts.kinds.*.group`): attack, survive, crew, reward. One of a group
+  at a time, so nothing stacks on itself.
+- ROOM (`homeBoosts.slots`): one; two from the great hall for 5 boss flags and 2 stone
+  idols; three from the Castle for 5 black flags and 5 idols. A flag from every raid
+  boss (black from a Challenge or Co-op Challenge), an idol for every 10 depths of a
+  banked dive; kept on the profile, brought a few at a time, a crew's room is shared.
+- WON BOOSTS (`from`, `wins`), counted off `raidClears` and the deepest dive, so an old
+  captain has theirs at once and nothing is rolled for: slow match (Corsair's
+  Reckoning), hot tar (Krust), heavy powder (the Blockade), boss hunter (any
+  Challenge), deep lungs (depth 15), signal flags (Co-op), mixed powder (Co-op
+  Challenge). More wins make each stronger. The crate shows them.
+- THE CREW'S TWO needed a real effect: +50% on crossfires or on the combos' own
+  damage changed nothing in the sims (two criticals in one round are rare, and most
+  raid combos do no damage). So signal flags let a plain hit join a crossfire, and
+  mixed powder makes every combo hit for a share of the shot.
+- NUMBERS, from `tests/boost_kinds_sim.gd` (story captains for whom the raid is about
+  even; raids won of 100, 100 to 200 raids each, so 4 or 5 either way is noise):
+  Krust 54: hull 12% 67, tar 30/50% 65/71, boss 10/16% 65/72, match 63.
+  Harbor Fleet 52: hull 63, tar 50% 68, boss 16% 67, powder 12/20% 68/72, hull and
+  powder 81. Sunken Hand 51: hull 65, boss 16% 60, powder 61/66, hull and powder 78.
+  Throne 59: nothing moves it more than 5. With friends, practised aim: Harbor Fleet
+  Co-op Challenge (two) 45: flags 66/72, mixed 53/62, hull and boss and flags 85;
+  Cartographer Co-op (three) 47: flags 48/66, mixed 46/51, the three together 77.
+  Tar was first tried at 40/80% (up to +26 early on) and powder at 15/25%. Deep lungs
+  has not been simmed. KONG HAS STILL TO AGREE THE NUMBERS.
+- The page (`game/home_hearth.gd`): with room for one, a boost's own button as before;
+  with more, "Bring it" builds a set that goes on in one press, up to four saved.
+  Rounds start the last set again. `game/boost_row.gd` shows several.
+Tests: `home_boosts_check`, `gauntlet_check` (the lungs), `raid_table_check`.

@@ -311,7 +311,7 @@ func _start() -> void:
 		if float(tm["crewSlotsLost"]) > 0.0 and (seat["crew"] as Array).size() > 1:
 			seat["crew"] = (seat["crew"] as Array).slice(0, (seat["crew"] as Array).size() - int(tm["crewSlotsLost"]))
 		# The Locker's own: the hull, the guns, the armour.
-		seat["baseMax"] = float(Js.round(float(seat["max"]) * Gauntlet.run_hp_mult(ups) * float(tm["maxHpPct"])))
+		seat["baseMax"] = float(Js.round(float(seat["max"]) * (HomeBoosts.run_mult(s.store, s.uid, "bell")) * Gauntlet.run_hp_mult(ups) * float(tm["maxHpPct"])))
 		seat["max"] = seat["baseMax"]
 		seat["hp"] = seat["baseMax"]
 		seat["dmgMult"] = float(seat["dmgMult"]) * (1.0 + Gauntlet.damage_mod(ups) / 100.0)

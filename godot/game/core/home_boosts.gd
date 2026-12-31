@@ -4,12 +4,25 @@ extends RefCounted
 ## buffs", "you have to go to the home and activate it and it lasts for a
 ## certain amount of time"; port rules homeBoosts). Each furniture slot gives
 ## one: the better the piece in it, the stronger; the bigger the house, the
-## longer. One raid boost and one fishing boost at a time, set going at the
-## Homestead for a few fish. Nothing here touches the dial.
+## longer. Set going at the Homestead for a few fish. Nothing here touches the
+## dial.
 ##
-## WHERE IT LIVES: the save's homestead.boosts { raid | fishing: { slot, n,
-## until, total } }, which a Charter already shares, so one captain sets it
-## going for everyone. THE CLOCK STOPS WHILE NOBODY PLAYS: tick() leaves its
+## A SET, NOT ONE (Kong, 2026-12-31: "more specific like coop boosts or boosts to
+## ultimate damage", "x amount of boosts active at one time", "it's strategic what
+## temp boosts you take out with you"). Every boost has a group (attack, survive,
+## crew, reward; catch, sail) and ONLY ONE OF A GROUP RUNS AT A TIME, so nothing
+## stacks on itself. A side starts with room for one; more room comes with a
+## bigger house and what is won out there (slots, slot_goods). Some boosts are not
+## furniture but WON: `from` says where (a raid, a tier of raid, a dive's depth),
+## `wins` how many times for each strength, counted off the captain's own record,
+## so nothing is rolled for and nothing can be missed.
+##
+## WHERE IT LIVES: the save's homestead.boosts { <boost>: { slot, n, until,
+## total } } (older saves have it by side, and read the same), which a Charter
+## already shares, so one captain sets it going for everyone; and
+## homestead.boostSlots { <side>: { n: rooms opened, got: { good: n } } }. What a
+## captain last chose is their own: profile boost_pack { side: [boosts] }, and
+## the sets they saved boost_sets [[boosts]]. THE CLOCK STOPS WHILE NOBODY PLAYS: tick() leaves its
 ## mark every few seconds (homestead.boostSeen) and a gap in the marks is put
 ## back on the end.
 
@@ -34,7 +47,9 @@ static func now() -> float:
 ## A boost's n is a plain number from 1 up ("+3 hull": what the early pieces
 ## give, so a small ship feels them) and a share below 1 ("+8% hull").
 static func words(slot: String, n: float) -> String:
-	return str(kinds()[slot]["flat"]) % int(n) if n >= 1.0 else str(kinds()[slot]["effect"]) % int(round(n * 100.0))
+	if slot == "match":
+		return str(kinds()[slot]["flat"])
+	return str(kinds()[slot]["flat"]) % int(n) if n >= 1.0 and kinds()[slot].has("flat") else str(kinds()[slot]["effect"]) % int(round(n * 100.0))
 
 
 ## "+3", or "+8%"
@@ -73,6 +88,8 @@ static func of_item(id: String) -> float:
 
 ## The house a boost's place opens with.
 static func house_for(slot: String) -> int:
+	if won(slot):
+		return 0
 	var d: Dictionary = Homestead.data()
 	for r: Dictionary in d["rooms"]:
 		if r["id"] == kinds()[slot].get("room"):
@@ -101,6 +118,9 @@ static func count(db: CaptainStore, uid: String, slot: String) -> int:
 static func strength(db: CaptainStore, uid: String, slot: String) -> float:
 	if cfg().is_empty() or not kinds().has(slot):
 		return 0.0
+	if won(slot):
+		var lv: int = level(slot, tally(db, uid, slot))
+		return float(kinds()[slot]["n"][lv - 1]) if lv > 0 else 0.0
 	var h: Dictionary = Homestead.of(db)
 	if kinds()[slot].has("room"):
 		return float((kinds()[slot]["n"] as Array)[count(db, uid, slot)]) if Homestead.tier(h) >= house_for(slot) else 0.0
@@ -124,13 +144,17 @@ static func active(db: CaptainStore, side: String = "") -> Array:
 	var out: Array = []
 	if cfg().is_empty():
 		return out
-	var all: Dictionary = Js.obj(Js.obj(db.save.get("homestead")).get("boosts"))
 	for s: String in ["raid", "fishing"]:
-		var b: Dictionary = Js.obj(all.get(s))
-		var left: float = Js.num(b.get("until")) - now()
-		if left > 0.0 and (side == "" or side == s) and kinds().has(b.get("slot")):
-			out.append({ "side": s, "slot": str(b["slot"]), "n": float(b["n"]), "left": left, "total": float(b["total"]) })
+		for b: Dictionary in _kept(db, s):
+			var left: float = Js.num(b.get("until")) - now()
+			if left > 0.0 and (side == "" or side == s):
+				out.append({ "side": s, "slot": str(b["slot"]), "n": float(b["n"]), "left": left, "total": float(b["total"]) })
 	return out
+
+
+## A side's boosts as the save has them, run out or not, in the order set going.
+static func _kept(db: CaptainStore, side: String) -> Array:
+	return Js.obj(Js.obj(db.save.get("homestead")).get("boosts")).values().filter(func(b: Variant) -> bool: return kinds().has(Js.obj(b).get("slot")) and kinds()[b["slot"]]["side"] == side)
 
 
 ## How strong this one is running now, 0 when it is not.
@@ -146,16 +170,19 @@ static func on(db: CaptainStore, slot: String) -> float:
 static func aboard(db: CaptainStore, uid: String) -> void:
 	if cfg().is_empty():
 		return
-	var a: Array = active(db, "raid")
-	var was: Variant = db.me(uid).get("run_boost")
-	if not a.is_empty() or was != null:
-		db.update_profile(uid, { "run_boost": null if a.is_empty() else { "slot": a[0]["slot"], "n": a[0]["n"] } })
+	var a: Array = active(db, "raid").map(func(b: Dictionary) -> Dictionary: return { "slot": b["slot"], "n": b["n"] })
+	if not a.is_empty() or db.me(uid).get("run_boost") != null:
+		db.update_profile(uid, { "run_boost": null if a.is_empty() else a })
 
 
 ## 1.12 when the raid being sailed took this boost aboard, else 1.
 static func run_mult(db: CaptainStore, uid: String, slot: String) -> float:
-	var b: Dictionary = {} if cfg().is_empty() else Js.obj(db.me(uid).get("run_boost"))
-	return 1.0 + float(b["n"]) if b.get("slot") == slot else 1.0
+	var kept: Variant = null if cfg().is_empty() else db.me(uid).get("run_boost")
+	# (A save from before the sets has one, not a list.)
+	for b: Dictionary in [kept] if kept is Dictionary else Js.list(kept):
+		if b.get("slot") == slot:
+			return 1.0 + float(b["n"])
+	return 1.0
 
 
 ## Has this home ever set one going?
@@ -169,15 +196,15 @@ static func cost(db: CaptainStore) -> int:
 
 
 ## The fish it would take, the plainest first: [{ fish_id, name, n }], or []
-## when there are too few aboard.
-static func fish_for(db: CaptainStore, uid: String) -> Array:
+## when there are too few aboard. of: for how many boosts.
+static func fish_for(db: CaptainStore, uid: String, of: int = 1) -> Array:
 	var all: Array = []
 	for st: Dictionary in Rack.loose(db, uid):
 		for f: Dictionary in db.save["species"]:
 			if float(f["id"]) == float(st["fish_id"]) and Js.num(f.get("sell_value")) > 0.0:
 				all.append({ "fish_id": float(st["fish_id"]), "name": str(f["name"]), "n": int(st["quantity"]), "worth": Js.num(f["sell_value"]) })
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["worth"] < b["worth"])
-	var want: int = cost(db)
+	var want: int = cost(db) * of
 	var out: Array = []
 	for f: Dictionary in all:
 		if want <= 0:
@@ -188,8 +215,213 @@ static func fish_for(db: CaptainStore, uid: String) -> Array:
 	return out if want <= 0 else []
 
 
-## Set one going (it takes the place of the other on its side; the same one
-## again starts its time over).
+# ── Won, not bought ───────────────────────────────────────────────────────────
+
+static func won(slot: String) -> bool:
+	return Js.obj(kinds().get(slot)).has("from")
+
+
+static func group(slot: String) -> String:
+	return str(kinds()[slot]["group"])
+
+
+## How often this captain has won it, or how deep they have banked.
+static func tally(db: CaptainStore, uid: String, slot: String) -> int:
+	var f: Dictionary = Js.obj(kinds()[slot].get("from"))
+	if f.has("dive"):
+		return int(maxf(Js.num(db.me(uid).get("gauntlet_deepest")), Js.num(db.me(uid).get("dons_gauntlet_deepest"))))
+	if f.has("raid"):
+		return db.clear_count(uid, str(f["raid"])) + db.clear_count(uid, "%s_challenge" % f["raid"])
+	db.me(uid)
+	return Js.list(db.save.get("raidClears")).filter(func(c: Dictionary) -> bool: return str(c["raid_id"]).ends_with(str(f["mode"]))).size()
+
+
+## Its strength's place in the list, from 1 (0: not won yet).
+static func level(slot: String, n: int) -> int:
+	return Js.list(kinds()[slot]["wins"]).filter(func(w: Variant) -> bool: return n >= int(w)).size()
+
+
+## How many more for the next strength, 0 when it is as strong as it gets.
+static func more(db: CaptainStore, uid: String, slot: String) -> int:
+	var n: int = tally(db, uid, slot)
+	for w: Variant in kinds()[slot]["wins"]:
+		if n < int(w):
+			return int(w) - n
+	return 0
+
+
+## What a raid's boss leaves for home, once its clear is written down: a flag,
+## and a boost won or made stronger by it. Rows for the crate, as items are.
+static func boss_spoils(db: CaptainStore, uid: String, raid_id: String, tier: String) -> Array:
+	if cfg().is_empty() or raid_id == "reef_skirmish":
+		return []
+	var out: Array = [_good_row(db, uid, "black_flags" if raid_id.ends_with("_challenge") or tier == "coopc" else "boss_flags", 1)]
+	for slot: String in kinds():
+		var f: Dictionary = Js.obj(kinds()[slot].get("from"))
+		if f.get("raid") == raid_id.trim_suffix("_challenge") or (f.has("mode") and (raid_id.ends_with(str(f["mode"])) or ("@" + tier) == f["mode"])):
+			out.append_array(_won_row(slot, tally(db, uid, slot) - 1, tally(db, uid, slot)))
+	return out
+
+
+## The same for a dive banked: deepest before it, and the depths sunk in it.
+static func dive_spoils(db: CaptainStore, uid: String, was: int, cleared: int) -> Array:
+	if cfg().is_empty():
+		return []
+	var n: int = cleared / int(cfg()["goods"]["dive_idols"]["every"])
+	return ([_good_row(db, uid, "dive_idols", n)] if n > 0 else []) + _won_row("bell", was, tally(db, uid, "bell"))
+
+
+static func _won_row(slot: String, was: int, n: int) -> Array:
+	var lv: int = level(slot, n)
+	if lv <= level(slot, was):
+		return []
+	var k: Dictionary = kinds()[slot]
+	return [{ "id": "boost:" + slot, "name": "%s, a new boost for home" % k["name"] if level(slot, was) == 0 else "%s, now %s" % [k["name"], words(slot, float(k["n"][lv - 1]))], "rarity": "rare", "image": k["image"] }]
+
+
+static func _good_row(db: CaptainStore, uid: String, good: String, n: int) -> Dictionary:
+	db.bump_stat(uid, good, float(n))
+	var g: Dictionary = cfg()["goods"][good]
+	return { "id": good, "name": str(g["one"]) if n == 1 else "%d %s" % [n, str(g["name"]).to_lower()], "rarity": "common", "image": g["image"] }
+
+
+# ── Room for more of them ─────────────────────────────────────────────────────
+
+## How many of a side run at once.
+static func slots(db: CaptainStore, side: String) -> int:
+	return 1 + int(Js.num(Js.obj(Js.obj(Js.obj(db.save.get("homestead")).get("boostSlots")).get(side)).get("n")))
+
+
+## The room to be opened next: { house, goods, got }, or {} when all are.
+static func next_slot(db: CaptainStore, side: String) -> Dictionary:
+	var all: Array = Js.list(Js.obj(cfg().get("slots")).get(side))
+	var n: int = slots(db, side)
+	if n >= all.size():
+		return {}
+	return (all[n] as Dictionary).merged({ "got": Js.obj(Js.obj(Js.obj(Homestead.of(db).get("boostSlots")).get(side)).get("got")) })
+
+
+## homeBoostSlot: hand over what this captain has of it; the last of it opens it.
+static func open_slot(db: CaptainStore, uid: String, side: String) -> Dictionary:
+	var s: Dictionary = next_slot(db, side)
+	if s.is_empty():
+		return { "error": "There's no more room to open." }
+	var h: Dictionary = Homestead.of(db)
+	if Homestead.tier(h) < int(s["house"]):
+		return { "error": "That needs a bigger house." }
+	var got: Dictionary = (s["got"] as Dictionary).duplicate()
+	var gave: float = 0.0
+	var whole: bool = true
+	for g: String in s["goods"]:
+		var n: float = minf(float(s["goods"][g]) - Js.num(got.get(g)), floor(Js.num(db.me(uid).get(g))))
+		if n > 0.0:
+			db.bump_stat(uid, g, -n)
+			got[g] = Js.num(got.get(g)) + n
+			gave += n
+		whole = whole and Js.num(got.get(g)) >= float(s["goods"][g])
+	if gave <= 0.0:
+		return { "error": "You have none of that to bring." }
+	var all: Dictionary = Js.obj(h.get("boostSlots")).duplicate()
+	all[side] = { "n": float(slots(db, side)) if whole else float(slots(db, side) - 1), "got": {} if whole else got }
+	h["boostSlots"] = all
+	db.save["homestead"] = h
+	return { "ok": true, "gave": gave, "opened": whole, "side": side }
+
+
+# ── The set ───────────────────────────────────────────────────────────────────
+
+## Only what can stand together: one of each group, no more than there is room
+## for, the latest named kept, none this captain hasn't got.
+static func fit(db: CaptainStore, uid: String, side: String, want: Array) -> Array:
+	var out: Array = []
+	for slot_: Variant in want:
+		var slot: String = str(slot_)
+		if not kinds().has(slot) or kinds()[slot]["side"] != side or strength(db, uid, slot) <= 0.0:
+			continue
+		out = out.filter(func(o: String) -> bool: return group(o) != group(slot))
+		out.append(slot)
+	return out.slice(maxi(0, out.size() - slots(db, side)))
+
+
+## What this captain has chosen for a side: their own pick, or what last ran.
+static func packed(db: CaptainStore, uid: String, side: String) -> Array:
+	var p: Variant = Js.obj(db.me(uid).get("boost_pack")).get(side)
+	return fit(db, uid, side, p if p is Array else _kept(db, side).map(func(b: Dictionary) -> String: return str(b["slot"])))
+
+
+## homeBoostPack
+static func pack(db: CaptainStore, uid: String, side: String, want: Array) -> Dictionary:
+	if not Js.obj(cfg().get("slots")).has(side):
+		return { "error": "There is no such set." }
+	var all: Dictionary = Js.obj(db.me(uid).get("boost_pack")).duplicate()
+	all[side] = fit(db, uid, side, want)
+	db.update_profile(uid, { "boost_pack": all })
+	return { "ok": true }
+
+
+## homeBoostSet: everything chosen for a side, all from now. It takes the place
+## of whatever that side had running.
+static func light_set(db: CaptainStore, uid: String, side: String) -> Dictionary:
+	var want: Array = packed(db, uid, side)
+	if want.is_empty():
+		return { "error": "Pick a boost first." }
+	var fish: Array = fish_for(db, uid, want.size())
+	if fish.is_empty():
+		return { "error": "It takes %d fish from your hold." % (cost(db) * want.size()) }
+	for f: Dictionary in fish:
+		db.take_from_hold(uid, f["fish_id"], float(f["n"]))
+	var h: Dictionary = Homestead.of(db)
+	var total: float = float(lasts(db)) * 60000.0
+	var b: Dictionary = {}
+	for o: Dictionary in _kept(db, "fishing" if side == "raid" else "raid"):
+		b[o["slot"]] = o
+	var says: Array = []
+	for slot: String in want:
+		b[slot] = { "slot": slot, "n": strength(db, uid, slot), "until": now() + total, "total": total }
+		says.append(words(slot, float(b[slot]["n"])))
+	h["boosts"] = b
+	h["boostSeen"] = now()
+	db.save["homestead"] = h
+	return { "ok": true, "slots": want, "says": says, "total": total }
+
+
+const SETS: int = 4
+
+
+static func sets(prof: Dictionary) -> Array:
+	return Js.list(prof.get("boost_sets"))
+
+
+static func same_set(a: Array, b: Array) -> bool:
+	return a.size() == b.size() and a.all(func(x: Variant) -> bool: return b.has(x))
+
+
+## keepBoostSet: the raid set as it is chosen now, to choose again in one press.
+static func keep_set(db: CaptainStore, uid: String) -> Dictionary:
+	var now_: Array = packed(db, uid, "raid")
+	var all: Array = sets(db.me(uid)).duplicate(true)
+	if now_.is_empty():
+		return { "error": "Pick a boost first." }
+	if all.any(func(s: Array) -> bool: return same_set(s, now_)):
+		return { "error": "You have that one saved." }
+	if all.size() >= SETS:
+		return { "error": "You can keep %d sets. Remove one first." % SETS }
+	all.append(now_)
+	db.update_profile(uid, { "boost_sets": all })
+	return { "ok": true }
+
+
+static func drop_set(db: CaptainStore, uid: String, i: int) -> Dictionary:
+	var all: Array = sets(db.me(uid)).duplicate(true)
+	if i < 0 or i >= all.size():
+		return { "error": "That set is gone." }
+	all.remove_at(i)
+	db.update_profile(uid, { "boost_sets": all })
+	return { "ok": true }
+
+
+## Set one going by itself. It takes the place of the one in its group, or of
+## the oldest when there is no room; the same one again starts its time over.
 static func light(db: CaptainStore, uid: String, slot: String) -> Dictionary:
 	var n: float = strength(db, uid, slot)
 	if n <= 0.0:
@@ -201,8 +433,15 @@ static func light(db: CaptainStore, uid: String, slot: String) -> Dictionary:
 		db.take_from_hold(uid, f["fish_id"], float(f["n"]))
 	var h: Dictionary = Homestead.of(db)
 	var total: float = float(lasts(db)) * 60000.0
-	var b: Dictionary = Js.obj(h.get("boosts")).duplicate(true)
-	b[kinds()[slot]["side"]] = { "slot": slot, "n": n, "until": now() + total, "total": total }
+	var side: String = kinds()[slot]["side"]
+	var b: Dictionary = {}
+	for o: Dictionary in _kept(db, "fishing" if side == "raid" else "raid"):
+		b[o["slot"]] = o
+	var stay: Array = active(db, side).filter(func(o: Dictionary) -> bool: return group(o["slot"]) != group(slot))
+	for o: Dictionary in stay.slice(maxi(0, stay.size() + 1 - slots(db, side))):
+		b[o["slot"]] = h["boosts"].get(o["slot"], h["boosts"].get(side))
+	pack(db, uid, side, b.keys().filter(func(k: String) -> bool: return kinds()[k]["side"] == side) + [slot])
+	b[slot] = { "slot": slot, "n": n, "until": now() + total, "total": total }
 	h["boosts"] = b
 	h["boostSeen"] = now()
 	db.save["homestead"] = h

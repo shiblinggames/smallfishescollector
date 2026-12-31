@@ -192,6 +192,104 @@ func _init() -> void:
 	check(not row.visible and gone.has("hearth") and gone.has("cornerL"), "and says when they end")
 	row.queue_free()
 
+	# ── Won out there: counted off the captain's own record ──
+	fish(s, 500.0)
+	for id: String in ["powder", "harpoon", "match", "tar", "bell", "flags", "mixed"]:
+		check(HomeBoosts.strength(db, s.uid, id) == 0.0 and (await s.act("homeBoost", [id])).has("error"), "%s is not won yet" % id)
+	RaidRun.record_tier_clear(db, s.uid, "corsairs_reckoning", "normal", {})
+	var got: Array = HomeBoosts.boss_spoils(db, s.uid, "corsairs_reckoning", "normal")
+	check(got.size() == 2 and got[0]["id"] == "boss_flags" and got[1]["id"] == "boost:match" and Js.num(s.profile()["boss_flags"]) == 1.0, "the first boss leaves a flag and the slow match (%s)" % [got])
+	RaidRun.record_tier_clear(db, s.uid, "corsairs_reckoning", "normal", {})
+	check(HomeBoosts.boss_spoils(db, s.uid, "corsairs_reckoning", "normal").size() == 1, "the second only a flag")
+	RaidRun.record_tier_clear(db, s.uid, "corsairs_reckoning_challenge", "normal", {})
+	got = HomeBoosts.boss_spoils(db, s.uid, "corsairs_reckoning_challenge", "normal")
+	check(got.size() == 2 and got[0]["id"] == "black_flags" and got[1]["id"] == "boost:harpoon", "a Challenge: a black flag and the boss hunter (%s)" % [got])
+	RaidRun.record_tier_clear(db, s.uid, "captain_krust", "coop", { "coin": 1.0 })
+	got = HomeBoosts.boss_spoils(db, s.uid, "captain_krust", "coop").map(func(x: Dictionary) -> String: return str(x["id"]))
+	check(got == ["boss_flags", "boost:tar", "boost:flags"], "Krust with a friend gives two (%s)" % [got])
+	RaidRun.record_tier_clear(db, s.uid, "captain_krust", "coopc", { "coin": 1.0 })
+	got = HomeBoosts.boss_spoils(db, s.uid, "captain_krust", "coopc").map(func(x: Dictionary) -> String: return str(x["id"]))
+	check(got == ["black_flags", "boost:mixed"], "and in Co-op Challenge the mixed powder (%s)" % [got])
+	for k: int in 2:
+		RaidRun.record_tier_clear(db, s.uid, "captain_krust", "normal", {})
+	check(HomeBoosts.strength(db, s.uid, "tar") == 0.4 and HomeBoosts.boss_spoils(db, s.uid, "captain_krust", "normal").size() == 2, "Krust's fourth makes the tar stronger")
+	s.profile()["gauntlet_deepest"] = 16.0
+	got = HomeBoosts.dive_spoils(db, s.uid, 9, 23)
+	check(got.size() == 2 and Js.num(s.profile()["dive_idols"]) == 2.0 and got[1]["id"] == "boost:bell", "a dive: two idols and the deep lungs (%s)" % [got])
+	check(HomeBoosts.boss_spoils(db, s.uid, "reef_skirmish", "normal").is_empty(), "the practice reef leaves nothing")
+
+	# ── Room for more ──
+	db.save["homestead"]["house"] = 2.0
+	db.save["homestead"]["boosts"] = {}
+	s.profile()["boss_flags"] = 3.0
+	check((await s.act("homeBoostSlot", ["raid"])).has("error"), "no room before the great hall")
+	db.save["homestead"]["house"] = 4.0
+	check((await s.act("homeBoostSlot", ["raid"]))["opened"] == false and Js.num(s.profile()["boss_flags"]) == 0.0 and Js.num(s.profile()["dive_idols"]) == 0.0, "what there is goes in")
+	check((await s.act("homeBoostSlot", ["raid"])).has("error") and HomeBoosts.slots(db, "raid") == 1, "nothing more to bring")
+	s.profile()["boss_flags"] = 9.0
+	check((await s.act("homeBoostSlot", ["raid"]))["opened"] == true and Js.num(s.profile()["boss_flags"]) == 7.0 and HomeBoosts.slots(db, "raid") == 2, "the last two flags open it, the rest stay")
+	s.profile()["black_flags"] = 9.0
+	check((await s.act("homeBoostSlot", ["raid"])).has("error"), "the third waits for the Castle")
+
+	# ── A set: one of each kind, no more than there is room for ──
+	await s.act("homeBoostPack", ["raid", ["hearth", "tar", "harpoon", "match"]])
+	check(HomeBoosts.packed(db, s.uid, "raid") == ["tar", "match"], "one of a kind, the last asked for (%s)" % [HomeBoosts.packed(db, s.uid, "raid")])
+	await s.act("homeBoostPack", ["raid", ["hearth", "harpoon", "trophy"]])
+	check(HomeBoosts.packed(db, s.uid, "raid") == ["harpoon", "trophy"], "and no more than two")
+	await s.act("homeBoostPack", ["raid", ["tar", "harpoon"]])
+	# (The great hall's larder: three fish a boost.)
+	fish(s, 8.0)
+	await s.act("homeBoost", ["floor"])
+	check((await s.act("homeBoostSet", ["raid"])).has("error"), "two boosts want six fish")
+	var bare: float = Battle.seat_for(db, s.uid)["max"]
+	fish(s, 30.0)
+	var set_: Dictionary = await s.act("homeBoostSet", ["raid"])
+	check(set_.get("ok") == true and db.hold_stacks(s.uid)[0]["quantity"] == 24.0, "six fish for both")
+	check(HomeBoosts.active(db, "raid").size() == 2 and HomeBoosts.active(db, "fishing").size() == 1, "both run, and the fishing one beside them")
+	var two: Dictionary = Battle.seat_for(db, s.uid)
+	check(is_equal_approx(two["repairMult"], 1.4) and two["boostBoss"] == 0.1 and two["max"] == bare and (two["boosts"] as Array).size() == 2, "the seat has both and nothing else")
+	HomeBoosts.aboard(db, s.uid)
+	check(HomeBoosts.run_mult(db, s.uid, "tar") == 1.4 and HomeBoosts.run_mult(db, s.uid, "bell") == 1.0, "the raid takes both aboard")
+	await s.act("homeBoost", ["match"])
+	check(HomeBoosts.active(db, "raid").map(func(b: Dictionary) -> String: return b["slot"]) == ["tar", "match"], "one by itself takes the place of its own kind")
+	check(Battle.begin("corsairs_reckoning", [Battle.seat_for(db, s.uid)])["seats"][0]["charges"] >= 1.0, "and the first shot is loaded")
+	check((await s.act("keepBoostSet", [])).has("ok") and (await s.act("keepBoostSet", [])).has("error"), "a set is saved once")
+	clock[0] += 3.0 * 3600000.0
+	HomeBoosts.skew = 0.0
+	check(HomeBoosts.active(db, "raid").is_empty() and Rounds._boosts(db, s.uid) == ["raid", "fishing"], "run out, the rounds would set them going again (%s)" % [Rounds._boosts(db, s.uid)])
+	# (An older save has one a side, under the side's name.)
+	db.save["homestead"]["boosts"] = { "raid": { "slot": "hearth", "n": 0.08, "until": clock[0] + 60000.0, "total": 60000.0 } }
+	check(HomeBoosts.active(db)[0]["slot"] == "hearth", "an older save's boost still runs")
+	s.profile()["run_boost"] = { "slot": "gallery", "n": 0.2 }
+	check(HomeBoosts.run_mult(db, s.uid, "gallery") == 1.2, "and one aboard still counts")
+	for pk: String in ["powder", "tar", "slot:raid", "set:0", "flags"]:
+		var m2: HomesteadRoom = HomesteadRoom.new()
+		m2.session = s
+		root.add_child(m2)
+		await process_frame
+		m2._tab = "boosts"
+		m2._picks["boosts"] = pk
+		m2._paint()
+		await process_frame
+		if pk == "tar":
+			await m2._boosts._light_set("raid")
+			check(HomeBoosts.active(db, "raid").size() == 2, "the page's one button sets both going")
+		m2.queue_free()
+		await process_frame
+
+	# ── Alone the crew's do nothing; together a plain hit joins the crossfire ──
+	var hits: Dictionary = {}
+	for with: float in [0.0, 0.1]:
+		Dice.install(Dice.Mulberry32.new(5))
+		var ss: Array = [Battle.seat_for(db, s.uid, "One"), Battle.seat_for(db, s.uid, "Two")]
+		for x: Dictionary in ss:
+			x["boostXfire"] = with
+		var bt: Dictionary = Battle.begin("corsairs_reckoning", ss, "coop")
+		for x: Dictionary in bt["seats"]:
+			x["charges"] = 1.0
+		hits[with] = Battle.resolve(bt, [{ "action": "fire", "aim": "critical", "target": 0 }, { "action": "fire", "aim": "hit", "target": 0 }]).filter(func(x: Dictionary) -> bool: return x["t"] == "crossfire").size()
+	check(hits[0.0] == 0 and hits[0.1] == 1, "the flags bring a hit into the crossfire (%s)" % [hits])
+
 	# ── A crew: one captain sets it going for all ──
 	var c: Charter = Charter.found("The Boost Test", false, "a", "Anna")
 	var a: Session = c.session_for("a")
@@ -199,7 +297,7 @@ func _init() -> void:
 	c.set_sail()
 	fish(a, 9.0)
 	check((await c.run(a, "homeBoost", ["hearth"])).has("ok"), "Anna makes a stew")
-	check(HomeBoosts.on(b2.store, "hearth") == 3.0 and Battle.seat_for(b2.store, b2.uid).has("boost"), "Ben has it too")
+	check(HomeBoosts.on(b2.store, "hearth") == 3.0 and Battle.seat_for(b2.store, b2.uid).has("boosts"), "Ben has it too")
 	check((await c.run(b2, "homeBoost", ["hearth"])).has("error"), "Ben has no fish for another")
 	c.close()
 	Clock.install(Callable())

@@ -58,15 +58,12 @@ static func _idle(db: CaptainStore) -> int:
 	return n
 
 
-## The boosts to set going again: the last one of each side, when it has run out.
+## The sides whose boosts go on again: the last set of each, when it has run out
+## (none of a side a captain has never set going, and only with the fish for it).
 static func _boosts(db: CaptainStore, uid: String) -> Array:
-	var out: Array = []
-	var all: Dictionary = Js.obj(Js.obj(db.save.get("homestead")).get("boosts"))
-	for side: String in ["raid", "fishing"]:
-		var slot: String = str(Js.obj(all.get(side)).get("slot", ""))
-		if slot != "" and HomeBoosts.active(db, side).is_empty() and HomeBoosts.strength(db, uid, slot) > 0.0:
-			out.append(slot)
-	return out if not HomeBoosts.fish_for(db, uid).is_empty() else []
+	return ["raid", "fishing"].filter(func(side: String) -> bool:
+		var set_: Array = HomeBoosts.packed(db, uid, side)
+		return not set_.is_empty() and not HomeBoosts._kept(db, side).is_empty() and HomeBoosts.active(db, side).is_empty() and not HomeBoosts.fish_for(db, uid, set_.size()).is_empty())
 
 
 ## How much there is of each chore now.
@@ -152,10 +149,11 @@ static func _do(db: CaptainStore, uid: String, parts: Array) -> Dictionary:
 					out["coin"] += Js.num(v["got"])
 					out["interest"] = Js.num(v["interest"])
 			"boosts":
-				for slot: String in _boosts(db, uid):
-					if HomeBoosts.light(db, uid, slot).has("ok"):
+				for side: String in _boosts(db, uid):
+					var lit: Dictionary = HomeBoosts.light_set(db, uid, side)
+					if lit.has("ok"):
 						out["did"] += 1.0
-						(out["boosts"] as Array).append(slot)
+						(out["boosts"] as Array).append_array(lit["slots"])
 	return out
 
 

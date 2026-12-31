@@ -73,15 +73,30 @@ static func seat_for(db: CaptainStore, uid: String, name: String = "") -> Dictio
 		"items": items, "grades": grades, "fx": fx, "saves": float(fx["lethalSave"]), "drum": false,
 		"cls": CaptainClass.effects(prof.get("ship_classes")) if CaptainClass.on() else {}, "orderUsed": false,
 	}
-	# The cottage: a second repair kit, for the first raid or dive of the day.
-	# The raid boost set going at home (core/home_boosts.gd): hull or damage.
+	# The raid boosts set going at home (core/home_boosts.gd). The deep lungs are
+	# the dive's own (game/gauntlet_table.gd).
 	for hb: Dictionary in HomeBoosts.active(db, "raid"):
-		seat["boost"] = { "slot": hb["slot"], "n": hb["n"] }
-		if hb["slot"] == "hearth":
-			seat["max"] = max_hp + HomeBoosts.amount("hearth", float(hb["n"]), max_hp)
-			seat["hp"] = seat["max"]
-		elif hb["slot"] == "mount":
-			seat["boostDmg"] = HomeBoosts.amount("mount", float(hb["n"]), float(Battle.shot_range(float(seat["shipMin"]), float(seat["power"]))["pmax"]))
+		var hn: float = float(hb["n"])
+		seat["boosts"] = Js.list(seat.get("boosts")) + [{ "slot": hb["slot"], "n": hn }]
+		match str(hb["slot"]):
+			"hearth":
+				seat["max"] = max_hp + HomeBoosts.amount("hearth", hn, max_hp)
+				seat["hp"] = seat["max"]
+			"mount":
+				seat["boostDmg"] = HomeBoosts.amount("mount", hn, float(Battle.shot_range(float(seat["shipMin"]), float(seat["power"]))["pmax"]))
+			"powder":
+				seat["boostMega"] = hn
+			"harpoon":
+				seat["boostBoss"] = hn
+			"match":
+				seat["boostLoaded"] = hn
+			"tar":
+				seat["repairMult"] = float(seat["repairMult"]) * (1.0 + hn)
+			"flags":
+				seat["boostXfire"] = hn
+			"mixed":
+				seat["boostReact"] = hn
+	# The cottage: a second repair kit, for the first raid or dive of the day.
 	if HomeWorks.spare_kit(db, uid):
 		seat["kitSpare"] = true
 	return seat

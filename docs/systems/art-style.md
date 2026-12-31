@@ -398,7 +398,7 @@ with `PAUSE_NORTH`, `PAUSE_ASK`, `SETTINGS_TAB`, `SETTINGS_KEY`.
   shop's. The four keepsake bandanas are the plain one dyed green, red, blue and gold.
 - What a house needs is pictures with a bar at the foot, never a list of words; each captain sits in
   their own boat with what they brought under them.
-- `boost_*.png`: the eight boosts from home, one plain thing each, readable at 40 pixels in the timer row.
+- `boost_*.png`: the boosts from home, one plain thing each, readable at 40 pixels in the timer row.
 
 ## The six buildings round the Homestead (Godot, 2026-12-29)
 

@@ -183,12 +183,18 @@ func _init() -> void:
 	var solo_act: Callable = func(k: String, args: Array) -> Dictionary: return t.handle(k, me, args)
 	var coin0: float = Js.num(me.profile().get("doubloons"))
 	var fath0: float = Js.num(me.profile().get("gauntlet_fathoms"))
+	# The deep lungs, a boost from home: more hull in a dive and nowhere else.
+	me.save["homestead"] = Js.obj(me.save.get("homestead")).merged({ "boosts": { "bell": { "slot": "bell", "n": 0.2, "until": Clock.now_ms() + 3600000.0, "total": 3600000.0 } } }, true)
+	var dry: float = Battle.seat_for(me.store, me.uid)["max"]
 	check(not t.handle("me", me, ["call", { "variant": "davy" }]).has("error"), "a solo dive is called")
 	check(not t.handle("me", me, ["go"]).has("error"), "and goes down")
+	var deep: Dictionary = t._r["b"]["seats"][0] if t._r.get("b") is Dictionary else {}
+	check(Js.num(deep.get("baseMax")) >= dry * 1.19, "with the deep lungs' hull (%s, %s)" % [dry, deep.get("baseMax")])
 	var r1: Dictionary = await _play(t, ["me"], solo_act, 8)
 	print("  alone, Davy's: %s at depth %d, %d fights, %d drafts, %d curses, %d shrines, %d breathers, %d steps" % [r1["result"], r1["depth"], r1["fights"], r1["drafts"], r1["curses"], r1["shrines"], r1["votes"], r1["steps"]])
 	check(r1["result"] in ["banked", "lost"], "the dive ends")
 	if r1["result"] == "banked":
+		check(not (HomeBoosts.dive_spoils(me.store, me.uid, 0, 10)).is_empty(), "a banked dive leaves idols")
 		check(Js.num(me.profile().get("doubloons")) > coin0, "the pot is banked into the save")
 		check(Js.num(me.profile().get("gauntlet_deepest")) >= 8.0 or Js.num(me.profile().get("gauntlet_deepest")) == 20.0, "the record holds")
 	check(Js.num(me.profile().get("gauntlet_fathoms")) > fath0 - 20.0, "Fathoms are paid")
