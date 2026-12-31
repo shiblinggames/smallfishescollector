@@ -601,7 +601,9 @@ func _tell(said: Variant) -> void:
 		_tray_lose.visible = false
 		_tray_told.visible = true
 	if said is Array:
-		_weigh(said)
+		# (The tray can be gone by now: closed with the pointer still on a tile.)
+		if _tray_gain != null and is_instance_valid(_tray_gain):
+			_weigh(said)
 		return
 	var t: String = said
 	if t == "":
