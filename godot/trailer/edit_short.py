@@ -50,7 +50,7 @@ CAPTIONS = [
     ("Build a home worth sailing back to.", "hearth90", 4.6, 2.7),     # (and on, as the menu lifts)
     ("Collect boats, rods, hats and pets.", "hearth90", 10.0, 6.5, "menu"),
     ("Recruit new crew.", "muster", 0.6, 2.7, "top"),
-    ("Arm your ship.", "muster", 3.75, 2.85, "menu"),
+    ("Arm your ship.", "muster", 3.75, 2.85, (1466, 640)),      # beside the anvil: the foot is the items (Kong)
     ("Fight through an expedition campaign.", "story", 0.3, 2.9),
     ("Take on raids solo...", "duel", 2.3, 3.3),
     ("...or with friends.", "xfire", 0.9, 2.3),

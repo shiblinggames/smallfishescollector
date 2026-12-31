@@ -52,7 +52,7 @@ def max_of(r, g, b):
     return ImageChops.lighter(ImageChops.lighter(r, g), b)
 
 
-def words(lines, y, path, shade):
+def words(lines, y, path, shade, mid=960):
     im = Image.new("RGBA", (1920, 1080), (0, 0, 0, 0))
     if shade in ["foot", "menu"]:          # a soft dark band along the foot
         a = Image.new("L", (1, 1080), 0)
@@ -70,7 +70,7 @@ def words(lines, y, path, shade):
     dg, di = ImageDraw.Draw(glow), ImageDraw.Draw(ink)
     for text, f, track in lines:
         w = sum(f.getlength(c) + track for c in text) - track if track else f.getlength(text)
-        x = 960 - w / 2
+        x = mid - w / 2
         for c in (text if track else [text]):
             dg.text((x, y + 3), c, font=f, fill=(0, 0, 0, 200))
             di.text((x, y), c, font=f, fill=CREAM + (255,))
@@ -84,7 +84,8 @@ def words(lines, y, path, shade):
 laid = []
 for i, (text, shot, at, stay, *own) in enumerate(CAPTIONS):
     top = shot in TOP or "top" in own
-    words([(text, font("Sansita-ExtraBold.ttf", 62), 0)], 130 if top else 918, CLIPS / f"cap{i}.png", "bare" if top else "menu" if own or shot in MENUS else "foot")
+    spot = next((o for o in own if isinstance(o, tuple)), None)     # (its middle, its top): beside what it would cover
+    words([(text, font("Sansita-ExtraBold.ttf", 62), 0)], spot[1] if spot else 130 if top else 918, CLIPS / f"cap{i}.png", "bare" if top or spot else "menu" if own or shot in MENUS else "foot", spot[0] if spot else 960)
     if shot in MENUS:            # on from cut to cut, or the buttons blink through
         last = max(j for j, s in enumerate(EDIT) if shot in (s[0], s[0].split("#")[0]))
         at = at if at > 1.0 else 0.0            # or on with the page that opens
