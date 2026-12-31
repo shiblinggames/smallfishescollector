@@ -69,6 +69,7 @@ func _ready() -> void:
 	Playtest.sweep()
 	super()
 	daylight(get_child(0) as Control, wide)
+	SeaWarm.begin()
 
 
 ## A fair day on the water with the Mainland off in the distance, over the
