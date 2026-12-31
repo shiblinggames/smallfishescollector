@@ -238,7 +238,7 @@ func _refit(box: VBoxContainer, l: Array) -> void:
 	var c: VBoxContainer = _col_in(h, 250.0)
 	c.add_theme_constant_override("separation", 5)
 	if t >= mx:
-		_beside(c, "As far as she goes", 23, Side.soft(night))
+		_beside(c, "Fully upgraded", 23, Side.soft(night))
 		return
 	if _asking == key:
 		var pay: Side.Tag = _plus(c, key, "Pay %s ⟡" % Js.thousands(_cost(key, t + 1)), false, func() -> void: _fit_out(l))

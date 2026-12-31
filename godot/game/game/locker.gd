@@ -194,7 +194,7 @@ func _boat_page(box: VBoxContainer, v: VBoxContainer) -> void:
 	v.alignment = BoxContainer.ALIGNMENT_END
 	_head(box, LockerLoadout.counted(self, "Boats", "boat"))
 	LockerLoadout.shelf(self, box, LockerLoadout.options(session, "boat") + LockerLoadout.missing(session, "boat"))
-	_head(box, "What she is fitted with")
+	_head(box, "Boat upgrades")
 	var fit: String = str(_picks.get("boat", ""))
 	for l: Array in ShipyardRoom.LADDERS:
 		var at: int = int(Js.num(session.profile().get(l[5])))
@@ -228,7 +228,7 @@ func _boat_page(box: VBoxContainer, v: VBoxContainer) -> void:
 
 func _next_fit(l: Array, at: int, top: int) -> String:
 	if at >= top:
-		return "This is as far as she goes."
+		return "You've got the best one."
 	var free: int = ShipyardRoom._free_at(l, at + 1)
 	if free > 0:
 		return "The next is free at Fishing %d." % free

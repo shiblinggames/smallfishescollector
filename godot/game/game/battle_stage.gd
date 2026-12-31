@@ -938,7 +938,7 @@ var _sunk_said: bool = false
 func _lost() -> void:
 	if not _sunk_said:
 		_say("Holed below the waterline")
-	_log_line("Your ship is going down. She limps home to the Gunwharf. Refit and come back.")
+	_log_line("Your ship is going down. It limps home to the Gunwharf. Refit and come back.")
 	Sound.ship_sinks()
 	# Her hull answers as an enemy's does: a slow list and a settle, with a
 	# burst and bubbles off her (righted when she is towed home).

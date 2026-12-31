@@ -198,7 +198,7 @@ static func hold(from: Vector2, to: Vector2) -> Dictionary:
 ## What each northern building will be (shown on mooring until it is built).
 const COMING: Dictionary = {
 	"crew_hall": "Your crew sleep, drill and are signed on here: recruiting, the roster, the bunks and who sails in which seat.",
-	"gunwharf": "Where your ship lies at her berth, is refitted and armed for the campaign.",
+	"gunwharf": "Where you upgrade your ship and arm it for the campaign.",
 }
 
 

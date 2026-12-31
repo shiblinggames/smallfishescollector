@@ -513,7 +513,7 @@ static func try_on(o: Locker, op: Array) -> void:
 			o.sea._boat.field.ring(o.sea._boat.position, 90.0, 0.9, 0.35)
 	var shown: String = str(op[1]) if not op.is_empty() else name_for(o.session, o.slot, o.hud._bait)
 	if op.is_empty() and worn(o.session, o.slot, o.hud._bait) == null:
-		shown = { "hat": "No hat", "pet": "No pet", "special": "No special", "boat": "The hull she came with" }.get(o.slot, shown)
+		shown = { "hat": "No hat", "pet": "No pet", "special": "No special", "boat": "Your first boat" }.get(o.slot, shown)
 	o._worn_l.text = shown
 	if o._does_box != null and is_instance_valid(o._does_box):
 		says(o, op)
@@ -535,8 +535,8 @@ static func blurb(o: Locker, s: String, op: Array) -> String:
 		var e: Dictionary = special_def(str(sid), o.session.profile())
 		return "%s. %s" % [e.get("effect", ""), Kit.clean_copy(str(e.get("description", "")))]
 	if s == "boat":
-		return "This is only how she looks. Refits are what make her faster."
-	return "A look and nothing more. It never touches the catch."
+		return "Just for looks. The Shipyard's upgrades are what make your boat faster."
+	return "Just for looks. It won't help you catch anything."
 
 
 static func choose(o: Locker, id: Variant) -> void:

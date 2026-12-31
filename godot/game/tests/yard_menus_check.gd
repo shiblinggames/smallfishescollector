@@ -94,7 +94,7 @@ func _init() -> void:
 	check(Hulls.tier_of(p) == 6, "every hull bought in turn (tier %d)" % Hulls.tier_of(p))
 	var field: LineEdit = gw.find_children("", "LineEdit", true, false)[0]
 	field.text = "Saucy Sue"
-	await _press(gw, "Name her")
+	await _press(gw, "Name your ship")
 	check(p.get("ship_name") == "Saucy Sue" and _says(gw, "Saucy Sue"), "named")
 	await _press(gw, "Your ship")
 	var fit: FitOut = gw._fit
@@ -160,7 +160,7 @@ func _init() -> void:
 	await _press(gw, "Choose Helmsman")
 	await _press(gw, "Fat Purse")
 	await _press(gw, "Choose Fat Purse")
-	await _press(gw, "Refit her")
+	await _press(gw, "Refit for")
 	check(Js.obj(p["ship_classes"]).get("thread") == "helmsman" and Js.obj(p["ship_classes"]).get("sunken_hand") == "helmsman_ii_b", "the Refit is made (%s)" % str(p["ship_classes"]))
 	# Two different fish aboard, then seated by pressing them.
 	var st: Dictionary = await s.act("getCrewState")
@@ -192,7 +192,7 @@ func _init() -> void:
 	p["owned_ship_skins"] = ["galaxy_hull"]
 	await _press(gw, "Paint")
 	await _press(gw, "Galaxy Hull")
-	await _press(gw, "Paint her")
+	await _press(gw, "Use this paint")
 	check(p.get("equipped_ship_skin") == "galaxy_hull", "painted")
 	gw.close()
 	await create_timer(1.0).timeout

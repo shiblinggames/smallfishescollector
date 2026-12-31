@@ -44,7 +44,7 @@ func _init() -> void:
 		_fit(yd, "lantern").pressed.emit()
 		await _wait()
 		await _press(yd, "Pay ")
-	check(Js.num(s.profile().get("lantern_tier")) == 4.0 and _says(yd, "As far as she goes"), "every lantern is fitted, and it says so")
+	check(Js.num(s.profile().get("lantern_tier")) == 4.0 and _says(yd, "Fully upgraded"), "every lantern is fitted, and it says so")
 	check(yd._error == "", "no refit was refused (%s)" % yd._error)
 	await _press(yd, "Your rig")
 	await _press(yd, "Hat")

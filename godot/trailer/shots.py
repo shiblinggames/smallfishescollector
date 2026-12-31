@@ -29,7 +29,7 @@ SHOTS = [
     T("ladder", 4, "0.9"),
     T("q_storm", 4.5, FILM_CLEAR=""),
     T("q_deep", 4.5, "0.28"),
-    T("q_abyss", 10.4, "0.5"),
+    T("q_abyss", 19, "0.5"),
     # Friends ("landlord" and "landed", the group fish, are kept out of the cut:
     # a surprise, Kong)
     T("mates", 5.5, "0.92"),

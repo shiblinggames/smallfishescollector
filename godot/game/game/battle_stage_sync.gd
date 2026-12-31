@@ -250,7 +250,7 @@ static func _phase(bs: BattleStage, cur: Dictionary) -> void:
 					bs._ov_phase = "dead"
 					bs._ov.show_state(dead)
 					return
-				bs._log_line("Your ship is down. If the crew win this fight, she is towed along.")
+				bs._log_line("Your ship is down. If the crew wins this fight, they'll tow you along.")
 			elif mine.get("sunk", false) or mine.get("fled", false):
 				bs._gone = true
 				await _act(bs, ["played", seq])

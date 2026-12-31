@@ -40,7 +40,7 @@ static func buy(db: CaptainStore, uid: String) -> Dictionary:
 	var p: Dictionary = db.me(uid)
 	var nx: Dictionary = next_hull(p)
 	if nx.is_empty():
-		return { "error": "She is already a Man-o-War." }
+		return { "error": "Your ship's already a Man-o-War." }
 	if Loadout.nav_level_from_xp(Js.num(p.get("expedition_xp"))) < int(nx["navLevelReq"]):
 		return { "error": "Reach Navigation %d to buy the %s." % [int(nx["navLevelReq"]), nx["name"]] }
 	# The spend is the guard: taken before the hull is handed over.

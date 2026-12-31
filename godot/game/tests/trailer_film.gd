@@ -24,7 +24,7 @@ func run(t: SceneTree, s: Sea, h: FishingHud, prof: Dictionary, clip: String) ->
 		"cast1": await _angle({ "at": Vector2(-1900, 2050), "zoom": 2.1, "fish": 12.0, "whole": true, "level": 14 })
 		"q_storm": await _angle({ "at": Vector2.from_angle(0.75) * 6000.0, "zoom": 1.9, "fish": 67.0, "front": "storm", "level": 29 })
 		"q_deep": await _angle({ "at": Vector2.from_angle(1.9) * 9300.0, "zoom": 1.9, "fish": 40.0 })
-		"q_abyss": await _angle({ "at": Vector2.from_angle(1.15) * 14500.0, "zoom": 1.9, "fish": 41.0, "level": 52, "far": 0.5, "log": true })
+		"q_abyss": await _angle({ "at": Vector2.from_angle(1.15) * 14500.0, "zoom": 1.9, "fish": 41.0, "level": 52, "far": 0.5, "log": true, "finn": true })
 		"lvup": await _lvup()
 		"ladder": await _ladder()
 		"mates": await _arrive()
@@ -239,11 +239,7 @@ func _bay(isle_id: String, told: bool = false, only: bool = false) -> void:
 ## TAKEN. done: a job handed back, the seal pressed and its XP poured in.
 func _finn_job(done: bool) -> void:
 	var sv: Dictionary = sea.session.save
-	for k: String in ["finn_quests_done", "finn_seen_beats"]:
-		p[k] = []
-	p["finn_encounters"] = 0
-	p["finn_quest"] = null
-	p["finn_revealed"] = false
+	_finn_fresh()
 	var h: Dictionary = Finn.haunt(0, 1)
 	sea._boat.position = Vector2(float(h["x"]) - 215.0, float(h["y"]) + 24.0)
 	if done:
@@ -268,26 +264,14 @@ func _finn_job(done: bool) -> void:
 		sea._zoom_to = 1.35
 		sea._camera.zoom = Vector2.ONE * 1.35
 		await _wait_s(0.5)
-		# (Nobody else in the picture.)
-		tree.process_frame.connect(func() -> void:
-			for w: Node in sea._world.find_children("*", "Wanderer", true, false):
-				if w != sea._finn:
-					(w as CanvasItem).visible = false)
+		_only_finn()
 		_mark()
 		await _wait_s(0.35)
-		sea.meet(sea._finn, sea._open_finn)
-		var g: int = 0
-		while not hud.busy() and g < 120:
-			g += 1
-			await tree.process_frame
+		await _finn_talk()
 	else:
 		sea.meet(sea._finn, sea._open_finn)
-	await _frames(4 if done else 1)
-	var sc: FinnScene = null
-	for c: Node in sea._hud_layer.get_children():
-		if c is FinnScene:
-			sc = c
-	if done:
+		await _frames(4)
+		var sc: FinnScene = _finn_scene()
 		await _wait_s(1.6)
 		_mark()
 		await _wait_s(0.5)
@@ -295,8 +279,41 @@ func _finn_job(done: bool) -> void:
 		await _wait_s(3.25)
 		sc.close()                       # back to the water, for the next shot
 		_clean()
-		await _hold()
-		return
+	await _hold()
+
+
+func _finn_fresh() -> void:
+	for k: String in ["finn_quests_done", "finn_seen_beats"]:
+		p[k] = []
+	p["finn_encounters"] = 0
+	p["finn_quest"] = null
+	p["finn_revealed"] = false
+
+
+## (Nobody else in the picture.)
+func _only_finn() -> void:
+	tree.process_frame.connect(func() -> void:
+		for w: Node in sea._world.find_children("*", "Wanderer", true, false):
+			if w != sea._finn:
+				(w as CanvasItem).visible = false)
+
+
+func _finn_scene() -> FinnScene:
+	for c: Node in sea._hud_layer.get_children():
+		if c is FinnScene:
+			return c
+	return null
+
+
+## Up to him, and what he says.
+func _finn_talk() -> void:
+	sea.meet(sea._finn, sea._open_finn)
+	var g: int = 0
+	while not hud.busy() and g < 120:
+		g += 1
+		await tree.process_frame
+	await _frames(1)
+	var sc: FinnScene = _finn_scene()
 	sc._line.finish()
 	print("TALK ", Engine.get_frames_drawn())
 	# He talks (Kong: more of what he says), each line typed out and left a breath.
@@ -308,7 +325,6 @@ func _finn_job(done: bool) -> void:
 			await tree.process_frame
 		print("SAID ", Engine.get_frames_drawn(), " ", sc._line.text)
 		await _wait_s(0.55)
-	await _hold()
 
 
 ## A CHAPTER OF HIS OPENS: the band, its water brushed in.
@@ -686,7 +702,7 @@ func _angle(o: Dictionary) -> void:
 			n.queue_free()
 	_hide_now([hud._dial, hud._xp])
 	if o.get("log", false):
-		_into_log.call_deferred(float(o["fish"]))
+		_into_log.call_deferred(float(o["fish"]), o.get("finn", false))
 	if o.get("sail", false):
 		_shut_level()
 	await _hold()
@@ -707,7 +723,7 @@ func _shut_level() -> void:
 
 ## STRAIGHT FROM THE CATCH TO ITS PAGE (Kong): the fish in the note over her goes
 ## across to its place in the Almanac, opened on it, its tile painting in.
-func _into_log(id: float) -> void:
+func _into_log(id: float, on_to_finn: bool = false) -> void:
 	var fish: Dictionary = sea.session.store.species(id)
 	var small: Texture2D = Skipper.fish_thumb(str(fish["name"]))
 	var pic: TextureRect = null
@@ -763,11 +779,35 @@ func _into_log(id: float) -> void:
 	layer.queue_free()
 	# And shut again, back on the water: the cut to the next shot is sea to sea.
 	await _wait_s(0.9)
+	if on_to_finn:
+		_to_finn()
 	await _leaf_back(bk, 3.2, 7)
 	await _wait_s(0.55)
 	print("SHUT ", Engine.get_frames_drawn())
+	var by: Vector2 = sea._boat.position + Vector2(900.0, -44.0)
+	if on_to_finn:
+		sea._boat.target = by + Vector2(-300.0, 24.0)
+		await _wait_s(0.12)
 	sea._locker.close()
 	_clean()
+	if on_to_finn:
+		await _wait_s(0.5)
+		await _finn_talk()
+
+
+## Behind the book: by day, off Finn's water, so it shuts on her sailing up to
+## him and never on the night she caught it in (Kong: it went back for no reason).
+func _to_finn() -> void:
+	_finn_fresh()
+	var day: float = SeaClock.CYCLE_MS
+	_ahead += fposmod(0.9 - fposmod(Clock.now_ms(), day) / day, 1.0) * day
+	var h: Dictionary = Finn.haunt(0, 1)
+	sea._boat.position = Vector2(float(h["x"]) - 900.0, float(h["y"]) + 44.0)
+	sea._boat.heading = 0.0
+	sea._boat.set_pose("rest")
+	sea._zoom_to = 1.35
+	sea._camera.zoom = Vector2.ONE * 1.35
+	_only_finn()
 
 
 ## BACK UP THROUGH THE BOOK (Kong: show there are a lot of fish to collect): the

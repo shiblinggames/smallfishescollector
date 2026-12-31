@@ -165,12 +165,12 @@ func _hull(box: VBoxContainer, v: VBoxContainer) -> void:
 	_field.gap(14, v)
 	if mine:
 		var row: HBoxContainer = _row(v, 12)
-		var field: LineEdit = Side.write(32, "Name her")
+		var field: LineEdit = Side.write(32, "Name your ship")
 		field.text = str(Js.nz(_p.get("ship_name"), ""))
 		row.add_child(field)
 		var save: Callable = func() -> void: _run("renameShip", [field.text], Sound.plip)
 		field.text_submitted.connect(func(_t: String) -> void: save.call())
-		_button(row, "Name her", save, false, true)
+		_button(row, "Name your ship", save, false, true)
 	elif pick < tier:
 		_words(v, "You have sailed past this one.", 24)
 	elif pick == tier + 1:
@@ -445,7 +445,7 @@ func _walk(box: VBoxContainer, v: VBoxContainer) -> void:
 		_says(box, "Every choice is made.")
 		_choices(v, walk, 170.0)
 		_field.gap(24, v)
-		_button(v, "Refit her for free" if cost == 0.0 else "Refit her for %s ⟡" % Js.thousands(cost), func() -> void:
+		_button(v, "Refit for free" if cost == 0.0 else "Refit for %s ⟡" % Js.thousands(cost), func() -> void:
 			_rewalk = null
 			_picks["yard"] = "refit"
 			_run("refitShipClasses", [walk], Sound.horn))
@@ -491,7 +491,7 @@ func _look(box: VBoxContainer, v: VBoxContainer) -> void:
 	elif worn == pick:
 		_words(v, "On your ship.", 26)
 	else:
-		_button(v, "Paint her", func() -> void: _run("equipShipSkin", [pick], Sound.plip))
+		_button(v, "Use this paint", func() -> void: _run("equipShipSkin", [pick], Sound.plip))
 
 
 static func _paint_name(id: Variant) -> String:

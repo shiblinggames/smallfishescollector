@@ -8,9 +8,10 @@
 EDIT = [
     # One take: past an island, a catch, what it pays, what a level opens
     ("first", 0.3, None, 0, 1.25),
-    ("q_abyss", 0.1, 14, 0.35, 1.2),        # off the hook and onto its page, one take
+    # Off the hook and onto its page, and the book shuts on her sailing up to Finn, by
+    # day: one take (Kong: never back to the night she caught it in)
+    ("q_abyss", 0.1, 22, 0.35, 1.12),
     # The fishing campaign: his two best lines, and a job done
-    ("finn", 0.15, 9, 0.45, 1.0),
     ("finn_done", 0.2, 6, 0.35, 1.0),
     ("world", 0.9, 7, 0.45, 1.1),
     # Home, one take: paid for, raised to a Castle, along to your boat, the Locker,
@@ -42,7 +43,7 @@ CLOSER = {}
 CAPTIONS = [
     ("Fish the open sea.", "first", 1.4, 3.2),
     ("Fill the log.", "q_abyss", 4.0, 4.95, "menu"),
-    ("Play through a fishing campaign.", "finn", 1.75, 4.3, "menu"),
+    ("Play through a fishing campaign.", "q_abyss", 11.5, 3.6, "menu"),
     ("Explore a massive world.", "world", 1.2, 3.4),
     ("Sail it with friends.", "hearth90", 0.15, 1.85),
     ("Build a home worth sailing back to.", "hearth90", 2.25, 2.85, "menu"),
