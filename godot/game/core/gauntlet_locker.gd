@@ -28,7 +28,7 @@ const NOT_SOLD: Array = ["dg_daily_tribute", "dg_crimson_tithe"]
 ## The forge's three upgrades, said as the port's redesigned forge works
 ## (core/forge.gd): no recipe toll, no gems, no day's wait.
 const PORT_WORDS: Dictionary = {
-	"forge": "Opens the anvil at the forge island: put two raid items on it to find the recipes that fuse them, forge what you find, temper spare copies to +1, +2 and +3, and break unwanted copies into scrap.",
+	"forge": "Opens the anvil at the forge island: put two raid items on it to find the recipes that fuse them, forge what you find, temper spare copies to +1, +2 and +3, and break unwanted copies into about twice the scrap you get at home.",
 	"dg_abyssal_forge": "Lets the anvil fuse two forged items into a tier-3 Abyssal item, with the effects of both.",
 	"dg_abyssal_accel": "Transmuting at the anvil: an epic boss item, a second copy of itself and 25 scrap become its legendary version.",
 }

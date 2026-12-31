@@ -196,6 +196,8 @@ func _crate(box: VBoxContainer, odds: Dictionary, tier: String, tc: Dictionary) 
 	_head(box, "In the crate")
 	var pay: VBoxContainer = _field.pad(0, box)
 	Side.word(pay, "%s to %s ⟡" % [Js.thousands(Js.num(odds.get("coinMin"))), Js.thousands(Js.num(odds.get("coinMax")))], 34, Paper.NIGHT_GOLD)
+	if Js.num(odds.get("iron")) > 0.0:
+		Side.word(pay, "%d iron for the Homestead" % int(odds["iron"]), 24, Side.ink(night), true)
 	if tier != "normal":
 		var more: int = int(Js.num(tc.get("extraRolls")))
 		Side.word(pay, "%s times the coin and XP, and %d more %s at the crate." % [str(Js.num(tc.get("coin"))).trim_suffix(".0"), more, "try" if more == 1 else "tries"], 21, Side.soft(night), false, "read", true)

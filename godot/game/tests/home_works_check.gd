@@ -48,10 +48,8 @@ func fill_all(c: Charter, a: Session, b: Session) -> void:
 				which = fish_of(a, HomeWorks.water_of(good), 200.0)
 			elif good.begins_with("rare:"):
 				which = rare_of(a, HomeWorks.water_of(good), 9.0)
-			elif good.begins_with("item:"):
-				a.profile()["raid_items"] = ["corsair_cannon", "corsair_cannon", "corsair_cannon", "corsair_cannon"]
-				a.profile()["equipped_raid_items"] = []
-				which = "corsair_cannon"
+			elif good == "scrap":
+				a.profile()["forge_scrap"] = 999.0
 			elif good.begins_with("hand:"):
 				which = 1000.0 + n
 				b.store.save["crew"] = Js.list(b.store.save.get("crew")) + [hand(which, 4.0)]
@@ -116,11 +114,22 @@ func _init() -> void:
 
 	# ── Timber and iron come from the sea ──
 	c._lend(b)
-	check(HomeWorks.timber_of(b.store, b.uid, "voyage", "open") == 7.0 and Js.num(b.profile()["timber"]) == 7.0, "a Crossing brings 7 timber")
+	check(HomeWorks.voyage_iron(b.store, b.uid, "open") == 4.0 and Js.num(b.profile()["iron"]) == 4.0, "a Crossing brings 4 iron")
+	b.profile()["crate_stash"] = { "gold": 1.0 }
+	check(Fishing.open_crate(b.store, b.uid, "gold").get("timber") == 9.0 and Js.num(b.profile()["timber"]) == 9.0, "a gold crate holds 9 timber")
+	var rock: Dictionary = Rules.data()["isles"][0]
+	b.profile()["sea_x"] = float(rock["x"])
+	b.profile()["sea_y"] = float(rock["y"])
+	b.profile()["isle_timber"] = {}
+	check(Explore.go_ashore(b.store, b.uid, rock["id"]).get("timber") == 4.0, "an isle in the Shallows gives 4 timber")
+	check(not Explore.go_ashore(b.store, b.uid, rock["id"]).has("timber") and not HomeWorks.grown(b.profile(), rock["id"]), "once")
+	clock[0] += SeaClock.CYCLE_MS * 30.0
+	r = Explore.go_ashore(b.store, b.uid, rock["id"])
+	check(r.get("already") == true and r.get("timber") == 4.0 and not r.has("doubloons"), "and again a sea month on, timber only (%s)" % [r])
 	var raid: Dictionary = Battle.raid_def("corsairs_reckoning")
-	check(RaidRun.award_kill(b.store, b.uid, raid, str(raid["sequence"][0]), false)["iron"] == 1.0, "a ship sunk gives iron")
-	check(RaidRun.open_crate(b.store, b.uid, raid, 0.0)["iron"] == 4.0, "a crate gives four")
-	check(HomeWorks.iron_of(b.store, b.uid, "depth", 7.0) == 3.0, "seven depths give three")
+	check(RaidRun.award_kill(b.store, b.uid, raid, str(raid["sequence"][0]), false).has("iron") == false, "a ship sunk gives none by itself")
+	check(RaidRun.open_crate(b.store, b.uid, raid, 0.0)["iron"] == 10.0 and HomeWorks.crate_iron(Battle.raid_def("cartographer")) == 13.0, "the crate gives it, more for a longer raid")
+	check(HomeWorks.dive_iron(b.store, b.uid, 7.0) == 3.0, "seven depths give three")
 	b.profile()["timber"] = 30.0
 	b.profile()["iron"] = 30.0
 	c._take(b)
@@ -197,10 +206,24 @@ func _init() -> void:
 	a.profile()["raid_items"] = ["war_drum", "gunners_sight", "gunners_sight", "chain_shot"]
 	a.profile()["equipped_raid_items"] = ["war_drum", "gunners_sight"]
 	a.profile()["raid_item_grades"] = { "chain_shot": 1.0 }
-	check(HomeWorks.spare_items(a.store, a.uid, "item:epic").map(func(o: Dictionary) -> Array: return [o["id"], o["n"]]) == [["gunners_sight", 1]], "only a true spare can go (%s)" % [HomeWorks.spare_items(a.store, a.uid, "item:epic")])
-	check((await c.run(a, "homesteadBring", ["item:epic", 1.0, "war_drum"])).has("error"), "the one on the ship stays there")
-	r = await c.run(a, "homesteadBring", ["item:epic", 9.0, "gunners_sight"])
-	check(r.get("gave") == 1.0 and Js.list(a.profile()["raid_items"]).count("gunners_sight") == 1 and Js.list(a.profile()["equipped_raid_items"]).has("gunners_sight"), "the spare goes, the mounted one stays (%s)" % [r])
+	check(HomeWorks.spare_items(a.store, a.uid).map(func(o: Dictionary) -> Array: return [o["id"], o["n"]]) == [["gunners_sight", 1]], "only a true spare can go (%s)" % [HomeWorks.spare_items(a.store, a.uid)])
+	var worth: float = float(HomeWorks.spare_items(a.store, a.uid)[0]["worth"])
+	check(not Forge.has_forge(a.profile()) and worth == 5.0, "no Forge yet: half the scrap in an Epic (%s)" % worth)
+	a.profile()["gauntlet_upgrades"] = ["forge"]
+	check(HomeWorks.spare_items(a.store, a.uid)[0]["worth"] == 10.0, "all of it with the Forge")
+	a.profile()["gauntlet_upgrades"] = []
+	check((await c.run(a, "homesteadBring", ["scrap", 1.0, "war_drum"])).has("error"), "the one on the ship stays there")
+	r = await c.run(a, "homesteadBring", ["scrap", 1.0, "gunners_sight"])
+	check(r.get("gave") == worth and HomeWorks.got(b.store, "scrap") == int(worth) and Js.list(a.profile()["raid_items"]).count("gunners_sight") == 1 and Js.list(a.profile()["equipped_raid_items"]).has("gunners_sight"), "the spare goes, the mounted one stays (%s)" % [r])
+	# What the build has no need of stays with the captain, and scrap already made will do.
+	var over: float = float(HomeWorks.left(a.store, "scrap"))
+	a.profile()["forge_scrap"] = over - 2.0
+	check((await c.run(a, "homesteadBring", ["scrap", 999.0])).get("gave") == over - 2.0 and Js.num(a.profile()["forge_scrap"]) == 0.0, "scrap from the Forge goes in")
+	a.profile()["raid_items"] = ["war_drum", "gunners_sight", "gunners_sight", "chain_shot"]
+	r = await c.run(a, "homesteadBring", ["scrap", 1.0, "gunners_sight"])
+	check(r.get("gave") == 2.0 and Js.num(a.profile()["forge_scrap"]) == worth - 2.0, "two were wanted, the rest is kept (%s)" % [r])
+	# A build begun when items went in whole.
+	check(HomeWorks._in_scrap({ "got": { "item:epic": 2.0 }, "by": { "a": { "item:epic": 2.0 } } }) == { "got": { "scrap": 30.0 }, "by": { "a": { "scrap": 30.0 } } }, "an item given before counts as 15 scrap")
 	a.store.save["crew"] = [hand(901.0, 4.0), hand(902.0, 2.0), hand(903.0, 3.0)]
 	a.store.save["crew"][2]["raid_slot"] = 0.0
 	check(HomeWorks.free_hands(a.store, a.uid, "hand:3").size() == 1, "Epic or better, with no seat")
@@ -224,7 +247,7 @@ func _init() -> void:
 		c._spread("")
 		check((await c.run(b, "homesteadBuild", [])).has("built"), "house %d is up" % t)
 	check(HomeBoosts.cost(a.store) == int(HomeBoosts.cfg()["fish"]) - 2 and HomeWorks.hold(b.store, b.profile()) == hold0 + 40, "cheaper boosts, a bigger hold")
-	check(HomeWorks.timber_of(b.store, b.uid, "voyage", "open") == 9.0, "more timber home (7 and a quarter more)")
+	check(HomeWorks.timber_of(b.store, b.uid, "crate", "gold") == 11.0, "a quarter more timber")
 	check(Bunks.slots_of(a.store, a.profile()).has(Bunks.HOME_SLOT_2), "the second bunk at home")
 	c._lend(cal)
 	check(cal.profile().get("home_light") == true and Portal.recall_plan(cal.profile())["n"] == Portal.recall_plan({ "fishing_xp": cal.profile()["fishing_xp"] })["n"] + 1, "one more recall for everyone")
@@ -286,7 +309,7 @@ func _init() -> void:
 				m._tab = tab
 				m._paint()
 				if tab == "build":
-					for k: String in ["house", "feat", "home", "coin", "fish:shallows", "rare:open_waters", "timber", "iron", "item:epic", "hand:3", "hand:4", "perk:hold", "perk:hall", "perk:larder", "perk:light"]:
+					for k: String in ["house", "feat", "home", "coin", "fish:shallows", "rare:open_waters", "timber", "iron", "scrap", "hand:3", "hand:4", "perk:hold", "perk:hall", "perk:larder", "perk:light"]:
 						m._picks["build"] = k
 						m._paint()
 						await process_frame
@@ -304,7 +327,7 @@ func _init() -> void:
 	solo.profile()["doubloons"] = 400000.0
 	check(HomeWorks.cost(solo.store) == 12000.0 and HomeWorks.need(solo.store, "timber") == 12 and HomeWorks.need(solo.store, "iron") == 4 and HomeWorks.need(solo.store, "fish:shallows") == 16, "four tenths for one")
 	check((await solo.act("homesteadBuild", [])).has("error"), "coin alone builds nothing")
-	check(HomeWorks.timber_of(solo.store, solo.uid, "voyage", "open") > 0.0 and HomeWorks.iron_of(solo.store, solo.uid, "kill") > 0.0, "a captain alone comes by timber and iron")
+	check(HomeWorks.timber_of(solo.store, solo.uid, "trawl", "shallows") > 0.0 and HomeWorks.voyage_iron(solo.store, solo.uid, "coastal") > 0.0, "a captain alone comes by timber and iron")
 	for house: Array in [[{ "fish:shallows": 16, "timber": 12, "iron": 4, "coin": 12000 }, 12000.0], [{ "fish:open_waters": 24, "timber": 32, "iron": 16, "coin": 60000, "rare:open_waters": 1 }, 60000.0]]:
 		for t: String in ["house", "feat", "fish:shallows", "timber", "perk:hold", "perk:wanted"]:
 			var m2: HomesteadRoom = HomesteadRoom.new()

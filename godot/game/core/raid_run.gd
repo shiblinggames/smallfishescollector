@@ -56,7 +56,7 @@ static func award_kill(db: CaptainStore, uid: String, raid: Dictionary, enemy_id
 			var cxp: float = float(Js.round(plain * command))
 			c["xp"] = old + cxp
 			crew_grants.append({ "id": c["id"], "oldLevel": float(Crew.level(old)), "newLevel": float(Crew.level(old + cxp)), "gained": cxp })
-	return { "xp": xp, "doubloons": gold, "crew": crew_grants, "iron": HomeWorks.iron_of(db, uid, "kill") if not raid.get("skirmish", false) else 0.0 }
+	return { "xp": xp, "doubloons": gold, "crew": crew_grants }
 
 
 ## The boss's crate, into one captain's save.
@@ -121,7 +121,7 @@ static func open_crate(db: CaptainStore, uid: String, raid: Dictionary, fortune:
 			var held: Array = Js.list(prof.get("raid_items")).duplicate()
 			held.append(row["id"])
 			db.update_profile(uid, { "raid_items": held })
-	return { "coin": coin, "items": items, "iron": HomeWorks.iron_of(db, uid, "crate") }
+	return { "coin": coin, "items": items, "iron": HomeWorks.gain(db, uid, "iron", HomeWorks.crate_iron(raid)) }
 
 
 ## A raid cleared, in the captain's record (raidLocal addClear; the campaign
@@ -180,7 +180,7 @@ static func crate_odds(raid: Dictionary, fortune: float, tier: Dictionary = {}, 
 			out.append({ "id": row["id"], "label": row.get("label", row["id"]), "rarity": row.get("rarity", ""), "chance": 1.0 - pow(1.0 - p, rolls), "image": row.get("image", "") })
 	var cm: float = float(Js.nz(tier.get("coin"), 1.0))
 	var lift: float = 1.0 + maxf(0.0, fortune) / 75.0
-	return { "items": out, "coinMin": float(Js.round(minf(3000.0, floor(300.0 * lift)) * cm)), "coinMax": float(Js.round(minf(3000.0, floor(600.0 * lift)) * cm)) }
+	return { "items": out, "iron": HomeWorks.crate_iron(raid), "coinMin": float(Js.round(minf(3000.0, floor(300.0 * lift)) * cm)), "coinMax": float(Js.round(minf(3000.0, floor(600.0 * lift)) * cm)) }
 
 
 ## A tier clear's record: the clear of the raid itself (the campaign reads

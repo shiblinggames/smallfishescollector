@@ -576,9 +576,11 @@ static func go_ashore(db: CaptainStore, uid: String, isle_id: String) -> Diction
 		return { "ok": false, "error": "%s is shut until Fishing %d." % [band["name"], int(_band_min(i["band"]))] }
 	if not _near_enough(profile, float(i["x"]), float(i["y"]), (float(i["r"]) + ISLE_LAND_EXTRA) * 3.0):
 		return { "ok": false, "error": "You are not close enough to land." }
+	# Timber washed up on every isle, once a sea month (Kong, 2026-12-31).
+	var timber: float = HomeWorks.cut_isle(db, uid, i)
 	var found: Array = db.save["discoveries"]
 	if found.has(i["id"]):
-		return { "ok": true, "already": true, "name": i["name"], "note": i.get("note") }
+		return { "ok": true, "already": true, "name": i["name"], "note": i.get("note") } if timber <= 0.0 else { "ok": true, "already": true, "name": i["name"], "note": i.get("note"), "timber": timber }
 	found.append(i["id"])
 	var gems: float = Js.num(i.get("gems"))
 	var doubloons: float = Js.num(i.get("doubloons"))
@@ -615,8 +617,11 @@ static func go_ashore(db: CaptainStore, uid: String, isle_id: String) -> Diction
 				opened += 1
 		if opened == 1:
 			stone = { "tier": rung["tier"], "name": rung["name"] }
-	return {
+	var out: Dictionary = {
 		"ok": true, "already": false, "name": i["name"], "gems": gems, "doubloons": doubloons, "note": i.get("note"),
 		"salvage": salvage, "stone": stone,
 		"newDoubloons": Js.num(purse.get("doubloons")), "newGems": Js.num(purse.get("gems")),
 	}
+	if timber > 0.0:
+		out["timber"] = timber
+	return out

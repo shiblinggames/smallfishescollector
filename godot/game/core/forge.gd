@@ -29,6 +29,9 @@ const MAX_GRADE: int = 3
 const GRADE_STEP: float = 0.10
 const SALVAGE: Dictionary = { "rare": 5.0, "epic": 10.0, "legendary": 25.0, "ancient": 40.0 }
 const TRANSMUTE_SCRAP: float = 25.0
+## What breaking one down gives before the Forge is theirs, at the Homestead
+## (Kong, 2026-12-31: the Forge gets more out of it, a second reason to own it).
+const ROUGH: float = 0.5
 const EPIC_TO_LEGENDARY: Dictionary = {
 	"corsair_cannon": "corsair_prime_cannon", "krusts_carapace": "captains_carapace",
 	"cartographers_astrolabe": "captains_astrolabe", "spets_primer": "tollmasters_primer",
@@ -277,6 +280,12 @@ static func temper(db: CaptainStore, uid: String, id: String) -> Dictionary:
 	grades[id] = float(g + 1)
 	db.update_profile(uid, { "raid_item_grades": grades })
 	return { "ok": true, "grade": g + 1 }
+
+
+## The scrap in one of an item, for this captain: all of it once they own the Forge.
+static func scrap_in(p: Dictionary, id: String) -> float:
+	var full: float = float(SALVAGE.get(str(Armory.item(id).get("rarity", "")), 0.0))
+	return full if has_forge(p) else ceilf(full * ROUGH)
 
 
 static func salvage(db: CaptainStore, uid: String, id: String) -> Dictionary:

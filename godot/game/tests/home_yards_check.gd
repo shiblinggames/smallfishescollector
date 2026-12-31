@@ -151,11 +151,8 @@ func _fill(s: Session, id: String) -> void:
 			clock += 3.1 * SeaClock.CYCLE_MS
 			continue
 		var which: Variant = null
-		if good.begins_with("item:"):
-			which = "corsair_cannon"
-			s.profile()["raid_items"] = []
-			for k: int in n:
-				(s.profile()["raid_items"] as Array).append("corsair_cannon")
+		if good == "scrap":
+			s.profile()["forge_scrap"] = float(n)
 		elif HomeWorks.water_of(good) != "":
 			for f: Dictionary in db.save["species"]:
 				if f["habitat"] == HomeWorks.water_of(good) and (not good.begins_with("rare:") or Js.num(f["bite_rarity"]) >= 5.0):

@@ -342,9 +342,6 @@ static func _when(p: Dictionary) -> String:
 ## The picture that stands for a good: the fish of a water are one of its own.
 func tex(good: String) -> Texture2D:
 	var water: String = HomeWorks.water_of(good)
-	if good.begins_with("item:"):
-		var spare: Array = HomeWorks.spare_items(_db(), room.session.uid, good)
-		return SideMenu.item_tex(str(spare[0]["id"]) if not spare.is_empty() else "war_drum")
 	if water == "":
 		return Skipper.tex(str(HomeWorks.good_def(good)["image"]))
 	var mine: Array = HomeWorks.fish_for(_db(), room.session.uid, good)
@@ -546,9 +543,13 @@ func _good(_box: VBoxContainer, v: VBoxContainer, good: String) -> void:
 		if HomeWorks.water_of(good) != "":
 			for f: Dictionary in HomeWorks.fish_for(db, uid, good):
 				each.append([f["fish_id"], f["name"], Skipper.fish_thumb(str(f["name"])), f["n"], "×%d" % f["n"]])
-		elif good.begins_with("item:"):
-			for o: Dictionary in HomeWorks.spare_items(db, uid, good):
-				each.append([o["id"], o["name"], SideMenu.item_tex(o["id"]), o["n"], "×%d" % o["n"]])
+		elif good == "scrap":
+			# (Scrap already made first, then what could be broken down for more.)
+			var made: int = int(Js.num(room.session.profile().get("forge_scrap")))
+			if made > 0:
+				each.append(["", "Scrap", tex(good), made, "%d made" % made])
+			for o: Dictionary in HomeWorks.spare_items(db, uid):
+				each.append([o["id"], o["name"], SideMenu.item_tex(o["id"]), int(o["worth"]), "%d scrap" % int(o["worth"])])
 		elif good.begins_with("hand:"):
 			for c: Dictionary in HomeWorks.free_hands(db, uid, good):
 				var m: Dictionary = Crew._member(c, room.session.profile())
@@ -567,7 +568,7 @@ func _good(_box: VBoxContainer, v: VBoxContainer, good: String) -> void:
 		_foot(v)
 		return
 	var unit: String = " ⟡" if good == "coin" else ""
-	Side.numbers(v, [[Js.thousands(float(left)) + unit, "Still to bring"], [Js.thousands(float(have)) + unit, "You have" if not good.begins_with("hand:") else "Free to help"]], 46)
+	Side.numbers(v, [[Js.thousands(float(left)) + unit, "Still to bring"], [Js.thousands(float(have)) + unit, "Free to help" if good.begins_with("hand:") else ("You could make" if good == "scrap" else "You have")]], 46)
 	if have <= 0:
 		room._words(v, str(def["from"]), 26)
 		_foot(v)
@@ -596,14 +597,14 @@ func _good(_box: VBoxContainer, v: VBoxContainer, good: String) -> void:
 	elif good.begins_with("hand:"):
 		room._button(b, "Put %s to work" % on[1], func() -> void: _bring(good, 1, which))
 		room._words(v, "They'll be busy for %s, then they're free again." % HomeWorks.wait(Js.num(def["days"]) * SeaClock.CYCLE_MS), 24)
-	elif good.begins_with("item:"):
-		room._button(b, "Give the %s" % str(on[1]).trim_prefix("The "), func() -> void: _bring(good, 1, which))
-		room._words(v, "It goes into the building for good. Only spares are shown.", 24)
+	elif good == "scrap" and which != "":
+		room._button(b, "Break down the %s" % str(on[1]).trim_prefix("The "), func() -> void: _bring(good, most, which))
+		room._words(v, ("It's gone for good, so only spares are shown." if have <= left else "It's gone for good. You keep the other %d scrap." % (have - left)) if Forge.has_forge(room.session.profile()) else "It's gone for good. Own the Forge and you'd get about twice the scrap.", 24)
 	else:
 		for n: int in [1, 5]:
 			if n < most:
-				room._button(b, "Bring %d" % n, func() -> void: _bring(good, n, which), false, true)
-		room._button(b, "Bring %d" % most, func() -> void: _bring(good, most, which))
+				room._button(b, "Bring %d" % n, func() -> void: _bring(good, n, null if good == "scrap" else which), false, true)
+		room._button(b, "Bring %d" % most, func() -> void: _bring(good, most, null if good == "scrap" else which))
 	if Js.num(def["xp"]) > 0.0:
 		var pays: String = "%s %s XP for each one." % [Js.thousands(Js.num(def["xp"])), "Fishing" if def["skill"] == "fishing" else "Navigation"]
 		# Where more comes from, while there isn't enough on you (on the one line:
@@ -640,7 +641,7 @@ func _bring(good: String, n: int, which: Variant) -> void:
 	var r: Variant = await room._act("homesteadBring", [good, float(n), which, site])
 	if not r is Dictionary or not (r as Dictionary).has("ok") or not room.is_inside_tree():
 		return
-	var say: String = "%s ⟡ in" % Js.thousands(float(n)) if good == "coin" else ("They're on it" if good.begins_with("hand:") else "%d %s in" % [n, name.to_lower() if HomeWorks.water_of(good) == "" and not good.begins_with("item:") else name])
+	var say: String = "%s ⟡ in" % Js.thousands(float(n)) if good == "coin" else ("They're on it" if good.begins_with("hand:") else "%d %s in" % [n, name.to_lower() if HomeWorks.water_of(good) == "" else name])
 	if Js.num(r["xp"]) > 0.0:
 		say += ". +%s %s XP" % [Js.thousands(Js.num(r["xp"])), "Fishing" if r["skill"] == "fishing" else "Navigation"]
 	_said(say, Js.list(r.get("opened")))

@@ -462,19 +462,16 @@ func _pay_kill() -> Array:
 		charter._lend(ss)
 		var xp: float = 0.0
 		var coin: float = 0.0
-		var iron: float = 0.0
 		for f: Dictionary in Battle.foes(b):
 			var esc: bool = f.get("escort", false)
 			var paid: Dictionary = RaidRun.award_kill(ss.store, ss.uid, raid, str(f["id"]), boss and not esc, tc, float(Js.nz(tc.get("escortPay"), 1.0)) if esc else 1.0)
 			xp += float(paid["xp"])
 			coin += float(paid["doubloons"])
-			iron += Js.num(paid.get("iron")) if not esc else 0.0
 		charter._take(ss)
 		if coin > 0.0:
 			charter._note(ss.captain_name(), coin, "%s: %s sunk" % [raid.get("raidTitle", "Raid"), b["foes"][0]["name"] if b.has("foes") else b["enemy"]["name"]])
 		out.append({ "t": "pay", "key": s["key"], "xp": xp, "doubloons": coin })
 		_spoils_add(str(s["key"]), coin, xp)
-		_spoils_iron(str(s["key"]), iron)
 	_settle_saves()
 	return out
 
@@ -686,7 +683,7 @@ func _spoils_add(key: String, coin: float, xp: float, items: Array = [], seal: D
 		c["seal"] = seal
 
 
-## Iron for the crew's house, one row that grows with every ship sunk.
+## Iron for the crew's house, out of the crate.
 func _spoils_iron(key: String, n: float) -> void:
 	var c: Dictionary = Js.obj(Js.obj(Js.obj(_r.get("spoils")).get("seats")).get(key))
 	if n <= 0.0 or c.is_empty():

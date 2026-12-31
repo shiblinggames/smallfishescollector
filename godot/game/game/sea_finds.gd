@@ -203,7 +203,7 @@ static func panel(parent: Node, art: String, about: String, title: String, lines
 		var row: HBoxContainer = page.row(v, 40)
 		for h: Array in haul:
 			var l: Label = Side.word(row, "", 60, Paper.NIGHT_GOLD, true)
-			var how: String = "+%s ◆" if h[1] == "gems" else "+%s ⟡"
+			var how: String = {"gems": "+%s ◆", "timber": "+%s timber"}.get(h[1], "+%s ⟡")
 			Motion.count(l, 0.0, float(h[0]), func(x: float) -> void: l.text = how % Js.thousands(round(x)))
 	page.gap(v, 6)
 	for l: Variant in lines:

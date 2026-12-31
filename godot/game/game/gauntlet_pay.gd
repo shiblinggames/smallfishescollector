@@ -67,7 +67,7 @@ static func pay(t: GauntletTable, key: String, s: Session, cleared: int, offer: 
 			db.add_to_list(s.uid, "owned_ship_skins", sk)
 	if t.charter != null:
 		t.charter.found_wanted(s, Js.list(h["items"]))
-	h["iron"] = HomeWorks.iron_of(db, s.uid, "depth", float(cleared))
+	h["iron"] = HomeWorks.dive_iron(db, s.uid, float(cleared))
 	# Crew XP to every hand seated for raids.
 	var crew_up: Array = []
 	for cr: Dictionary in Crew.live(db):

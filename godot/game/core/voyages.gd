@@ -335,14 +335,14 @@ static func reveal(db: CaptainStore, uid: String, id: float) -> Dictionary:
 		if ev.get("booty") == true:
 			for nid: Variant in Crew.roll_drops(db, uid, vt.get("booty")):
 				notices[nid] = Js.num(notices.get(nid)) + 1.0
-	var timber: float = HomeWorks.timber_of(db, uid, "voyage", key)
+	var iron: float = HomeWorks.voyage_iron(db, uid, key)
 	var out_: Dictionary = {
 		"ok": true, "route": key, "event": ev, "earnedDoubloons": dbl, "newDoubloonTotal": bal, "xpEarned": xp,
 		"oldExpeditionLevel": old_level, "newExpeditionLevel": new_level, "crewXp": crew_xp, "crewGrants": grants,
 		"crewLost": lost, "crewLostNames": lost_names, "earnedBait": bait, "unlockedSkinId": skin, "notices": notices,
 	}
-	if timber > 0.0:
-		out_["timber"] = timber
+	if iron > 0.0:
+		out_["iron"] = iron
 	return out_
 
 

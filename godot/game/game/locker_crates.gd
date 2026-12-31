@@ -181,7 +181,8 @@ static func crate(o: Locker, v: VBoxContainer, tier: String, stowed: int, got: A
 	for b: Dictionary in c["baitPools"][tier]:
 		var bd: Dictionary = Rules.bait(b["type"])
 		Side.want(row, Skipper.tex(str(bd.get("imageUrl", ""))), "", "%d %s" % [int(c["baitQty"][tier]), bd.get("name", b["type"])], true, 60.0)
-	o._words(v, "%s%% bring a pet too." % str(snappedf(float(c["petChance"][tier]) * 100.0, 0.1)).trim_suffix(".0"), 24, Side.soft(true))
+	var logs: int = int(Js.num(Js.obj(Js.obj(HomeWorks.cfg().get("timber")).get("crate")).get(tier)))
+	o._words(v, "Always %d timber too, and %s%% bring a pet." % [logs, str(snappedf(float(c["petChance"][tier]) * 100.0, 0.1)).trim_suffix(".0")], 24, Side.soft(true))
 	if got[0] >= got[1] and got[1] > 0:
 		o._words(v, "Everything it can give you to keep is yours.", 22, SideMenu.GOOD)
 	o._field.gap(12, v)

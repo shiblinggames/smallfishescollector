@@ -56,7 +56,7 @@ _Loud, bossy, feeds you. Laughs at her own jokes, complains about her knee, stil
 - You know how many captains I've weighed for who never asked my name? You asked right away. I remember that kind of thing. I remember the other kind too.
 - You hold that rod like you mean it now. First week you held it like it was going to bite you.
 - You've got a hearth over at your homestead, so use it! Put a few fish on before you head out and it'll do you a world of good. A hot meal fixes most things.
-- You want timber for a house? You can't buy it. Send your crew on voyages and trawls, they bring it back with them. Mine used to bring back sand.
+- You want timber for a house? You can't buy it. Send your crew on a trawl, they bring it back with them. Mine used to bring back sand. Or go look on the islands, it washes up out there.
 
 **You:** Who taught you to weigh fish?
 **Meg Corrin:** My mother. Same water, worse scale, twice the temper. You'd have been terrified. I was.
@@ -839,7 +839,7 @@ _Swears it is not gossip. Breathless, sidetracked, kinder than she lets on._
 - Got crew just sitting around? Put one on a trawl. They fish, you get paid, and everyone's out of the house.
 - Sending somebody on a trawl? Savvy gets you the experience, Fortune gets you the coin. I sent my brother. He's got neither.
 - If you're picking a voyage crew, Power gets you a better haul, Navigation gets them back sooner, and Fortune keeps everybody alive. So, you know. Bring Fortune.
-- Voyages bring timber home now. Everybody's building houses. It used to be so quiet.
+- Voyages bring iron home now. Everybody's building houses. It used to be so quiet.
 - Finish all three of your orders and you get a crate, and three new ones right away. I did nine today. I need to lie down.
 - There's an order on the bounty board you can't do? You can swap one. Just one, though. Don't waste it like I did.
 - Crates come in wood, metal, gold and diamond. I once got a hat out of one. This hat. You can say it's nice.

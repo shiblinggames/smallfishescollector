@@ -99,7 +99,8 @@ static func find_in_reach(o: Sea, at: Vector2) -> Variant:
 	var isle: Dictionary = Explore.isle_near(at.x, at.y)
 	if not isle.is_empty():
 		var been: bool = Js.includes(o.session.save.get("discoveries", []), isle["id"])
-		return [("Look again at %s" if been else "Go ashore at %s") % isle["name"], o._tie_up.bind(isle, o._land.bind(isle))]
+		var say: String = "Go ashore at %s" if not been else ("Gather timber at %s" if HomeWorks.grown(o.session.profile(), str(isle["id"])) else "Look again at %s")
+		return [say % isle["name"], o._tie_up.bind(isle, o._land.bind(isle))]
 	var site: Dictionary = Explore.dig_at(at.x, at.y)
 	if not site.is_empty() and not Clues.on() and not dug(o, site["id"]):
 		return ["Drop the grapple", o._dig.bind(site)]
@@ -188,6 +189,12 @@ static func land(o: Sea, isle: Dictionary) -> void:
 	if note != null:
 		lines.append([str(note["title"]), "heading"])
 		lines.append([str(note["body"]), "note"])
+	var cut: float = Js.num(res.get("timber"))
+	if res.get("already", false) and cut > 0.0:
+		Sound.chest(false)
+		o._show_find(SeaFinds.panel(o._room_layer, "goods_timber.png", "For the Homestead. More washes up every sea month.", res["name"], [], [[cut, "timber"]]))
+		o._hud.refresh()
+		return
 	if res.get("already", false):
 		o._show_find(SeaFinds.panel(o._room_layer, "sea/isle-note.png" if note != null else "sea/isle-chest-open.png", "Been ashore before", res["name"], lines if not lines.is_empty() else ["Nothing left here but the view."], []))
 		return
@@ -196,6 +203,8 @@ static func land(o: Sea, isle: Dictionary) -> void:
 		haul.append([res["doubloons"], "doubloons"])
 	if Js.num(res.get("gems")) > 0 and Rules.web_only:
 		haul.append([res["gems"], "gems"])
+	if cut > 0.0:
+		haul.append([cut, "timber"])
 	if res.get("salvage") != null:
 		lines.append(["Salvaged: %s. Nobody sells one. It is waiting at the Homestead." % res["salvage"]["name"], "body"])
 	if res.get("stone") != null:

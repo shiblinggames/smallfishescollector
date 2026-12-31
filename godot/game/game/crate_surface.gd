@@ -260,6 +260,8 @@ func _tag() -> void:
 	if str(v.get("art", "")) != "":
 		Side.picture(tag, _prize_art(v), 62.0, 150.0)
 	Side.word(tag, str(v["title"]), 25, Side.ink(true), true)
+	if Js.num(loot.get("timber")) > 0.0:
+		Side.word(tag, "and %d timber" % int(loot["timber"]), 18, Side.ink(true), true, "read")
 	if loot.has("dupePet"):
 		Side.word(tag, "%s surfaced too. Already aboard." % (loot["dupePet"] as Dictionary)["petName"], 15, Side.ink(true), true, "read")
 	for n: Node in tag.get_children():

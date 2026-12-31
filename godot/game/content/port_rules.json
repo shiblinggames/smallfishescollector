@@ -2500,7 +2500,7 @@
           "You know how many captains I've weighed for who never asked my name? You asked right away. I remember that kind of thing. I remember the other kind too.",
           "You hold that rod like you mean it now. First week you held it like it was going to bite you.",
           "You've got a hearth over at your homestead, so use it! Put a few fish on before you head out and it'll do you a world of good. A hot meal fixes most things.",
-          "You want timber for a house? You can't buy it. Send your crew on voyages and trawls, they bring it back with them. Mine used to bring back sand."
+          "You want timber for a house? You can't buy it. Send your crew on a trawl, they bring it back with them. Mine used to bring back sand. Or go look on the islands, it washes up out there."
         ],
         [
           "My mother had this same spot, same water, worse scale. She'd argue with a captain for an hour over half a pound. She'd win, too. I sound just like her. Don't tell anybody I said that.",
@@ -3542,7 +3542,7 @@
       "Got crew just sitting around? Put one on a trawl. They fish, you get paid, and everyone's out of the house.",
       "Sending somebody on a trawl? Savvy gets you the experience, Fortune gets you the coin. I sent my brother. He's got neither.",
       "If you're picking a voyage crew, Power gets you a better haul, Navigation gets them back sooner, and Fortune keeps everybody alive. So, you know. Bring Fortune.",
-      "Voyages bring timber home now. Everybody's building houses. It used to be so quiet.",
+      "Voyages bring iron home now. Everybody's building houses. It used to be so quiet.",
       "Finish all three of your orders and you get a crate, and three new ones right away. I did nine today. I need to lie down.",
       "There's an order on the bounty board you can't do? You can swap one. Just one, though. Don't waste it like I did.",
       "Crates come in wood, metal, gold and diamond. I once got a hat out of one. This hat. You can say it's nice.",
@@ -3632,7 +3632,7 @@
     "rare:shallows": {"name": "Legendary Shallows fish", "tile": "Shallows legend", "image": "", "xp": 300, "skill": "fishing", "from": "The rarest fish in the Shallows. The Almanac has them."}, "rare:open_waters": {"name": "Legendary Open Waters fish", "tile": "Legendary fish", "image": "", "xp": 600, "skill": "fishing", "from": "The rarest fish in the Open Waters. The Almanac has them."},
     "rare:deep": {"name": "Legendary Deep fish", "tile": "Legendary fish", "image": "", "xp": 1200, "skill": "fishing", "from": "The rarest fish in the Deep. The Almanac has them."},
     "rare:abyss": {"name": "Legendary Abyss fish", "tile": "Legendary fish", "image": "", "xp": 2500, "skill": "fishing", "from": "The rarest fish in the Abyss. The Almanac has them."},
-    "item:epic": {"name": "Epic raid item", "image": "", "xp": 1000, "skill": "navigation", "from": "An Epic raid item or better that isn't on your ship. Raids and dives pay them."},
+    "scrap": {"name": "Scrap", "short": "scrap", "image": "forge_scrap.png", "xp": 70, "skill": "navigation", "from": "Break down raid items you don't need, right here. Raids and dives pay them."},
     "hand:3": {"name": "Epic crewmate, 3 days", "tile": "Epic crewmate", "image": "home_hand.png", "xp": 600, "skill": "navigation", "rarity": 3, "days": 3, "from": "One of your crew, Epic or better, who has no other job. They work here for 3 days at sea, then come back."},
     "hand:4": {"name": "Legendary crewmate, 3 days", "tile": "Legendary crewmate", "image": "home_hand.png", "xp": 1200, "skill": "navigation", "rarity": 4, "days": 3, "from": "A Legendary of your crew who has no other job. They work here for 3 days at sea, then come back."},
     "fish:shallows": {
@@ -3656,8 +3656,8 @@
      "short": "timber",
      "image": "goods_timber.png",
      "xp": 40,
-     "skill": "navigation",
-     "from": "Voyages and trawls bring it home."
+     "skill": "fishing",
+     "from": "Trawls, fishing crates and trips ashore."
     },
     "iron": {
      "name": "Iron",
@@ -3665,17 +3665,17 @@
      "image": "goods_iron.png",
      "xp": 80,
      "skill": "navigation",
-     "from": "Raids and gauntlet dives bring it home."
+     "from": "Raid crates, gauntlet dives and voyages."
     }
    },
    "sites": {"5": [44.5, 42, 0.173, 40, 62], "1": [27, 71, 0.24], "2": [27.5, 71, 0.27], "3": [28.5, 70, 0.235], "4": [29, 69.5, 0.235]},
-   "last": {"house": {"name": "The Castle", "cost": 0, "art": "/sea/home-house-6.webp", "seaArt": "/sea/home-house-6.webp", "x": 49, "y": 69, "scale": 0.65, "blurb": "Every ship on the sea knows whose light that is.", "adds": "Everything there is to add."}, "room": "/sea/room-castle.jpg", "slots": 5}, "lanterns": [[53.3, 64.3], [70.5, 58.4], [74.0, 66.1], [35.0, 68.2], [45.4, 89.5], [57.5, 91.7], [70.8, 89.5], [85.5, 73.9]], "yardWide": [0.095, 0.112, 0.13], "yards": [{"id": "smokehouse", "name": "The Smokehouse", "at": [51.8, 85.3], "levels": [{"n": 0.04, "gives": "Better prices", "text": "Fish sell for 4% more, wherever you sell them.", "image": "sea/yard-smokehouse-1.png", "goods": {"coin": 30000, "fish:shallows": 40, "timber": 25}}, {"n": 0.08, "gives": "Better prices", "text": "Fish sell for 8% more, wherever you sell them.", "image": "sea/yard-smokehouse-2.png", "goods": {"coin": 120000, "fish:open_waters": 60, "rare:open_waters": 1, "timber": 60, "iron": 30}}, {"n": 0.12, "gives": "Better prices", "text": "Fish sell for 12% more, wherever you sell them.", "image": "sea/yard-smokehouse-3.png", "goods": {"coin": 400000, "fish:deep": 80, "rare:deep": 2, "timber": 120, "iron": 80}}]}, {"id": "boathouse", "name": "The Boathouse", "at": [77.1, 82.2], "levels": [{"n": 0.06, "gives": "Quicker trips", "text": "Voyages and trawls come home 6% sooner.", "image": "sea/yard-boathouse-1.png", "goods": {"coin": 30000, "timber": 40, "iron": 10}}, {"n": 0.12, "gives": "Quicker trips", "text": "Voyages and trawls come home 12% sooner.", "image": "sea/yard-boathouse-2.png", "goods": {"coin": 120000, "timber": 90, "iron": 30, "hand:3": 1}}, {"n": 0.18, "gives": "Quicker trips", "text": "Voyages and trawls come home 18% sooner.", "image": "sea/yard-boathouse-3.png", "goods": {"coin": 400000, "rare:deep": 1, "timber": 200, "iron": 80, "hand:3": 2}}]}, {"id": "smithy", "name": "The Smithy", "at": [63.8, 89.2], "levels": [{"n": 0.1, "gives": "Cheaper forging", "text": "Tempering and transmuting take 10% less scrap.", "image": "sea/yard-smithy-1.png", "goods": {"coin": 40000, "timber": 20, "iron": 30}}, {"n": 0.2, "gives": "Cheaper forging", "text": "Tempering and transmuting take 20% less scrap.", "image": "sea/yard-smithy-2.png", "goods": {"coin": 150000, "timber": 40, "iron": 90, "item:epic": 1}}, {"n": 0.3, "gives": "Cheaper forging", "text": "Tempering and transmuting take 30% less scrap.", "image": "sea/yard-smithy-3.png", "goods": {"coin": 450000, "timber": 90, "iron": 220, "item:epic": 2, "hand:3": 1}}]}, {"id": "bunkhouse", "name": "The Bunkhouse", "at": [78.8, 49.0], "levels": [{"n": 0.1, "gives": "Faster training", "text": "Your crew earn 10% more XP while they train in the bunks.", "image": "sea/yard-bunkhouse-1.png", "goods": {"coin": 30000, "fish:shallows": 30, "timber": 30}}, {"n": 0.2, "gives": "Faster training", "text": "Your crew earn 20% more XP while they train in the bunks.", "image": "sea/yard-bunkhouse-2.png", "goods": {"coin": 120000, "fish:open_waters": 40, "timber": 80, "hand:3": 1}}, {"n": 0.3, "gives": "Faster training", "text": "Your crew earn 30% more XP while they train in the bunks.", "image": "sea/yard-bunkhouse-3.png", "goods": {"coin": 400000, "fish:deep": 60, "timber": 150, "iron": 60, "hand:4": 1}}]}, {"id": "storehouse", "name": "The Storehouse", "at": [86.7, 63.7], "levels": [{"n": 15, "gives": "A bigger hold", "text": "Room for 15 more fish.", "image": "sea/yard-storehouse-1.png", "goods": {"coin": 25000, "timber": 35, "iron": 15}}, {"n": 30, "gives": "A bigger hold", "text": "Room for 30 more fish.", "image": "sea/yard-storehouse-2.png", "goods": {"coin": 110000, "fish:open_waters": 30, "timber": 90, "iron": 50}}, {"n": 50, "gives": "A bigger hold", "text": "Room for 50 more fish.", "image": "sea/yard-storehouse-3.png", "goods": {"coin": 380000, "timber": 200, "iron": 140, "item:epic": 1}}]}, {"id": "watchtower", "name": "The Watchtower", "at": [40.6, 83.3], "levels": [{"n": 1, "gives": "Hotspots on the compass", "text": "Your compass points to the nearest hotspot.", "image": "sea/yard-watchtower-1.png", "goods": {"coin": 25000, "timber": 30, "iron": 10}}, {"n": 2, "gives": "The next hotspots", "text": "The chart shows where the next hotspots will be, before they start.", "image": "sea/yard-watchtower-2.png", "goods": {"coin": 110000, "rare:open_waters": 1, "timber": 70, "iron": 40}}, {"n": 3, "gives": "A longer forecast", "text": "The chart's forecast reaches one storm further.", "image": "sea/yard-watchtower-3.png", "goods": {"coin": 380000, "rare:abyss": 1, "timber": 140, "iron": 110, "hand:3": 1}}]}], "crewScale": [
+   "last": {"house": {"name": "The Castle", "cost": 0, "art": "/sea/home-house-6.webp", "seaArt": "/sea/home-house-6.webp", "x": 49, "y": 69, "scale": 0.65, "blurb": "Every ship on the sea knows whose light that is.", "adds": "Everything there is to add."}, "room": "/sea/room-castle.jpg", "slots": 5}, "lanterns": [[53.3, 64.3], [70.5, 58.4], [74.0, 66.1], [35.0, 68.2], [45.4, 89.5], [57.5, 91.7], [70.8, 89.5], [85.5, 73.9]], "yardWide": [0.095, 0.112, 0.13], "yards": [{"id": "smokehouse", "name": "The Smokehouse", "at": [51.8, 85.3], "levels": [{"n": 0.04, "gives": "Better prices", "text": "Fish sell for 4% more, wherever you sell them.", "image": "sea/yard-smokehouse-1.png", "goods": {"coin": 30000, "fish:shallows": 40, "timber": 25}}, {"n": 0.08, "gives": "Better prices", "text": "Fish sell for 8% more, wherever you sell them.", "image": "sea/yard-smokehouse-2.png", "goods": {"coin": 120000, "fish:open_waters": 60, "rare:open_waters": 1, "timber": 60, "iron": 30}}, {"n": 0.12, "gives": "Better prices", "text": "Fish sell for 12% more, wherever you sell them.", "image": "sea/yard-smokehouse-3.png", "goods": {"coin": 400000, "fish:deep": 80, "rare:deep": 2, "timber": 120, "iron": 80}}]}, {"id": "boathouse", "name": "The Boathouse", "at": [77.1, 82.2], "levels": [{"n": 0.06, "gives": "Quicker trips", "text": "Voyages and trawls come home 6% sooner.", "image": "sea/yard-boathouse-1.png", "goods": {"coin": 30000, "timber": 40, "iron": 10}}, {"n": 0.12, "gives": "Quicker trips", "text": "Voyages and trawls come home 12% sooner.", "image": "sea/yard-boathouse-2.png", "goods": {"coin": 120000, "timber": 90, "iron": 30, "hand:3": 1}}, {"n": 0.18, "gives": "Quicker trips", "text": "Voyages and trawls come home 18% sooner.", "image": "sea/yard-boathouse-3.png", "goods": {"coin": 400000, "rare:deep": 1, "timber": 200, "iron": 80, "hand:3": 2}}]}, {"id": "smithy", "name": "The Smithy", "at": [63.8, 89.2], "levels": [{"n": 0.1, "gives": "Cheaper forging", "text": "Tempering and transmuting take 10% less scrap.", "image": "sea/yard-smithy-1.png", "goods": {"coin": 40000, "timber": 20, "iron": 30}}, {"n": 0.2, "gives": "Cheaper forging", "text": "Tempering and transmuting take 20% less scrap.", "image": "sea/yard-smithy-2.png", "goods": {"coin": 150000, "timber": 40, "iron": 90, "scrap": 15}}, {"n": 0.3, "gives": "Cheaper forging", "text": "Tempering and transmuting take 30% less scrap.", "image": "sea/yard-smithy-3.png", "goods": {"coin": 450000, "timber": 90, "iron": 220, "scrap": 30, "hand:3": 1}}]}, {"id": "bunkhouse", "name": "The Bunkhouse", "at": [78.8, 49.0], "levels": [{"n": 0.1, "gives": "Faster training", "text": "Your crew earn 10% more XP while they train in the bunks.", "image": "sea/yard-bunkhouse-1.png", "goods": {"coin": 30000, "fish:shallows": 30, "timber": 30}}, {"n": 0.2, "gives": "Faster training", "text": "Your crew earn 20% more XP while they train in the bunks.", "image": "sea/yard-bunkhouse-2.png", "goods": {"coin": 120000, "fish:open_waters": 40, "timber": 80, "hand:3": 1}}, {"n": 0.3, "gives": "Faster training", "text": "Your crew earn 30% more XP while they train in the bunks.", "image": "sea/yard-bunkhouse-3.png", "goods": {"coin": 400000, "fish:deep": 60, "timber": 150, "iron": 60, "hand:4": 1}}]}, {"id": "storehouse", "name": "The Storehouse", "at": [86.7, 63.7], "levels": [{"n": 15, "gives": "A bigger hold", "text": "Room for 15 more fish.", "image": "sea/yard-storehouse-1.png", "goods": {"coin": 25000, "timber": 35, "iron": 15}}, {"n": 30, "gives": "A bigger hold", "text": "Room for 30 more fish.", "image": "sea/yard-storehouse-2.png", "goods": {"coin": 110000, "fish:open_waters": 30, "timber": 90, "iron": 50}}, {"n": 50, "gives": "A bigger hold", "text": "Room for 50 more fish.", "image": "sea/yard-storehouse-3.png", "goods": {"coin": 380000, "timber": 200, "iron": 140, "scrap": 15}}]}, {"id": "watchtower", "name": "The Watchtower", "at": [40.6, 83.3], "levels": [{"n": 1, "gives": "Hotspots on the compass", "text": "Your compass points to the nearest hotspot.", "image": "sea/yard-watchtower-1.png", "goods": {"coin": 25000, "timber": 30, "iron": 10}}, {"n": 2, "gives": "The next hotspots", "text": "The chart shows where the next hotspots will be, before they start.", "image": "sea/yard-watchtower-2.png", "goods": {"coin": 110000, "rare:open_waters": 1, "timber": 70, "iron": 40}}, {"n": 3, "gives": "A longer forecast", "text": "The chart's forecast reaches one storm further.", "image": "sea/yard-watchtower-3.png", "goods": {"coin": 380000, "rare:abyss": 1, "timber": 140, "iron": 110, "hand:3": 1}}]}], "crewScale": [
     0.4,
     0.6,
     0.8,
     1.0
    ],
-   "houses": {"5": {"goods": {"coin": 4000000, "fish:abyss": 150, "rare:shallows": 2, "rare:open_waters": 2, "rare:deep": 3, "rare:abyss": 3, "timber": 500, "iron": 600, "item:epic": 6, "hand:4": 3}, "feats": [{"kind": "yards", "of": 18, "text": "Raise all six buildings to level 3", "tile": "All six buildings", "image": "sea/yard-boathouse-3.png"}, {"kind": "raid", "raid": "the_sunken_hand", "of": 1, "text": "See the story to its end", "tile": "The story's end", "image": "boost_chart.png", "not": "Not over yet"}, {"kind": "crew", "stat": "deepest", "of": 30, "text": "Reach depth 30 in a gauntlet", "tile": "Depth 30", "image": "davychestclosed.png"}, {"kind": "crew", "stat": "bounties", "of": 30, "text": "Claim 30 bounties", "tile": "30 bounties", "image": "bty_blades.png"}, {"kind": "crew", "stat": "voyages", "of": 25, "text": "Bring home 25 voyages", "tile": "25 voyages", "image": "refit_speed.png"}]}, 
+   "houses": {"5": {"goods": {"coin": 4000000, "fish:abyss": 150, "rare:shallows": 2, "rare:open_waters": 2, "rare:deep": 3, "rare:abyss": 3, "timber": 500, "iron": 600, "scrap": 100, "hand:4": 3}, "feats": [{"kind": "yards", "of": 18, "text": "Raise all six buildings to level 3", "tile": "All six buildings", "image": "sea/yard-boathouse-3.png"}, {"kind": "raid", "raid": "the_sunken_hand", "of": 1, "text": "See the story to its end", "tile": "The story's end", "image": "boost_chart.png", "not": "Not over yet"}, {"kind": "crew", "stat": "deepest", "of": 30, "text": "Reach depth 30 in a gauntlet", "tile": "Depth 30", "image": "davychestclosed.png"}, {"kind": "crew", "stat": "bounties", "of": 30, "text": "Claim 30 bounties", "tile": "30 bounties", "image": "bty_blades.png"}, {"kind": "crew", "stat": "voyages", "of": 25, "text": "Bring home 25 voyages", "tile": "25 voyages", "image": "refit_speed.png"}]}, 
     "1": {
      "goods": {
       "coin": 30000,
@@ -3707,12 +3707,12 @@
      "keepsake": "hearth"
     },
     "3": {
-     "goods": { "coin": 600000, "fish:deep": 80, "rare:deep": 3, "timber": 160, "iron": 150, "item:epic": 2, "hand:3": 2 },
+     "goods": { "coin": 600000, "fish:deep": 80, "rare:deep": 3, "timber": 160, "iron": 150, "scrap": 15, "hand:3": 2 },
      "feat": { "kind": "raid", "raid": "cartographer", "of": 1, "text": "Sink the Cartographer", "tile": "The Cartographer", "image": "enemy-arts/thecartographer.webp" },
      "keepsake": "hall"
     },
     "4": {
-     "goods": { "coin": 1500000, "fish:abyss": 100, "rare:abyss": 4, "timber": 300, "iron": 360, "item:epic": 4, "hand:4": 2 },
+     "goods": { "coin": 1500000, "fish:abyss": 100, "rare:abyss": 4, "timber": 300, "iron": 360, "scrap": 50, "hand:4": 2 },
      "feat": { "kind": "raid", "raid": "the_quartermaster", "of": 1, "text": "Sink the Quartermaster", "tile": "The Quartermaster", "image": "raid6_thequartermaster.png" },
      "keepsake": "estate"
     }
@@ -3800,24 +3800,13 @@
     {"id": "light", "house": 4, "at": 1, "name": "The lighthouse", "text": "One more recall home before you have to wait.", "image": "sea/home-house-5.webp"}
    ],
    "timber": {
-    "voyage": {
-     "coastal": 4,
-     "open": 7,
-     "deep": 10,
-     "triangle": 14,
-     "shroud": 18
-    },
-    "trawl": {
-     "shallows": 2,
-     "open_waters": 3,
-     "deep": 4,
-     "abyss": 5,
-     "ancient_deep": 8
-    }
+    "trawl": {"shallows": 2, "open_waters": 3, "deep": 4, "abyss": 5, "ancient_deep": 8},
+    "crate": {"wooden": 4, "metal": 6, "gold": 9, "diamond": 13, "ancient": 18},
+    "isle": {"shallows": 4, "open_waters": 5, "deep": 6, "abyss": 8, "ancient_deep": 10}
    },
    "iron": {
-    "kill": 1,
-    "crate": 4,
+    "voyage": {"coastal": 2, "open": 4, "deep": 6, "triangle": 8, "shroud": 10},
+    "crate": {"base": 5, "ship": 1, "least": 10},
     "depth": 0.5
    },
    "hats": [

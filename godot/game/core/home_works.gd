@@ -3,9 +3,8 @@ extends RefCounted
 ## THE CREW'S HOMESTEAD (Kong, 2026-12-28: "make the whole homestead into like
 ## a group project thing in multiplayer"; port rules homeWorks). In a Charter
 ## the cottage and the longhouse are raised from GOODS the crew bring a little
-## at a time: fish from a named water, timber (voyages and trawls), iron (raids
-## and dives), doubloons in any amount, one feat, and for the bigger houses a
-## HUNTING LIST: legendary fish, a spare raid item, and a stint of work from
+## at a time: fish from a named water, timber, iron, doubloons in any amount, one feat, and for the bigger houses a
+## HUNTING LIST: legendary fish, scrap, and a stint of work from
 ## one of the crew (Kong, 2026-12-29: "multiple people can go hunting for
 ## different things and all contribute"). A solo captain does just the same,
 ## a crew of one (Kong, 2026-12-29: "homestead should match with the
@@ -16,6 +15,12 @@ extends RefCounted
 ## homestead.works { house, size, got { good: n }, hands [who is working, till
 ## when], by { captain key: { name, good: n } } }, which a Charter already shares. `size` is the crew when the
 ## first load came: a friend who joins later never makes a house dearer.
+##
+## FOUR MATERIALS, TWO A SIDE (Kong, 2026-12-31). Fishing gives timber (crates,
+## going ashore; slowly, trawls) and the legendary fish. Raids give iron (the
+## crate at the end; slowly, voyages; and dives) and scrap, off spare raid items.
+## Scrap is the Forge's own (profile "forge_scrap"), but the Forge opens late, so
+## a spare can be broken down here without it, for half the scrap (Forge.scrap_in).
 ##
 ## PARTS OPEN EARLY: a perk (homeWorks.perks) belongs to a house and has an
 ## `at`: the share of the goods brought at which it opens, 1 when the house
@@ -52,9 +57,18 @@ static func plan(db: CaptainStore, b: String = "") -> Dictionary:
 ## What has been brought to the house now being raised.
 static func works(db: CaptainStore, b: String = "") -> Dictionary:
 	if b != "":
-		return Js.obj(Js.obj(Js.obj(Js.obj(db.save.get("homestead")).get("yards")).get(b)).get("works"))
-	var w: Dictionary = Js.obj(Js.obj(db.save.get("homestead")).get("works"))
+		return _in_scrap(Js.obj(Js.obj(Js.obj(Js.obj(db.save.get("homestead")).get("yards")).get(b)).get("works")))
+	var w: Dictionary = _in_scrap(Js.obj(Js.obj(db.save.get("homestead")).get("works")))
 	return w if int(Js.num(w.get("house"))) == Homestead.tier(Homestead.of(db)) + 1 else {}
+
+
+## Raid items went in whole before 2026-12-31: one already in counts as 15 scrap.
+static func _in_scrap(w: Dictionary) -> Dictionary:
+	for d: Dictionary in [Js.obj(w.get("got"))] + Js.obj(w.get("by")).values():
+		if d.has("item:epic"):
+			d["scrap"] = Js.num(d.get("scrap")) + 15.0 * Js.num(d["item:epic"])
+			d.erase("item:epic")
+	return w
 
 
 ## The crew it is measured for: as many as when it was begun, or fewer now.
@@ -285,8 +299,39 @@ static func timber_of(db: CaptainStore, uid: String, from: String, key: String) 
 	return gain(db, uid, "timber", Js.num(Js.obj(Js.obj(cfg().get("timber")).get(from)).get(key)))
 
 
-static func iron_of(db: CaptainStore, uid: String, from: String, n: float = 1.0) -> float:
-	return gain(db, uid, "iron", floor(Js.num(Js.obj(cfg().get("iron")).get(from)) * n))
+## A voyage's, by its route.
+static func voyage_iron(db: CaptainStore, uid: String, key: String) -> float:
+	return gain(db, uid, "iron", Js.num(Js.obj(Js.obj(cfg().get("iron")).get("voyage")).get(key)))
+
+
+## A dive's, for every depth cleared.
+static func dive_iron(db: CaptainStore, uid: String, depths: float) -> float:
+	return gain(db, uid, "iron", floor(Js.num(Js.obj(cfg().get("iron")).get("depth")) * depths))
+
+
+## What a raid's crate holds: more for a longer raid. A raid that is lost pays none.
+static func crate_iron(raid: Dictionary) -> float:
+	var c: Dictionary = Js.obj(Js.obj(cfg().get("iron")).get("crate"))
+	return maxf(Js.num(c.get("least")), Js.num(c.get("base")) + Js.num(c.get("ship")) * Js.list(raid.get("sequence")).size()) if on() else 0.0
+
+
+static func timber_isle(band: String) -> float:
+	return Js.num(Js.obj(Js.obj(cfg().get("timber")).get("isle")).get(band)) if on() else 0.0
+
+
+## Whether an isle has timber washed up on it: once each sea month (profile "isle_timber").
+static func grown(p: Dictionary, isle_id: String) -> bool:
+	var last: Variant = Js.obj(p.get("isle_timber")).get(isle_id)
+	return on() and (last == null or int(Js.num(last)) != SeaClock.month(Clock.now_ms()))
+
+
+static func cut_isle(db: CaptainStore, uid: String, isle: Dictionary) -> float:
+	if not grown(db.me(uid), str(isle["id"])):
+		return 0.0
+	var cut: Dictionary = Js.obj(db.me(uid).get("isle_timber")).duplicate()
+	cut[str(isle["id"])] = float(SeaClock.month(Clock.now_ms()))
+	db.update_profile(uid, { "isle_timber": cut })
+	return timber_of(db, uid, "isle", str(isle["band"]))
 
 
 # ── Bringing goods ────────────────────────────────────────────────────────────
@@ -313,9 +358,10 @@ static func fish_for(db: CaptainStore, uid: String, good: String) -> Array:
 const RANKS: Dictionary = { "rare": 2, "epic": 3, "legendary": 4 }
 
 
-## The raid items this captain could part with: Epic or better, never one that
-## is mounted, nor the last of one they have tempered. [{ id, name, n, rank }]
-static func spare_items(db: CaptainStore, uid: String, good: String) -> Array:
+## The raid items this captain could break down for scrap: never one that is
+## mounted, nor the last of one they have tempered, nor an Abyssal one.
+## [{ id, name, n, rank, worth }]
+static func spare_items(db: CaptainStore, uid: String) -> Array:
 	var p: Dictionary = db.me(uid)
 	var held: Dictionary = Forge.counts(Js.list(p.get("raid_items")))
 	var worn: Dictionary = Forge.counts(Js.list(p.get("equipped_raid_items")))
@@ -324,8 +370,8 @@ static func spare_items(db: CaptainStore, uid: String, good: String) -> Array:
 		var it: Dictionary = Armory.item(id)
 		var rank: int = int(RANKS.get(str(it.get("rarity", "")), 0))
 		var n: int = int(held[id]) - maxi(int(worn.get(id, 0)), 1 if Forge.grade_of(p, id) > 0 else 0)
-		if n > 0 and rank >= int(RANKS.get(good.get_slice(":", 1), 3)):
-			out.append({ "id": id, "name": str(it.get("name", id)), "n": n, "rank": rank })
+		if n > 0 and rank > 0:
+			out.append({ "id": id, "name": str(it.get("name", id)), "n": n, "rank": rank, "worth": Forge.scrap_in(p, id) })
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["rank"] < b["rank"] if a["rank"] != b["rank"] else a["name"] < b["name"])
 	return out
 
@@ -359,8 +405,8 @@ static func mine(db: CaptainStore, uid: String, good: String) -> int:
 		return int(Js.num(db.me(uid).get("doubloons")))
 	if good.begins_with("hand:"):
 		return free_hands(db, uid, good).size()
-	if good.begins_with("item:"):
-		return spare_items(db, uid, good).reduce(func(a: int, o: Dictionary) -> int: return a + int(o["n"]), 0)
+	if good == "scrap":
+		return spare_items(db, uid).reduce(func(a: int, o: Dictionary) -> int: return a + int(o["n"]) * int(o["worth"]), int(Js.num(db.me(uid).get("forge_scrap"))))
 	if water_of(good) == "":
 		return int(Js.num(db.me(uid).get(good)))
 	var n: int = 0
@@ -389,11 +435,14 @@ static func bring(db: CaptainStore, uid: String, good: String, n: float, which: 
 			if float(c["id"]) == Js.num(which):
 				hand = c
 				have = 1
-	if good.begins_with("item:"):
-		have = 0
-		for o: Dictionary in spare_items(db, uid, good):
-			if o["id"] == which:
-				have = o["n"]
+	# Scrap already made, or one spare item broken down for it (`which`).
+	var broke: String = str(which) if good == "scrap" and which != null else ""
+	if good == "scrap":
+		have = int(Js.num(db.me(uid).get("forge_scrap"))) if broke == "" else 0
+		for o: Dictionary in spare_items(db, uid) if broke != "" else []:
+			if o["id"] == broke:
+				have = int(o["worth"])
+				n = float(have)
 	if water_of(good) != "":
 		have = 0
 		for f: Dictionary in fish_for(db, uid, good):
@@ -406,10 +455,12 @@ static func bring(db: CaptainStore, uid: String, good: String, n: float, which: 
 		if db.deduct_doubloons(uid, float(give)) == null:
 			return { "error": "You have none to bring." }
 		db.ledger(uid, -float(give), "Homestead: %s" % (yard(b)["name"] if b != "" else Homestead.next_build(Homestead.of(db))["name"]))
-	elif good.begins_with("item:"):
-		for k: int in give:
-			Forge._take(db, uid, str(which))
-		Forge._tidy(db, uid)
+	elif good == "scrap":
+		# (What the build doesn't need of it stays with the captain.)
+		if broke != "":
+			Forge._take(db, uid, broke)
+			Forge._tidy(db, uid)
+		Forge._scrap(db, uid, float((have if broke != "" else 0) - give))
 	elif water_of(good) != "":
 		if not db.take_from_hold(uid, Js.num(which), float(give)):
 			return { "error": "You have none to bring." }
@@ -453,10 +504,10 @@ static func bring(db: CaptainStore, uid: String, good: String, n: float, which: 
 	if opened.has("recall"):
 		free_recalls(db, uid)
 	var out: Dictionary = { "ok": true, "gave": float(give), "xp": xp, "skill": def.get("skill"), "opened": opened, "for": "the house" if b == "" else str(yard(b)["name"]).replace("The ", "the ") }
-	if good.begins_with("rare:") or good.begins_with("item:"):
-		var what: String = str(Armory.item(str(which)).get("name", "")) if good.begins_with("item:") else ""
+	if good.begins_with("rare:"):
+		var what: String = ""
 		for f: Dictionary in db.save["species"]:
-			if good.begins_with("rare:") and float(f["id"]) == Js.num(which):
+			if float(f["id"]) == Js.num(which):
 				what = str(f["name"])
 		out["rare"] = ("%d %s" % [give, what]) if give > 1 else "a %s" % what
 	return out
