@@ -14,6 +14,16 @@ extends SceneTree
 var bad: int = 0
 
 
+## No berth or isle here, nor close by all round: she eases in to a stranger,
+## and one just clear of an isle was within reach of it by then (2026-12-31).
+func _open_water(at: Vector2) -> bool:
+	for i: int in 9:
+		var p: Vector2 = at + (Vector2.ZERO if i == 8 else Vector2.from_angle(TAU * i / 8.0) * 400.0)
+		if not Chart.berth_at(p).is_empty() or not Explore.isle_near(p.x, p.y).is_empty():
+			return false
+	return true
+
+
 func check(ok: bool, what: String) -> void:
 	if not ok:
 		bad += 1
@@ -270,7 +280,7 @@ func _init() -> void:
 			# One drifting clear of every berth and isle: near one, its landing
 			# rightly comes first (today's sea once put a salter at Wreckwood).
 			var xa: Dictionary = Folk.drift_pos(float(x["x"]), float(x["y"]), float(x["driftR"]), float(x["driftRate"]), float(x["driftPhase"]), now / 1000.0)
-			if x["deal"] == deal and Chart.berth_at(Vector2(float(xa["x"]), float(xa["y"]) + 80.0)).is_empty() and Explore.isle_near(float(xa["x"]), float(xa["y"]) + 80.0).is_empty():
+			if x["deal"] == deal and _open_water(Vector2(float(xa["x"]), float(xa["y"]) + 80.0)):
 				t = x
 				break
 		if t.is_empty():
